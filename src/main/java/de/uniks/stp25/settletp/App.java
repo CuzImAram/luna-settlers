@@ -1,19 +1,45 @@
 package de.uniks.stp25.settletp;
 
-import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.scene.control.Label;
+import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
+import de.uniks.stp25.settletp.di.components.MainComponent;
+import de.uniks.stp25.settletp.routing.Routing;
+import java.nio.file.Path;
+import java.util.logging.Level;
 import javafx.stage.Stage;
+import javax.inject.Inject;
+import org.fulib.fx.FulibFxApp;
 
-public class App extends Application {
+public class App extends FulibFxApp {
 
-  private Stage stage;
+  MainComponent component;
+
+  public App() {
+    super();
+    this.component = DaggerMainComponent.create();
+  }
+
+  @Inject
+  Routing routing;
 
   @Override
-  public void start(Stage primaryStage) throws Exception {
-    this.stage = primaryStage;
-    primaryStage.setScene(new Scene(new Label("Loading...")));
-    primaryStage.setTitle("SettleTP");
-    primaryStage.show();
+  public void start(Stage primaryStage) {
+    // init Dagger injection
+    component.inject(this);
+    primaryStage.setWidth(600);
+    primaryStage.setHeight(400);
+
+    try {
+      // set first scene
+      super.start(primaryStage);
+
+      // fulibFx -> init auto refresher
+      autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
+
+      // register routes
+      registerRoutes(component.routing());
+      show("");
+    } catch (Exception e) {
+      LOGGER.log(Level.SEVERE, "Error starting application", e);
+    }
   }
 }
