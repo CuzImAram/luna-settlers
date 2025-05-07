@@ -21,6 +21,6 @@ public class AppTest extends ApplicationTest {
   @Test
   public void testApp() {
     // TODO implement
-    Assertions.assertEquals(stage.getTitle(), "SettleTP");
+    Assertions.assertEquals(stage.getTitle(), "SettleTP - Start");
   }
 }
