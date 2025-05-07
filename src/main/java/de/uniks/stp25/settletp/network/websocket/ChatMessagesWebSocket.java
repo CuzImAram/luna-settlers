@@ -10,8 +10,9 @@ import java.util.Map;
 
 
 public class ChatMessagesWebSocket extends Endpoint {
-    Session session;
-    ChatMessageService chatMessageService = new ChatMessageService();
+    private Session session;
+    private final ChatMessageService chatMessageService = new ChatMessageService();
+
     public ChatMessagesWebSocket(String uri, String jwt) {
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
@@ -29,19 +30,34 @@ public class ChatMessagesWebSocket extends Endpoint {
             e.printStackTrace();
         }
     }
-    @OnOpen
+
+    @Override
     public void onOpen(Session session, EndpointConfig config) {
         this.session = session;
+        System.out.println("✅ WebSocket connected");
         chatMessageService.onConnect(session);
+        chatMessageService.subscribe(session);
+
+        session.addMessageHandler(String.class, message -> {
+            System.out.println("📩 Received: " + message);
+            chatMessageService.handleIncomingMessage(message, session);
+        });
     }
 
-    @OnMessage
-    public void onMessage(String message) {
-        chatMessageService.handleIncomingMessage(message,this.session);
-    }
-
-    @OnClose
+    @Override
     public void onClose(Session session, CloseReason reason) {
+        System.out.println("🔌 WebSocket closed: " + reason);
         chatMessageService.onDisconnect(session);
+    }
+
+    @Override
+    public void onError(Session session, Throwable thr) {
+        System.err.println("❌ WebSocket error: " + thr.getMessage());
+    }
+
+    public void sendMessage(String message) {
+        if (session != null && session.isOpen()) {
+            session.getAsyncRemote().sendText(message);
+        }
     }
 }
