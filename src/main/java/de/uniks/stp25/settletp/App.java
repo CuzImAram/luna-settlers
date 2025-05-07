@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp;
 
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
-import de.uniks.stp25.settletp.routing.Routing;
+import de.uniks.stp25.settletp.routing.Routes;
 import java.nio.file.Path;
 import java.util.logging.Level;
 import javafx.stage.Stage;
@@ -15,28 +15,28 @@ public class App extends FulibFxApp {
 
   public App() {
     super();
-    this.component = DaggerMainComponent.create();
+    this.component = DaggerMainComponent.builder().mainApp(this).build();
   }
 
   @Inject
-  Routing routing;
+  Routes routes;
 
   @Override
   public void start(Stage primaryStage) {
     // init Dagger injection
-    component.inject(this);
+
     primaryStage.setWidth(600);
     primaryStage.setHeight(400);
 
     try {
       // set first scene
       super.start(primaryStage);
+      // register routes
+      registerRoutes(component.routing());
 
       // fulibFx -> init auto refresher
       autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
 
-      // register routes
-      registerRoutes(component.routing());
       show("");
     } catch (Exception e) {
       LOGGER.log(Level.SEVERE, "Error starting application", e);

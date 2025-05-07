@@ -1,16 +1,24 @@
 package de.uniks.stp25.settletp.di.components;
 
+import dagger.BindsInstance;
 import dagger.Component;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.di.modules.MainModule;
-import de.uniks.stp25.settletp.routing.Routing;
+import de.uniks.stp25.settletp.routing.Routes;
+import javax.inject.Singleton;
 
 @Component(modules = {MainModule.class})
+@Singleton
 public interface MainComponent {
 
-  Routing routing();
+  Routes routing();
 
-  void inject(App app);
+  @Component.Builder
+  interface Builder {
 
-  void inject(Routing routing);
+    @BindsInstance
+    Builder mainApp(App app);
+
+    MainComponent build();
+  }
 }

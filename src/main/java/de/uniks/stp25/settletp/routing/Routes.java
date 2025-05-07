@@ -1,14 +1,13 @@
 package de.uniks.stp25.settletp.routing;
 
 import de.uniks.stp25.settletp.controller.menu.StartController;
-import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 import org.fulib.fx.annotation.Route;
 
 @Singleton
-public class Routing {
+public class Routes {
 
   @Route("")
   @Inject
@@ -16,8 +15,7 @@ public class Routing {
   public Provider<StartController> startController;
 
   @Inject
-  public Routing() {
-    DaggerMainComponent.create().inject(this);
+  public Routes() {
   }
 
 
