@@ -5,7 +5,7 @@ import javax.inject.Inject;
 
 public class SimpleController {
 
-  @Inject
-  App app;
+    @Inject
+    public App app;
 
 }
