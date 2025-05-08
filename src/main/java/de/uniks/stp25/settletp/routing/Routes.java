@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.routing;
 
+import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.controller.menu.StartController;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -14,9 +15,7 @@ public class Routes {
     // default route
     public Provider<StartController> startController;
 
-    @Inject
-    public Routes() {
-    }
+
 
 
 }
