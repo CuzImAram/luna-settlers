@@ -10,18 +10,12 @@ import org.fulib.fx.annotation.Route;
 @Singleton
 public class Routes {
 
-  @Route("")
-  @Inject
-  // default route
-  public Provider<StartController> startController;
+    @Route("")
+    @Inject
+    // default route
+    public Provider<StartController> startController;
 
-  @Route("login/mainLobby")
-  @Inject
-  public Provider<MainLobbyController> mainLobbyController;
 
-  @Inject
-  public Routes() {
-  }
 
 
 }
