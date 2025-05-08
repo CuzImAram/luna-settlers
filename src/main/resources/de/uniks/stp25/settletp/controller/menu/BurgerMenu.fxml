@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<fx:root fx:id="entryListBox" alignment="CENTER" minHeight="-Infinity" minWidth="150.0" style="-fx-background-color: gray;" type="VBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.BurgerMenuComponent">
+<fx:root fx:id="entryListBox" alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" prefWidth="150.0" style="-fx-background-color: gray;" type="VBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.BurgerMenuComponent">
    <children>
       <Button fx:id="friendListButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" style="-fx-background-color: gray;" text="Friendlist">
          <font>
