@@ -1,10 +1,13 @@
 package de.uniks.stp25.settletp.services;
 
 import jakarta.websocket.Session;
+import netscape.javascript.JSObject;
 
 public class ChatMessageService {
+    private Session session;
     public void onConnect(Session session) {
         // Handle connection
+        this.session = session;
         System.out.println("📩 Connected to chat messages");
     }
     public void onDisconnect(Session session) {
@@ -15,9 +18,9 @@ public class ChatMessageService {
         // Handle incoming message
         System.out.println("📩 Received: " + message);
     }
-    public void subscribe(Session session) {
+    public void subscribe(String topic) {
         // Subscribe to the chat messages
-        String subscribeJson = "{\"event\":\"subscribe\",\"data\":\"groups.gloabal.messages.*\"}";
-        session.getAsyncRemote().sendText(subscribeJson);
+
+        this.session.getAsyncRemote().sendText(topic);
     }
 }

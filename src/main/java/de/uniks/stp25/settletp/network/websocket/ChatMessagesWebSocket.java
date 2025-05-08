@@ -3,6 +3,8 @@ package de.uniks.stp25.settletp.network.websocket;
 import de.uniks.stp25.settletp.services.ChatMessageService;
 import jakarta.websocket.*;
 
+import javax.inject.Inject;
+import javax.inject.Named;
 import java.net.URI;
 import java.util.Collections;
 import java.util.List;
@@ -12,11 +14,19 @@ import java.util.Map;
 public class ChatMessagesWebSocket extends Endpoint {
     private Session session;
     private final ChatMessageService chatMessageService = new ChatMessageService();
+    private final String uri;
+    private final String jwt;
 
-    public ChatMessagesWebSocket(String uri, String jwt) {
+    @Inject
+    public ChatMessagesWebSocket(@Named("wsUri") String uri, @Named("jwt") String jwt) {
+
+        this.uri = uri;
+        this.jwt = jwt;
+    }
+
+    public void connect() {
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
-
             ClientEndpointConfig config = ClientEndpointConfig.Builder.create()
                     .configurator(new ClientEndpointConfig.Configurator() {
                         @Override
@@ -24,7 +34,6 @@ public class ChatMessagesWebSocket extends Endpoint {
                             headers.put("Authorization", Collections.singletonList("Bearer " + jwt));
                         }
                     }).build();
-
             container.connectToServer(this, config, URI.create(uri));
         } catch (Exception e) {
             e.printStackTrace();
@@ -34,19 +43,16 @@ public class ChatMessagesWebSocket extends Endpoint {
     @Override
     public void onOpen(Session session, EndpointConfig config) {
         this.session = session;
-        System.out.println("✅ WebSocket connected");
         chatMessageService.onConnect(session);
-        chatMessageService.subscribe(session);
-
+        String subscriptionRoute = "{\"event\":\"subscribe\",\"data\":\"users.*.*\"}";
+        chatMessageService.subscribe(subscriptionRoute);
         session.addMessageHandler(String.class, message -> {
-            System.out.println("📩 Received: " + message);
             chatMessageService.handleIncomingMessage(message, session);
         });
     }
 
     @Override
     public void onClose(Session session, CloseReason reason) {
-        System.out.println("🔌 WebSocket closed: " + reason);
         chatMessageService.onDisconnect(session);
     }
 
