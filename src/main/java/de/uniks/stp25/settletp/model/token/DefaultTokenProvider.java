@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.model;
+package de.uniks.stp25.settletp.model.token;
 
 public class DefaultTokenProvider implements TokenProvider {
     private String token;

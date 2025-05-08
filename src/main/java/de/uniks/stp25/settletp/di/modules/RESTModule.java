@@ -2,8 +2,8 @@ package de.uniks.stp25.settletp.di.modules;
 
 import dagger.Module;
 import dagger.Provides;
-import de.uniks.stp25.settletp.model.DefaultTokenProvider;
-import de.uniks.stp25.settletp.model.TokenProvider;
+import de.uniks.stp25.settletp.model.token.DefaultTokenProvider;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.*;
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
