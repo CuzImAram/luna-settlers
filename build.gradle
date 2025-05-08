@@ -34,7 +34,51 @@ dependencies {
 
     // https://mvnrepository.com/artifact/org.hamcrest/hamcrest
     implementation group: 'org.hamcrest', name: 'hamcrest', version: '3.0'
+
+    /*
+    RxJava
+    link: https://github.com/ReactiveX/RxJava
+    github: https://github.com/ReactiveX/RxJava
+ */
+    implementation 'io.reactivex.rxjava3:rxjava:3.1.8'
+
+/*
+    ControlsFx
+    link: https://github.com/controlsfx/controlsfx
+    github: https://github.com/controlsfx/controlsfx
+ */
+    implementation 'org.controlsfx:controlsfx:11.2.0'
+
+/*
+    fulibFx
+    link: https://github.com/fujaba/fulibFx
+    github: https://github.com/fujaba/fulibFx
+ */
+    implementation 'org.fulib:fulibFx:0.7.0'
+    annotationProcessor 'org.fulib:fulibFx-processor:0.7.0'
+
+/*
+    Dagger
+    link: https://dagger.dev/
+    github: https://github.com/google/dagger
+ */
+    implementation 'com.google.dagger:dagger:2.51'
+    annotationProcessor 'com.google.dagger:dagger-compiler:2.51'
+
+/*
+    Retrofit (with Gson converter)
+    link: https://square.github.io/retrofit/
+    github: https://github.com/square/retrofit
+ */
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
 }
+
+compileJava {
+    // Required for the annotation processor
+    options.sourcepath = sourceSets.main.resources.getSourceDirectories()
+}
+
 java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
@@ -42,7 +86,7 @@ java {
 
 javafx {
     version = '21'
-    modules = [ 'javafx.base', 'javafx.controls', 'javafx.graphics', 'javafx.fxml' ]
+    modules = ['javafx.base', 'javafx.controls', 'javafx.graphics', 'javafx.fxml']
 }
 
 application {
@@ -54,7 +98,7 @@ jacoco {
 }
 
 jacocoTestReport {
-	reports.xml.required = true
+    reports.xml.required = true
 }
 
 test {
@@ -66,14 +110,14 @@ test {
     }
 
     if (hasProperty('headless') || System.getenv('CI')) {
-		systemProperties = [
-				'java.awt.headless': 'true',
-				'testfx.robot': 'glass',
-				'testfx.headless': 'true',
-				'glass.platform': 'Monocle',
-				'monocle.platform': 'Headless',
-				'prism.order': 'sw',
-				'prism.text': 't2k',
-		]
-	}
+        systemProperties = [
+                'java.awt.headless': 'true',
+                'testfx.robot'     : 'glass',
+                'testfx.headless'  : 'true',
+                'glass.platform'   : 'Monocle',
+                'monocle.platform' : 'Headless',
+                'prism.order'      : 'sw',
+                'prism.text'       : 't2k',
+        ]
+    }
 }
