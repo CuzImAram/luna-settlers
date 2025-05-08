@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.network.websocket;
 
+import de.uniks.stp25.settletp.di.components.ChatMessageWSComponent;
+import de.uniks.stp25.settletp.di.components.DaggerChatMessageWSComponent;
 import de.uniks.stp25.settletp.services.ChatMessageService;
 import jakarta.websocket.*;
 
@@ -13,7 +15,9 @@ import java.util.Map;
 
 public class ChatMessagesWebSocket extends Endpoint {
     private Session session;
-    private final ChatMessageService chatMessageService = new ChatMessageService();
+
+    ChatMessageWSComponent chatMessageWSComponent = DaggerChatMessageWSComponent.create();
+    ChatMessageService chatMessageService = chatMessageWSComponent.chatMessageService();
     private final String uri;
     private final String jwt;
 
@@ -44,8 +48,6 @@ public class ChatMessagesWebSocket extends Endpoint {
     public void onOpen(Session session, EndpointConfig config) {
         this.session = session;
         chatMessageService.onConnect(session);
-        String subscriptionRoute = "{\"event\":\"subscribe\",\"data\":\"users.*.*\"}";
-        chatMessageService.subscribe(subscriptionRoute);
         session.addMessageHandler(String.class, message -> {
             chatMessageService.handleIncomingMessage(message, session);
         });
@@ -66,4 +68,8 @@ public class ChatMessagesWebSocket extends Endpoint {
             session.getAsyncRemote().sendText(message);
         }
     }
+    public Session getSession() {
+        return this.session;
+    }
+
 }
