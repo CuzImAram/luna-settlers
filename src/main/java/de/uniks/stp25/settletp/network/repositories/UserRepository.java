@@ -1,5 +1,9 @@
 package de.uniks.stp25.settletp.network.repositories;
 
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.dto.CreateUserDto;
+import de.uniks.stp25.settletp.model.dto.UpdateUserDto;
+import retrofit2.Call;
 import retrofit2.http.*;
 
 public interface UserRepository {

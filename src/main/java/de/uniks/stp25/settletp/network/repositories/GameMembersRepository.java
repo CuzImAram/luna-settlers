@@ -1,9 +1,12 @@
 package de.uniks.stp25.settletp.network.repositories;
 
+import de.uniks.stp25.settletp.model.dto.CreateMemberDto;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import retrofit2.Call;
 import retrofit2.http.*;
 
 import java.lang.reflect.Member;
+import java.util.List;
 
 public interface GameMembersRepository {
     @GET("/games/{gameId}/members")

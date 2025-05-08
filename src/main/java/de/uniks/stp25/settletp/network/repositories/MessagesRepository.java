@@ -1,7 +1,12 @@
 package de.uniks.stp25.settletp.network.repositories;
 
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
+import de.uniks.stp25.settletp.model.dto.UpdateMessageDto;
 import retrofit2.Call;
 import retrofit2.http.*;
+
+import java.util.List;
 
 public interface MessagesRepository {
     @GET("/{namespace}/{parent}/messages")
