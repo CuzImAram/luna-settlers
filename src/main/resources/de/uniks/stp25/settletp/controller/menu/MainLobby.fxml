@@ -10,30 +10,27 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
-<StackPane fx:id="overlayPane" alignment="TOP_RIGHT" xmlns="http://javafx.com/javafx/21"
-  xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.menu.MainLobbyController">
+
+<StackPane fx:id="overlayPane" alignment="TOP_RIGHT" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MainLobbyController">
 
   <!-- Hauptinhalt -->
   <VBox alignment="TOP_CENTER" spacing="10" StackPane.alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
 
     <!-- Top-Leiste -->
-    <HBox alignment="CENTER" spacing="10" style="-fx-padding: 10; -fx-background-color: #2c3e50;"
-      HBox.hgrow="ALWAYS">
-      <Button fx:id="toggleSoundButton" mnemonicParsing="false" prefHeight="25.0" text="S"/>
-      <Region HBox.hgrow="ALWAYS"/>
+    <HBox alignment="CENTER" spacing="10" style="-fx-padding: 10; -fx-background-color: #2c3e50;" HBox.hgrow="ALWAYS">
+      <Button fx:id="toggleSoundButton" mnemonicParsing="false" prefHeight="25.0" text="S" />
+      <Region HBox.hgrow="ALWAYS" />
       <Label fx:id="welcomeLabel" style="-fx-text-fill: white;" text="Welcome, Hans">
         <font>
-          <Font size="24.0"/>
+          <Font size="24.0" />
         </font>
       </Label>
-      <Region HBox.hgrow="ALWAYS"/>
-      <Button fx:id="burgerMenuButton" mnemonicParsing="false"
-        style="-fx-background-color: transparent;">
+      <Region HBox.hgrow="ALWAYS" />
+      <Button fx:id="burgerMenuButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
         <graphic>
           <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
             <image>
-              <Image url="@../../assets/buttons/burger_menu_button.png"/>
+              <Image url="@../../assets/buttons/burger_menu_button.png" />
             </image>
           </ImageView>
         </graphic>
@@ -46,33 +43,38 @@
       <VBox alignment="CENTER" spacing="5" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
         <Label text="Players">
           <font>
-            <Font size="16.0"/>
+            <Font size="16.0" />
           </font>
         </Label>
-        <ScrollPane fx:id="playersScrollPane" fitToWidth="true" fitToHeight="true"
-          hbarPolicy="NEVER" vbarPolicy="ALWAYS" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS">
-          <VBox fx:id="playersContainer" fillWidth="true"/>
+        <ScrollPane fx:id="playersScrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="ALWAYS" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+          <VBox fx:id="playersContainer" fillWidth="true" />
         </ScrollPane>
       </VBox>
 
       <VBox alignment="CENTER" spacing="5" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
         <Label text="Games">
           <font>
-            <Font size="16.0"/>
+            <Font size="16.0" />
           </font>
         </Label>
-        <ScrollPane fx:id="gamesScrollPane" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER"
-          vbarPolicy="ALWAYS" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS">
-          <VBox fx:id="gamesContainer" fillWidth="true"/>
+        <ScrollPane fx:id="gamesScrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="ALWAYS" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+          <VBox fx:id="gamesContainer" fillWidth="true" />
         </ScrollPane>
       </VBox>
 
     </HBox>
-
-    <!-- Buttons -->
-    <Button fx:id="createGameButton" mnemonicParsing="false" text="Create Game"
-      maxWidth="Infinity"/>
-    <Button fx:id="logoutButton" mnemonicParsing="false" text="Logout" maxWidth="Infinity"/>
+      <HBox alignment="CENTER">
+         <children>
+            <VBox>
+               <children>
+            
+                   <!-- Buttons -->
+                <Button fx:id="createGameButton" mnemonicParsing="false" text="Create Game" />
+                <Button fx:id="logoutButton" maxWidth="Infinity" mnemonicParsing="false" text="Logout" />
+               </children>
+            </VBox>
+         </children>
+      </HBox>
 
   </VBox>
 
