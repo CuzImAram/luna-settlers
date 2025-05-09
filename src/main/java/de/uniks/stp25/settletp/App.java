@@ -26,6 +26,7 @@ public class App extends FulibFxApp {
     Routes routes;
 
 
+
   @Override
   public void start(Stage primaryStage) {
     // init Dagger injection
@@ -48,4 +49,5 @@ public class App extends FulibFxApp {
     } catch (Exception e) {
       LOGGER.log(Level.SEVERE, "Error starting application", e);
     }
+  }
 }

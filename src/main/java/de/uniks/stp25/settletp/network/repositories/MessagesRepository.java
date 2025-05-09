@@ -11,11 +11,13 @@ import java.util.List;
 public interface MessagesRepository {
     @GET("/{namespace}/{parent}/messages")
     Call<List<Message>> getMessages(@Path("namespace") String namespace, @Path("parent") String parent);
+
     @POST("/{namespace}/{parent}/messages")
     Call<Message> createMessage(@Path("namespace") String namespace, @Path("parent") String parent, @Body CreateMessageDto createMessageDto);
 
     @GET("/{namespace}/{parent}/messages/{id}")
     Call<Message> getMessageById(@Path("namespace") String namespace, @Path("parent") String parent, @Path("id") String id);
+
     @PATCH("/{namespace}/{parent}/messages/{id}")
     Call<Message> updateMessage(@Path("namespace") String namespace, @Path("parent") String parent, @Path("id") String id, @Body UpdateMessageDto updateMessageDto);
 
