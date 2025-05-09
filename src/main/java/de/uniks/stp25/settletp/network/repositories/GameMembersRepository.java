@@ -5,7 +5,7 @@ import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import retrofit2.Call;
 import retrofit2.http.*;
 
-import java.lang.reflect.Member;
+import de.uniks.stp25.settletp.model.Member;
 import java.util.List;
 
 public interface GameMembersRepository {
