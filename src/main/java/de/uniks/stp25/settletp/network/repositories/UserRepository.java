@@ -14,7 +14,7 @@ import retrofit2.http.Path;
 public interface UserRepository {
 
     @GET("/users")
-    Observable<User> getUser();
+    Observable<User> getUsers();
 
     @POST("/users")
     Observable<User> postUser(@Body CreateUserDto createUserDto);

@@ -4,7 +4,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.dto.CreateGameDto;
 import de.uniks.stp25.settletp.model.dto.UpdateGameDto;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import retrofit2.Call;
+import io.reactivex.rxjava3.core.Observable;
 
 import javax.inject.Inject;
 
@@ -17,41 +17,16 @@ public class GameService {
         this.gamesRepository = gamesRepository;
     }
 
-    public void createGame(String gameName, String gamePassword) {
-        CreateGameDto createGameDto = new CreateGameDto(gameName, gamePassword);
-        Call<Game> gameCall = gamesRepository.createGame(createGameDto);
-        enqueueCall(gameCall);
+    public Observable<Game> createGame(String gameName, String gamePassword) {
+        return this.gamesRepository.createGame(new CreateGameDto(gameName,gamePassword));
     }
-    public void getGameById(String gameId) {
-        Call<Game> gameCall = gamesRepository.getGameById(gameId);
-        enqueueCall(gameCall);
+    public Observable<Game> getGameById(String gameId) {
+        return this.gamesRepository.getGameById(gameId);
     }
-    public void updateGame(String gameID, String name, String owner, String gamePassword) {
-        UpdateGameDto updateGameDto = new UpdateGameDto(name, owner, gamePassword);
-        Call<Game> gameCall = gamesRepository.updateGame(gameID,updateGameDto);
-        enqueueCall(gameCall);
+    public Observable<Game> updateGame(String gameID, String name, String owner, String gamePassword) {
+        return this.gamesRepository.updateGame(gameID, new UpdateGameDto(name, owner, gamePassword));
     }
-    public void deleteGame(String gameId) {
-        Call<Game> gameCall = gamesRepository.deleteGame(gameId);
-        enqueueCall(gameCall);
-    }
-
-    private void enqueueCall(Call<Game> gameCall) {
-        gameCall.enqueue(new retrofit2.Callback<Game>() {
-            @Override
-            public void onResponse(Call<Game> call, retrofit2.Response<Game> response) {
-                if (response.isSuccessful()) {
-                    Game game = response.body();
-                    // Handle the retrieved game object
-                } else {
-                    // Handle the error
-                }
-            }
-
-            @Override
-            public void onFailure(Call<Game> call, Throwable t) {
-                // Handle the failure
-            }
-        });
+    public Observable<Game> deleteGame(String gameId) {
+       return this.gamesRepository.deleteGame(gameId);
     }
 }
