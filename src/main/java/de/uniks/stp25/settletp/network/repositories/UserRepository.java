@@ -3,23 +3,29 @@ package de.uniks.stp25.settletp.network.repositories;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateUserDto;
 import de.uniks.stp25.settletp.model.dto.UpdateUserDto;
-import retrofit2.Call;
-import retrofit2.http.*;
+import io.reactivex.rxjava3.core.Observable;
+import retrofit2.http.Body;
+import retrofit2.http.DELETE;
+import retrofit2.http.GET;
+import retrofit2.http.PATCH;
+import retrofit2.http.POST;
+import retrofit2.http.Path;
 
 public interface UserRepository {
+
     @GET("/users")
-    Call<User> getUser();
+    Observable<User> getUsers();
 
     @POST("/users")
-    Call<User> postUser(@Body CreateUserDto createUserDto);
+    Observable<User> postUser(@Body CreateUserDto createUserDto);
 
     @GET("/users/{id}")
-    Call<User> getUserById(@Path("id") String id);
+    Observable<User> getUserById(@Path("id") String id);
 
     @PATCH("/users/{id}")
-    Call<User> patchUser(@Path("id") String id, @Body UpdateUserDto updateUserDto);
+    Observable<User> patchUser(@Path("id") String id, @Body UpdateUserDto updateUserDto);
 
     @DELETE("/users/{id}")
-    Call<User> deleteUser(@Path("id") String id);
+    Observable<User> deleteUser(@Path("id") String id);
 
 }
