@@ -37,7 +37,7 @@ public class App extends FulibFxApp {
             // fulibFx -> init auto refresher
             autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
 
-            show("login/mainLobby");
+            show("login/register");
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);
         }

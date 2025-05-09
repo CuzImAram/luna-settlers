@@ -8,7 +8,7 @@ public record LoginResult(
     String _id,
     String name,
     String status,
-    String avatar,
+    //@Nullable String avatar,
     List<String> friends,
     String accessToken,
     String refreshToken) {

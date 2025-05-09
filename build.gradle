@@ -13,6 +13,7 @@ version '1.0.0'
 repositories {
     mavenLocal()
     mavenCentral()
+    maven { url 'https://nexus.gluonhq.com/nexus/content/repositories/releases/' }
 }
 
 
@@ -74,6 +75,11 @@ dependencies {
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
     implementation 'com.squareup.retrofit2:converter-moshi:2.9.0'
+    // RxJava 3 CallAdapter
+    implementation 'com.squareup.retrofit2:adapter-rxjava3:2.11.0'
+    implementation "com.squareup.okhttp3:logging-interceptor:4.10.0"
+
+    implementation 'com.gluonhq:charm-glisten:6.2.3'
 }
 
 compileJava {
