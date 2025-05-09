@@ -11,7 +11,6 @@ import javax.inject.Singleton;
 @Component(modules = ChatWebSocketModule.class)
 @Singleton
 public interface ChatMessageWSComponent{
-    ChatMessagesWebSocket chatMessagesWebSocket();
     ChatMessageService chatMessageService();
     ChatWebSocketClient chatWebSocketClient();
     @Component.Builder

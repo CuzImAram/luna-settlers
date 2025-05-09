@@ -18,9 +18,4 @@ public class ChatMessageService {
         // Handle incoming message
         System.out.println("📩 Received: " + message);
     }
-    public void subscribe(String topic) {
-        // Subscribe to the chat messages
-
-
-    }
 }

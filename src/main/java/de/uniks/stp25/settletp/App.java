@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp;
 
+import de.uniks.stp25.settletp.di.components.ChatMessageWSComponent;
+import de.uniks.stp25.settletp.di.components.DaggerChatMessageWSComponent;
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.routing.Routes;
@@ -11,35 +13,39 @@ import org.fulib.fx.FulibFxApp;
 
 public class App extends FulibFxApp {
 
-    MainComponent component;
+  MainComponent component;
+  ChatMessageWSComponent chatMessageWSComponent;
 
-    public App() {
-        super();
-        this.component = DaggerMainComponent.builder().mainApp(this).build();
-    }
+  public App() {
+    super();
+    this.component = DaggerMainComponent.builder().mainApp(this).build();
+    this.chatMessageWSComponent = DaggerChatMessageWSComponent.create();
+  }
 
     @Inject
     Routes routes;
 
-    @Override
-    public void start(Stage primaryStage) {
-        // init Dagger injection
 
-        primaryStage.setWidth(600);
-        primaryStage.setHeight(400);
+  @Override
+  public void start(Stage primaryStage) {
+    // init Dagger injection
+    primaryStage.setWidth(600);
+    primaryStage.setHeight(400);
+    chatMessageWSComponent.chatWebSocketClient().connect();
+    String subscriptionRoute = "{\"event\":\"subscribe\",\"data\":\"users.*.*\"}";
+    System.out.println(chatMessageWSComponent.chatWebSocketClient().isConnected());
+    chatMessageWSComponent.chatWebSocketClient().sendMessage(subscriptionRoute);
 
-        try {
-            // set first scene
-            super.start(primaryStage);
-            // register routes
-            registerRoutes(component.routing());
+    try {
+      // set first scene
+      super.start(primaryStage);
+      // register routes
+      registerRoutes(component.routing());
+      // fulibFx -> init auto refresher
+      autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
 
-            // fulibFx -> init auto refresher
-            autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
-
-            show("login/mainLobby");
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error starting application", e);
-        }
+      show("Message");
+    } catch (Exception e) {
+      LOGGER.log(Level.SEVERE, "Error starting application", e);
     }
 }
