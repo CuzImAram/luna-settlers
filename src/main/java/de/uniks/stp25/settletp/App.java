@@ -11,35 +11,35 @@ import org.fulib.fx.FulibFxApp;
 
 public class App extends FulibFxApp {
 
-  MainComponent component;
+    MainComponent component;
 
-  public App() {
-    super();
-    this.component = DaggerMainComponent.builder().mainApp(this).build();
-  }
-
-  @Inject
-  Routes routes;
-
-  @Override
-  public void start(Stage primaryStage) {
-    // init Dagger injection
-
-    primaryStage.setWidth(600);
-    primaryStage.setHeight(400);
-
-    try {
-      // set first scene
-      super.start(primaryStage);
-      // register routes
-      registerRoutes(component.routing());
-
-      // fulibFx -> init auto refresher
-      autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
-
-      show("");
-    } catch (Exception e) {
-      LOGGER.log(Level.SEVERE, "Error starting application", e);
+    public App() {
+        super();
+        this.component = DaggerMainComponent.builder().mainApp(this).build();
     }
-  }
+
+    @Inject
+    Routes routes;
+
+    @Override
+    public void start(Stage primaryStage) {
+        // init Dagger injection
+
+        primaryStage.setWidth(600);
+        primaryStage.setHeight(400);
+
+        try {
+            // set first scene
+            super.start(primaryStage);
+            // register routes
+            registerRoutes(component.routing());
+
+            // fulibFx -> init auto refresher
+            autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
+
+            show("login/mainLobby");
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error starting application", e);
+        }
+    }
 }
