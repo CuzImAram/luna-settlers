@@ -8,6 +8,8 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.SubComponent;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 
 @Controller
@@ -31,8 +33,18 @@ public class MainLobbyController extends SimpleController {
 
     }
 
+    @OnInit
+    public void initController() {
+        super.init();
+    }
+
     @OnRender
     public void prepareBurgerMenu() {
         burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
+    }
+
+    @OnDestroy
+    public void destroyController() {
+        super.dispose();
     }
 }
