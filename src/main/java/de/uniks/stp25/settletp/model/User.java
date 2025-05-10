@@ -1,15 +1,17 @@
 package de.uniks.stp25.settletp.model;
 
+import com.squareup.moshi.Json;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 public record User(
-    String createdAt,
-    String updatedAt,
-    String _id,
+    @Json(name = "_id") String id,
     String name,
     String status,
-    String avatar,
-    List<String> friends
+    List<String> friends,
+    String createdAt,
+    String updatedAt,
+    @Nullable String avatar
 ) {
 
 }

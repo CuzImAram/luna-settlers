@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.gluonhq.charm.glisten.control.ProgressIndicator?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane prefHeight="400" prefWidth="600" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
+
+  <VBox fx:id="loginPane" alignment="CENTER_LEFT" fillWidth="true" spacing="20" styleClass="login-box" AnchorPane.bottomAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20" AnchorPane.topAnchor="20">
+    <padding>
+      <Insets bottom="30" left="30" right="30" top="30" />
+    </padding>
+
+    <!-- Titel -->
+    <HBox>
+      <Label text="Login">
+        <font>
+          <Font size="18" />
+        </font>
+      </Label>
+    </HBox>
+
+    <!-- Separator -->
+    <Separator prefWidth="200" style="-fx-background-color: #39A7DF;" />
+
+    <!-- Username -->
+    <VBox alignment="CENTER" fillWidth="true" spacing="5">
+      <Label text="User Name:">
+        <font>
+          <Font size="18" />
+        </font>
+      </Label>
+      <TextField fx:id="usernameField" maxWidth="Infinity" promptText="Hans" />
+    </VBox>
+
+    <!-- Password mit Toggle -->
+    <VBox alignment="CENTER" fillWidth="true" spacing="5">
+      <Label text="Password:">
+        <font>
+          <Font size="18" />
+        </font>
+      </Label>
+      <StackPane>
+        <children>
+          <!-- Verdeckt -->
+          <PasswordField fx:id="passwordField" promptText="password" />
+          <!-- Klartext -->
+          <TextField fx:id="passwordVisibleField" managed="false" promptText="password" visible="false" />
+          <Button graphicTextGap="0.0" mnemonicParsing="false" onAction="#handleToggleVisibility" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+            <graphic>
+              <!-- Eye-Icon -->
+              <ImageView fx:id="toggleEye" fitHeight="25" fitWidth="25" pickOnBounds="true" preserveRatio="true">
+                <image>
+                  <Image url="@../../assets/buttons/password_eye.png" />
+                </image>
+              </ImageView>
+            </graphic>
+          </Button>
+        </children>
+      </StackPane>
+         <Label fx:id="messageBar" />
+    </VBox>
+
+    <!-- Progress + Sign In -->
+    <HBox alignment="CENTER">
+      <ProgressIndicator fx:id="loginProgressIndicator" visible="false" />
+      <Button fx:id="signInButton" mnemonicParsing="false" onAction="#handleSignInButton" style="-fx-font-size: 14px;                      -fx-background-color: #39A7DF;                      -fx-text-fill: white;" text="SIGN IN" />
+    </HBox>
+
+    <!-- Footer -->
+    <HBox alignment="CENTER">
+         <Button fx:id="registerButton" mnemonicParsing="false" onAction="#handleRegisterButton" style="-fx-background-color: transparent;">
+            <graphic>
+            <Label fx:id="registerLabel" alignment="CENTER" style="-fx-font-size: 10px;                     -fx-text-alignment: center;" text="Don't have an account? Sign up now to start your journey." textFill="#39a7df" wrapText="true" />
+            </graphic>
+         </Button>
+    </HBox>
+  </VBox>
+</AnchorPane>

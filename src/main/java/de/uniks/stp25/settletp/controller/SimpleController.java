@@ -1,18 +1,17 @@
 package de.uniks.stp25.settletp.controller;
 
-import de.uniks.stp25.settletp.App;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javax.inject.Inject;
+import org.fulib.fx.FulibFxApp;
 
 public class SimpleController {
 
     @Inject
-    public App app;
+    public FulibFxApp app;
 
     // reference to the main app thread
-    @Inject
-    public Scheduler fxScheduler;
+    public Scheduler fx_Scheduler = FulibFxApp.FX_SCHEDULER;
 
     // manages the lifecycle of RxJava subscriptions
     public CompositeDisposable disposables = new CompositeDisposable();

@@ -15,7 +15,6 @@ public class App extends FulibFxApp {
 
     public App() {
         super();
-        this.component = DaggerMainComponent.builder().mainApp(this).build();
     }
 
     @Inject
@@ -24,6 +23,11 @@ public class App extends FulibFxApp {
     @Override
     public void start(Stage primaryStage) {
         // init Dagger injection
+
+        this.component = DaggerMainComponent
+            .builder()
+            .mainApp(this)
+            .build();
 
         primaryStage.setWidth(600);
         primaryStage.setHeight(400);
@@ -37,9 +41,13 @@ public class App extends FulibFxApp {
             // fulibFx -> init auto refresher
             autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
 
-            show("login/mainLobby");
+            show("login/register");
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);
         }
+    }
+
+    public void setComponent(MainComponent component) {
+        this.component = component;
     }
 }
