@@ -69,7 +69,7 @@
                <children>
             
                    <!-- Buttons -->
-                <Button fx:id="createGameButton" mnemonicParsing="false" text="Create Game" />
+                <Button fx:id="createGameButton" onAction="#createGameButtonClicked" mnemonicParsing="false" text="Create Game" />
                 <Button fx:id="logoutButton" maxWidth="Infinity" mnemonicParsing="false" text="Logout" />
                </children>
             </VBox>
