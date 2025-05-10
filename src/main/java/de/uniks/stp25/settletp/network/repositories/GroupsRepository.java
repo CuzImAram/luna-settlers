@@ -3,25 +3,30 @@ package de.uniks.stp25.settletp.network.repositories;
 import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.dto.CreateGroupDto;
 import de.uniks.stp25.settletp.model.dto.UpdateGroupDto;
-import retrofit2.Call;
-import retrofit2.http.*;
-
+import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
+import retrofit2.http.Body;
+import retrofit2.http.DELETE;
+import retrofit2.http.GET;
+import retrofit2.http.PATCH;
+import retrofit2.http.POST;
+import retrofit2.http.Path;
 
 public interface GroupsRepository {
+
     @GET("/groups")
-    Call<List<Group>> getGroups();
+    Observable<List<Group>> getGroups();
 
     @POST("/groups")
-    Call<Group> createGroup(CreateGroupDto createGroupDto);
+    Observable<Group> createGroup(CreateGroupDto createGroupDto);
 
     @GET("/groups/{id}")
-    Call<Group> getGroupById(@Path("id") String groupId);
+    Observable<Group> getGroupById(@Path("id") String groupId);
 
     @PATCH("/groups/{id}")
-    Call<Group> updateGroup(@Path("id") String groupId, @Body UpdateGroupDto updateGroupDto);
+    Observable<Group> updateGroup(@Path("id") String groupId, @Body UpdateGroupDto updateGroupDto);
 
     @DELETE("/groups/{id}")
-    Call<Group> deleteGroup(@Path("id") String groupId);
+    Observable<Group> deleteGroup(@Path("id") String groupId);
 
 }
