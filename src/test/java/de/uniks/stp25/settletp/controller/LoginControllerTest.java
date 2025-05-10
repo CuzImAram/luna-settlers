@@ -88,9 +88,8 @@ public class LoginControllerTest extends ControllerTest {
         Hans is now logged in.
         He sees the Lobby screen.
          */
-        //TODO: Screen austauschen sobald bereit
         waitForFxEvents();
-        verify(app, times(1)).show("/login/mainLobby");
+        verify(app, times(1)).show("/login/mainLobby/gameLobby");
     }
 
     @Test
