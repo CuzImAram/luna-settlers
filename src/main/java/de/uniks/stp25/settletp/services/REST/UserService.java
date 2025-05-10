@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.services.REST;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateUserDto;
 import de.uniks.stp25.settletp.model.dto.UpdateUserDto;
+import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import io.reactivex.rxjava3.core.Observable;
@@ -15,19 +16,14 @@ import javax.inject.Inject;
  */
 public class UserService {
 
+    @Inject
     UserRepository userRepository;
+    @Inject
     TokenProvider tokenProvider;
 
-    /**
-     * Constructor for UserService.
-     *
-     * @param userRepository the UserRepository instance to be used for user operations
-     * @param tokenProvider  the TokenProvider instance to be used for token operations
-     */
+
     @Inject
-    public UserService(UserRepository userRepository, TokenProvider tokenProvider) {
-        this.userRepository = userRepository;
-        this.tokenProvider = tokenProvider;
+    public UserService() {
     }
 
     /**
@@ -62,10 +58,14 @@ public class UserService {
      *
      * @return an Observable that emits the result
      */
-    public Observable<User> updateUser(String userId, String username, String status, String avatar,
+    public Observable<User> updateUser(String userId, String username, Status status, String avatar,
         List<String> friends, String password) {
         return this.userRepository.patchUser(userId,
-            new UpdateUserDto(username, status, avatar, friends, password));
+            new UpdateUserDto(username, status.getStatus(), avatar, friends, password));
+    }
+
+    public Observable<User> setStatus(User user, Status status) {
+        return updateUser(user.id(), user.name(), status, user.avatar(), user.friends(), null);
     }
 
     /**

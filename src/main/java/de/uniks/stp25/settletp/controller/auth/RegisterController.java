@@ -1,14 +1,18 @@
 package de.uniks.stp25.settletp.controller.auth;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.model.LoginResult;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.Status;
+import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.UserService;
-import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
-import de.uniks.stp25.settletp.util.PasswordUtil;
+import de.uniks.stp25.settletp.util.PasswordResponse;
 import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
+import java.io.IOException;
 import javafx.event.ActionEvent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -27,7 +31,9 @@ import retrofit2.HttpException;
 public class RegisterController extends SimpleController {
 
     @Inject
-    public UserService authService;
+    public UserService userService;
+    @Inject
+    public AuthService authService;
 
     public VBox registerPane;
     public TextField usernameField;
@@ -98,35 +104,34 @@ public class RegisterController extends SimpleController {
         String password1 = passwordField1.getText();
         String password2 = passwordField2.getText();
 
-        if (!PasswordUtil.arePasswordsIdentical(password1, password2)) {
+        if (!password1.equals(password2)) {
             messageBar.setText("Passwords do not match");
             DesignUtil.shake(passwordField1, 50);
             DesignUtil.shake(passwordField2, 50);
             registerProgressIndicator.setVisible(false);
             return;
         }
-
-        if (!PasswordUtil.isPasswordValid(password1)) {
-            messageBar.setText("Password is too short");
+        PasswordResponse passwordResponse = PasswordResponse.getFailedResponse(password1);
+        if (passwordResponse != null) {
+            messageBar.setText(passwordResponse.getMessage());
             DesignUtil.shake(passwordField1, 50);
             DesignUtil.shake(passwordField2, 50);
             registerProgressIndicator.setVisible(false);
             return;
         }
 
-        String avatar = AvatarUtil.getBase64Avatar(
-            "de/uniks/stp25/settletp/assets/avatars/default_avatar.png");
-        Disposable disposable = authService.createUser(username, avatar, password1)
+        String avatar = null;
+        //AvatarUtil.getBase64Avatar("de/uniks/stp25/settletp/assets/avatars/default_avatar.png");
+        Disposable disposable = userService.createUser(username, avatar, password1)
             .observeOn(fx_Scheduler)
             .subscribe(
-                response -> {
-                    app.show("/login/login");
-                },
+                user -> handleResponseUserCreated(user, username, password1),
                 error -> {
                     ErrorHandler handler = new ErrorHandler()
                         .on(400, this::handleErrorPasswordTooShort)
                         .on(409, this::handleErrorUserAlreadyExists)
-                        .on(429, this::handleRateLimitReached);
+                        .on(429, this::handleRateLimitReached)
+                        .onErrorType(IOException.class, this::handleErrorServerError);
                     handler.handle(error);
                     registerProgressIndicator.setVisible(false);
                 },
@@ -138,12 +143,39 @@ public class RegisterController extends SimpleController {
         disposables.add(disposable);
     }
 
+    private void handleErrorServerError(IOException e) {
+        messageBar.setText("Server unreachable. Please try again later.");
+    }
+
+    private void handleResponseUserCreated(User user, String username, String password) {
+        // user needs to be logged in
+        Disposable dis = authService.login(username, password)
+            .observeOn(fx_Scheduler)
+            .subscribe(
+                this::handleResponseUserLoggedIn,
+                error -> {
+                    ErrorHandler handler = new ErrorHandler()
+                        .defaultHandler(throwable -> {
+                            Dialog.error(throwable, "Login failed");
+                        });
+                    handler.handle(error);
+                    registerProgressIndicator.setVisible(false);
+                }
+            );
+        disposables.add(dis);
+    }
+
+    private void handleResponseUserLoggedIn(LoginResult loginResult) {
+        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe());
+        app.show("/login/mainLobby");
+    }
+
     private void handleRateLimitReached(HttpException e) {
         Dialog.error(e, "Rate Limit Reached");
     }
 
     private void handleErrorUserAlreadyExists(HttpException e) {
-        messageBar.setText("User already exists");
+        messageBar.setText("Username already taken. Please choose another.");
         DesignUtil.shake(usernameField, 50);
     }
 
