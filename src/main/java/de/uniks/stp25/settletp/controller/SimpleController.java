@@ -11,8 +11,7 @@ public class SimpleController {
     public FulibFxApp app;
 
     // reference to the main app thread
-    @Inject
-    public Scheduler fxScheduler;
+    public Scheduler fx_Scheduler = FulibFxApp.FX_SCHEDULER;
 
     // manages the lifecycle of RxJava subscriptions
     public CompositeDisposable disposables = new CompositeDisposable();

@@ -10,13 +10,14 @@ import javax.inject.Inject;
 
 public class AuthService {
 
+    @Inject
     AuthRepository authRepository;
+    @Inject
     TokenProvider tokenProvider;
 
     @Inject
-    public AuthService(AuthRepository authRepository, TokenProvider tokenProvider) {
-        this.authRepository = authRepository;
-        this.tokenProvider = tokenProvider;
+    public AuthService() {
+        System.out.println("AuthService created");
     }
 
     public Observable<LoginResult> login(String username, String password) {
@@ -24,6 +25,7 @@ public class AuthService {
         return authRepository.login(loginDto).map(
             loginResult -> {
                 tokenProvider.setAccessToken(loginResult.accessToken());
+                tokenProvider.setCurrentUser(loginResult.toUser());
                 return loginResult;
             }
         );

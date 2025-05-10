@@ -31,7 +31,11 @@ dependencies {
     testImplementation group: 'org.testfx', name: 'openjfx-monocle', version: '21.0.2'
 
     // https://mvnrepository.com/artifact/org.mockito/mockito-core
-    testImplementation group: 'org.mockito', name: 'mockito-core', version: '5.15.2'
+    testImplementation "org.mockito:mockito-inline:4.+"
+    testImplementation "org.mockito:mockito-junit-jupiter:5.5.0"
+
+    testImplementation "com.google.dagger:dagger:2.51"
+    testAnnotationProcessor "com.google.dagger:dagger-compiler:2.51"
 
     // https://mvnrepository.com/artifact/org.hamcrest/hamcrest
     implementation group: 'org.hamcrest', name: 'hamcrest', version: '3.0'

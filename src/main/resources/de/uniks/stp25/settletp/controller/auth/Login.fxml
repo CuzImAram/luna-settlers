@@ -15,7 +15,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane prefHeight="400" prefWidth="600" stylesheets="@style/background.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
+<AnchorPane prefHeight="400" prefWidth="600" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
 
   <VBox fx:id="loginPane" alignment="CENTER_LEFT" fillWidth="true" spacing="20" styleClass="login-box" AnchorPane.bottomAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20" AnchorPane.topAnchor="20">
     <padding>
@@ -69,6 +69,7 @@
           </Button>
         </children>
       </StackPane>
+         <Label fx:id="messageBar" />
     </VBox>
 
     <!-- Progress + Sign In -->

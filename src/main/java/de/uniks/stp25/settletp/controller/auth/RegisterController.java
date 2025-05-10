@@ -3,6 +3,11 @@ package de.uniks.stp25.settletp.controller.auth;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
+import de.uniks.stp25.settletp.util.PasswordUtil;
+import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.event.ActionEvent;
 import javafx.scene.control.Button;
@@ -16,6 +21,7 @@ import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
+import retrofit2.HttpException;
 
 @Controller
 public class RegisterController extends SimpleController {
@@ -33,6 +39,8 @@ public class RegisterController extends SimpleController {
     public ProgressIndicator registerProgressIndicator;
     public Label loginLabel;
     public Button loginButton;
+    public Label messageBar;
+    public Button signUpButton;
 
     @Inject
     public RegisterController() {
@@ -49,6 +57,13 @@ public class RegisterController extends SimpleController {
     public void render() {
         passwordField1.textProperty().bindBidirectional(passwordVisibleField1.textProperty());
         passwordField2.textProperty().bindBidirectional(passwordVisibleField2.textProperty());
+        passwordField1.textProperty().addListener(
+            (observable, oldValue, newValue) -> updateSignUpButton()
+        );
+        passwordField2.textProperty().addListener(
+            (observable, oldValue, newValue) -> updateSignUpButton()
+        );
+        updateSignUpButton();
     }
 
 
@@ -60,36 +75,21 @@ public class RegisterController extends SimpleController {
 
     public void togglePasswordVisibility1(ActionEvent actionEvent) {
         boolean visible = passwordVisibleField1.isVisible();
-        if (visible) {
-            // show masked text
-            passwordVisibleField1.setVisible(false);
-            passwordVisibleField1.setManaged(false);
-            passwordField1.setVisible(true);
-            passwordField1.setManaged(true);
-        } else {
-            // show text
-            passwordVisibleField1.setVisible(true);
-            passwordVisibleField1.setManaged(true);
-            passwordField1.setVisible(false);
-            passwordField1.setManaged(false);
-        }
+        JavaFxUtil.setPasswordVisibility(passwordVisibleField1, passwordField1, !visible);
     }
 
     public void togglePasswordVisibility2(ActionEvent actionEvent) {
         boolean visible = passwordVisibleField2.isVisible();
-        if (visible) {
-            // show masked text
-            passwordVisibleField2.setVisible(false);
-            passwordVisibleField2.setManaged(false);
-            passwordField2.setVisible(true);
-            passwordField2.setManaged(true);
-        } else {
-            // show text
-            passwordVisibleField2.setVisible(true);
-            passwordVisibleField2.setManaged(true);
-            passwordField2.setVisible(false);
-            passwordField2.setManaged(false);
-        }
+        JavaFxUtil.setPasswordVisibility(passwordVisibleField2, passwordField2, !visible);
+    }
+
+    public void updateSignUpButton() {
+        boolean isUsernameEmpty = usernameField.getText().isEmpty();
+        boolean isPassword1Empty = passwordField1.getText().isEmpty();
+        boolean isPassword2Empty = passwordField2.getText().isEmpty();
+        boolean isSignUpButtonDisabled =
+            isUsernameEmpty || isPassword1Empty || isPassword2Empty;
+        signUpButton.setDisable(isSignUpButtonDisabled);
     }
 
     public void handleSignUp(ActionEvent actionEvent) {
@@ -97,18 +97,37 @@ public class RegisterController extends SimpleController {
         String username = usernameField.getText();
         String password1 = passwordField1.getText();
         String password2 = passwordField2.getText();
+
+        if (!PasswordUtil.arePasswordsIdentical(password1, password2)) {
+            messageBar.setText("Passwords do not match");
+            DesignUtil.shake(passwordField1, 50);
+            DesignUtil.shake(passwordField2, 50);
+            registerProgressIndicator.setVisible(false);
+            return;
+        }
+
+        if (!PasswordUtil.isPasswordValid(password1)) {
+            messageBar.setText("Password is too short");
+            DesignUtil.shake(passwordField1, 50);
+            DesignUtil.shake(passwordField2, 50);
+            registerProgressIndicator.setVisible(false);
+            return;
+        }
+
         String avatar = AvatarUtil.getBase64Avatar(
             "de/uniks/stp25/settletp/assets/avatars/default_avatar.png");
         Disposable disposable = authService.createUser(username, avatar, password1)
-            .observeOn(fxScheduler)
+            .observeOn(fx_Scheduler)
             .subscribe(
                 response -> {
-                    System.out.println("Registration successful: " + response);
-                    app.show("/login/mainLobby");
+                    app.show("/login/login");
                 },
                 error -> {
-                    System.out.println("Registration failed: " + error);
-                    error.printStackTrace();
+                    ErrorHandler handler = new ErrorHandler()
+                        .on(400, this::handleErrorPasswordTooShort)
+                        .on(409, this::handleErrorUserAlreadyExists)
+                        .on(429, this::handleRateLimitReached);
+                    handler.handle(error);
                     registerProgressIndicator.setVisible(false);
                 },
                 () -> {
@@ -117,6 +136,20 @@ public class RegisterController extends SimpleController {
                 }
             );
         disposables.add(disposable);
+    }
+
+    private void handleRateLimitReached(HttpException e) {
+        Dialog.error(e, "Rate Limit Reached");
+    }
+
+    private void handleErrorUserAlreadyExists(HttpException e) {
+        messageBar.setText("User already exists");
+        DesignUtil.shake(usernameField, 50);
+    }
+
+    private void handleErrorPasswordTooShort(HttpException e) {
+        messageBar.setText("Password is too short");
+
     }
 
     public void handleLogin(ActionEvent actionEvent) {

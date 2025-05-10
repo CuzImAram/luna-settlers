@@ -8,8 +8,17 @@ import java.util.Objects;
 import javafx.scene.control.Alert;
 import retrofit2.HttpException;
 
+/**
+ * Utility class for displaying error dialogs.
+ */
 public class Dialog {
 
+    /**
+     * Displays an error dialog with the given exception and header.
+     *
+     * @param exception    The exception to display.
+     * @param dialogHeader The header of the dialog.
+     */
     public static void error(Throwable exception, String dialogHeader) {
         if (exception instanceof HttpException httpError) {
             String message;

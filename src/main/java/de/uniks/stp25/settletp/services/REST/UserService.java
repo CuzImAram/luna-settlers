@@ -9,35 +9,70 @@ import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
 import javax.inject.Inject;
 
+/**
+ * UserService is a service class that provides methods to interact with the UserRepository. It
+ * allows for creating, retrieving, updating, and deleting users.
+ */
 public class UserService {
 
     UserRepository userRepository;
     TokenProvider tokenProvider;
 
+    /**
+     * Constructor for UserService.
+     *
+     * @param userRepository the UserRepository instance to be used for user operations
+     * @param tokenProvider  the TokenProvider instance to be used for token operations
+     */
     @Inject
     public UserService(UserRepository userRepository, TokenProvider tokenProvider) {
         this.userRepository = userRepository;
         this.tokenProvider = tokenProvider;
     }
 
+    /**
+     * Get a list of all users from the UserRepository.
+     *
+     * @return an Observable that emits the result
+     */
     public Observable<List<User>> getUsers() {
         return this.userRepository.getUsers();
     }
 
+    /**
+     * Create a new user using the UserRepository.
+     *
+     * @return an Observable that emits the result
+     */
     public Observable<User> createUser(String username, String avatar, String password) {
         return this.userRepository.postUser(new CreateUserDto(username, avatar, password));
     }
 
+    /**
+     * Get a user by ID from the UserRepository.
+     *
+     * @return an Observable that emits the result
+     */
     public Observable<User> getUserById(String userId) {
         return this.userRepository.getUserById(userId);
     }
 
+    /**
+     * Update a user using the UserRepository.
+     *
+     * @return an Observable that emits the result
+     */
     public Observable<User> updateUser(String userId, String username, String status, String avatar,
         List<String> friends, String password) {
         return this.userRepository.patchUser(userId,
             new UpdateUserDto(username, status, avatar, friends, password));
     }
 
+    /**
+     * Delete a user using the UserRepository.
+     *
+     * @return an Observable that emits the result
+     */
     public Observable<User> deleteUser(String userId) {
         return this.userRepository.deleteUser(userId);
     }

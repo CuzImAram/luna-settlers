@@ -1,3 +1,4 @@
+
 .root {
   -fx-background-image: url("background.png"); /* Relativer Pfad zum Bild */
   -fx-background-repeat: repeat;

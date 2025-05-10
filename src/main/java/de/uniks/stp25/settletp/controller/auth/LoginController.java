@@ -3,7 +3,12 @@ package de.uniks.stp25.settletp.controller.auth;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
+import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
+import java.io.IOException;
+import java.net.UnknownHostException;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -17,6 +22,7 @@ import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
+import retrofit2.HttpException;
 
 @Title("Login")
 @Controller
@@ -41,6 +47,8 @@ public class LoginController extends SimpleController {
     public ProgressIndicator loginProgressIndicator;
     @FXML
     public Button registerButton;
+    @FXML
+    public Label messageBar;
 
     @Inject
     public LoginController() {
@@ -80,23 +88,54 @@ public class LoginController extends SimpleController {
         String username = usernameField.getText();
         String password = passwordField.getText();
         Disposable disposable = authService.login(username, password)
-            .observeOn(fxScheduler)
+            .observeOn(fx_Scheduler)
             .subscribe(
                 response -> {
-                    System.out.println("Login successful: " + response);
+                    handleSuccessfulLogin();
                 },
                 error -> {
+                    ErrorHandler handler = new ErrorHandler()
+                        .on(401, this::handleErrorInvalidCredentials)
+                        .on(400, this::handleErrorPasswordTooShort)
+                        .on(429, this::handleErrorRateLimitReached)
+                        .onErrorType(UnknownHostException.class, e -> {
+                            messageBar.setText(
+                                "Connection failed. Please check your internet connection and try again.");
+                            DesignUtil.shake(usernameField, 50);
+                            DesignUtil.shake(passwordField, 50);
+                        })
+                        .onErrorType(IOException.class, this::handleErrorServerNotFound);
+                    handler.handle(error);
                     loginProgressIndicator.setVisible(false);
-                    Dialog.error(error, "Login failed");
-                    System.out.println("Login failed: " + error);
-                    throw new RuntimeException(error);
                 },
                 () -> {
                     loginProgressIndicator.setVisible(false);
-                    app.show("/login/mainLobby");
                 }
             );
         disposables.add(disposable);
+    }
+
+    private void handleErrorServerNotFound(IOException e) {
+        messageBar.setText("Server unreachable. Please try again later.");
+    }
+
+    private void handleSuccessfulLogin() {
+        app.show("/login/mainLobby");
+    }
+
+    private void handleErrorPasswordTooShort(HttpException e) {
+        messageBar.setText("Password too short");
+        DesignUtil.shake(passwordField, 50);
+    }
+
+    private void handleErrorRateLimitReached(HttpException e) {
+        Dialog.error(e, "Rate limit reached");
+    }
+
+    private void handleErrorInvalidCredentials(HttpException throwable) {
+        messageBar.setText("Invalid password. Please try again.");
+        DesignUtil.shake(passwordField, 50);
+        DesignUtil.shake(usernameField, 50);
     }
 
     @FXML
@@ -118,19 +157,7 @@ public class LoginController extends SimpleController {
 
     private void togglePasswordVisibility() {
         boolean visible = passwordVisibleField.isVisible();
-        if (visible) {
-            // show masked text
-            passwordVisibleField.setVisible(false);
-            passwordVisibleField.setManaged(false);
-            passwordField.setVisible(true);
-            passwordField.setManaged(true);
-        } else {
-            // show text
-            passwordVisibleField.setVisible(true);
-            passwordVisibleField.setManaged(true);
-            passwordField.setVisible(false);
-            passwordField.setManaged(false);
-        }
+        JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);
     }
 
 }
