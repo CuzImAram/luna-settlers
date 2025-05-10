@@ -14,23 +14,23 @@ import retrofit2.http.Path;
 
 public interface GameMembersRepository {
 
-    @GET("/games/{gameId}/members")
+    @GET("games/{gameId}/members")
     Observable<List<Member>> getGameMembers(@Path("gameId") String gameId);
 
-    @POST("/games/{gameId}/members")
+    @POST("games/{gameId}/members")
     Observable<Member> createGameMember(@Path("gameId") String gameId,
         @Body CreateMemberDto createMemberDto);
 
-    @GET("/games/{gameId}/members/{userId}")
+    @GET("games/{gameId}/members/{userId}")
     Observable<Member> getGameMemberById(@Path("gameId") String gameId,
         @Path("userId") String userId);
 
-    @PATCH("/games/{gameId}/members/{userId}")
+    @PATCH("games/{gameId}/members/{userId}")
     Observable<Member> updateGameMember(@Path("gameId") String gameId,
         @Path("userId") String userId,
         @Body UpdateMemberDto updateMemberDto);
 
-    @DELETE("/games/{gameId}/members/{userId}")
+    @DELETE("games/{gameId}/members/{userId}")
     Observable<Member> deleteGameMember(@Path("gameId") String gameId,
         @Path("userId") String userId);
 }

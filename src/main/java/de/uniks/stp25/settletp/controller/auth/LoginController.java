@@ -1,0 +1,163 @@
+package de.uniks.stp25.settletp.controller.auth;
+
+import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.services.REST.AuthService;
+import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
+import de.uniks.stp25.settletp.util.design.DesignUtil;
+import io.reactivex.rxjava3.disposables.Disposable;
+import java.io.IOException;
+import java.net.UnknownHostException;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import retrofit2.HttpException;
+
+@Title("Login")
+@Controller
+public class LoginController extends SimpleController {
+
+    @Inject
+    public AuthService authService;
+
+    @FXML
+    public TextField usernameField;
+    @FXML
+    public PasswordField passwordField;
+    @FXML
+    public TextField passwordVisibleField;
+    @FXML
+    public ImageView toggleEye;
+    @FXML
+    public Button signInButton;
+    @FXML
+    public Label registerLabel;
+    @FXML
+    public ProgressIndicator loginProgressIndicator;
+    @FXML
+    public Button registerButton;
+    @FXML
+    public Label messageBar;
+
+    @Inject
+    public LoginController() {
+    }
+
+
+    @OnInit
+    public void init() {
+        super.init();
+    }
+
+    @OnRender
+    public void render() {
+        updateLoginButton();
+        usernameField.textProperty().addListener(
+            (observable, oldValue, newValue) -> updateLoginButton()
+        );
+        passwordField.textProperty().addListener(
+            (observable, oldValue, newValue) -> updateLoginButton()
+        );
+        // synchronise password field with visible password field
+        passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
+        toggleEye.onMouseClickedProperty().addListener(
+            (observable, oldValue, newValue) -> togglePasswordVisibility()
+        );
+    }
+
+    @OnDestroy
+    public void destroy() {
+        super.dispose();
+    }
+
+
+    @FXML
+    public void handleSignInButton() {
+        loginProgressIndicator.setVisible(true);
+        String username = usernameField.getText();
+        String password = passwordField.getText();
+        Disposable disposable = authService.login(username, password)
+            .observeOn(fx_Scheduler)
+            .subscribe(
+                response -> {
+                    handleSuccessfulLogin();
+                },
+                error -> {
+                    ErrorHandler handler = new ErrorHandler()
+                        .on(401, this::handleErrorInvalidCredentials)
+                        .on(400, this::handleErrorPasswordTooShort)
+                        .on(429, this::handleErrorRateLimitReached)
+                        .onErrorType(UnknownHostException.class, e -> {
+                            messageBar.setText(
+                                "Connection failed. Please check your internet connection and try again.");
+                            DesignUtil.shake(usernameField, 50);
+                            DesignUtil.shake(passwordField, 50);
+                        })
+                        .onErrorType(IOException.class, this::handleErrorServerNotFound);
+                    handler.handle(error);
+                    loginProgressIndicator.setVisible(false);
+                },
+                () -> {
+                    loginProgressIndicator.setVisible(false);
+                }
+            );
+        disposables.add(disposable);
+    }
+
+    private void handleErrorServerNotFound(IOException e) {
+        messageBar.setText("Server unreachable. Please try again later.");
+    }
+
+    private void handleSuccessfulLogin() {
+        app.show("/login/mainLobby/gameLobby");
+    }
+
+    private void handleErrorPasswordTooShort(HttpException e) {
+        messageBar.setText("Password too short");
+        DesignUtil.shake(passwordField, 50);
+    }
+
+    private void handleErrorRateLimitReached(HttpException e) {
+        Dialog.error(e, "Rate limit reached");
+    }
+
+    private void handleErrorInvalidCredentials(HttpException throwable) {
+        messageBar.setText("Invalid password. Please try again.");
+        DesignUtil.shake(passwordField, 50);
+        DesignUtil.shake(usernameField, 50);
+    }
+
+    @FXML
+    public void handleToggleVisibility() {
+        togglePasswordVisibility();
+    }
+
+    @FXML
+    public void handleRegisterButton() {
+        app.show("/login/register");
+    }
+
+
+    private void updateLoginButton() {
+        boolean isUsernameEmpty = usernameField.getText().isEmpty();
+        boolean isPasswordEmpty = passwordField.getText().isEmpty();
+        signInButton.setDisable(isUsernameEmpty || isPasswordEmpty);
+    }
+
+    private void togglePasswordVisibility() {
+        boolean visible = passwordVisibleField.isVisible();
+        JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);
+    }
+
+}

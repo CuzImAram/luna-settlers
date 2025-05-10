@@ -14,18 +14,18 @@ import retrofit2.http.Path;
 
 public interface GamesRepository {
 
-    @GET("/games")
+    @GET("games")
     Observable<List<Game>> getGames();
 
-    @POST("/games")
+    @POST("games")
     Observable<Game> createGame(CreateGameDto createGameDto);
 
-    @GET("/games/{id}")
+    @GET("games/{id}")
     Observable<Game> getGameById(@Path("id") String gameId);
 
-    @PATCH("/games/{id}")
+    @PATCH("games/{id}")
     Observable<Game> updateGame(@Path("id") String gameId, @Body UpdateGameDto updateGameDto);
 
-    @DELETE("/games/{id}")
+    @DELETE("games/{id}")
     Observable<Game> deleteGame(@Path("id") String gameId);
 }

@@ -9,10 +9,10 @@ import retrofit2.http.POST;
 
 public interface AuthRepository {
 
-    @POST("/auth/login")
+    @POST("auth/login")
     Observable<LoginResult> login(@Body LoginDto loginDto);
 
-    @POST("/auth/refresh")
+    @POST("auth/refresh")
     Observable<LoginResult> refresh(@Body RefreshDto refreshDto);
 /*
     @POST("/auth/logout")

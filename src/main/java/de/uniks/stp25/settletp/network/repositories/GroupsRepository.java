@@ -14,19 +14,19 @@ import retrofit2.http.Path;
 
 public interface GroupsRepository {
 
-    @GET("/groups")
+    @GET("groups")
     Observable<List<Group>> getGroups();
 
-    @POST("/groups")
+    @POST("groups")
     Observable<Group> createGroup(CreateGroupDto createGroupDto);
 
-    @GET("/groups/{id}")
+    @GET("groups/{id}")
     Observable<Group> getGroupById(@Path("id") String groupId);
 
-    @PATCH("/groups/{id}")
+    @PATCH("groups/{id}")
     Observable<Group> updateGroup(@Path("id") String groupId, @Body UpdateGroupDto updateGroupDto);
 
-    @DELETE("/groups/{id}")
+    @DELETE("groups/{id}")
     Observable<Group> deleteGroup(@Path("id") String groupId);
 
 }

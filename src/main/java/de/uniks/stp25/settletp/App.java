@@ -16,16 +16,21 @@ public class App extends FulibFxApp {
   MainComponent component;
   ChatMessageWSComponent chatMessageWSComponent;
 
-  public App() {
-    super();
-    this.component = DaggerMainComponent.builder().mainApp(this).build();
-    this.chatMessageWSComponent = DaggerChatMessageWSComponent.create();
-  }
+    public App() {
+        super();
+    }
 
     @Inject
     Routes routes;
 
 
+        this.component = DaggerMainComponent
+            .builder()
+            .mainApp(this)
+            .build();
+
+        primaryStage.setWidth(600);
+        primaryStage.setHeight(400);
 
   @Override
   public void start(Stage primaryStage) {
@@ -45,9 +50,13 @@ public class App extends FulibFxApp {
       // fulibFx -> init auto refresher
       autoRefresher().setup(Path.of("src/main/resources/de/uniks/stp25/settletp/controller"));
 
-      show("Message");
-    } catch (Exception e) {
-      LOGGER.log(Level.SEVERE, "Error starting application", e);
+            show("login/register");
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error starting application", e);
+        }
     }
-  }
+
+    public void setComponent(MainComponent component) {
+        this.component = component;
+    }
 }
