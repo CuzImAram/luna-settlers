@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.routing;
 
-import de.uniks.stp25.settletp.controller.menu.DirectMessageController;
+import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.controller.menu.StartController;
 import javax.inject.Inject;
@@ -21,6 +21,15 @@ public class Routes {
   @Route("login/mainLobby")
   @Inject
   public Provider<MainLobbyController> mainLobbyController;
+
+    @Inject
+    // main lobby route
+    public Provider<MainLobbyController> mainLobbyController;
+
+    @Route("login/mainLobby/gameLobby")
+    @Inject
+    // game lobby route
+    public Provider<GameLobbyController> gameLobbyController;
 
     @Inject
     public Routes() {

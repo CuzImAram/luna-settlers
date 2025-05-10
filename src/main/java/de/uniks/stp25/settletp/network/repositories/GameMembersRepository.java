@@ -1,25 +1,36 @@
 package de.uniks.stp25.settletp.network.repositories;
 
+import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.CreateMemberDto;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
-import retrofit2.Call;
-import retrofit2.http.*;
-
-import java.lang.reflect.Member;
+import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
+import retrofit2.http.Body;
+import retrofit2.http.DELETE;
+import retrofit2.http.GET;
+import retrofit2.http.PATCH;
+import retrofit2.http.POST;
+import retrofit2.http.Path;
 
 public interface GameMembersRepository {
+
     @GET("/games/{gameId}/members")
-    Call<List<Member>> getGameMembers(@Path("gameId") String gameId);
+    Observable<List<Member>> getGameMembers(@Path("gameId") String gameId);
+
     @POST("/games/{gameId}/members")
-    Call<Member> createGameMember(@Path("gameId") String gameId, @Body CreateMemberDto createMemberDto);
+    Observable<Member> createGameMember(@Path("gameId") String gameId,
+        @Body CreateMemberDto createMemberDto);
 
     @GET("/games/{gameId}/members/{userId}")
-    Call<Member> getGameMemberById(@Path("gameId") String gameId, @Path("userId") String userId);
+    Observable<Member> getGameMemberById(@Path("gameId") String gameId,
+        @Path("userId") String userId);
 
     @PATCH("/games/{gameId}/members/{userId}")
-    Call<Member> updateGameMember(@Path("gameId") String gameId, @Path("userId") String userId, @Body UpdateMemberDto updateMemberDto);
+    Observable<Member> updateGameMember(@Path("gameId") String gameId,
+        @Path("userId") String userId,
+        @Body UpdateMemberDto updateMemberDto);
 
     @DELETE("/games/{gameId}/members/{userId}")
-    Call<Member> deleteGameMember(@Path("gameId") String gameId, @Path("userId") String userId);
+    Observable<Member> deleteGameMember(@Path("gameId") String gameId,
+        @Path("userId") String userId);
 }

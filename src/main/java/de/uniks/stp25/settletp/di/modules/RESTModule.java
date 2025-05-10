@@ -5,6 +5,7 @@ import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.DefaultTokenProvider;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.*;
+import de.uniks.stp25.settletp.services.REST.AuthService;
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
 import retrofit2.converter.moshi.MoshiConverterFactory;
@@ -13,7 +14,7 @@ import javax.inject.Singleton;
 
 @Module
 public class RESTModule {
-
+    // Repo Providers START
     @Singleton
     @Provides
     static Retrofit provideRetrofit(TokenProvider tokenProvider) {
@@ -71,7 +72,16 @@ public class RESTModule {
     static UserRepository provideUserRepository(Retrofit retrofit) {
         return retrofit.create(UserRepository.class);
     }
+    // Repo Providers END
 
+    // Service Providers START
+    @Singleton
+    @Provides
+    static AuthService provideAuthService(AuthRepository authRepository) {
+        return new AuthService(authRepository);
+    }
+
+    // Service Providers END
 
     // Auth Token Provider
     @Provides
