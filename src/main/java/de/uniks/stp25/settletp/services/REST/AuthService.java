@@ -26,7 +26,6 @@ public class AuthService {
 
     @Inject
     public AuthService() {
-        System.out.println("AuthService created");
     }
 
     public Observable<LoginResult> login(String username, String password) {

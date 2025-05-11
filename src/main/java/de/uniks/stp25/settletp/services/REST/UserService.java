@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.services.REST;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateUserDto;
 import de.uniks.stp25.settletp.model.dto.UpdateUserDto;
+import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import io.reactivex.rxjava3.core.Observable;
@@ -26,7 +27,6 @@ public class UserService {
      */
     @Inject
     public UserService() {
-
     }
 
     /**
@@ -61,10 +61,14 @@ public class UserService {
      *
      * @return an Observable that emits the result
      */
-    public Observable<User> updateUser(String userId, String username, String status, String avatar,
+    public Observable<User> updateUser(String userId, String username, Status status, String avatar,
         List<String> friends, String password) {
         return this.userRepository.patchUser(userId,
-            new UpdateUserDto(username, status, avatar, friends, password));
+            new UpdateUserDto(username, status.getStatus(), avatar, friends, password));
+    }
+
+    public Observable<User> setStatus(User user, Status status) {
+        return updateUser(user.id(), user.name(), status, user.avatar(), user.friends(), null);
     }
 
     /**
