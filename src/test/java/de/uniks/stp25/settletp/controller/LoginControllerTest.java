@@ -11,6 +11,7 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.dto.LoginDto;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import io.reactivex.rxjava3.core.Observable;
