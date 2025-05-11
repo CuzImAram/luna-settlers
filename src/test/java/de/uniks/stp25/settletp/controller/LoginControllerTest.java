@@ -2,6 +2,7 @@
 package de.uniks.stp25.settletp.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -232,5 +233,22 @@ public class LoginControllerTest extends ControllerTest {
      */
         assertEquals("Server unreachable. Please try again later.",
             lookup("#messageBar").queryLabeled().getText());
+    }
+
+    @Test
+    public void testNavigateToSignUpFromLogin() {
+        // Ensure login pane is visible
+        javafx.scene.layout.VBox loginPane = lookup("#loginPane").queryAs(
+            javafx.scene.layout.VBox.class);
+        assertTrue(loginPane.isVisible(), "Login pane should be visible at start");
+
+        // Click the "Sign up now" link
+        clickOn("#registerButton");
+        waitForFxEvents();
+
+        // Ensure register pane is visible
+        javafx.scene.layout.VBox registerPane = lookup("#registerPane").queryAs(
+            javafx.scene.layout.VBox.class);
+        assertTrue(registerPane.isVisible(), "Register pane should be visible after navigation");
     }
 }

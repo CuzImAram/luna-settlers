@@ -117,7 +117,17 @@ public class RegisterController extends SimpleController {
 
     public void handleSignUp(ActionEvent actionEvent) {
         registerProgressIndicator.setVisible(true);
-        String username = usernameField.getText();
+        // Trim username and validate no internal spaces
+        String rawUsername = usernameField.getText();
+        String username = rawUsername == null ? "" : rawUsername.trim();
+        if (username.contains(" ")) {
+            messageBar.setText("Username must not contain spaces");
+            DesignUtil.shake(usernameField, 50);
+            DesignUtil.shake(passwordField1, 50);
+            DesignUtil.shake(passwordField2, 50);
+            registerProgressIndicator.setVisible(false);
+            return;
+        }
         String password1 = passwordField1.getText();
         String password2 = passwordField2.getText();
 
@@ -183,8 +193,8 @@ public class RegisterController extends SimpleController {
     }
 
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
-        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe());
         app.show("/login/mainLobby");
+        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe());
     }
 
     private void handleRateLimitReached(HttpException e) {
