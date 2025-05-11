@@ -19,6 +19,9 @@ public class AvatarUtil {
      * @return the Base64 encoded string of the image, or null if an error occurs
      */
     public static String getBase64Avatar(String avatarPath) {
+        if (avatarPath == null) {
+            return null;
+        }
         try {
             File file = new File(avatarPath);
             BufferedImage image = ImageIO.read(file);
