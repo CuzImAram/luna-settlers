@@ -1,6 +1,9 @@
 package de.uniks.stp25.settletp.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
@@ -20,9 +23,12 @@ import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.AvatarUtil;
 import io.reactivex.rxjava3.core.Observable;
 import java.io.IOException;
 import java.util.List;
+import javafx.scene.control.Button;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import okhttp3.ResponseBody;
 import org.junit.jupiter.api.Test;
@@ -261,4 +267,114 @@ public class RegisterControllerTest extends ControllerTest {
         String errorText = lookup("#messageBar").queryLabeled().getText();
         assertEquals("Username already taken. Please choose another.", errorText);
     }
+
+    @Test
+    public void testChooseAvatarUpdatesPreviewAndHighlight() {
+        // Open the avatar picker overlay
+        clickOn("#chooseIconButton");
+        waitForFxEvents();
+        // Ensure the avatar grid is visible
+        GridPane avatarGrid = lookup("#avatarGrid").queryAs(GridPane.class);
+        assertTrue(avatarGrid.isVisible(),
+            "Avatar grid should be visible after clicking chooseIconButton");
+        // Determine first avatar button ID
+        List<String> paths = AvatarUtil.getAvatarResourcePaths();
+        assertFalse(paths.isEmpty(), "No avatar resources found");
+        String firstPath = paths.get(0);
+        String filename = firstPath.substring(firstPath.lastIndexOf('/') + 1);
+        String idName = filename.contains(".")
+            ? filename.substring(0, filename.lastIndexOf('.'))
+            : filename;
+        String buttonId = "#avatar-" + idName;
+        // Capture the preview graphic before selection
+        javafx.scene.control.Button chooseBtn = lookup("#chooseIconButton").queryButton();
+        javafx.scene.Node graphicBefore = chooseBtn.getGraphic();
+        // Click the first avatar and wait
+        clickOn(buttonId);
+        waitForFxEvents();
+        // The preview button graphic should have been replaced
+        javafx.scene.Node graphicAfter = chooseBtn.getGraphic();
+        assertNotSame(graphicBefore, graphicAfter,
+            "Preview graphic should be replaced upon avatar selection");
+        // The preview button should be highlighted
+        Button previewBtn = lookup("#chooseIconButton").queryButton();
+        String previewStyle = previewBtn.getStyle();
+        assertTrue(previewStyle.contains("-fx-border-color: #39A7DF"),
+            "Preview button should be highlighted with border-color #39A7DF");
+    }
+
+    
+    @Test
+    public void testSignupLeadingSpacesSuccess() {
+        // Stub createUser and login for a successful "Alice" registration
+        User alice = new User("1", "Alice", "offline", List.of(), "0", "0", null);
+        when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
+        LoginResult loginAlice = new LoginResult(
+            "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
+            "Alice", "offline", null, List.of(), "access", "refresh"
+        );
+        when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
+        User modifiedUser = new User("1", "Alice", "online", List.of(), "0", "0", null);
+        when(mockUserRepository.patchUser(
+            "1",
+            new UpdateUserDto(
+                "Alice",
+                "online",
+                null,
+                List.of(),
+                null)))
+            .thenReturn(Observable.just(modifiedUser));
+
+        // Leading spaces should be trimmed
+        clickOn("#usernameField").eraseText(20).write("  Alice");
+        clickOn("#passwordField1").eraseText(20).write("ValidPass1!");
+        clickOn("#passwordField2").eraseText(20).write("ValidPass1!");
+        clickOn("#signUpButton");
+        waitForFxEvents();
+        verify(app, times(1)).show("/login/mainLobby");
+    }
+
+    @Test
+    public void testSignupInternalSpacesError() {
+        // Internal space should trigger validation error
+        clickOn("#usernameField").eraseText(20).write("Alice Smith");
+        clickOn("#passwordField1").eraseText(20).write("ValidPass1!");
+        clickOn("#passwordField2").eraseText(20).write("ValidPass1!");
+        clickOn("#signUpButton");
+        waitForFxEvents();
+        assertEquals("Username must not contain spaces",
+            lookup("#messageBar").queryLabeled().getText());
+        verify(app, times(0)).show("/login/mainLobby");
+    }
+
+    @Test
+    public void testSignupTrailingSpacesSuccess() {
+        // Stub createUser and login again for trailing spaces
+        User alice = new User("1", "Alice", "offline", List.of(), "0", "0", null);
+        when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
+        LoginResult loginAlice = new LoginResult(
+            "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
+            "Alice", "offline", null, List.of(), "access", "refresh"
+        );
+        when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
+        User modifiedUser = new User("1", "Alice", "online", List.of(), "0", "0", null);
+        when(mockUserRepository.patchUser(
+            "1",
+            new UpdateUserDto(
+                "Alice",
+                "online",
+                null,
+                List.of(),
+                null)))
+            .thenReturn(Observable.just(modifiedUser));
+
+        clickOn("#usernameField").eraseText(20).write("Alice  ");
+        clickOn("#passwordField1").eraseText(20).write("ValidPass1!");
+        clickOn("#passwordField2").eraseText(20).write("ValidPass1!");
+        clickOn("#signUpButton");
+        waitForFxEvents();
+        verify(app, times(1)).show("/login/mainLobby");
+    }
+
+
 }
