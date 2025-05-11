@@ -1,0 +1,259 @@
+package de.uniks.stp25.settletp.controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+
+import de.uniks.stp25.settletp.controller.auth.RegisterController;
+import de.uniks.stp25.settletp.model.LoginResult;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.dto.CreateUserDto;
+import de.uniks.stp25.settletp.model.dto.LoginDto;
+import de.uniks.stp25.settletp.model.dto.UpdateUserDto;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.repositories.AuthRepository;
+import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.services.REST.AuthService;
+import de.uniks.stp25.settletp.services.REST.UserService;
+import io.reactivex.rxjava3.core.Observable;
+import java.io.IOException;
+import java.util.List;
+import javafx.stage.Stage;
+import okhttp3.ResponseBody;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+import retrofit2.HttpException;
+import retrofit2.Response;
+
+/**
+ * Test class for RegisterController.
+ */
+@ExtendWith(MockitoExtension.class)
+public class RegisterControllerTest extends ControllerTest {
+
+    @Mock
+    AuthRepository mockAuthRepository;
+
+    @Mock
+    UserRepository mockUserRepository;
+
+    @Mock
+    TokenProvider mockTokenProvider;
+
+    @Spy
+    @InjectMocks
+    AuthService authService; // ← realer Service, bekommt gemocktes Repository
+
+    @Spy
+    @InjectMocks
+    UserService userService; // ← realer Service, bekommt gemocktes Repository
+
+    @InjectMocks
+    RegisterController registerController;
+
+    @Override
+    public void start(Stage stage) throws Exception {
+        super.start(stage);
+        app.show(registerController);
+    }
+
+    @Test
+    public void testSuccessfulRegistration() {
+        /*
+         START
+         Hans sees the Sign Up screen with fields for username, password, confirm password, and “SIGN UP” button.
+         */
+
+        // Arrange:
+        User createdUser = new User("1", "Hans", "offline", List.of(), "0", "0", null);
+        when(mockUserRepository.postUser(new CreateUserDto("Hans", null, "ValidPass1!")))
+            .thenReturn(Observable.just(createdUser));
+
+        LoginResult fakeLoginResult = new LoginResult(
+            "2025-05-10T00:00:00Z",
+            "2025-05-10T01:00:00Z",
+            "1",
+            "Hans",
+            "offline",
+            null,
+            List.of(),
+            "accessToken",
+            "refreshToken"
+        );
+        when(mockAuthRepository.login(any(LoginDto.class)))
+            .thenReturn(Observable.just(fakeLoginResult));
+
+        User modifiedUser = new User("1", "Hans", "online", List.of(), "0", "0", null);
+        when(mockUserRepository.patchUser(
+            "1",
+            new UpdateUserDto(
+                "Hans",
+                "online",
+                null,
+                List.of(),
+                null)))
+            .thenReturn(Observable.just(modifiedUser));
+
+        /*
+         ACTION
+         Hans enters username “Hans” and password “ValidPass1!” into both password fields. He clicks “SIGN UP.”
+         */
+        clickOn("#usernameField").write("Hans");
+        clickOn("#passwordField1").write("ValidPass1!");
+        clickOn("#passwordField2").write("ValidPass1!");
+        clickOn("#signUpButton");
+
+        waitForFxEvents();
+
+        /*
+         RESULT
+         Hans’s new account is created.
+         He is automatically logged in.
+         He sees the Lobby screen.
+         */
+
+        verify(mockUserRepository, times(1)).patchUser(
+            eq("1"), // user id
+            eq(new UpdateUserDto("Hans", "online", null, List.of(), null))
+        );
+
+        verify(mockUserRepository, times(1)).postUser(any(CreateUserDto.class));
+        verify(mockAuthRepository, times(1)).login(any(LoginDto.class));
+        verify(app, times(1)).show("/login/mainLobby");
+    }
+
+    @Test
+    public void testInvalidPasswords() {
+        /*
+         START
+         Bob sees the Sign Up screen with fields for username, password, confirm password and the “SIGN UP” button.
+         */
+
+        /*
+         ACTION + RESULT
+         Bob enters username “Bob” and tries invalid passwords.
+         For each attempt, the Sign Up screen immediately shows an error message
+         and Bob is not signed up (no navigation happens).
+         */
+
+        attemptInvalidPassword("V1d!", "Password must be at least 8 characters long.");
+        attemptInvalidPassword("validpass1!",
+            "Password must contain at least one uppercase letter (A–Z).");
+        attemptInvalidPassword("VALIDPASS1!",
+            "Password must contain at least one lowercase letter (a–z).");
+        attemptInvalidPassword("ValidPass!", "Password must contain at least one digit (0–9).");
+        attemptInvalidPassword("ValidPass1",
+            "Password must contain at least one special character (e.g., !, @, #, $, %…).");
+        attemptInvalidPassword("Valid Pass1!", "Password must not contain spaces.");
+    }
+
+    private void attemptInvalidPassword(String password, String expectedMessage) {
+        // Reset fields before each attempt
+        clickOn("#usernameField").eraseText(10).write("Bob");
+        clickOn("#passwordField1").eraseText(20).write(password);
+        clickOn("#passwordField2").eraseText(20).write(password);
+        clickOn("#signUpButton");
+
+        waitForFxEvents();
+
+        // Check that the correct error message is displayed
+        assertEquals(expectedMessage, lookup("#messageBar").queryLabeled().getText());
+
+        // Ensure user is NOT navigated to Lobby
+        verify(app, times(0)).show("/login/mainLobby");
+    }
+
+    @Test
+    public void testGoToLoginScreen() {
+        /*
+         START
+         Hans sees the Sign Up screen and the link “Already have an account? Log in to continue your adventure.”
+         */
+
+        /*
+         ACTION
+         Hans clicks that link.
+         */
+        clickOn("#loginButton");  // assuming this is the fx:id of the link/button
+
+        waitForFxEvents();
+
+        /*
+         RESULT
+         The Login screen appears.
+         */
+        verify(app, times(1)).show("/login/login");
+    }
+
+    @Test
+    public void testServerUnreachableDuringRegistration() {
+        /*
+         START
+         Hans sees the Sign Up screen. The game server is down.
+         */
+
+        // Arrange:
+        // Simuliere Server-Down (z.B. IOException oder UnknownHostException)
+        when(mockUserRepository.postUser(any())).thenReturn(
+            Observable.error(new IOException("Server unreachable")));
+
+        /*
+         ACTION
+         Hans enters username “Hans” and password “ValidPass1!” into both password fields and clicks “SIGN UP.”
+         */
+        clickOn("#usernameField").write("Hans");
+        clickOn("#passwordField1").write("ValidPass1!");
+        clickOn("#passwordField2").write("ValidPass1!");
+        clickOn("#signUpButton");
+
+        waitForFxEvents();
+
+        /*
+         RESULT
+         A loading spinner appears briefly, then an error message “Server unreachable. Please try again later.” appears on the Sign Up screen.
+         */
+        String message = lookup("#messageBar").queryLabeled().getText();
+        assertEquals("Server unreachable. Please try again later.", message);
+    }
+
+    @Test
+    public void testUsernameAlreadyTaken() {
+        /*
+         START
+         Bob sees the Sign Up screen.
+         */
+
+        // Arrange:
+        // Simuliere 409 Conflict vom Server (Username bereits vergeben)
+        HttpException conflictException = new HttpException(
+            Response.error(409, ResponseBody.create(null, "")));
+        when(mockUserRepository.postUser(any())).thenReturn(Observable.error(conflictException));
+
+        /*
+         ACTION
+         Bob enters username “Hans” (already registered) and password “ValidPass1!” into both password fields and clicks “SIGN UP.”
+         */
+        clickOn("#usernameField").write("Hans");
+        clickOn("#passwordField1").write("ValidPass1!");
+        clickOn("#passwordField2").write("ValidPass1!");
+        clickOn("#signUpButton");
+
+        waitForFxEvents();
+
+        /*
+         RESULT
+         The Sign Up screen shows an inline error under the username field:
+         “Username already taken. Please choose another.”
+         */
+        String errorText = lookup("#messageBar").queryLabeled().getText();
+        assertEquals("Username already taken. Please choose another.", errorText);
+    }
+}
