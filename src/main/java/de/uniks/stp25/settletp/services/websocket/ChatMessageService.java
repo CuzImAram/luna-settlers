@@ -1,9 +1,15 @@
-package de.uniks.stp25.settletp.services;
+package de.uniks.stp25.settletp.services.websocket;
 
 import jakarta.websocket.Session;
-import netscape.javascript.JSObject;
+
+import javax.inject.Inject;
 
 public class ChatMessageService {
+
+    @Inject
+    public ChatMessageService() {
+        // Constructor
+    }
 
     public void onConnect(Session session) {
         // Handle connection

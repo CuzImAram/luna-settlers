@@ -4,7 +4,6 @@ import static org.mockito.Mockito.mock;
 
 import dagger.Module;
 import dagger.Provides;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;

@@ -1,12 +1,13 @@
 package de.uniks.stp25.settletp.network.websocket;
 
-import de.uniks.stp25.settletp.di.components.ChatMessageWSComponent;
-import de.uniks.stp25.settletp.di.components.DaggerChatMessageWSComponent;
-import de.uniks.stp25.settletp.services.ChatMessageService;
+
+
+
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.websocket.ChatMessageService;
 import jakarta.websocket.*;
 
 import javax.inject.Inject;
-import javax.inject.Named;
 import java.net.URI;
 import java.util.Collections;
 import java.util.List;
@@ -16,21 +17,24 @@ import java.util.Map;
 public class ChatMessagesWebSocket extends Endpoint {
     private Session session;
 
-    ChatMessageWSComponent chatMessageWSComponent = DaggerChatMessageWSComponent.create();
-    ChatMessageService chatMessageService = chatMessageWSComponent.chatMessageService();
-    private final String uri;
-    private final String jwt;
+
+    private final String uri = "wss://pioneers.uniks.de/ws/v1/events";
+    private  String jwt;
 
     @Inject
-    public ChatMessagesWebSocket(@Named("wsUri") String uri, @Named("jwt") String jwt) {
+    ChatMessageService chatMessageService;
 
-        this.uri = uri;
-        this.jwt = jwt;
+    @Inject
+    TokenProvider tokenProvider;
+
+    @Inject
+    public ChatMessagesWebSocket() {
     }
 
     public void connect() {
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+            jwt = tokenProvider.getAccessToken();
             ClientEndpointConfig config = ClientEndpointConfig.Builder.create()
                     .configurator(new ClientEndpointConfig.Configurator() {
                         @Override

@@ -1,17 +1,15 @@
 package de.uniks.stp25.settletp.network.websocket;
 
-import de.uniks.stp25.settletp.di.components.ChatMessageWSComponent;
-import de.uniks.stp25.settletp.di.components.DaggerChatMessageWSComponent;
+
 
 import javax.inject.Inject;
 
 public class ChatWebSocketClient {
-
-    private final ChatMessagesWebSocket socket;
+    @Inject
+    ChatMessagesWebSocket socket;
 
     @Inject
-    public ChatWebSocketClient(ChatMessagesWebSocket socket) {
-        this.socket = socket;
+    public ChatWebSocketClient() {
     }
 
     public void connect() {

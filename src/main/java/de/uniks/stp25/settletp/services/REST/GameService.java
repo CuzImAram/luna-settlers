@@ -13,12 +13,12 @@ import javax.inject.Inject;
  */
 public class GameService {
 
-    private GamesRepository gamesRepository;
+    @Inject
+    GamesRepository gamesRepository;
 
 
     @Inject
-    public GameService(GamesRepository gamesRepository) {
-        this.gamesRepository = gamesRepository;
+    public GameService() {
     }
 
     /**

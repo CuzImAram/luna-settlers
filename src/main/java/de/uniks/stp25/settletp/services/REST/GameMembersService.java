@@ -13,13 +13,12 @@ import javax.inject.Inject;
  * GameMembersRepository.
  */
 public class GameMembersService {
-
+    @Inject
     GameMembersRepository gameMembersRepository;
 
     @Inject
-    public GameMembersService(GameMembersRepository gameMembersRepository) {
-        // Constructor for Dagger injection
-        this.gameMembersRepository = gameMembersRepository;
+    public GameMembersService() {
+
     }
 
     public Observable<List<Member>> getGameMembers(String gameId) {

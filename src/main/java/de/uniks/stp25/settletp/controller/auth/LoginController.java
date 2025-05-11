@@ -120,7 +120,7 @@ public class LoginController extends SimpleController {
     }
 
     private void handleSuccessfulLogin() {
-        app.show("/login/mainLobby/gameLobby");
+        app.show("/menu/directMessage");
     }
 
     private void handleErrorPasswordTooShort(HttpException e) {

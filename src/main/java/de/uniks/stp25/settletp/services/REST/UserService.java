@@ -15,19 +15,18 @@ import javax.inject.Inject;
  */
 public class UserService {
 
+    @Inject
     UserRepository userRepository;
+    @Inject
     TokenProvider tokenProvider;
 
     /**
      * Constructor for UserService.
      *
-     * @param userRepository the UserRepository instance to be used for user operations
-     * @param tokenProvider  the TokenProvider instance to be used for token operations
      */
     @Inject
-    public UserService(UserRepository userRepository, TokenProvider tokenProvider) {
-        this.userRepository = userRepository;
-        this.tokenProvider = tokenProvider;
+    public UserService() {
+
     }
 
     /**

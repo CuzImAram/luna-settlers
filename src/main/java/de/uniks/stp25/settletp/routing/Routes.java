@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.routing;
 
+import de.uniks.stp25.settletp.controller.menu.DirectMessageController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
@@ -17,9 +18,11 @@ public class Routes {
   @Inject
   // default route
   public Provider<StartController> startController;
-  @Route("Message")
+
+  @Route("menu/directMessage")
   @Inject
   public Provider<DirectMessageController> directMessageController;
+
   @Route("login/mainLobby")
   @Inject
   public Provider<MainLobbyController> mainLobbyController;
@@ -31,11 +34,6 @@ public class Routes {
     @Route("login/register")
     @Inject
     public Provider<RegisterController> registerController;
-
-    @Route("login/mainLobby")
-    @Inject
-    // main lobby route
-    public Provider<MainLobbyController> mainLobbyController;
 
     @Route("login/mainLobby/gameLobby")
     @Inject

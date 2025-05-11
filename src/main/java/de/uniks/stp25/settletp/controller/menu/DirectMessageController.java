@@ -2,16 +2,21 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.services.REST.MessageService;
+import io.reactivex.rxjava3.disposables.Disposable;
+import javafx.application.Platform;
+import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.SubComponent;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.controller.ControllerManager;
 import org.fulib.fx.controller.Subscriber;
@@ -19,21 +24,33 @@ import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 @Controller(view = "DirectChatView.fxml")
 public class DirectMessageController extends SimpleController {
+
     @Inject
     App app;
 
+    @FXML
     public ImageView profileImage;
+    @FXML
     public Text chatPartnerName;
+    @FXML
     public ImageView statusIcon;
+    @FXML
     public ImageView sendFRButton;
+    @FXML
     public ScrollPane scrollPane;
+    @FXML
     public VBox messageContainer;
+    @FXML
     public TextField messageField;
+    @FXML
     public Button sendButton;
+    @FXML
     public ImageView sendIcon;
 
     @Inject
@@ -51,11 +68,74 @@ public class DirectMessageController extends SimpleController {
     @Inject
     ControllerManager controllerManager;
 
+    @Inject
+    MessageService messageService;
+
+    boolean atBottom = false;
+
+
+
+    LocalDateTime time = LocalDateTime.now();
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
+
+    @OnInit
+    public void initController() {
+        super.init();
+
+    }
+
+
 
     @OnRender
     public void onRender() {
-        addMessage("Hello, how are you?", "10:00 AM", true);
-        addMessage("Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.", "10:01 AM", false);
+        this.sendButton.setOnMouseClicked(this::writeMessage);
+        scrollPane.setContent(messageContainer);
+
+        // Track scroll position
+        scrollPane.vvalueProperty().addListener((obs, oldVal, newVal) -> {
+            double contentHeight = messageContainer.getHeight();
+            double viewportHeight = scrollPane.getViewportBounds().getHeight();
+            double scrollTop = newVal.doubleValue() * (contentHeight - viewportHeight);
+
+            atBottom = (scrollTop + 1 >= contentHeight - viewportHeight);
+        });
+
+        // Auto-scroll if at bottom after content is added
+        messageContainer.heightProperty().addListener((obs, oldVal, newVal) -> {
+            if (atBottom) {
+                Platform.runLater(() -> scrollPane.setVvalue(1.0));
+            }
+        });
+    }
+
+    private void writeMessage(MouseEvent mouseEvent) {
+        scrollPane.setVvalue(scrollPane.getVmax()+1);
+        String messageText = messageField.getText();
+        String timeText = time.format(formatter).toString(); // Placeholder for actual time
+        boolean isOwnMessage = true; // Placeholder for actual sender check
+
+        addMessage(messageText, timeText, isOwnMessage);
+        postMessage("groups", "681f72a077abdd1e127055a5", messageText);
+        messageField.clear();
+    }
+    public void postMessage(String namespace, String parent, String content) {
+        Disposable msg = this.messageService.createMessage(namespace, parent, content)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        response -> {
+                            // Handle successful message sending
+                            System.out.println("Message sent successfully: " + response);
+                        },
+                        error -> {
+                            // Handle error
+                            System.err.println("Error sending message: " + error.getMessage());
+                        },
+                        () -> {
+                            // Handle completion
+                            System.out.println("Message sending completed");
+                        }
+                );
+        disposables.add(msg);
     }
 
     public void addMessage(String messageText, String timeText, boolean isOwnMessage) {
@@ -66,20 +146,16 @@ public class DirectMessageController extends SimpleController {
 
         messageComponent.setMessage(messageText, timeText);
 
-        // Wrap messageComponent in an HBox for alignment
         HBox wrapper = new HBox(messageComponent);
-        wrapper.setMaxWidth(Double.MAX_VALUE); // allow it to grow
+        wrapper.setMaxWidth(Double.MAX_VALUE);
 
-        if (isOwnMessage) {
-            wrapper.setAlignment(Pos.CENTER_RIGHT);
-        } else {
-            wrapper.setAlignment(Pos.CENTER_LEFT);
-        }
+        wrapper.setAlignment(isOwnMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
 
         messageContainer.getChildren().add(wrapper);
 
-        // Scroll to bottom
-        scrollPane.layout();
-        scrollPane.setVvalue(1.0);
+        // Only scroll if previously at bottom
+        if (atBottom) {
+            Platform.runLater(() -> scrollPane.setVvalue(1.0));
+        }
     }
 }
