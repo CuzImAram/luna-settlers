@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
+import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.User;
@@ -57,11 +58,15 @@ public class RegisterControllerTest extends ControllerTest {
     UserService userService; // ← realer Service, bekommt gemocktes Repository
 
     @InjectMocks
+    AvatarPickerComponent avatarPickerComponent;
+
+    @InjectMocks
     RegisterController registerController;
 
     @Override
     public void start(Stage stage) throws Exception {
         super.start(stage);
+        registerController.avatarPickerComponent = avatarPickerComponent;
         app.show(registerController);
     }
 
