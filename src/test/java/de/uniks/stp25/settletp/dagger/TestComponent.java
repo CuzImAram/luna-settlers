@@ -6,7 +6,6 @@ import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.di.modules.MainModule;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-
 import javax.inject.Singleton;
 
 @Component(modules = {
@@ -17,6 +16,7 @@ import javax.inject.Singleton;
 public interface TestComponent extends MainComponent {
 
     AuthRepository authRepository();
+
     TokenProvider tokenProvider();
 
 
