@@ -3,15 +3,17 @@ package de.uniks.stp25.settletp.model.token;
 import de.uniks.stp25.settletp.model.User;
 
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
+@Singleton
 public class TokenProvider {
 
     private String token;
     private User currentUser;
 
+
     @Inject
     public TokenProvider() {
-
     }
 
     public void setAccessToken(String token) {

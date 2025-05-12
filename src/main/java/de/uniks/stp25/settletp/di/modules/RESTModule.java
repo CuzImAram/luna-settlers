@@ -28,7 +28,7 @@ public abstract class RESTModule {
 
         OkHttpClient client = new OkHttpClient.Builder()
             .addInterceptor(chain -> {
-                String token = tokenProvider.getAccessToken(); // Implement this securely
+                String token = tokenProvider.getAccessToken();
                 return chain.proceed(
                     chain.request().newBuilder()
                         .addHeader("Authorization", "Bearer " + token)
@@ -88,5 +88,4 @@ public abstract class RESTModule {
     // Service Providers END
 
     // Auth Token Provider
-
 }

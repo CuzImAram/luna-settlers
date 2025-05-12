@@ -5,6 +5,7 @@ package de.uniks.stp25.settletp.network.websocket;
 import javax.inject.Inject;
 
 public class ChatWebSocketClient {
+
     @Inject
     ChatMessagesWebSocket socket;
 
@@ -17,6 +18,7 @@ public class ChatWebSocketClient {
     }
 
     public void sendMessage(String message) {
+        System.out.println("Sending message: " + message);
         socket.sendMessage(message);
     }
 

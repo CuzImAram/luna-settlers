@@ -8,7 +8,6 @@ public class ChatMessageService {
 
     @Inject
     public ChatMessageService() {
-        // Constructor
     }
 
     public void onConnect(Session session) {
