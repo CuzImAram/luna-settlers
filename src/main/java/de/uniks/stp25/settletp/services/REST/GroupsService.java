@@ -14,16 +14,16 @@ import javax.inject.Inject;
  */
 public class GroupsService {
 
+    @Inject
     GroupsRepository groupsRepository;
 
     /**
      * Constructor for GroupsService.
      *
-     * @param groupsRepository The repository to interact with group data.
      */
     @Inject
-    public GroupsService(GroupsRepository groupsRepository) {
-        this.groupsRepository = groupsRepository;
+    public GroupsService() {
+
     }
 
     /**

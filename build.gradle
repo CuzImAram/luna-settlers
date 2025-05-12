@@ -79,9 +79,15 @@ dependencies {
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
     implementation 'com.squareup.retrofit2:converter-moshi:2.9.0'
+/*
+    Tyrus WebSocket Client
+    link: https://tyrus-project.github.io/
+    github:https://github.com/tyrus-project/tyrus
+ */
+    implementation 'org.glassfish.tyrus.bundles:tyrus-standalone-client:2.1.3'
     // RxJava 3 CallAdapter
-    implementation 'com.squareup.retrofit2:adapter-rxjava3:2.11.0'
     implementation "com.squareup.okhttp3:logging-interceptor:4.10.0"
+    implementation 'com.squareup.retrofit2:adapter-rxjava3:2.11.0'
 
     implementation 'com.gluonhq:charm-glisten:6.2.3'
 }

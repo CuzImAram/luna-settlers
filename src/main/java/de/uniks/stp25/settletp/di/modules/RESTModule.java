@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.di.modules;
 
 import dagger.Module;
 import dagger.Provides;
-import de.uniks.stp25.settletp.model.token.DefaultTokenProvider;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
@@ -89,9 +88,5 @@ public abstract class RESTModule {
     // Service Providers END
 
     // Auth Token Provider
-    @Provides
-    @Singleton
-    public static TokenProvider provideTokenProvider() {
-        return new DefaultTokenProvider();
-    }
+
 }
