@@ -14,14 +14,17 @@ import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.controller.SubComponent;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
@@ -47,6 +50,14 @@ public class RegisterController extends SimpleController {
     public Button loginButton;
     public Label messageBar;
     public Button signUpButton;
+    // Base64 des gewählten Avatars
+    private String selectedAvatarBase64;
+    @FXML
+    public StackPane overlayPane;
+    // Avatar-Picker-Komponente
+    @Inject
+    @SubComponent
+    public AvatarPickerComponent avatarPickerComponent;
 
     @Inject
     public RegisterController() {
@@ -70,6 +81,12 @@ public class RegisterController extends SimpleController {
             (observable, oldValue, newValue) -> updateSignUpButton()
         );
         updateSignUpButton();
+        // prepare avatar picker overlay on first render (with callback)
+        avatarPickerComponent.prepare(
+            overlayPane,
+            chooseIconButton,
+            base64 -> this.selectedAvatarBase64 = base64
+        );
     }
 
 
@@ -100,7 +117,17 @@ public class RegisterController extends SimpleController {
 
     public void handleSignUp(ActionEvent actionEvent) {
         registerProgressIndicator.setVisible(true);
-        String username = usernameField.getText();
+        // Trim username and validate no internal spaces
+        String rawUsername = usernameField.getText();
+        String username = rawUsername == null ? "" : rawUsername.trim();
+        if (username.contains(" ")) {
+            messageBar.setText("Username must not contain spaces");
+            DesignUtil.shake(usernameField, 50);
+            DesignUtil.shake(passwordField1, 50);
+            DesignUtil.shake(passwordField2, 50);
+            registerProgressIndicator.setVisible(false);
+            return;
+        }
         String password1 = passwordField1.getText();
         String password2 = passwordField2.getText();
 
@@ -120,8 +147,8 @@ public class RegisterController extends SimpleController {
             return;
         }
 
-        String avatar = null;
-        //AvatarUtil.getBase64Avatar("de/uniks/stp25/settletp/assets/avatars/default_avatar.png");
+        // Ausgewählten Avatar (Base64) aus der Callback-Variable holen
+        String avatar = this.selectedAvatarBase64;
         Disposable disposable = userService.createUser(username, avatar, password1)
             .observeOn(fx_Scheduler)
             .subscribe(
@@ -166,8 +193,8 @@ public class RegisterController extends SimpleController {
     }
 
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
-        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe());
         app.show("/login/mainLobby");
+        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe());
     }
 
     private void handleRateLimitReached(HttpException e) {

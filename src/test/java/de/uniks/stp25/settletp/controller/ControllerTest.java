@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.dagger.TestComponent;
 import javafx.stage.Stage;
 import javax.inject.Provider;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -34,6 +35,14 @@ public class ControllerTest extends ApplicationTest {
     @Override
     public void init() throws Exception {
         FxToolkit.registerStage(Stage::new);
+    }
+
+    @BeforeAll
+    public static void configureTestFx() {
+        System.setProperty("testfx.robot.minWait", "0");     // keine minimale Pause
+        System.setProperty("testfx.robot.sleep", "0");       // kein extra Sleep
+        System.setProperty("testfx.headless", "true");       // wenn Du Headless laufen willst
+        // und Animationen global ausschalten
     }
 
     @BeforeEach
