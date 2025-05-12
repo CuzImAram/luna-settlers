@@ -35,6 +35,7 @@ public class ChatMessagesWebSocket extends Endpoint {
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
             jwt = tokenProvider.getAccessToken();
+            System.out.println(jwt);
             ClientEndpointConfig config = ClientEndpointConfig.Builder.create()
                     .configurator(new ClientEndpointConfig.Configurator() {
                         @Override

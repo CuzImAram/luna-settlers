@@ -90,7 +90,7 @@ public class LoginControllerTest extends ControllerTest {
         He sees the Lobby screen.
          */
         waitForFxEvents();
-        verify(app, times(1)).show("/login/mainLobby/");
+        verify(app, times(1)).show("/login/mainLobby/gameLobby");
     }
 
     @Test
