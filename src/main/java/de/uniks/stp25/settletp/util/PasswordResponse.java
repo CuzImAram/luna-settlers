@@ -25,6 +25,12 @@ public enum PasswordResponse {
     }
 
 
+    /**
+     * Returns the first failed password response for the given password.
+     *
+     * @param password the password to validate
+     * @return the first failed password response, or null if all validations pass
+     */
     public static PasswordResponse getFailedResponse(String password) {
         for (PasswordResponse response : PasswordResponse.values()) {
             if (response.validator.test(password)) {

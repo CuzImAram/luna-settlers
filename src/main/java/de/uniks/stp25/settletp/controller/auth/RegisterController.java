@@ -13,6 +13,8 @@ import de.uniks.stp25.settletp.util.PasswordResponse;
 import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -38,23 +40,35 @@ public class RegisterController extends SimpleController {
     @Inject
     public AuthService authService;
 
+    @FXML
     public VBox registerPane;
+    @FXML
     public TextField usernameField;
+    @FXML
     public PasswordField passwordField1;
+    @FXML
     public TextField passwordVisibleField1;
+    @FXML
     public PasswordField passwordField2;
+    @FXML
     public TextField passwordVisibleField2;
+    @FXML
     public Button chooseIconButton;
+    @FXML
     public ProgressIndicator registerProgressIndicator;
+    @FXML
     public Label loginLabel;
+    @FXML
     public Button loginButton;
+    @FXML
     public Label messageBar;
+    @FXML
     public Button signUpButton;
-    // Base64 des gewählten Avatars
-    private String selectedAvatarBase64;
     @FXML
     public StackPane overlayPane;
-    // Avatar-Picker-Komponente
+
+    public StringProperty selectedAvatarString = new SimpleStringProperty("");
+
     @Inject
     @SubComponent
     public AvatarPickerComponent avatarPickerComponent;
@@ -75,17 +89,19 @@ public class RegisterController extends SimpleController {
         passwordField1.textProperty().bindBidirectional(passwordVisibleField1.textProperty());
         passwordField2.textProperty().bindBidirectional(passwordVisibleField2.textProperty());
         passwordField1.textProperty().addListener(
-            (observable, oldValue, newValue) -> updateSignUpButton()
+            (observable, oldValue, newValue) ->
+                updateSignUpButton()
         );
         passwordField2.textProperty().addListener(
-            (observable, oldValue, newValue) -> updateSignUpButton()
+            (observable, oldValue, newValue) ->
+                updateSignUpButton()
         );
         updateSignUpButton();
-        // prepare avatar picker overlay on first render (with callback)
+        // prepare avatar picker overlay on the first render (with callback)
         avatarPickerComponent.prepare(
             overlayPane,
             chooseIconButton,
-            base64 -> this.selectedAvatarBase64 = base64
+            selectedAvatarString
         );
     }
 
@@ -95,26 +111,12 @@ public class RegisterController extends SimpleController {
         super.dispose();
     }
 
-
-    public void togglePasswordVisibility1(ActionEvent actionEvent) {
-        boolean visible = passwordVisibleField1.isVisible();
-        JavaFxUtil.setPasswordVisibility(passwordVisibleField1, passwordField1, !visible);
-    }
-
-    public void togglePasswordVisibility2(ActionEvent actionEvent) {
-        boolean visible = passwordVisibleField2.isVisible();
-        JavaFxUtil.setPasswordVisibility(passwordVisibleField2, passwordField2, !visible);
-    }
-
-    public void updateSignUpButton() {
-        boolean isUsernameEmpty = usernameField.getText().isEmpty();
-        boolean isPassword1Empty = passwordField1.getText().isEmpty();
-        boolean isPassword2Empty = passwordField2.getText().isEmpty();
-        boolean isSignUpButtonDisabled =
-            isUsernameEmpty || isPassword1Empty || isPassword2Empty;
-        signUpButton.setDisable(isSignUpButtonDisabled);
-    }
-
+    /**
+     * Handle the sign-up button click event.
+     *
+     * @param actionEvent the action event
+     */
+    @FXML
     public void handleSignUp(ActionEvent actionEvent) {
         registerProgressIndicator.setVisible(true);
         // Trim username and validate no internal spaces
@@ -122,9 +124,7 @@ public class RegisterController extends SimpleController {
         String username = rawUsername == null ? "" : rawUsername.trim();
         if (username.contains(" ")) {
             messageBar.setText("Username must not contain spaces");
-            DesignUtil.shake(usernameField, 50);
-            DesignUtil.shake(passwordField1, 50);
-            DesignUtil.shake(passwordField2, 50);
+            DesignUtil.shakeNodes(50, usernameField, passwordField1, passwordField2);
             registerProgressIndicator.setVisible(false);
             return;
         }
@@ -133,22 +133,22 @@ public class RegisterController extends SimpleController {
 
         if (!password1.equals(password2)) {
             messageBar.setText("Passwords do not match");
-            DesignUtil.shake(passwordField1, 50);
-            DesignUtil.shake(passwordField2, 50);
+            DesignUtil.shakeNodes(50, passwordField1, passwordField2);
             registerProgressIndicator.setVisible(false);
             return;
         }
         PasswordResponse passwordResponse = PasswordResponse.getFailedResponse(password1);
         if (passwordResponse != null) {
             messageBar.setText(passwordResponse.getMessage());
-            DesignUtil.shake(passwordField1, 50);
-            DesignUtil.shake(passwordField2, 50);
+            DesignUtil.shakeNodes(50, passwordField1, passwordField2);
             registerProgressIndicator.setVisible(false);
             return;
         }
 
         // Ausgewählten Avatar (Base64) aus der Callback-Variable holen
-        String avatar = this.selectedAvatarBase64;
+        String avatar = this.selectedAvatarString.getValue().isEmpty()
+            ? null // default -> no avatar
+            : this.selectedAvatarString.getValue();
         Disposable disposable = userService.createUser(username, avatar, password1)
             .observeOn(fx_Scheduler)
             .subscribe(
@@ -163,17 +163,51 @@ public class RegisterController extends SimpleController {
                     registerProgressIndicator.setVisible(false);
                 },
                 () -> {
-                    System.out.println("Registration completed");
                     registerProgressIndicator.setVisible(false);
                 }
             );
         disposables.add(disposable);
     }
 
-    private void handleErrorServerError(IOException e) {
-        messageBar.setText("Server unreachable. Please try again later.");
+    /**
+     * Handle the login button click event.
+     *
+     * @param actionEvent the action event
+     */
+    @FXML
+    public void handleLogin(ActionEvent actionEvent) {
+        app.show("/login/login");
     }
 
+    /**
+     * Handle the toggle password visibility button click event.
+     *
+     * @param actionEvent the action event
+     */
+    @FXML
+    public void handleTogglePasswordVisibility1(ActionEvent actionEvent) {
+        boolean visible = passwordVisibleField1.isVisible();
+        JavaFxUtil.setPasswordVisibility(passwordVisibleField1, passwordField1, !visible);
+    }
+
+    /**
+     * Handle the toggle password visibility button click event.
+     *
+     * @param actionEvent the action event
+     */
+    @FXML
+    public void handleTogglePasswordVisibility2(ActionEvent actionEvent) {
+        boolean visible = passwordVisibleField2.isVisible();
+        JavaFxUtil.setPasswordVisibility(passwordVisibleField2, passwordField2, !visible);
+    }
+
+    /**
+     * Handles the UI response when a user is created successfully.
+     *
+     * @param user     the created user
+     * @param username the username of the created user
+     * @param password the password of the created user
+     */
     private void handleResponseUserCreated(User user, String username, String password) {
         // user needs to be logged in
         Disposable dis = authService.login(username, password)
@@ -192,26 +226,70 @@ public class RegisterController extends SimpleController {
         disposables.add(dis);
     }
 
+    /**
+     * Handles the UI response when a user is logged in successfully.
+     *
+     * @param loginResult the login result
+     */
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
         app.show("/login/mainLobby");
-        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe());
+        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe(
+            user -> {
+                // User status set to online
+            },
+            error -> {
+                Dialog.error(error, "Error setting user status");
+            }
+        ));
     }
 
+    /**
+     * Handles the error when the server is unreachable.
+     *
+     * @param e the exception which was thrown
+     */
+    private void handleErrorServerError(IOException e) {
+        messageBar.setText("Server unreachable. Please try again later.");
+    }
+
+    /**
+     * Handles the error when the rate limit is reached.
+     *
+     * @param e the exception which was thrown
+     */
     private void handleRateLimitReached(HttpException e) {
         Dialog.error(e, "Rate Limit Reached");
     }
 
+    /**
+     * Handles the error when the user already exists.
+     *
+     * @param e the exception which was thrown
+     */
     private void handleErrorUserAlreadyExists(HttpException e) {
         messageBar.setText("Username already taken. Please choose another.");
         DesignUtil.shake(usernameField, 50);
     }
 
+    /**
+     * Handles the error if the password is too short
+     *
+     * @param e the exception which was thrown
+     */
     private void handleErrorPasswordTooShort(HttpException e) {
         messageBar.setText("Password is too short");
 
     }
 
-    public void handleLogin(ActionEvent actionEvent) {
-        app.show("/login/login");
+    /**
+     * Updates the sign-up button activation state based on the input fields.
+     */
+    public void updateSignUpButton() {
+        boolean isUsernameEmpty = usernameField.getText().isEmpty();
+        boolean isPassword1Empty = passwordField1.getText().isEmpty();
+        boolean isPassword2Empty = passwordField2.getText().isEmpty();
+        boolean isSignUpButtonDisabled =
+            isUsernameEmpty || isPassword1Empty || isPassword2Empty;
+        signUpButton.setDisable(isSignUpButtonDisabled);
     }
 }

@@ -1,8 +1,8 @@
 package de.uniks.stp25.settletp.util;
 
-import java.awt.image.BufferedImage;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -31,6 +31,7 @@ public class AvatarUtil {
      * @param avatarPath the path to the avatar image file
      * @return the Base64 encoded string of the image, or null if an error occurs
      */
+    @SuppressWarnings("unused")
     public static String getBase64Avatar(String avatarPath) {
         if (avatarPath == null) {
             return null;
@@ -43,13 +44,13 @@ public class AvatarUtil {
             byte[] bytes = baos.toByteArray();
             return Base64.getEncoder().encodeToString(bytes);
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException("Error reading avatar image", e);
         }
-        return null;
     }
-    
+
     /**
      * Lists resource paths for avatars in the assets folder.
+     *
      * @return list of resource paths starting with '/'.
      */
     public static List<String> getAvatarResourcePaths() {
@@ -66,7 +67,8 @@ public class AvatarUtil {
                     if (files != null) {
                         for (File file : files) {
                             String name = file.getName().toLowerCase();
-                            if ((name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".jpeg")) && file.isFile()) {
+                            if ((name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(
+                                ".jpeg")) && file.isFile()) {
                                 list.add("/" + resourceFolder + "/" + file.getName());
                             }
                         }
@@ -75,7 +77,8 @@ public class AvatarUtil {
                     String path = uri.getSchemeSpecificPart();
                     String[] parts = path.split("!");
                     String jarPath = parts[0].replaceFirst("file:", "");
-                    try (JarFile jar = new JarFile(URLDecoder.decode(jarPath, StandardCharsets.UTF_8.toString()))) {
+                    try (JarFile jar = new JarFile(URLDecoder.decode(jarPath,
+                        StandardCharsets.UTF_8))) {
                         Enumeration<JarEntry> entries = jar.entries();
                         while (entries.hasMoreElements()) {
                             JarEntry entry = entries.nextElement();
@@ -87,17 +90,18 @@ public class AvatarUtil {
                     }
                 }
             } catch (URISyntaxException | IOException e) {
-                e.printStackTrace();
+                throw new RuntimeException("Error while loading avatar icons", e);
             }
         }
         return list;
     }
-    
+
     /**
-     * Encodes a BufferedImage to Base64, scaling it down if necessary
-     * so that the encoded string does not exceed maxLength.
+     * Encodes a BufferedImage to Base64, scaling it down if necessary so that the encoded string
+     * does not exceed maxLength.
      */
-    private static String encodeImageWithLimit(BufferedImage image, int maxLength) throws IOException {
+    public static String encodeImageWithLimit(BufferedImage image)
+        throws IOException {
         double scale = 1.0;
         while (true) {
             BufferedImage bmp = image;
@@ -106,7 +110,8 @@ public class AvatarUtil {
                 int h = Math.max(1, (int) (image.getHeight() * scale));
                 BufferedImage tmp = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g2 = tmp.createGraphics();
-                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 g2.drawImage(image, 0, 0, w, h, null);
                 g2.dispose();
                 bmp = tmp;
@@ -115,15 +120,16 @@ public class AvatarUtil {
             ImageIO.write(bmp, "png", baos);
             byte[] bytes = baos.toByteArray();
             String base64 = Base64.getEncoder().encodeToString(bytes);
-            if (base64.length() <= maxLength || scale <= 0.1) {
+            if (base64.length() <= 16384 || scale <= 0.1) {
                 return "data:image/png;base64," + base64;
             }
             scale *= 0.8;
         }
     }
-    
+
     /**
      * Reads an avatar image resource and returns its Base64 encoded string.
+     *
      * @param resourcePath the resource path starting with '/'
      * @return Base64 encoded image, or null if error
      */
@@ -139,11 +145,10 @@ public class AvatarUtil {
             if (image == null) {
                 return null;
             }
-            return encodeImageWithLimit(image, 16384);
+            return encodeImageWithLimit(image);
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException("Error encoding avatar immage from path", e);
         }
-        return null;
     }
 
 }
