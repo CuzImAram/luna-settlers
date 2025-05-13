@@ -35,25 +35,25 @@ public class DirectMessageController extends SimpleController {
     App app;
 
     @FXML
-    public ImageView profileImage;
+    private ImageView profileImage;
     @FXML
-    public Text chatPartnerName;
+    private Text chatPartnerName;
     @FXML
-    public ImageView statusIcon;
+    private ImageView statusIcon;
     @FXML
-    public Button closeButton;
+    private Button closeButton;
     @FXML
-    public ImageView sendFRButton;
+    private ImageView sendFRButton;
     @FXML
-    public ScrollPane scrollPane;
+    private ScrollPane scrollPane;
     @FXML
-    public VBox messageContainer;
+    private VBox messageContainer;
     @FXML
-    public TextField messageField;
+    private TextField messageField;
     @FXML
-    public Button sendButton;
+    private Button sendButton;
     @FXML
-    public ImageView sendIcon;
+    private ImageView sendIcon;
 
     @Inject
     public DirectMessageController() {
