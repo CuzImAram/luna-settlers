@@ -86,7 +86,7 @@ public class AvatarPickerComponent extends StackPane {
      * @param event the action event
      */
     @FXML
-    public void handleCancelButton(ActionEvent event) {
+    private void handleCancelButton(ActionEvent event) {
         cancelSelection();
     }
 

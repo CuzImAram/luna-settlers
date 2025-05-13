@@ -32,23 +32,23 @@ public class LoginController extends SimpleController {
     public AuthService authService;
 
     @FXML
-    public TextField usernameField;
+    private TextField usernameField;
     @FXML
-    public PasswordField passwordField;
+    private PasswordField passwordField;
     @FXML
-    public TextField passwordVisibleField;
+    private TextField passwordVisibleField;
     @FXML
-    public ImageView toggleEye;
+    private ImageView toggleEye;
     @FXML
-    public Button signInButton;
+    private Button signInButton;
     @FXML
-    public Label registerLabel;
+    private Label registerLabel;
     @FXML
-    public ProgressIndicator loginProgressIndicator;
+    private ProgressIndicator loginProgressIndicator;
     @FXML
-    public Button registerButton;
+    private Button registerButton;
     @FXML
-    public Label messageBar;
+    private Label messageBar;
 
     @Inject
     public LoginController() {
@@ -85,7 +85,7 @@ public class LoginController extends SimpleController {
      * Handles the sign-in button click event.
      */
     @FXML
-    public void handleSignInButton() {
+    private void handleSignInButton() {
         loginProgressIndicator.setVisible(true);
         String username = usernameField.getText();
         String password = passwordField.getText();
@@ -122,7 +122,7 @@ public class LoginController extends SimpleController {
      * Handles the toggle visibility button click event.
      */
     @FXML
-    public void handleToggleVisibility() {
+    private void handleToggleVisibility() {
         togglePasswordVisibility();
     }
 
@@ -130,7 +130,7 @@ public class LoginController extends SimpleController {
      * Handles the register label click event.
      */
     @FXML
-    public void handleRegisterButton() {
+    private void handleRegisterButton() {
         app.show("/login/register");
     }
 

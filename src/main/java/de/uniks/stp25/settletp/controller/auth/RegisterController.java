@@ -41,31 +41,31 @@ public class RegisterController extends SimpleController {
     public AuthService authService;
 
     @FXML
-    public VBox registerPane;
+    private VBox registerPane;
     @FXML
-    public TextField usernameField;
+    private TextField usernameField;
     @FXML
-    public PasswordField passwordField1;
+    private PasswordField passwordField1;
     @FXML
-    public TextField passwordVisibleField1;
+    private TextField passwordVisibleField1;
     @FXML
-    public PasswordField passwordField2;
+    private PasswordField passwordField2;
     @FXML
-    public TextField passwordVisibleField2;
+    private TextField passwordVisibleField2;
     @FXML
-    public Button chooseIconButton;
+    private Button chooseIconButton;
     @FXML
-    public ProgressIndicator registerProgressIndicator;
+    private ProgressIndicator registerProgressIndicator;
     @FXML
-    public Label loginLabel;
+    private Label loginLabel;
     @FXML
-    public Button loginButton;
+    private Button loginButton;
     @FXML
-    public Label messageBar;
+    private Label messageBar;
     @FXML
-    public Button signUpButton;
+    private Button signUpButton;
     @FXML
-    public StackPane overlayPane;
+    private StackPane overlayPane;
 
     public StringProperty selectedAvatarString = new SimpleStringProperty("");
 
@@ -117,7 +117,7 @@ public class RegisterController extends SimpleController {
      * @param actionEvent the action event
      */
     @FXML
-    public void handleSignUp(ActionEvent actionEvent) {
+    private void handleSignUp(ActionEvent actionEvent) {
         registerProgressIndicator.setVisible(true);
         // Trim username and validate no internal spaces
         String rawUsername = usernameField.getText();
@@ -175,7 +175,7 @@ public class RegisterController extends SimpleController {
      * @param actionEvent the action event
      */
     @FXML
-    public void handleLogin(ActionEvent actionEvent) {
+    private void handleLogin(ActionEvent actionEvent) {
         app.show("/login/login");
     }
 
@@ -185,7 +185,7 @@ public class RegisterController extends SimpleController {
      * @param actionEvent the action event
      */
     @FXML
-    public void handleTogglePasswordVisibility1(ActionEvent actionEvent) {
+    private void handleTogglePasswordVisibility1(ActionEvent actionEvent) {
         boolean visible = passwordVisibleField1.isVisible();
         JavaFxUtil.setPasswordVisibility(passwordVisibleField1, passwordField1, !visible);
     }
@@ -196,7 +196,7 @@ public class RegisterController extends SimpleController {
      * @param actionEvent the action event
      */
     @FXML
-    public void handleTogglePasswordVisibility2(ActionEvent actionEvent) {
+    private void handleTogglePasswordVisibility2(ActionEvent actionEvent) {
         boolean visible = passwordVisibleField2.isVisible();
         JavaFxUtil.setPasswordVisibility(passwordVisibleField2, passwordField2, !visible);
     }
@@ -284,7 +284,7 @@ public class RegisterController extends SimpleController {
     /**
      * Updates the sign-up button activation state based on the input fields.
      */
-    public void updateSignUpButton() {
+    private void updateSignUpButton() {
         boolean isUsernameEmpty = usernameField.getText().isEmpty();
         boolean isPassword1Empty = passwordField1.getText().isEmpty();
         boolean isPassword2Empty = passwordField2.getText().isEmpty();
