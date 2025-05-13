@@ -41,6 +41,8 @@ public class DirectMessageController extends SimpleController {
     @FXML
     public ImageView statusIcon;
     @FXML
+    public Button closeButton;
+    @FXML
     public ImageView sendFRButton;
     @FXML
     public ScrollPane scrollPane;
@@ -54,7 +56,9 @@ public class DirectMessageController extends SimpleController {
     public ImageView sendIcon;
 
     @Inject
-    public DirectMessageController() {}
+    public DirectMessageController() {
+
+    }
 
     @Inject
     MessageComponent messageComponent;
