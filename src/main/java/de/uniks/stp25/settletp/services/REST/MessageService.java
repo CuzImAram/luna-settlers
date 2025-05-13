@@ -14,16 +14,16 @@ import javax.inject.Inject;
  */
 public class MessageService {
 
+    @Inject
     MessagesRepository messagesRepository;
 
     /**
      * Constructor for MessageService.
      *
-     * @param messagesRepository The MessagesRepository instance to be used for message operations.
+
      */
     @Inject
-    public MessageService(MessagesRepository messagesRepository) {
-        this.messagesRepository = messagesRepository;
+    public MessageService() {
     }
 
     /**

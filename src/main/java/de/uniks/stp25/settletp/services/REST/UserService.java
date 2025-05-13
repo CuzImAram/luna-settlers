@@ -21,7 +21,10 @@ public class UserService {
     @Inject
     TokenProvider tokenProvider;
 
-
+    /**
+     * Constructor for UserService.
+     *
+     */
     @Inject
     public UserService() {
     }

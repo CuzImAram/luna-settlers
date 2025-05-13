@@ -2,13 +2,36 @@ package de.uniks.stp25.settletp.model.token;
 
 import de.uniks.stp25.settletp.model.User;
 
-public interface TokenProvider {
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
-    String getAccessToken();
+@Singleton
+public class TokenProvider {
 
-    void setAccessToken(String accessToken);
+    private String token;
+    private User currentUser;
 
-    User getCurrentUser();
 
-    void setCurrentUser(User user);
+    @Inject
+    public TokenProvider() {
+    }
+
+    public void setAccessToken(String token) {
+        this.token = token;
+    }
+
+
+    public User getCurrentUser() {
+        return currentUser;
+    }
+
+
+    public void setCurrentUser(User user) {
+        this.currentUser = user;
+    }
+
+
+    public String getAccessToken() {
+        return token;
+    }
 }
