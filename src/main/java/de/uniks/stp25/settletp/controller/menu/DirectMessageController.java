@@ -4,6 +4,9 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import io.reactivex.rxjava3.disposables.Disposable;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -15,18 +18,13 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
+import javax.inject.Inject;
+import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.controller.ControllerManager;
 import org.fulib.fx.controller.Subscriber;
-
-
-import javax.inject.Inject;
-import javax.inject.Provider;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Map;
 
 @Controller(view = "DirectChatView.fxml")
 public class DirectMessageController extends SimpleController {
@@ -57,7 +55,6 @@ public class DirectMessageController extends SimpleController {
 
     @Inject
     public DirectMessageController() {
-
     }
 
     @Inject
@@ -78,7 +75,6 @@ public class DirectMessageController extends SimpleController {
     boolean atBottom = false;
 
 
-
     LocalDateTime time = LocalDateTime.now();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
 
@@ -87,7 +83,6 @@ public class DirectMessageController extends SimpleController {
         super.init();
 
     }
-
 
 
     @OnRender
@@ -113,39 +108,40 @@ public class DirectMessageController extends SimpleController {
     }
 
     private void writeMessage(MouseEvent mouseEvent) {
-        scrollPane.setVvalue(scrollPane.getVmax()+1);
+        scrollPane.setVvalue(scrollPane.getVmax() + 1);
         String messageText = messageField.getText();
-        String timeText = time.format(formatter).toString(); // Placeholder for actual time
+        String timeText = time.format(formatter); // Placeholder for actual time
         boolean isOwnMessage = true; // Placeholder for actual sender check
 
         addMessage(messageText, timeText, isOwnMessage);
         postMessage("groups", "681f72a077abdd1e127055a5", messageText);
         messageField.clear();
     }
+
     public void postMessage(String namespace, String parent, String content) {
         Disposable msg = this.messageService.createMessage(namespace, parent, content)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        response -> {
-                            // Handle successful message sending
-                            System.out.println("Message sent successfully: " + response);
-                        },
-                        error -> {
-                            // Handle error
-                            System.err.println("Error sending message: " + error.getMessage());
-                        },
-                        () -> {
-                            // Handle completion
-                            System.out.println("Message sending completed");
-                        }
-                );
+            .observeOn(fx_Scheduler)
+            .subscribe(
+                response -> {
+                    // Handle successful message sending
+                    System.out.println("Message sent successfully: " + response);
+                },
+                error -> {
+                    // Handle error
+                    System.err.println("Error sending message: " + error.getMessage());
+                },
+                () -> {
+                    // Handle completion
+                    System.out.println("Message sending completed");
+                }
+            );
         disposables.add(msg);
     }
 
     public void addMessage(String messageText, String timeText, boolean isOwnMessage) {
         MessageComponent messageComponent = app.initAndRender(
-                messageComponentProvider.get(),
-                Map.of("message", messageText, "time", timeText)
+            messageComponentProvider.get(),
+            Map.of("message", messageText, "time", timeText)
         );
 
         messageComponent.setMessage(messageText, timeText);

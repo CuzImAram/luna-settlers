@@ -5,10 +5,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
-
-import javax.inject.Inject;
 
 @Title("SettleTP - Game Lobby")
 @Controller
@@ -28,7 +27,7 @@ public class GameLobbyController extends SimpleController {
     }
 
     @FXML
-    public void leaveButtonClicked(){
+    public void leaveButtonClicked() {
         app.show("/login/mainLobby");
     }
 

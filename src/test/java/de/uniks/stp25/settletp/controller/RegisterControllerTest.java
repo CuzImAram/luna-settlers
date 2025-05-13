@@ -303,7 +303,25 @@ public class RegisterControllerTest extends ControllerTest {
             "Preview button should be highlighted with border-color #39A7DF");
     }
 
-    
+    @Test
+    public void testChooseAvatarCancel() {
+        // Open the avatar picker overlay
+        clickOn("#chooseIconButton");
+        waitForFxEvents();
+        // Ensure the avatar picker is visible
+        assertTrue(avatarPickerComponent.isVisible(),
+            "Avatar grid should be visible after clicking chooseIconButton");
+        // Click the cancel button
+        clickOn("#cancelButton");
+        waitForFxEvents();
+        // The avatar picker should no longer be visible
+        assertFalse(avatarPickerComponent.isVisible(),
+            "Avatar grid should not be visible after clicking cancelButton");
+        // check value
+        assertEquals("", registerController.selectedAvatarString.getValue());
+    }
+
+
     @Test
     public void testSignupLeadingSpacesSuccess() {
         // Stub createUser and login for a successful "Alice" registration
