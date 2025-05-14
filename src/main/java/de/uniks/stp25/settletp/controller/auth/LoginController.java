@@ -32,23 +32,23 @@ public class LoginController extends SimpleController {
     public AuthService authService;
 
     @FXML
-    public TextField usernameField;
+    private TextField usernameField;
     @FXML
-    public PasswordField passwordField;
+    private PasswordField passwordField;
     @FXML
-    public TextField passwordVisibleField;
+    private TextField passwordVisibleField;
     @FXML
-    public ImageView toggleEye;
+    private ImageView toggleEye;
     @FXML
-    public Button signInButton;
+    private Button signInButton;
     @FXML
-    public Label registerLabel;
+    private Label registerLabel;
     @FXML
-    public ProgressIndicator loginProgressIndicator;
+    private ProgressIndicator loginProgressIndicator;
     @FXML
-    public Button registerButton;
+    private Button registerButton;
     @FXML
-    public Label messageBar;
+    private Label messageBar;
 
     @Inject
     public LoginController() {
@@ -81,9 +81,11 @@ public class LoginController extends SimpleController {
         super.dispose();
     }
 
-
+    /**
+     * Handles the sign-in button click event.
+     */
     @FXML
-    public void handleSignInButton() {
+    private void handleSignInButton() {
         loginProgressIndicator.setVisible(true);
         String username = usernameField.getText();
         String password = passwordField.getText();
@@ -100,7 +102,8 @@ public class LoginController extends SimpleController {
                         .on(429, this::handleErrorRateLimitReached)
                         .onErrorType(UnknownHostException.class, e -> {
                             messageBar.setText(
-                                "Connection failed. Please check your internet connection and try again.");
+                                "Connection failed. "
+                                    + "Please check your internet connection and try again.");
                             DesignUtil.shake(usernameField, 50);
                             DesignUtil.shake(passwordField, 50);
                         })
@@ -115,46 +118,81 @@ public class LoginController extends SimpleController {
         disposables.add(disposable);
     }
 
-    private void handleErrorServerNotFound(IOException e) {
-        messageBar.setText("Server unreachable. Please try again later.");
+    /**
+     * Handles the toggle visibility button click event.
+     */
+    @FXML
+    private void handleToggleVisibility() {
+        togglePasswordVisibility();
     }
 
+    /**
+     * Handles the register label click event.
+     */
+    @FXML
+    private void handleRegisterButton() {
+        app.show("/login/register");
+    }
+
+    /**
+     * Handle successful login.
+     */
     private void handleSuccessfulLogin() {
         app.show("/login/mainLobby/");
     }
 
+    /**
+     * Handle error when a server is not found.
+     *
+     * @param e the exception which was thrown
+     */
+    private void handleErrorServerNotFound(IOException e) {
+        messageBar.setText("Server unreachable. Please try again later.");
+    }
+
+    /**
+     * Handle error when the password is too short.
+     *
+     * @param e the exception which was thrown
+     */
     private void handleErrorPasswordTooShort(HttpException e) {
         messageBar.setText("Password too short");
         DesignUtil.shake(passwordField, 50);
     }
 
+    /**
+     * Handle error when the rate limit is reached.
+     *
+     * @param e the exception which was thrown
+     */
     private void handleErrorRateLimitReached(HttpException e) {
         Dialog.error(e, "Rate limit reached");
     }
 
+    /**
+     * Handle error when invalid credentials are provided.
+     *
+     * @param throwable the exception which was thrown
+     */
     private void handleErrorInvalidCredentials(HttpException throwable) {
         messageBar.setText("Invalid password. Please try again.");
         DesignUtil.shake(passwordField, 50);
         DesignUtil.shake(usernameField, 50);
     }
 
-    @FXML
-    public void handleToggleVisibility() {
-        togglePasswordVisibility();
-    }
 
-    @FXML
-    public void handleRegisterButton() {
-        app.show("/login/register");
-    }
-
-
+    /**
+     * Update the state of the login button based on the input fields.
+     */
     private void updateLoginButton() {
         boolean isUsernameEmpty = usernameField.getText().isEmpty();
         boolean isPasswordEmpty = passwordField.getText().isEmpty();
         signInButton.setDisable(isUsernameEmpty || isPasswordEmpty);
     }
 
+    /**
+     * Toggles the visibility of the password field.
+     */
     private void togglePasswordVisibility() {
         boolean visible = passwordVisibleField.isVisible();
         JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);

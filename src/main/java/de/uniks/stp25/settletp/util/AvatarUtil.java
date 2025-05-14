@@ -35,6 +35,7 @@ public class AvatarUtil {
      * @param avatarPath the path to the avatar image file
      * @return the Base64 encoded string of the image, or null if an error occurs
      */
+    @SuppressWarnings("unused")
     public static String getBase64Avatar(String avatarPath) {
         if (avatarPath == null) {
             return null;
@@ -47,9 +48,8 @@ public class AvatarUtil {
             byte[] bytes = baos.toByteArray();
             return Base64.getEncoder().encodeToString(bytes);
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException("Error reading avatar image", e);
         }
-        return null;
     }
 
     /**
@@ -94,7 +94,7 @@ public class AvatarUtil {
                     }
                 }
             } catch (URISyntaxException | IOException e) {
-                e.printStackTrace();
+                throw new RuntimeException("Error while loading avatar icons", e);
             }
         }
         return list;
@@ -104,7 +104,7 @@ public class AvatarUtil {
      * Encodes a BufferedImage to Base64, scaling it down if necessary so that the encoded string
      * does not exceed maxLength.
      */
-    private static String encodeImageWithLimit(BufferedImage image, int maxLength)
+    public static String encodeImageWithLimit(BufferedImage image)
         throws IOException {
         double scale = 1.0;
         while (true) {
@@ -124,7 +124,7 @@ public class AvatarUtil {
             ImageIO.write(bmp, "png", baos);
             byte[] bytes = baos.toByteArray();
             String base64 = Base64.getEncoder().encodeToString(bytes);
-            if (base64.length() <= maxLength || scale <= 0.1) {
+            if (base64.length() <= 16384 || scale <= 0.1) {
                 return "data:image/png;base64," + base64;
             }
             scale *= 0.8;
@@ -149,11 +149,10 @@ public class AvatarUtil {
             if (image == null) {
                 return null;
             }
-            return encodeImageWithLimit(image, 16384);
+            return encodeImageWithLimit(image);
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException("Error encoding avatar immage from path", e);
         }
-        return null;
     }
 
     public static Image loadAvatar(String src,

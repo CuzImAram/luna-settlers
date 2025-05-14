@@ -7,7 +7,7 @@ import javax.inject.Inject;
 public class ChatWebSocketClient {
 
     @Inject
-    ChatMessagesWebSocket socket;
+    WebSocket socket;
 
     @Inject
     public ChatWebSocketClient() {

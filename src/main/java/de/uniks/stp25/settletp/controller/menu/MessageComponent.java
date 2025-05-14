@@ -10,8 +10,10 @@ import javax.inject.Inject;
 
 @Component(view = "MessageView.fxml")
 public class MessageComponent extends HBox {
-    @FXML public Text Message;
-    @FXML private Label timeStamp;
+    @FXML
+    private Text Message;
+    @FXML
+    private Label timeStamp;
 
     @Inject
     public MessageComponent() {
