@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Text?>
+
+<AnchorPane prefHeight="80.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/23.0.1"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.UserViewController">
+
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="10.0"
+              AnchorPane.leftAnchor="10.0" AnchorPane.rightAnchor="10.0"
+              AnchorPane.topAnchor="10.0" AnchorPane.bottomAnchor="10.0">
+
+            <!-- Profile Picture -->
+            <ImageView fx:id="profileImage" fitHeight="40.0" fitWidth="40.0" preserveRatio="true" />
+
+            <!-- Username -->
+            <Text fx:id="username" text="Thomas" style="-fx-font-size: 14px;" />
+
+            <!-- Spacer -->
+            <Region HBox.hgrow="ALWAYS" />
+
+            <!-- Friend Request Buttons (stacked vertically) -->
+            <VBox fx:id="friendButtons" spacing="5.0" visible="false" managed="false">
+                <Button fx:id="addButton" text="+" style="-fx-background-radius: 100; -fx-background-color: #2196F3; -fx-text-fill: white;" />
+                <Button fx:id="declineButton" text="−" style="-fx-background-radius: 100; -fx-background-color: #2196F3; -fx-text-fill: white;" />
+            </VBox>
+
+            <!-- Single Add Button -->
+            <Button fx:id="singleAddButton" text="+" visible="false" managed="false"
+                    style="-fx-background-radius: 100; -fx-background-color: #2196F3; -fx-text-fill: white;" />
+
+            <!-- Chat Icon -->
+            <Button fx:id="chatButton" style="-fx-background-color: transparent;">
+                <graphic>
+                    <ImageView fx:id="chatIcon" fitHeight="24.0" fitWidth="24.0" preserveRatio="true"/>
+                </graphic>
+            </Button>
+
+            <!-- Status Icon (ImageView only) -->
+            <ImageView fx:id="statusIcon" fitHeight="24.0" fitWidth="24.0" preserveRatio="true"/>
+        </HBox>
+    </children>
+</AnchorPane>
