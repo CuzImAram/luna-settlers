@@ -32,8 +32,11 @@ public class MainLobbyController extends SimpleController {
     public BurgerMenuComponent burgerMenuComponent;
 
     @Inject
-    public MainLobbyController() {
+    @SubComponent
+    public CreateGameComponent createGameComponent;
 
+    @Inject
+    public MainLobbyController() {
     }
 
     @OnInit
@@ -41,16 +44,26 @@ public class MainLobbyController extends SimpleController {
         super.init();
     }
 
+
     @OnRender
     public void prepareBurgerMenu() {
         burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
     }
 
-    @FXML
-    public void createGameButtonClicked(){
-        app.show("/login/mainLobby/gameLobby");
+    /**
+     * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und initial versteckt.
+     */
+    @OnRender
+    public void prepareCreateGame() {
+        createGameComponent.prepare(overlayPane);
     }
-    
+
+    @FXML
+    public void createGameButtonClicked() {
+        // Öffne das CreateGame-Overlay
+        createGameComponent.open();
+    }
+
     @OnDestroy
     public void destroyController() {
         super.dispose();
