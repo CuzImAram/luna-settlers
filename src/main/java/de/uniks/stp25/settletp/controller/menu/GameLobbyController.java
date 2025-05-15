@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import java.util.Map;
@@ -63,6 +64,8 @@ public class GameLobbyController extends SimpleController {
     public GameMembersService gameMembersService;
     @Inject
     public WebSocketClient webSocketClient;
+    @Inject
+    public TokenProvider tokenProvider;
 
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
@@ -99,9 +102,16 @@ public class GameLobbyController extends SimpleController {
         chatContainer.getChildren().add(chatNode);
         javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
         // Initialize and insert player list component at top of right side
+        // Pass necessary services and parameters to each player item
         var playerListNode = app.initAndRender(
             playerListComponentProvider.get(),
-            Map.of("game", game, "playerList", playerList)
+            Map.of(
+                "game", game,
+                "playerList", playerList,
+                "gameMembersService", gameMembersService,
+                "subscriber", subscriber,
+                "tokenProvider", tokenProvider
+            )
         );
         playerContainer.getChildren().add(0, playerListNode);
         javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);

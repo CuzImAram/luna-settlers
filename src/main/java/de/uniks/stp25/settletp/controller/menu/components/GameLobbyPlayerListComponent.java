@@ -5,6 +5,8 @@ import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.User;
 // Removed shared UserService; items fetch user data themselves
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 // FXCollections2 removed; individual items handle their own data fetching
 import java.util.Map;
 import javafx.collections.ObservableList;
@@ -36,8 +38,12 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     @Inject
     public FxFor fxFor;
 
-    @Inject
+    @Param("subscriber")
     public Subscriber subscriber;
+    @Param("gameMembersService")
+    public GameMembersService gameMembersService;
+    @Param("tokenProvider")
+    public TokenProvider tokenProvider;
 
     @Param("game")
     public Game game;
@@ -61,12 +67,19 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
         itemListPane.prefHeightProperty().bind(this.heightProperty());
         itemListPane.getChildren().clear();
         // Dynamically render each player item
+        // Pass the game to each item for host logic
+        // Render each player with host/kick controls
         subscriber.subscribe(
             fxFor.of(
                 itemListPane,
                 playerList,
                 playerListItemComponentProvider,
-                Map.of(),
+                Map.of(
+                    "game", game,
+                    "gameMembersService", gameMembersService,
+                    "subscriber", subscriber,
+                    "tokenProvider", tokenProvider
+                ),
                 (node, member) -> {}
             ).disposable()
         );
