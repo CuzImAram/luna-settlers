@@ -12,7 +12,7 @@
          fx:controller="de.uniks.stp25.settletp.controller.ingame.components.ChatComponent"
          spacing="10.0" fillWidth="true">
     <children>
-        <ScrollPane fx:id="scrollPane" fitToWidth="true" VBox.vgrow="ALWAYS">
+        <ScrollPane fx:id="scrollPane" fitToWidth="true" fitToHeight="true" VBox.vgrow="ALWAYS">
             <content>
                 <VBox fx:id="messageListPane" fillWidth="true" spacing="10.0">
                     <padding>

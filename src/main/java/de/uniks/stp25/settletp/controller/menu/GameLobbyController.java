@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.UserCache;
+import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import java.util.Map;
 import javafx.collections.FXCollections;
@@ -29,6 +30,8 @@ import org.fulib.fx.controller.Subscriber;
 @Title("SettleTP - Game Lobby")
 @Controller
 public class GameLobbyController extends SimpleController {
+
+    public static final AppLogger log = AppLogger.of(GameLobbyController.class);
 
     @FXML
     private Button toggleSoundButton;
@@ -85,6 +88,8 @@ public class GameLobbyController extends SimpleController {
         if (userCache.initializedProperty().get()) {
             renderSubComponents();
         }
+        // Initialize logger
+        // Usage: AppLogger log = AppLogger.of(GameLobbyController.class);
     }
 
     /**
@@ -99,50 +104,75 @@ public class GameLobbyController extends SimpleController {
             mainContentHBox.widthProperty().subtract(spacing).divide(2)
         );
 
-        chatContainer.getChildren().add(
-            app.initAndRender(
-                chatComponentProvider.get(),
-                Map.of("game", game, "userCache", userCache)
-            )
+        // Add chat component to left side and let it grow to fill
+        var chatNode = app.initAndRender(
+            chatComponentProvider.get(),
+            Map.of("game", game, "userCache", userCache)
         );
-        playerContainer.getChildren().add(
-            app.initAndRender(
-                playerListComponentProvider.get(),
-                Map.of("game", game, "playerList", playerList, "userCache", userCache)
-            )
+        chatContainer.getChildren().add(chatNode);
+        javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
+        // Initialize and insert player list component at top of right side
+        var playerListNode = app.initAndRender(
+            playerListComponentProvider.get(),
+            Map.of("game", game, "playerList", playerList)
         );
+        playerContainer.getChildren().add(0, playerListNode);
+        javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
     }
 
     @OnRender
     public void manageMemberList() {
         // Clear before loading
         playerList.clear();
+
+        System.out.println("[Debug] GameLobbyController.manageMemberList: cleared playerList");
         // REST initial load
         subscriber.subscribe(
             gameMembersService.getGameMembers(game._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(playerList::addAll, throwable -> ErrorHandler.create().handle(throwable))
+                .subscribe(
+                    list -> {
+                        System.out.println(
+                            "[Debug] GameLobbyController.manageMemberList: REST loaded "
+                                + list.size() + " members");
+                        playerList.addAll(list);
+                    },
+                    throwable -> {
+                        System.err.println(
+                            "GameLobbyController.manageMemberList: REST error: " + throwable);
+                        ErrorHandler.create().handle(throwable);
+                    }
+                )
         );
         // WebSocket updates
         subscriber.subscribe(
             webSocketClient.listen("games." + game._id() + ".members.*.*", Member.class)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(evt -> {
-                    String evtName = evt.event;
-                    Member m = evt.data;
-                    if (evtName.endsWith(".created")) {
-                        playerList.add(m);
-                    } else if (evtName.endsWith(".updated")) {
-                        for (int i = 0; i < playerList.size(); i++) {
-                            if (playerList.get(i).userId().equals(m.userId())) {
-                                playerList.set(i, m);
-                                break;
+                .subscribe(
+                    evt -> {
+                        String evtName = evt.event;
+                        Member m = evt.data;
+                        if (evtName.endsWith(".created")) {
+                            playerList.add(m);
+                        } else if (evtName.endsWith(".updated")) {
+                            for (int i = 0; i < playerList.size(); i++) {
+                                if (playerList.get(i).userId().equals(m.userId())) {
+                                    playerList.set(i, m);
+                                    break;
+                                }
                             }
+                        } else if (evtName.endsWith(".deleted")) {
+                            playerList.removeIf(x -> x.userId().equals(m.userId()));
                         }
-                    } else if (evtName.endsWith(".deleted")) {
-                        playerList.removeIf(x -> x.userId().equals(m.userId()));
+                    },
+                    throwable -> {
+                        log.error(
+                            "GameLobby",
+                            "GameLobbyController.manageMemberList: WebSocket error: {}",
+                            throwable);
+                        ErrorHandler.create().handle(throwable);
                     }
-                }, throwable -> ErrorHandler.create().handle(throwable))
+                )
         );
     }
 

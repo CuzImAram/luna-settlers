@@ -6,10 +6,13 @@ import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.services.UserCache;
+import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.ListChangeListener;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
@@ -27,6 +30,8 @@ import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "ChatComponent.fxml")
 public class ChatComponent extends VBox {
+
+    public static final AppLogger log = AppLogger.of(ChatComponent.class);
 
     @FXML
     private ScrollPane scrollPane;
@@ -66,6 +71,14 @@ public class ChatComponent extends VBox {
 
     @OnRender
     public void onRender() {
+        // Ensure scrollPane auto-scrolls to bottom on new messages
+        messages.addListener((ListChangeListener<Message>) change -> {
+            while (change.next()) {
+                if (change.wasAdded()) {
+                    Platform.runLater(() -> scrollPane.setVvalue(1.0));
+                }
+            }
+        });
         // Dynamic rendering of messages
         subscriber.subscribe(
             fxFor.of(
@@ -74,6 +87,8 @@ public class ChatComponent extends VBox {
                 messageComponentProvider,
                 Map.of("userCache", userCache),
                 (node, item) -> {
+                    log.debug("GameLobby", "Rendering message (id:{}) with content: {}", item._id(),
+                        item.body());
                 }).disposable()
         );
         // Initial load via REST

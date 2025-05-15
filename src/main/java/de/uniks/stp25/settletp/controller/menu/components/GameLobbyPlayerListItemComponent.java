@@ -4,22 +4,22 @@ import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarUtil;
-import java.util.concurrent.CompletableFuture;
-import javafx.collections.ObservableMap;
-import javafx.fxml.FXML;
+import org.fulib.fx.FulibFxApp;
+import javax.inject.Inject;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
-import javax.inject.Inject;
+import javafx.fxml.FXML;
 import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "GameLobbyPlayerListItem.fxml")
 public class GameLobbyPlayerListItemComponent extends StackPane {
+
+    public static final AppLogger log = AppLogger.of(GameLobbyPlayerListItemComponent.class);
 
     @FXML
     public StackPane root;
@@ -28,18 +28,13 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @FXML
     public Label playerNameLabel;
 
-    @Inject
-    UserService userService;
-
-    @Inject
-    Subscriber subscriber;
-
-    @Param("memberUserMap")
-    ObservableMap<Member, User> memberUserMap;
+    // No longer using shared memberUserMap; fetch user directly
 
     @Param("item")
     public Member member;
-    public User user;
+
+    @Inject
+    public UserService userService;
 
     @Inject
     public GameLobbyPlayerListItemComponent() {
@@ -48,30 +43,27 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
 
     @OnRender
     public void renderPlayerInfos() {
-        this.user = memberUserMap.get(member);
+        log.info("GameLobby", "Render player info for {}", member.userId());
 
-        playerNameLabel.setText(user.name());
-        if (user.avatar() != null) {
-            CompletableFuture.runAsync(() -> {
-                avatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 128, 128));
-            });
-        } else {
-            avatarImage.setImage(
-                AvatarUtil.loadAvatar(Constants.DEFAULT_AVATAR_BASE64, 128, 128));
-        }
+        // Placeholder
+        playerNameLabel.setText(member.userId());
+        avatarImage.setImage(AvatarUtil.loadAvatar(Constants.DEFAULT_AVATAR_BASE64, 128, 128));
+        // Fetch full user info asynchronously and update UI
+        userService.getUserById(member.userId())
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(
+                u -> {
+                    log.debug("GameLobby", "User {} data received", member.userId());
+                    playerNameLabel.setText(u.name());
+                    if (u.avatar() != null) {
+                        avatarImage.setImage(AvatarUtil.loadAvatar(u.avatar(), 128, 128));
+                    }
+                },
+                err -> log.error("GameLobby", "Error loading user {}", member.userId(), err)
+            );
     }
 
-    @OnDestroy
-    public void destroy() {
-        subscriber.dispose();
-    }
 
-    private void handleUserReceived(User user) {
-        playerNameLabel.setText(user.name());
-        if (user.avatar() != null) {
-            avatarImage.setImage(null);
-        }
-    }
 
 
 }

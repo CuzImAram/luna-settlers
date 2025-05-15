@@ -1,10 +1,12 @@
 package de.uniks.stp25.settletp.network.websocket;
 
 
-
+import de.uniks.stp25.settletp.util.AppLogger;
 import javax.inject.Inject;
 
 public class ChatWebSocketClient {
+
+    public static final AppLogger log = AppLogger.of(ChatWebSocketClient.class);
 
     @Inject
     WebSocket socket;
@@ -18,7 +20,7 @@ public class ChatWebSocketClient {
     }
 
     public void sendMessage(String message) {
-        System.out.println("Sending message: " + message);
+        log.debug("WS", "Sending message: {}", message);
         socket.sendMessage(message);
     }
 

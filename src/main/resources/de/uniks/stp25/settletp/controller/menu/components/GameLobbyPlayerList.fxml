@@ -3,7 +3,9 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.TilePane?>
 
-<fx:root fx:id="scrollPane" type="ScrollPane" fitToWidth="true" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent">
+<fx:root fx:id="scrollPane" type="ScrollPane" fitToWidth="true" fitToHeight="true"
+         xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+         fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent">
    <content>
       <TilePane fx:id="itemListPane"
                 prefColumns="2"

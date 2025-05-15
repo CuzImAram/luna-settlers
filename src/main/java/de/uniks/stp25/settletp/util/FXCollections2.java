@@ -141,8 +141,11 @@ public final class FXCollections2 {
             io.reactivex.rxjava3.core.Observable<? extends B> obs = fetcher.apply(a);
             io.reactivex.rxjava3.disposables.Disposable d = obs
                 .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(b -> map.put(a, b),
-                    e -> System.err.println("Error fetching " + a + ": " + e));
+                .subscribe(b -> {
+                    System.out.println("[Debug] FXCollections2.mapAsMap: fetched value for key=" + a + ": " + b);
+                    map.put(a, b);
+                },
+                    e -> System.err.println("[Debug] FXCollections2.mapAsMap: error fetching " + a + ": " + e));
             subs.put(a, d);
         };
         // initial
@@ -168,6 +171,6 @@ public final class FXCollections2 {
                 }
             }
         });
-        return FXCollections.unmodifiableObservableMap(map);
+        return FXCollections.observableMap(map);
     }
 }

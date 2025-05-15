@@ -60,7 +60,7 @@ public class MainLobbyController extends SimpleController {
     }
 
     private void reload(User user) {
-        System.out.println("Mongo"+user.name());
+        //System.out.println("Mongo"+user.name());
     }
 
     @OnRender
@@ -69,7 +69,8 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und initial versteckt.
+     * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und
+     * initial versteckt.
      */
     @OnRender
     public void prepareCreateGame() {

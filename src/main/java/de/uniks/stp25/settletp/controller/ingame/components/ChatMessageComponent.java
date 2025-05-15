@@ -12,6 +12,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javax.inject.Inject;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -51,7 +55,18 @@ public class ChatMessageComponent extends HBox {
             .findFirst().orElse(senderId);
         senderLabel.setText(senderName);
         messageText.setText(message.body());
-        timeLabel.setText(message.createdAt());
+        // Format creation time to HH:mm:ss
+        String createdAt = message.createdAt();
+        String formattedTime;
+        try {
+            Instant instant = Instant.parse(createdAt);
+            formattedTime = DateTimeFormatter.ofPattern("HH:mm:ss")
+                .withZone(ZoneId.systemDefault())
+                .format(instant);
+        } catch (DateTimeParseException e) {
+            formattedTime = createdAt;
+        }
+        timeLabel.setText(formattedTime);
         getChildren().clear();
         // Bind widths relative to chat container (parent region)
         if (getParent() instanceof Region) {

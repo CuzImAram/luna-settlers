@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
+import de.uniks.stp25.settletp.Constants;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -162,7 +163,7 @@ public class AvatarUtil {
         // fallback avatar
         if (src == null || src.isBlank()) {
             return new Image(
-                "",
+                Constants.DEFAULT_AVATAR_BASE64,
                 width, height, true, true);
         }
 
