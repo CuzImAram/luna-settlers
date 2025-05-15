@@ -5,9 +5,9 @@ import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import java.util.Map;
@@ -113,7 +113,7 @@ public class GameLobbyController extends SimpleController {
                 "tokenProvider", tokenProvider
             )
         );
-        playerContainer.getChildren().add(0, playerListNode);
+        playerContainer.getChildren().addFirst(playerListNode);
         javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
     }
 
@@ -121,22 +121,15 @@ public class GameLobbyController extends SimpleController {
     public void manageMemberList() {
         // Clear before loading
         playerList.clear();
-
-        System.out.println("[Debug] GameLobbyController.manageMemberList: cleared playerList");
         // REST initial load
         subscriber.subscribe(
             gameMembersService.getGameMembers(game._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     list -> {
-                        System.out.println(
-                            "[Debug] GameLobbyController.manageMemberList: REST loaded "
-                                + list.size() + " members");
                         playerList.addAll(list);
                     },
                     throwable -> {
-                        System.err.println(
-                            "GameLobbyController.manageMemberList: REST error: " + throwable);
                         ErrorHandler.create().handle(throwable);
                     }
                 )
