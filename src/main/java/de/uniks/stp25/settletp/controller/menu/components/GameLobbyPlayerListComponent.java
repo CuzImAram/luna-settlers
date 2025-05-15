@@ -2,7 +2,8 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.services.UserCache;
+import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.FXCollections2;
 import java.util.Map;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -37,23 +38,31 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public Game game;
     @Param("playerList")
     public ObservableList<Member> playerList;
-    @Param("userCache")
-    public UserCache userCache;
 
     @Inject
     public GameLobbyPlayerListComponent() {
         // Constructor for Dagger injection
     }
 
+    @Inject
+    public UserService userService;
+
     @OnRender
     public void renderPlayerList() {
         itemListPane.getChildren().clear();
+        // Local cache of Users per Member via REST
+        javafx.collections.ObservableMap<Member, de.uniks.stp25.settletp.model.User> memberUserMap =
+            FXCollections2.mapAsMap(
+                playerList,
+                m -> userService.getUserById(m.userId())
+            );
+        // Render each player with access to memberUserMap
         subscriber.subscribe(
             fxFor.of(
                 itemListPane,
                 playerList,
                 playerListItemComponentProvider,
-                Map.of("userCache", userCache),
+                Map.of("memberUserMap", memberUserMap),
                 (node, member) -> {
                 }
             ).disposable()

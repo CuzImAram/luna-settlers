@@ -4,10 +4,9 @@ import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.services.REST.UserService;
-import de.uniks.stp25.settletp.services.UserCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
-import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
+import javafx.collections.ObservableMap;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
@@ -35,8 +34,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @Inject
     Subscriber subscriber;
 
-    @Param("userCache")
-    UserCache userCache;
+    @Param("memberUserMap")
+    ObservableMap<Member, User> memberUserMap;
 
     @Param("item")
     public Member member;
@@ -49,16 +48,7 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
 
     @OnRender
     public void renderPlayerInfos() {
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-        this.user = userCache.users
-            .stream()
-            .filter(user -> user._id().equals(member.userId()))
-            .findAny()
-            .orElse(new User("1", "Loading...", "offline", new ArrayList<>(), "", "", null));
+        this.user = memberUserMap.get(member);
 
         playerNameLabel.setText(user.name());
         if (user.avatar() != null) {
