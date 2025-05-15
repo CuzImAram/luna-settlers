@@ -8,13 +8,12 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.TilePane;
 import javax.inject.Inject;
 import javax.inject.Provider;
-import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
+import org.fulib.fx.annotation.event.OnDestroy;
 
 @Component(view = "GameLobbyPlayerList.fxml")
 public class GameLobbyPlayerListComponent extends ScrollPane {
@@ -26,18 +25,18 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public Provider<GameLobbyPlayerListItemComponent> playerListItemComponentProvider;
 
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
 
     @Inject
-    FxFor fxFor;
+    public FxFor fxFor;
 
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
 
     @Param("game")
-    Game game;
+    public Game game;
     @Param("playerList")
-    ObservableList<Member> playerList;
+    public ObservableList<Member> playerList;
 
     @Inject
     public GameLobbyPlayerListComponent() {
@@ -50,19 +49,6 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
         subscriber.subscribe(
             fxFor.of(itemListPane, playerList, playerListItemComponentProvider).disposable()
         );
-
-        /*
-        for (Member member : playerList) {
-            GameLobbyPlayerListItemComponent playerListItem = app
-                .initAndRender(
-                    playerListItemComponentProvider.get(),
-                    Map.of("member", member)
-                );
-            playerListItem.member = member;
-            playerListItem.renderPlayerInfos();
-            itemListPane.getChildren().add(playerListItem);
-        }
-         */
     }
 
     @OnDestroy

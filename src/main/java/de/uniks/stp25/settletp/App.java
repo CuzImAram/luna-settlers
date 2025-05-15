@@ -46,7 +46,7 @@ public class App extends FulibFxApp {
             autoRefresher().setup(
                 Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
 
-            show("login/mainLobby/gameLobby");
+            show("login/login");
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);
         }

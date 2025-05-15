@@ -41,9 +41,8 @@
          <!-- Main Content -->
          <HBox spacing="10" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
             <children>
-               <VBox alignment="CENTER" spacing="10" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
-                  <Label text="Chat" />
-               </VBox>
+               <!-- Chat messages container -->
+               <VBox fx:id="chatContainer" fillWidth="true" spacing="10" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS" />
                <VBox alignment="CENTER" spacing="10" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
                   <ScrollPane fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                      <content>
