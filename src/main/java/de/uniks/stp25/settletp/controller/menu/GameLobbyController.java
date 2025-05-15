@@ -7,7 +7,6 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
-import de.uniks.stp25.settletp.services.UserCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import java.util.Map;
@@ -65,8 +64,6 @@ public class GameLobbyController extends SimpleController {
     @Inject
     public WebSocketClient webSocketClient;
 
-    @Inject
-    public UserCache userCache;
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
     @Param("game")
@@ -78,18 +75,8 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void onRender() {
-        // Only render subcomponents after UserCache initialization
-        userCache.initializedProperty().addListener((obs, oldV, newV) -> {
-            if (newV) {
-                renderSubComponents();
-            }
-        });
-        // If already initialized, render immediately
-        if (userCache.initializedProperty().get()) {
-            renderSubComponents();
-        }
-        // Initialize logger
-        // Usage: AppLogger log = AppLogger.of(GameLobbyController.class);
+        // Render subcomponents immediately as user data is fetched per-item
+        renderSubComponents();
     }
 
     /**
@@ -107,7 +94,7 @@ public class GameLobbyController extends SimpleController {
         // Add chat component to left side and let it grow to fill
         var chatNode = app.initAndRender(
             chatComponentProvider.get(),
-            Map.of("game", game, "userCache", userCache)
+            Map.of("game", game)
         );
         chatContainer.getChildren().add(chatNode);
         javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);

@@ -1,9 +1,12 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.UserCache;
+import de.uniks.stp25.settletp.services.REST.UserService;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -12,13 +15,12 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javax.inject.Inject;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "ChatMessage.fxml")
 public class ChatMessageComponent extends HBox {
@@ -35,11 +37,14 @@ public class ChatMessageComponent extends HBox {
     private Label timeLabel;
 
     @Inject
+    Subscriber subscriber;
+
+    @Inject
     TokenProvider tokenProvider;
+    @Inject
+    UserService userService;
     @Param("item")
     public Message message;
-    @Param("userCache")
-    public UserCache userCache;
 
     @Inject
     public ChatMessageComponent() {
@@ -49,12 +54,14 @@ public class ChatMessageComponent extends HBox {
     public void renderMessage() {
         // Resolve sender name via user cache (fallback to ID)
         String senderId = message.sender();
-        String senderName = userCache.users.stream()
-            .filter(u -> u._id().equals(senderId))
-            .map(User::name)
-            .findFirst().orElse(senderId);
-        senderLabel.setText(senderName);
-        messageText.setText(message.body());
+        subscriber.subscribe(
+            userService.getUserById(senderId)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(user -> {
+                    senderLabel.setText(user.name());
+                    messageText.setText(message.body());
+                })
+        );
         // Format creation time to HH:mm:ss
         String createdAt = message.createdAt();
         String formattedTime;
@@ -85,6 +92,11 @@ public class ChatMessageComponent extends HBox {
             getChildren().addAll(messageBox, spacer);
         }
 
+    }
+
+    @OnDestroy
+    public void onDestroy() {
+        subscriber.dispose();
     }
 
     /**

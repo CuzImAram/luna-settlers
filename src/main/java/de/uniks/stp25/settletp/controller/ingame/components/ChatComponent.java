@@ -5,7 +5,6 @@ import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.MessageService;
-import de.uniks.stp25.settletp.services.UserCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
@@ -53,8 +52,6 @@ public class ChatComponent extends VBox {
 
     @Param("game")
     public Game game;
-    @Param("userCache")
-    public UserCache userCache;
 
     private final ObservableList<Message> messages = FXCollections.observableArrayList();
 
@@ -85,11 +82,9 @@ public class ChatComponent extends VBox {
                 messageListPane,
                 messages,
                 messageComponentProvider,
-                Map.of("userCache", userCache),
-                (node, item) -> {
-                    log.debug("GameLobby", "Rendering message (id:{}) with content: {}", item._id(),
-                        item.body());
-                }).disposable()
+                Map.of(),
+                (node, item) -> log.debug("Chat", "Rendering message id={} content={}", item._id(), item.body())
+            ).disposable()
         );
         // Initial load via REST
         messages.clear();
