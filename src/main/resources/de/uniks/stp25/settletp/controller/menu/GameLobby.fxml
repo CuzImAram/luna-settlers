@@ -39,11 +39,11 @@
          </HBox>
 
          <!-- Main Content -->
-         <HBox spacing="10" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+         <HBox fx:id="mainContentHBox" spacing="10" VBox.vgrow="ALWAYS">
             <children>
                <!-- Chat messages container -->
-               <VBox fx:id="chatContainer" fillWidth="true" spacing="10" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS" />
-               <VBox alignment="CENTER" spacing="10" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+               <VBox fx:id="chatContainer" fillWidth="true" spacing="10" VBox.vgrow="ALWAYS" />
+               <VBox fx:id="playerContainer" fillWidth="true" spacing="5" VBox.vgrow="ALWAYS">
                   <ScrollPane fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                      <content>
                         <VBox fx:id="playerContainer" fillWidth="true" spacing="5" />

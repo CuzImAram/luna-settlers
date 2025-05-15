@@ -15,6 +15,7 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -45,6 +46,8 @@ public class GameLobbyController extends SimpleController {
     private Button leaveButton;
     @FXML
     private VBox chatContainer;
+    @FXML
+    private HBox mainContentHBox;
 
 
     @Inject
@@ -72,19 +75,40 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void onRender() {
-        // Render chat component
-        userCache.init();
+        // Only render subcomponents after UserCache initialization
+        userCache.initializedProperty().addListener((obs, oldV, newV) -> {
+            if (newV) {
+                renderSubComponents();
+            }
+        });
+        // If already initialized, render immediately
+        if (userCache.initializedProperty().get()) {
+            renderSubComponents();
+        }
+    }
+
+    /**
+     * Renders the chat and player list once the UserCache is ready.
+     */
+    private void renderSubComponents() {
+        double spacing = mainContentHBox.getSpacing();
+        chatContainer.prefWidthProperty().bind(
+            mainContentHBox.widthProperty().subtract(spacing).divide(2)
+        );
+        playerContainer.prefWidthProperty().bind(
+            mainContentHBox.widthProperty().subtract(spacing).divide(2)
+        );
+
         chatContainer.getChildren().add(
             app.initAndRender(
                 chatComponentProvider.get(),
                 Map.of("game", game, "userCache", userCache)
             )
         );
-        // Render player list component
         playerContainer.getChildren().add(
             app.initAndRender(
                 playerListComponentProvider.get(),
-                Map.of("game", game, "playerList", playerList)
+                Map.of("game", game, "playerList", playerList, "userCache", userCache)
             )
         );
     }

@@ -22,6 +22,16 @@ public class UserCache {
      * Observable list of users, kept up-to-date.
      */
     public final ObservableList<User> users = FXCollections.observableArrayList();
+    // Signals when the initial load has completed
+    private final javafx.beans.property.BooleanProperty initialized = new javafx.beans.property.SimpleBooleanProperty(
+        false);
+
+    /**
+     * Property indicating completion of initial user load
+     */
+    public javafx.beans.property.ReadOnlyBooleanProperty initializedProperty() {
+        return initialized;
+    }
 
     @Inject
     public UserService userService;
@@ -39,13 +49,15 @@ public class UserCache {
     public UserCache() {
     }
 
+    @Inject
     public void init() {
         // Initial load
         Disposable d1 = userService.getUsers()
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(
-                users::addAll,
-                err -> System.err.println("Error loading users: " + err)
+                users::setAll,
+                err -> System.err.println("Error loading users: " + err),
+                () -> initialized.set(true)
             );
         subscriber.subscribe(d1);
         // WebSocket sync

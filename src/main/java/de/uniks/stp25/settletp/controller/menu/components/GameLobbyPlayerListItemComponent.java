@@ -1,10 +1,12 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.services.UserCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -36,7 +38,7 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @Param("userCache")
     UserCache userCache;
 
-    @Param("member")
+    @Param("item")
     public Member member;
     public User user;
 
@@ -47,11 +49,16 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
 
     @OnRender
     public void renderPlayerInfos() {
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
         this.user = userCache.users
             .stream()
             .filter(user -> user._id().equals(member.userId()))
             .findAny()
-            .orElseThrow(() -> new IllegalStateException("User not found in cache"));
+            .orElse(new User("1", "Loading...", "offline", new ArrayList<>(), "", "", null));
 
         playerNameLabel.setText(user.name());
         if (user.avatar() != null) {
@@ -59,7 +66,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
                 avatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 128, 128));
             });
         } else {
-            avatarImage.setImage(null);
+            avatarImage.setImage(
+                AvatarUtil.loadAvatar(Constants.DEFAULT_AVATAR_BASE64, 128, 128));
         }
     }
 
