@@ -37,12 +37,12 @@ public class ChatMessageComponent extends HBox {
     private Label timeLabel;
 
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
 
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
     @Inject
-    UserService userService;
+    public UserService userService;
     @Param("item")
     public Message message;
 
