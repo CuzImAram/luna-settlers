@@ -4,10 +4,12 @@ import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -49,6 +51,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
 
     @Inject
     public UserService userService;
+    @Inject
+    public WebSocketClient webSocketClient;
 
     @Inject
     public GameLobbyPlayerListItemComponent() {
@@ -79,7 +83,9 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         boolean currentIsHost = tokenProvider.getCurrentUser()._id().equals(game.owner());
         hostIcon.setVisible(isHostItem);
         kickButton.setVisible(!isHostItem && currentIsHost);
-        // Placeholder before loading details
+        // Initial ready color
+        updateReadyStyle(member.ready());
+        // Placeholder details
         playerNameLabel.setText(member.userId());
         avatarImage.setImage(AvatarUtil.loadAvatar(Constants.DEFAULT_AVATAR_BASE64, 128, 128));
         // Fetch full user info asynchronously and update UI
@@ -95,6 +101,31 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
                 },
                 err -> log.error("GameLobby", "Error loading user {}", member.userId(), err)
             );
+        // Listen for ready-state updates via WebSocket
+        subscriber.subscribe(
+            webSocketClient.listen(
+                    "games." + game._id() + ".members.*.*", Member.class)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(evt -> {
+                    Member m = evt.data;
+                    if (m.userId().equals(member.userId()) && evt.event.endsWith(".updated")) {
+                        updateReadyStyle(m.ready());
+                    }
+                }, err -> log.error("GameLobby", "Error on member WS updates", err))
+        );
+    }
+
+    /**
+     * Updates the text color based on ready status.
+     */
+    private void updateReadyStyle(boolean ready) {
+        Platform.runLater(() -> {
+            if (ready) {
+                playerNameLabel.setStyle("-fx-text-fill: green;");
+            } else {
+                playerNameLabel.setStyle("-fx-text-fill: red;");
+            }
+        });
     }
 
 

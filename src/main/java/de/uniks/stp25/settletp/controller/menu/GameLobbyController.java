@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import java.util.Map;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -119,6 +120,8 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void manageMemberList() {
+        // Update start button on any change to player list
+        playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
         // Clear before loading
         playerList.clear();
         // REST initial load
@@ -164,11 +167,22 @@ public class GameLobbyController extends SimpleController {
                     }
                 )
         );
+        // Initial button state
+        updateStartButton();
     }
 
     @FXML
     public void leaveButtonClicked() {
         app.show("/login/mainLobby");
+    }
+
+    /**
+     * Enables start button only if all players ready.
+     */
+    private void updateStartButton() {
+        boolean allReady = playerList.stream().allMatch(Member::ready);
+        startGameButton.setDisable(!allReady);
+        readyErrorLabel.setVisible(!allReady);
     }
 
 }
