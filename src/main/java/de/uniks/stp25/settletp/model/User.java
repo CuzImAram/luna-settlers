@@ -8,7 +8,6 @@ public record User(
     @Json(name = "_id") String id,
     String name,
     String status,
-    List<String> friends,
     String createdAt,
     String updatedAt,
     @Nullable String avatar

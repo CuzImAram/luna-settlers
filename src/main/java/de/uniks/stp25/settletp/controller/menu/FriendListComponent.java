@@ -1,8 +1,13 @@
 package de.uniks.stp25.settletp.controller.menu;
 
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import javafx.animation.TranslateTransition;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
@@ -16,12 +21,20 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.constructs.forloop.FxFor;
+import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
+import javax.inject.Provider;
+import java.util.Map;
 
 @Component(view = "Friendslist.fxml")
 public class FriendListComponent extends AnchorPane {
+
     @FXML private AnchorPane root;
     @FXML private Button backButton;
     @FXML private ImageView backIcon;
@@ -30,25 +43,71 @@ public class FriendListComponent extends AnchorPane {
     @FXML private ImageView searchIcon;
     @FXML private ImageView menuIcon;
     @FXML private ScrollPane friendsScrollPane;
-    @FXML private VBox friendsList;
+    @FXML public VBox friendsList;
     @FXML private ScrollPane addableScrollPane;
     @FXML private VBox addableList;
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
-    private StackPane parentRoot; // Store reference to root
-    private double menuWidth = 300; // default fallback
+    private StackPane parentRoot;
+    private double menuWidth = 300;
 
-
+    @Inject
+    Provider<MenuUserComponent> menuUserComponentProvider;
     @Inject
     WebSocketClient webSocketClient;
     @Inject
     UserService userService;
+    @Inject
+    Subscriber subscriber;
+    @Inject
+    FxFor fxFor;
+
+    @Inject
+    FulibFxApp app;
+
+    @Inject
+    TokenProvider tokenProvider;
+
+
+
+    @Param("userList")
+    ObservableList<User> userList;
+    @Param("friends")
+    ObservableList<Friend> userFriends;
+
+    FilteredList<User> friends;
+    FilteredList<User> nonFriends;
 
     @Inject
     public FriendListComponent() {
         this.setStyle("-fx-background-color: white;");
     }
+
+    @OnRender
+    public void initUsers(){
+        friends = new FilteredList<>(userList, this::isFriend);
+        nonFriends = new FilteredList<>(userList, this::isNotFriend);
+        subscriber.subscribe(
+                fxFor.of(addableList,userList,menuUserComponentProvider).disposable()
+        );
+
+        searchButton.setOnMouseClicked(this::handleSearch);
+    }
+
+    private boolean isNotFriend(User user) {
+                                  return false;
+    }
+
+    private boolean isFriend(User user) {
+        return false;
+    }
+
+    private void handleSearch(MouseEvent mouseEvent) {
+        String searchText = searchField.getText().trim().toLowerCase();
+    }
+
+
 
     public void prepare(StackPane root, Button button) {
         this.parentRoot = root;
@@ -60,9 +119,11 @@ public class FriendListComponent extends AnchorPane {
         button.setOnAction(this::handleFriendListButton);
     }
 
-    public void initUser(){
-
+    public void setButtons() {
+        backButton.setOnMouseClicked(this::handleCloseChat);
+        searchButton.setOnAction(this::handleSearch);
     }
+
     private void handleCloseChat(MouseEvent mouseEvent) {
         closeMenu();
     }
@@ -75,7 +136,6 @@ public class FriendListComponent extends AnchorPane {
         clickBlocker.prefWidthProperty().bind(pane.widthProperty());
         clickBlocker.prefHeightProperty().bind(pane.heightProperty());
 
-        // Intercepts clicks outside the list
         clickBlocker.setOnMouseClicked(event -> {
             if (!this.getBoundsInParent().contains(event.getX(), event.getY())) {
                 closeMenu();
@@ -83,10 +143,6 @@ public class FriendListComponent extends AnchorPane {
         });
 
         pane.getChildren().add(clickBlocker);
-    }
-
-    private void handleClickBlocker(MouseEvent mouseEvent) {
-        closeMenu();
     }
 
     private void openMenu() {
@@ -97,9 +153,9 @@ public class FriendListComponent extends AnchorPane {
         this.setPrefWidth(menuWidth);
         this.setMaxWidth(menuWidth);
         this.setMinWidth(menuWidth);
-        this.setTranslateX(menuWidth); // start offscreen
+        this.setTranslateX(menuWidth);
 
-        clickBlocker.setMouseTransparent(false); // Enable click blocking
+        clickBlocker.setMouseTransparent(false);
         clickBlocker.toFront();
         this.toFront();
 
@@ -110,12 +166,11 @@ public class FriendListComponent extends AnchorPane {
         TranslateTransition slideIn = new TranslateTransition(Duration.millis(200), this);
         slideIn.setToX(0);
         slideIn.play();
-
         this.listVisible = true;
     }
 
     private void closeMenu() {
-        clickBlocker.setMouseTransparent(true); // Disable click blocking
+        clickBlocker.setMouseTransparent(true);
 
         TranslateTransition slideOut = new TranslateTransition(Duration.millis(200), this);
         slideOut.setToX(menuWidth);
@@ -134,11 +189,6 @@ public class FriendListComponent extends AnchorPane {
         } else {
             closeMenu();
         }
-    }
-
-    public void setButtons() {
-        backButton.setOnMouseClicked(this::handleCloseChat);
-        searchButton.setOnAction(this::handleSearch);
     }
 
     private void handleSearch(ActionEvent actionEvent) {

@@ -34,14 +34,6 @@ public class AuthService {
             loginResult -> {
                 tokenProvider.setAccessToken(loginResult.accessToken());
                 tokenProvider.setCurrentUser(loginResult.toUser());
-
-                try {
-                    chatWebSocketClient.connect();
-                    chatWebSocketClient.sendMessage(WebSocketSubscriptions.SUBSCRIBE_GROUPS);
-
-                } catch (Exception e) {
-                    System.out.println("Error while sending group subscription message: " + e.getMessage());
-                }
                 return loginResult;
             }
         );
