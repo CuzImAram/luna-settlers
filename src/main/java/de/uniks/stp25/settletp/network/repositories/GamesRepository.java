@@ -18,7 +18,7 @@ public interface GamesRepository {
     Observable<List<Game>> getGames();
 
     @POST("games")
-    Observable<Game> createGame(CreateGameDto createGameDto);
+    Observable<Game> createGame(@Body CreateGameDto createGameDto);
 
     @GET("games/{id}")
     Observable<Game> getGameById(@Path("id") String gameId);

@@ -8,12 +8,14 @@ import de.uniks.stp25.settletp.model.network.WebSocketSubscriptions;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.network.websocket.ChatWebSocketClient;
+import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
-
 import javax.inject.Inject;
 
 
 public class AuthService {
+
+    public static final AppLogger log = AppLogger.of(AuthService.class);
 
     @Inject
     AuthRepository authRepository;
@@ -40,7 +42,10 @@ public class AuthService {
                     chatWebSocketClient.sendMessage(WebSocketSubscriptions.SUBSCRIBE_GROUPS);
 
                 } catch (Exception e) {
-                    System.out.println("Error while sending group subscription message: " + e.getMessage());
+                    log.error(
+                        "WS",
+                        "Error while sending group subscription message: {}",
+                        e.getMessage());
                 }
                 return loginResult;
             }

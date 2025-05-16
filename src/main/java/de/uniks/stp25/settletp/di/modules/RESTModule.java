@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
+import okhttp3.logging.HttpLoggingInterceptor.Level;
 import retrofit2.Retrofit;
 import retrofit2.adapter.rxjava3.RxJava3CallAdapterFactory;
 import retrofit2.converter.gson.GsonConverterFactory;
@@ -24,7 +25,7 @@ public abstract class RESTModule {
     @Provides
     public static Retrofit provideRetrofit(TokenProvider tokenProvider) {
         HttpLoggingInterceptor log = new HttpLoggingInterceptor();
-        log.setLevel(HttpLoggingInterceptor.Level.BODY);
+        log.setLevel(Level.NONE);
 
         OkHttpClient client = new OkHttpClient.Builder()
             .addInterceptor(chain -> {

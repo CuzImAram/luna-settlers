@@ -22,6 +22,10 @@ public class ErrorHandler {
         System.err.println("An error occurred: " + throwable.getMessage());
     };
 
+    public static ErrorHandler create() {
+        return new ErrorHandler();
+    }
+
     /**
      * Adds a custom error handler for a specific HTTP status code.
      *

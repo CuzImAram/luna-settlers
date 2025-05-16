@@ -1,8 +1,10 @@
 package de.uniks.stp25.settletp.util;
 
+import de.uniks.stp25.settletp.Constants;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -18,12 +20,15 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import javafx.scene.image.Image;
 import javax.imageio.ImageIO;
 
 /**
  * Utility class for handling avatar images.
  */
 public class AvatarUtil {
+
+    private static final String DATA_URI_PREFIX = "data:image";
 
     /**
      * Converts an avatar image file to a Base64 encoded string.
@@ -77,8 +82,8 @@ public class AvatarUtil {
                     String path = uri.getSchemeSpecificPart();
                     String[] parts = path.split("!");
                     String jarPath = parts[0].replaceFirst("file:", "");
-                    try (JarFile jar = new JarFile(URLDecoder.decode(jarPath,
-                        StandardCharsets.UTF_8))) {
+                    try (JarFile jar = new JarFile(
+                        URLDecoder.decode(jarPath, StandardCharsets.UTF_8.toString()))) {
                         Enumeration<JarEntry> entries = jar.entries();
                         while (entries.hasMoreElements()) {
                             JarEntry entry = entries.nextElement();
@@ -149,6 +154,33 @@ public class AvatarUtil {
         } catch (IOException e) {
             throw new RuntimeException("Error encoding avatar immage from path", e);
         }
+    }
+
+    public static Image loadAvatar(String src,
+        double width,
+        double height) {
+
+        // fallback avatar
+        if (src == null || src.isBlank()) {
+            return new Image(
+                Constants.DEFAULT_AVATAR_BASE64,
+                width, height, true, true);
+        }
+
+        // 1) Base64-Data-URI
+        if (src.startsWith(DATA_URI_PREFIX)) {
+            // Beispiel-String: data:image/png;base64,iVBORw0KGgoAAA...
+            int comma = src.indexOf(',');
+            if (comma > 0) {
+                String b64 = src.substring(comma + 1);
+                byte[] bytes = Base64.getDecoder().decode(b64.getBytes(StandardCharsets.UTF_8));
+                return new Image(new ByteArrayInputStream(bytes), width, height, true, true);
+            }
+        }
+
+        // 2) Normaler URL- oder Dateipfad
+        //    Image lädt intern asynchron, wenn das letzte Argument true ist
+        return new Image(src, width, height, true, true);
     }
 
 }

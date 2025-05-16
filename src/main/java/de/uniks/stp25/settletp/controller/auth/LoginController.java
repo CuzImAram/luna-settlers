@@ -138,7 +138,7 @@ public class LoginController extends SimpleController {
      * Handle successful login.
      */
     private void handleSuccessfulLogin() {
-        app.show("/login/mainLobby/gameLobby");
+        app.show("/login/mainLobby/");
     }
 
     /**
