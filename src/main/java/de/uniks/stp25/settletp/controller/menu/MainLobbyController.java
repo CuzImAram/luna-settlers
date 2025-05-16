@@ -3,18 +3,26 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.REST.AuthService;
+import de.uniks.stp25.settletp.util.Dialog;
+import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
+
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.SubComponent;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Params;
+
+import java.util.Map;
 
 @Title("SettleTP - Main Lobby")
 @Controller
@@ -41,6 +49,9 @@ public class MainLobbyController extends SimpleController {
     WebSocketClient webSocketClient;
 
     @Inject
+    AuthService authService;
+
+    @Inject
     public MainLobbyController() {
     }
 
@@ -64,6 +75,10 @@ public class MainLobbyController extends SimpleController {
     }
 
     @OnRender
+    public void render() {
+    }
+
+    @OnRender(1)
     public void prepareBurgerMenu() {
         burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
     }
@@ -77,6 +92,10 @@ public class MainLobbyController extends SimpleController {
         createGameComponent.prepare(overlayPane);
     }
 
+    @OnRender(1)
+    public void renderJoinGameComponent() {
+    }
+
     @FXML
     public void createGameButtonClicked() {
         // Öffne das CreateGame-Overlay
@@ -86,5 +105,18 @@ public class MainLobbyController extends SimpleController {
     @OnDestroy
     public void destroyController() {
         super.dispose();
+    }
+
+    @FXML
+    public void handleLogoutButton() {
+        Disposable dis = authService.logout()
+                .observeOn(fx_Scheduler).subscribe(
+                        response -> {
+                            app.show("/login/login");
+                        }, error -> {
+                            Dialog.error(error, "logout failed");
+                        }
+                );
+        disposables.add(dis);
     }
 }
