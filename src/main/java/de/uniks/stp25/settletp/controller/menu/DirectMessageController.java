@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.application.Platform;
@@ -18,6 +19,7 @@ import javafx.scene.text.Text;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.ControllerManager;
 import org.fulib.fx.controller.Subscriber;
 
@@ -54,6 +56,9 @@ public class DirectMessageController extends SimpleController {
     private Button sendButton;
     @FXML
     private ImageView sendIcon;
+
+    @Param("chatPartner")
+    User chatPartner;
 
     @Inject
     public DirectMessageController() {

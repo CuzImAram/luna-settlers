@@ -67,7 +67,7 @@ public class UserService {
     }
 
     public Observable<User> setStatus(User user, Status status) {
-        return updateUser(user.id(), user.name(), status, user.avatar(),null);
+        return updateUser(user._id(), user.name(), status, user.avatar(),null);
     }
 
     /**

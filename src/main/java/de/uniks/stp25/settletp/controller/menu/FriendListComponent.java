@@ -6,8 +6,11 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import javafx.animation.TranslateTransition;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
@@ -30,6 +33,9 @@ import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 
 @Component(view = "Friendslist.fxml")
@@ -76,6 +82,9 @@ public class FriendListComponent extends AnchorPane {
     @Param("friends")
     ObservableList<Friend> userFriends;
 
+    FilteredList<User> filteredUserList;
+    SortedList<User> sortedUserList;
+
     FilteredList<User> friends;
     FilteredList<User> nonFriends;
 
@@ -85,14 +94,15 @@ public class FriendListComponent extends AnchorPane {
     }
 
     @OnRender
-    public void initUsers(){
-        friends = new FilteredList<>(userList, this::isFriend);
-        nonFriends = new FilteredList<>(userList, this::isNotFriend);
-        subscriber.subscribe(
-                fxFor.of(addableList,userList,menuUserComponentProvider).disposable()
-        );
+    public void initUsers() {
+        filteredUserList = new FilteredList<>(userList, user -> true);
+        sortedUserList = new SortedList<>(filteredUserList, Comparator.comparing(user -> user.name().toLowerCase()));
+        sortedUserList.removeIf(user -> user._id().equals(tokenProvider.getCurrentUser()._id()));
 
-        searchButton.setOnMouseClicked(this::handleSearch);
+        // Try rendering the plain userList
+        subscriber.subscribe(
+                fxFor.of(addableList, sortedUserList, menuUserComponentProvider).disposable()
+        );
     }
 
     private boolean isNotFriend(User user) {

@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
@@ -13,7 +12,6 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
@@ -26,14 +24,10 @@ import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.*;
 
 @Title("SettleTP - Main Lobby")
 @Controller
@@ -85,17 +79,20 @@ public class MainLobbyController extends SimpleController {
     @OnInit
     public void initController() {
         super.init();
+    }
+
+    @OnRender
+    public void render() {
         disposables.add(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
                 usersRes -> {
-                    users.addAll(usersRes.stream().filter(Objects::nonNull).toList());
+                    users.addAll(usersRes);
                 },
                 error -> {
                     System.out.println("Error fetching users: " + error.getMessage());
                 }
         ));
-
         disposables.add(this.friendsService.getFriends(tokenProvider.getCurrentUser()
-                .id()).observeOn(fx_Scheduler)
+                        ._id()).observeOn(fx_Scheduler)
                 .subscribe(
                         friendsRes -> {
                             friends.addAll(friendsRes.stream().filter(Objects::nonNull).toList());
@@ -105,16 +102,31 @@ public class MainLobbyController extends SimpleController {
                         }
                 ));
 
-        disposables.add(this.webSocketClient.listen("games.*.*", Game.class)
+        disposables.add(this.webSocketClient.listen("users.*.*", User.class)
                 .observeOn(fx_Scheduler)
                 .subscribe(
-                        game -> {
-                            if (game != null) {
-                                System.out.println("Game event received: " + game);
+                        user -> {
+                            if (user == null || user.data == null) return;
+                            if(user.event.contains("created")){
+                                boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
+                                if (!exists) {
+                                    users.add(user.data);
+                                }
+                            }
+                            if(user.event.contains("updated")){
+                                for (int i = 0; i < users.size(); i++) {
+                                    if (users.get(i)._id().equals(user.data._id())) {
+                                        users.set(i, user.data);
+                                        break;
+                                    }
+                                }
+                            }
+                            if(user.event.contains("deleted")){
+                                users.removeIf(u -> u._id().equals(user.data._id()));
                             }
                         },
                         error -> {
-                            System.out.println("Error receiving game event: " + error.getMessage());
+                            error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
                         }
                 ));
     }

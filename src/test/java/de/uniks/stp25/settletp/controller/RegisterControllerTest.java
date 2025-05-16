@@ -132,7 +132,7 @@ public class RegisterControllerTest extends ControllerTest {
          */
 
         verify(mockUserRepository, times(1)).patchUser(
-            eq("1"), // user id
+            eq("1"), // user _id
             eq(new UpdateUserDto("Hans", "online", null, List.of(), null))
         );
 
@@ -193,7 +193,7 @@ public class RegisterControllerTest extends ControllerTest {
          ACTION
          Hans clicks that link.
          */
-        clickOn("#loginButton");  // assuming this is the fx:id of the link/button
+        clickOn("#loginButton");  // assuming this is the fx:_id of the link/button
 
         waitForFxEvents();
 
