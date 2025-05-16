@@ -104,10 +104,9 @@ public class ChatMessageComponent extends HBox {
      */
     private void bindToParent() {
         Parent p = getParent();
-        if (!(p instanceof Region)) {
+        if (!(p instanceof Region container)) {
             return;
         }
-        Region container = (Region) p;
         // ChatMessageComponent width = container width
         this.prefWidthProperty().unbind();
         this.prefWidthProperty().bind(container.widthProperty());

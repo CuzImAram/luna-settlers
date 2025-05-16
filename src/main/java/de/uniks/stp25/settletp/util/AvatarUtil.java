@@ -83,7 +83,7 @@ public class AvatarUtil {
                     String[] parts = path.split("!");
                     String jarPath = parts[0].replaceFirst("file:", "");
                     try (JarFile jar = new JarFile(
-                        URLDecoder.decode(jarPath, StandardCharsets.UTF_8.toString()))) {
+                        URLDecoder.decode(jarPath, StandardCharsets.UTF_8))) {
                         Enumeration<JarEntry> entries = jar.entries();
                         while (entries.hasMoreElements()) {
                             JarEntry entry = entries.nextElement();
