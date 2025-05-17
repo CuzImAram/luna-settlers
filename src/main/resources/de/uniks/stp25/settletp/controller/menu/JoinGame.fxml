@@ -6,6 +6,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
@@ -27,6 +28,12 @@
             </Button>
          </children>
       </StackPane>
-      <Button fx:id="joinGameButton" mnemonicParsing="false" text="Join" />
+      <Label fx:id="errorLabel" text="Password is wrong" visible="false" />
+      <HBox>
+         <children>
+            <Button fx:id="joinGameButton" mnemonicParsing="false" onAction="#handleJoinGameButton" text="Join" />
+            <Button fx:id="cancelButton" onAction="#handleCancelButton" mnemonicParsing="false" text="Cancel" />
+         </children>
+      </HBox>
    </children>
 </fx:root>

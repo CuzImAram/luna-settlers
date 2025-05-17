@@ -1,10 +1,13 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
+import de.uniks.stp25.settletp.services.REST.GameService;
 import de.uniks.stp25.settletp.util.Dialog;
+import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -12,6 +15,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
+import javax.inject.Provider;
 
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
@@ -22,6 +26,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Params;
 
+import java.util.List;
 import java.util.Map;
 
 @Title("SettleTP - Main Lobby")
@@ -50,6 +55,12 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     AuthService authService;
+
+    @Inject
+    GameService gameService;
+
+    @Inject
+    Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
     public MainLobbyController() {
@@ -94,6 +105,22 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender(1)
     public void renderJoinGameComponent() {
+    }
+
+    @OnRender
+    public void renderGames() {
+        gamesContainer.getChildren().clear();
+        Observable<List<Game>> obsGames = gameService.getGames();
+        obsGames.observeOn(fx_Scheduler).subscribe(
+                games -> {
+                    for (Game game : games) {
+                        GamesComponent gamesComponent = gamesComponentProvider.get();
+                        app.initAndRender(gamesComponent, Map.of("item", game, "overlayPane", overlayPane));
+                        gamesContainer.getChildren().add(gamesComponent);
+                    }
+                }
+        );
+
     }
 
     @FXML

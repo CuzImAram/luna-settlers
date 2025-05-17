@@ -17,7 +17,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import java.util.Map;
 
-@Component
+@Component(view = "GamesComponent.fxml")
 public class GamesComponent extends HBox {
 
     @FXML
@@ -52,7 +52,7 @@ public class GamesComponent extends HBox {
     public void handleJoinGameButton() {
         JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
         app.initAndRender(joinGameComponent, Map.of("game", game));
-        overlayPane.getChildren().add(joinGameButton);
+        overlayPane.getChildren().add(joinGameComponent);
 
     }
 }

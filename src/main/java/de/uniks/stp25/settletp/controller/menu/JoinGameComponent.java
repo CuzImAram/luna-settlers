@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
@@ -15,6 +16,7 @@ import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
+import retrofit2.adapter.rxjava3.HttpException;
 
 import javax.inject.Inject;
 import java.util.Map;
@@ -23,7 +25,7 @@ import java.util.Map;
 public class JoinGameComponent extends VBox {
 
     @FXML
-    Button joinGameButton;
+    Label errorLabel;
     @FXML
     PasswordField passwordField;
     @FXML
@@ -51,8 +53,6 @@ public class JoinGameComponent extends VBox {
 
         // synchronise password field with visible password field
         passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
-
-        joinGameButton.setOnAction(event -> {});
     }
 
     @FXML
@@ -72,7 +72,6 @@ public class JoinGameComponent extends VBox {
     @FXML
     public void handleJoinGameButton() {
         String password = passwordField.getText();
-
         Disposable dis = gameMembersService.createGameMember(game._id(), false, password)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
@@ -81,10 +80,37 @@ public class JoinGameComponent extends VBox {
     }
 
     private void handleJoinGameError(Throwable throwable) {
+        errorLabel.setVisible(true);
+        if (throwable instanceof HttpException httpException) {
+            int statusCode = httpException.code();
+            errorLabel.setVisible(true);
+            switch (statusCode) {
+                case 400:
+                    errorLabel.setText("Validation Failed");
+                    break;
+                case 401:
+                    errorLabel.setText("wrong Password");
+                    break;
+                case 404:
+                    errorLabel.setText("Game Not Found");
+                    break;
+                case 409:
+                    errorLabel.setText("User Already joined");
+                    break;
+                case 429:
+                    errorLabel.setText("Rate limit reached");
+                    break;
+            }
+        }
     }
 
     public void handleJoinGameSuccess(Member member) {
         app.show("gameLobby", Map.of("game", game));
+        close();
+    }
+
+    @FXML
+    public void handleCancelButton() {
         close();
     }
 
