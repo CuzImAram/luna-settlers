@@ -100,9 +100,12 @@ public class FriendListComponent extends AnchorPane {
         sortedUserList.removeIf(user -> user._id().equals(tokenProvider.getCurrentUser()._id()));
 
         // Try rendering the plain userList
-        subscriber.subscribe(
-                fxFor.of(addableList, sortedUserList, menuUserComponentProvider).disposable()
-        );
+        fxFor.of(
+                addableList,
+                sortedUserList,
+                menuUserComponentProvider,
+                (menuUserComponent, user) -> menuUserComponent.overlayPane = parentRoot
+        ).disposable();
     }
 
     private boolean isNotFriend(User user) {
