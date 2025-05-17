@@ -145,7 +145,7 @@ public class BurgerMenuComponent extends VBox {
     }
 
     @FXML
-    private void handleStatusLabelClick(MouseEvent event) {
+    public void handleStatusLabelClick(MouseEvent event) {
         // Read current status directly from the label text
         String current = statusLabel.getText().replace("Status: ", "").trim();
         Status newStatus = "online".equalsIgnoreCase(current) ? Status.OFFLINE : Status.ONLINE;

@@ -5,12 +5,8 @@ import static org.mockito.Mockito.mock;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
+
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -56,6 +52,9 @@ public class TestModule {
     MessagesRepository messagesRepository() {
         return mock(MessagesRepository.class);
     }
+
+    @Provides @Singleton
+    FriendsRepository provideFriendsRepository() { return mock(FriendsRepository.class); }
 
     @Provides
     @Singleton
