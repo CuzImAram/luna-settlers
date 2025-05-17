@@ -2,11 +2,15 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.SoundUtil;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -69,6 +73,9 @@ public class MainLobbyController extends SimpleController {
     @Inject
     FriendsService friendsService;
 
+    @Inject
+    GroupsService groupsService;
+
     ObservableList<User> users = FXCollections.observableArrayList();
     ObservableList<Friend> friends = FXCollections.observableArrayList();
 
@@ -129,6 +136,13 @@ public class MainLobbyController extends SimpleController {
                             error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
                         }
                 ));
+
+        disposables.add(webSocketClient
+                .listen("groups.*.messages.*.*", Message.class)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(event -> {
+                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                }, error -> error.printStackTrace()));
     }
 
     @OnRender

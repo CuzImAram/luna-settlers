@@ -111,7 +111,7 @@ java {
 
 javafx {
     version = '21'
-    modules = ['javafx.base', 'javafx.controls', 'javafx.graphics', 'javafx.fxml']
+    modules = ['javafx.base', 'javafx.controls', 'javafx.graphics', 'javafx.fxml', 'javafx.media', 'javafx.swing']
 }
 
 application {
