@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -129,6 +130,20 @@ public class MainLobbyController extends SimpleController {
                             error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
                         }
                 ));
+        disposables.add(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        user -> {
+                            if (user == null || user.data == null) return;
+                            // update the status label in the burger menu
+                            Platform.runLater(() ->
+                                    burgerMenuComponent.getStatusLabel()
+                                            .setText("Status: " + user.data.status())
+
+                            );
+                        }
+                )
+        );
     }
 
     @OnRender

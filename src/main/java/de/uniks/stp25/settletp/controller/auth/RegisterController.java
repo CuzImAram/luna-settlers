@@ -194,7 +194,6 @@ public class RegisterController extends SimpleController {
 
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
         app.show("/login/mainLobby");
-        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe());
     }
 
     private void handleRateLimitReached(HttpException e) {

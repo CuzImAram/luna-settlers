@@ -1,6 +1,12 @@
 package de.uniks.stp25.settletp.controller.menu;
 
+import de.uniks.stp25.settletp.model.enums.Status;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.services.REST.UserService;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
@@ -31,6 +37,13 @@ public class BurgerMenuComponent extends VBox {
     // click blocker is used to register a click next to the burger menu
     public Region clickBlocker = new Region();
 
+    public CompositeDisposable disposables = new CompositeDisposable();
+
+    @Inject
+    TokenProvider tokenProvider;
+    @Inject
+    UserService userService;
+
     @Inject
     public BurgerMenuComponent() {
     }
@@ -45,9 +58,12 @@ public class BurgerMenuComponent extends VBox {
     public void prepare(StackPane pane, Button button) {
         createClickBlocker(pane);
         setTranslateX(
-            prefWidth(-1));
+                prefWidth(-1));
         pane.getChildren().add(this);
         button.setOnAction(this::handleBurgerMenuButton);
+        //  init status label
+        statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
+        statusLabel.setText("Status: " + tokenProvider.getCurrentUser().status());
     }
 
     /**
@@ -59,7 +75,7 @@ public class BurgerMenuComponent extends VBox {
 
         // translate animation (outside slide)
         TranslateTransition slideOut = new TranslateTransition(Duration.millis(200),
-            this);
+                this);
         slideOut.setToX(this.getPrefWidth());
         slideOut.setOnFinished(e -> {
             this.setVisible(false);
@@ -67,6 +83,7 @@ public class BurgerMenuComponent extends VBox {
         });
         slideOut.play();
 
+        disposables.clear();
         this.menuVisible = false;
     }
 
@@ -79,7 +96,7 @@ public class BurgerMenuComponent extends VBox {
 
         // calculate position of the menu
         Point2D buttonPosInScene = this.localToScene(0,
-            this.getHeight());
+                this.getHeight());
         Point2D buttonPosInOverlay = this.sceneToLocal(buttonPosInScene);
 
         // set the menu position down to the button
@@ -97,7 +114,7 @@ public class BurgerMenuComponent extends VBox {
 
         // menu slide in animation
         TranslateTransition slideIn = new TranslateTransition(Duration.millis(200),
-            this);
+                this);
         slideIn.setToX(0);
         slideIn.play();
 
@@ -126,5 +143,19 @@ public class BurgerMenuComponent extends VBox {
             openMenu();
         }
     }
+
+    @FXML
+    private void handleStatusLabelClick(MouseEvent event) {
+        // Read current status directly from the label text
+        String current = statusLabel.getText().replace("Status: ", "").trim();
+        Status newStatus = "online".equalsIgnoreCase(current) ? Status.OFFLINE : Status.ONLINE;
+
+        // Send REST toggle
+        userService.setStatus(tokenProvider.getCurrentUser(), newStatus).subscribe();
+    }
+
+
+    // make Status Label accessible
+    public Label getStatusLabel() { return statusLabel; }
 
 }
