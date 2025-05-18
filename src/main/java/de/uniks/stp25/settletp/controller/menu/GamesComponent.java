@@ -22,6 +22,7 @@ public class GamesComponent extends HBox {
 
     @FXML
     Label gameNameLabel;
+
     @FXML
     Button joinGameButton;
 
