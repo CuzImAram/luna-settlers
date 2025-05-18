@@ -85,7 +85,8 @@ public class RegisterController extends SimpleController {
         avatarPickerComponent.prepare(
             overlayPane,
             chooseIconButton,
-            base64 -> this.selectedAvatarBase64 = base64
+            base64 -> this.selectedAvatarBase64 = base64,
+                false
         );
     }
 

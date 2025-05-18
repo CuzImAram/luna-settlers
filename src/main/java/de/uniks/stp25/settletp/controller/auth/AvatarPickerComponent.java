@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.auth;
 
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import java.util.List;
 import java.util.function.Consumer;
@@ -34,6 +36,10 @@ public class AvatarPickerComponent extends StackPane {
     private String selectedAvatarBase64;
     private Button previewButton;
     private Consumer<String> onSelectCallback;
+    private Boolean isBurgerMenuComponent;
+
+    @Inject
+    TokenProvider tokenProvider;
 
     @Inject
     public AvatarPickerComponent() {
@@ -63,30 +69,7 @@ public class AvatarPickerComponent extends StackPane {
             btn.setId("avatar-" + idName);
             btn.setGraphic(iv);
             btn.setStyle("-fx-background-color: transparent;");
-            btn.setOnAction(e -> {
-                // store selected avatar as Base64 data URI from resource
-                selectedAvatarBase64 = AvatarUtil.getBase64AvatarFromResource(path);
-                // update preview graphic
-                if (previewButton != null) {
-                    ImageView previewIv = new ImageView(img);
-                    previewIv.setFitWidth(30);
-                    previewIv.setFitHeight(30);
-                    previewIv.setPreserveRatio(true);
-                    previewButton.setGraphic(previewIv);
-                    // highlight selection
-                    previewButton.setStyle(
-                        "-fx-background-color: transparent; " +
-                            "-fx-border-color: #39A7DF; " +
-                            "-fx-border-width: 2; " +
-                            "-fx-border-radius: 4;"
-                    );
-                }
-                // notify listener
-                if (this.onSelectCallback != null) {
-                    this.onSelectCallback.accept(selectedAvatarBase64);
-                }
-                closeOverlay();
-            });
+            btn.setOnAction(e -> onAvatarSelected(path, img));
             avatarGrid.add(btn, col, row);
             col++;
             if (col >= cols) {
@@ -102,6 +85,37 @@ public class AvatarPickerComponent extends StackPane {
     }
 
     // remove stage-level close; not used in overlay mode
+
+    /**
+     * Handles avatar button clicks by setting the selected avatar,
+     * updating the preview button, invoking the callback, and closing the overlay.
+     */
+    private void onAvatarSelected(String path, Image img) {
+        // store selected avatar as Base64 data URI from resource
+        selectedAvatarBase64 = AvatarUtil.getBase64AvatarFromResource(path);
+        // update preview graphic
+        if (previewButton != null) {
+            ImageView previewIv = new ImageView(img);
+            previewIv.setFitWidth(30);
+            previewIv.setFitHeight(30);
+            previewIv.setPreserveRatio(true);
+            previewButton.setGraphic(previewIv);
+            // highlight selection, but not for the burger menu button
+            if (!isBurgerMenuComponent) {
+                previewButton.setStyle(
+                        "-fx-background-color: transparent; " +
+                                "-fx-border-color: #39A7DF; " +
+                                "-fx-border-width: 2; " +
+                                "-fx-border-radius: 4;"
+                );
+            }
+        }
+        // notify listener
+        if (this.onSelectCallback != null) {
+            this.onSelectCallback.accept(selectedAvatarBase64);
+        }
+        closeOverlay();
+    }
     // private void closeDialog() { ... }
 
     /**
@@ -114,9 +128,10 @@ public class AvatarPickerComponent extends StackPane {
      */
     public void prepare(javafx.scene.layout.StackPane pane,
         javafx.scene.control.Button button,
-        Consumer<String> onSelect) {
+        Consumer<String> onSelect, Boolean isBurgerMenuComponent) {
         this.onSelectCallback = onSelect;
         this.previewButton = button;
+        this.isBurgerMenuComponent = isBurgerMenuComponent;
         // add overlay component once
         pane.getChildren().add(this);
         // unbind any previous size bindings to avoid bound-value exceptions
@@ -141,6 +156,30 @@ public class AvatarPickerComponent extends StackPane {
         // ensure centered alignment over the parent StackPane
         javafx.geometry.Pos center = javafx.geometry.Pos.CENTER;
         javafx.scene.layout.StackPane.setAlignment(this, center);
+
+        // Initialize preview button with current user avatar, if present
+        User currentUser = tokenProvider.getCurrentUser();
+        if (currentUser != null) {
+            String avatarDataUri = currentUser.avatar();
+            if (avatarDataUri != null && !avatarDataUri.isEmpty()) {
+                Image initImg = new Image(avatarDataUri, 30, 30, true, true);
+                ImageView initIv = new ImageView(initImg);
+                initIv.setFitWidth(30);
+                initIv.setFitHeight(30);
+                initIv.setPreserveRatio(true);
+                previewButton.setGraphic(initIv);
+                // apply selection style unless used in burger menu
+                if (!isBurgerMenuComponent) {
+                    previewButton.setStyle(
+                        "-fx-background-color: transparent; " +
+                        "-fx-border-color: #39A7DF; " +
+                        "-fx-border-width: 2; " +
+                        "-fx-border-radius: 4;"
+                    );
+                }
+            }
+        }
+
         // toggle on button click
         button.setOnAction(e -> {
             if (this.isVisible()) {

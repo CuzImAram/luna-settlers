@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.menu;
 
+import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.model.User;
@@ -19,6 +20,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.controller.SubComponent;
 
 @Component(view = "BurgerMenu.fxml")
 public class BurgerMenuComponent extends VBox {
@@ -45,6 +47,10 @@ public class BurgerMenuComponent extends VBox {
     UserService userService;
 
     @Inject
+    @SubComponent
+    public AvatarPickerComponent avatarPickerComponent;
+
+    @Inject
     public BurgerMenuComponent() {
     }
 
@@ -56,6 +62,7 @@ public class BurgerMenuComponent extends VBox {
      * @param button the button that opens the menu
      */
     public void prepare(StackPane pane, Button button) {
+
         createClickBlocker(pane);
         setTranslateX(
                 prefWidth(-1));
@@ -64,6 +71,17 @@ public class BurgerMenuComponent extends VBox {
         //  init status label
         statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
         statusLabel.setText("Status: " + tokenProvider.getCurrentUser().status());
+
+        // init avatar picker
+        avatarPickerComponent.prepare(
+                pane,
+                changeIconButton,
+                base64 -> {
+                    User curr = tokenProvider.getCurrentUser();
+                    userService.setAvatar(curr, base64).subscribe();
+                },
+                true
+        );
     }
 
     /**
