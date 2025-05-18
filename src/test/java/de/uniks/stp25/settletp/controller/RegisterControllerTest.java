@@ -29,7 +29,6 @@ import java.io.IOException;
 import java.util.List;
 import javafx.scene.control.Button;
 import javafx.scene.layout.GridPane;
-import java.util.stream.Collectors;
 import javafx.stage.Stage;
 import okhttp3.ResponseBody;
 import org.junit.jupiter.api.BeforeEach;
@@ -350,6 +349,8 @@ public class RegisterControllerTest extends ControllerTest {
         clickOn("#usernameField").write("Hans");
         clickOn("#passwordField1").write("ValidPass1!");
         clickOn("#passwordField2").write("ValidPass1!");
+        // Use generic avatar (no selection)
+        registerController.selectedAvatarString.setValue("");
         // Attempt to sign up with generic avatar
         clickOn("#signUpButton");
         waitForFxEvents();
