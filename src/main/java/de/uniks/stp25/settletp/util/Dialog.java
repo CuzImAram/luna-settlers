@@ -50,4 +50,12 @@ public class Dialog {
         }
     }
 
+    public static void showErrorAlert(String errorTitle, String errorMessage) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Error");
+        alert.setHeaderText(errorTitle);
+        alert.setContentText(errorMessage);
+        alert.show();
+    }
+
 }

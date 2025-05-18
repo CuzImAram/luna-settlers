@@ -149,6 +149,13 @@ public class RegisterController extends SimpleController {
         String avatar = this.selectedAvatarString.getValue().isEmpty()
             ? null // default -> no avatar
             : this.selectedAvatarString.getValue();
+        // Prevent generic/default avatar from being used
+        if (avatar == null) {
+            messageBar.setText("Please select a unique, non-generic avatar before proceeding");
+            DesignUtil.shake(chooseIconButton, 50);
+            registerProgressIndicator.setVisible(false);
+            return;
+        }
         Disposable disposable = userService.createUser(username, avatar, password1)
             .observeOn(fx_Scheduler)
             .subscribe(

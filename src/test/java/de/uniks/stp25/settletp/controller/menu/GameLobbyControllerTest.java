@@ -1,11 +1,13 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
@@ -19,6 +21,7 @@ import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
@@ -32,7 +35,9 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Button;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
@@ -301,5 +306,194 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Assert: service called to remove the player
         verify(mockGameMembersService).deleteGameMember("game1", "2");
+    }
+
+    @Test
+    public void testKickMemberServerError() {
+        // Arrange: host and another member
+        Game game = new Game("t1", "t1", "game1", "TestGame", "owner1", 0);
+        gameLobbyController.game = game;
+        ObservableList<Member> playerList = FXCollections.observableArrayList();
+        Member ownerMember = new Member("t1", "owner1", "game1", "owner1", false);
+        Member otherMember = new Member("t2", "player2", "game1", "player2", false);
+        when(mockGameMembersService.getGameMembers("game1"))
+            .thenReturn(Observable.just(List.of(ownerMember, otherMember)));
+        when(mockWebSocketClient.listen("games.game1.members.*.*", Member.class))
+            .thenReturn(Observable.never());
+        when(mockUserRepository.getUserById("owner1"))
+            .thenReturn(
+                Observable.just(new User("owner1", "Hans", "online", List.of(), "", "", null)));
+        when(mockUserRepository.getUserById("player2"))
+            .thenReturn(
+                Observable.just(new User("player2", "Moritz", "online", List.of(), "", "", null)));
+        // Stub delete failure
+        when(mockGameMembersService.deleteGameMember("game1", "player2"))
+            .thenReturn(Observable.error(new RuntimeException("Server error")));
+        // Stub chat/message streams to avoid NPE
+        when(mockMessagesRepository.getMessages("games", "game1"))
+            .thenReturn(Observable.just(List.of()));
+        when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
+            .thenReturn(Observable.never());
+        // Host user
+        User ownerUser = new User("owner1", "Hans", "online", List.of(), "", "", null);
+        when(mockTokenProvider.getCurrentUser()).thenReturn(ownerUser);
+        // Setup controller
+        gameLobbyController.playerList = playerList;
+        gameLobbyController.tokenProvider = mockTokenProvider;
+        gameLobbyController.gameMembersService = mockGameMembersService;
+        gameLobbyController.webSocketClient = mockWebSocketClient;
+        gameLobbyController.subscriber = new Subscriber();
+
+        // Act: show the lobby
+        Platform.runLater(() -> app.show(gameLobbyController));
+        waitForFxEvents();
+        // Ensure initial load
+        assertEquals(2, gameLobbyController.playerList.size());
+
+        // Act: click Kick button
+        Button kickButton = lookup(
+            node -> node instanceof Button
+                && "Kick".equals(((Button) node).getText())
+                && node.isVisible()
+        ).queryButton();
+        clickOn(kickButton);
+        waitForFxEvents();
+
+        // Assert: delete called
+        verify(mockGameMembersService).deleteGameMember("game1", "player2");
+        // Member remains in list
+        assertEquals(2, gameLobbyController.playerList.size());
+        // Error popup is displayed with expected message
+        DialogPane dialogPane = lookup(".dialog-pane").queryAs(DialogPane.class);
+        assertEquals("Unable to kick player due to server error. Please try again.",
+            dialogPane.getContentText());
+    }
+
+    @Test
+    public void testPlayerListRenderingForNonHost() {
+        /*
+         START: Thomas has joined the “Game 4” lobby as a non-host.
+         ACTION: The Game Lobby UI renders for a joined player.
+         RESULT:
+           - Thomas is displayed at the end of the list.
+           - Only Hans’s avatar shows the host crown icon overlay.
+           - Each avatar shows a ready-status indicator (green for ready, red for not ready).
+           - Each avatar is labeled with its player’s name beneath the icon.
+        */
+        // Arrange: define game with Hans as owner
+        Game game = new Game("t1", "t1", "game1", "TestGame", "Hans", 0);
+        gameLobbyController.game = game;
+        // Prepare members: Hans (ready), Thomas (not ready)
+        Member hansMember = new Member("t1", "t1", "game1", "Hans", true);
+        Member thomasMember = new Member("t2", "t2", "game1", "Thomas", false);
+        when(mockGameMembersService.getGameMembers("game1"))
+            .thenReturn(Observable.just(List.of(hansMember, thomasMember)));
+        when(mockWebSocketClient.listen("games.game1.members.*.*", Member.class))
+            .thenReturn(Observable.never());
+        // Stub message streams to satisfy chat component
+        when(mockMessagesRepository.getMessages("games", "game1"))
+            .thenReturn(Observable.just(List.of()));
+        when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
+            .thenReturn(Observable.never());
+        // Stub user lookups for names
+        User hansUser = new User("t1", "Hans", "online", List.of(), "", "", null);
+        User thomasUser = new User("t2", "Thomas", "online", List.of(), "", "", null);
+        when(mockUserRepository.getUserById("Hans")).thenReturn(Observable.just(hansUser));
+        when(mockUserRepository.getUserById("Thomas")).thenReturn(Observable.just(thomasUser));
+        // Emulate current user as Thomas (non-host)
+        when(mockTokenProvider.getCurrentUser()).thenReturn(thomasUser);
+        // Inject into controller
+        ObservableList<Member> playerList = FXCollections.observableArrayList();
+        gameLobbyController.playerList = playerList;
+        gameLobbyController.tokenProvider = mockTokenProvider;
+        gameLobbyController.gameMembersService = mockGameMembersService;
+        gameLobbyController.webSocketClient = mockWebSocketClient;
+        gameLobbyController.subscriber = new Subscriber();
+        // Act: show the lobby UI
+        Platform.runLater(() -> app.show(gameLobbyController));
+        waitForFxEvents();
+        // Assert: two players in list, with Thomas at end
+        assertEquals(2, playerList.size());
+        assertEquals(hansMember, playerList.get(0));
+        assertEquals(thomasMember, playerList.get(1));
+        // Assert: name labels
+        Label label1 = lookup("#playerNameLabel").nth(0).queryAs(Label.class);
+        Label label2 = lookup("#playerNameLabel").nth(1).queryAs(Label.class);
+        assertEquals("Hans", label1.getText());
+        assertEquals("Thomas", label2.getText());
+        // Assert: host crown visibility
+        ImageView hostIcon1 = lookup("#hostIcon").nth(0).queryAs(ImageView.class);
+        ImageView hostIcon2 = lookup("#hostIcon").nth(1).queryAs(ImageView.class);
+        assertTrue(hostIcon1.isVisible(), "Host icon should be visible for Hans");
+        assertFalse(hostIcon2.isVisible(), "Host icon should be hidden for Thomas");
+        // Assert: ready-status color in name label style
+        assertTrue(label1.getStyle().contains("-fx-text-fill: green"));
+        assertTrue(label2.getStyle().contains("-fx-text-fill: red"));
+    }
+    
+    @Test
+    public void testToggleReadyButtonUpdatesStatus() {
+        /*
+         START: Moritz is in the lobby as a non-host and is initially unready.
+         ACTION: Moritz clicks the Ready button.
+         RESULT:
+           - His name label lights green (ready color).
+           - The Ready button text changes to "Unready".
+           - The service updateGameMember is called with ready=true.
+         CONTINUED ACTION: Moritz clicks Unready.
+         RESULT:
+           - His name label lights red (unready color).
+           - The button text changes back to "Ready".
+           - The service updateGameMember is called with ready=false.
+         */
+        // Arrange
+        Game game = new Game("t1", "t1", "game1", "Game4", "owner", 0);
+        gameLobbyController.game = game;
+        Member moritz = new Member("t1", "t1", "game1", "moritz", false);
+        when(mockGameMembersService.getGameMembers("game1"))
+            .thenReturn(Observable.just(List.of(moritz)));
+        when(mockWebSocketClient.listen("games.game1.members.*.*", Member.class))
+            .thenReturn(Observable.never());
+        when(mockMessagesRepository.getMessages("games", "game1"))
+            .thenReturn(Observable.just(List.of()));
+        when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
+            .thenReturn(Observable.never());
+        User moritzUser = new User("moritz", "Moritz", "online", List.of(), "", "", null);
+        when(mockUserRepository.getUserById("moritz")).thenReturn(Observable.just(moritzUser));
+        when(mockTokenProvider.getCurrentUser()).thenReturn(moritzUser);
+        // Stub updateGameMember calls
+        Member moritzReady = new Member("t1", "t1", "game1", "moritz", true);
+        Member moritzUnready = new Member("t1", "t1", "game1", "moritz", false);
+        when(mockGameMembersService.updateGameMember(eq("game1"), eq("moritz"), eq(new UpdateMemberDto(true))))
+            .thenReturn(Observable.just(moritzReady));
+        when(mockGameMembersService.updateGameMember(eq("game1"), eq("moritz"), eq(new UpdateMemberDto(false))))
+            .thenReturn(Observable.just(moritzUnready));
+        // Inject dependencies
+        ObservableList<Member> list = FXCollections.observableArrayList();
+        gameLobbyController.playerList = list;
+        gameLobbyController.tokenProvider = mockTokenProvider;
+        gameLobbyController.gameMembersService = mockGameMembersService;
+        gameLobbyController.webSocketClient = mockWebSocketClient;
+        gameLobbyController.subscriber = new Subscriber();
+        // Act: show lobby
+        Platform.runLater(() -> app.show(gameLobbyController));
+        waitForFxEvents();
+        // Initial state: unready
+        Button readyBtn = lookup("#readyButton").queryButton();
+        Label nameLabel = lookup("#playerNameLabel").queryAs(Label.class);
+        assertEquals("Ready", readyBtn.getText());
+        assertTrue(nameLabel.getStyle().contains("-fx-text-fill: red"));
+        // Click to ready
+        clickOn(readyBtn);
+        waitForFxEvents();
+        verify(mockGameMembersService).updateGameMember("game1", "moritz", new UpdateMemberDto(true));
+        assertEquals("Unready", readyBtn.getText());
+        assertTrue(nameLabel.getStyle().contains("-fx-text-fill: green"));
+        // Click to unready
+        clickOn(readyBtn);
+        waitForFxEvents();
+        verify(mockGameMembersService).updateGameMember("game1", "moritz", new UpdateMemberDto(false));
+        assertEquals("Ready", readyBtn.getText());
+        assertTrue(nameLabel.getStyle().contains("-fx-text-fill: red"));
     }
 }
