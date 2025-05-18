@@ -24,6 +24,7 @@ import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
@@ -33,6 +34,19 @@ import org.fulib.fx.controller.Subscriber;
 public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
+
+    @Inject
+    public Provider<GameLobbyPlayerListComponent> playerListComponentProvider;
+    @Inject
+    public Provider<ChatComponent> chatComponentProvider;
+    @Inject
+    public Subscriber subscriber;
+    @Inject
+    public GameMembersService gameMembersService;
+    @Inject
+    public WebSocketClient webSocketClient;
+    @Inject
+    public TokenProvider tokenProvider;
 
     @FXML
     private Button toggleSoundButton;
@@ -53,21 +67,6 @@ public class GameLobbyController extends SimpleController {
     @FXML
     private HBox mainContentHBox;
 
-
-    @Inject
-    public Provider<GameLobbyPlayerListComponent> playerListComponentProvider;
-    @Inject
-    public Provider<ChatComponent> chatComponentProvider;
-    @Inject
-    public Subscriber subscriber;
-
-    @Inject
-    public GameMembersService gameMembersService;
-    @Inject
-    public WebSocketClient webSocketClient;
-    @Inject
-    public TokenProvider tokenProvider;
-
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
     @Param("game")
@@ -78,52 +77,11 @@ public class GameLobbyController extends SimpleController {
     }
 
     @OnRender
-    public void onRender() {
-        // Render subcomponents immediately as user data is fetched per-item
-        renderSubComponents();
-    }
-
-    /**
-     * Renders the chat and player list once the UserCache is ready.
-     */
-    private void renderSubComponents() {
-        double spacing = mainContentHBox.getSpacing();
-        chatContainer.prefWidthProperty().bind(
-            mainContentHBox.widthProperty().subtract(spacing).divide(2)
-        );
-        playerContainer.prefWidthProperty().bind(
-            mainContentHBox.widthProperty().subtract(spacing).divide(2)
-        );
-
-        // Add chat component to left side and let it grow to fill
-        var chatNode = app.initAndRender(
-            chatComponentProvider.get(),
-            Map.of("game", game)
-        );
-        chatContainer.getChildren().add(chatNode);
-        javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
-        // Initialize and insert player list component at top of right side
-        // Pass necessary services and parameters to each player item
-        var playerListNode = app.initAndRender(
-            playerListComponentProvider.get(),
-            Map.of(
-                "game", game,
-                "playerList", playerList,
-                "gameMembersService", gameMembersService,
-                "subscriber", subscriber,
-                "tokenProvider", tokenProvider
-            )
-        );
-        playerContainer.getChildren().addFirst(playerListNode);
-        javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
-    }
-
-    @OnRender
     public void manageMemberList() {
         // Update start button on any change to player list
         playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
         // Clear before loading
-        playerList.clear();
+        //playerList.clear();
         // REST initial load
         subscriber.subscribe(
             gameMembersService.getGameMembers(game._id())
@@ -169,11 +127,59 @@ public class GameLobbyController extends SimpleController {
         );
         // Initial button state
         updateStartButton();
+
+        // render chat box and player list
+        renderSubComponents();
     }
 
+    @OnDestroy
+    public void onDestroy() {
+        // dispose from events
+        subscriber.dispose();
+    }
+
+    /**
+     * Handles the burger menu button click.
+     */
     @FXML
-    public void leaveButtonClicked() {
+    public void handleLeaveButton() {
         app.show("/login/mainLobby");
+    }
+
+
+    /**
+     * Renders the chat and player list once the UserCache is ready.
+     */
+    private void renderSubComponents() {
+        double spacing = mainContentHBox.getSpacing();
+        chatContainer.prefWidthProperty().bind(
+            mainContentHBox.widthProperty().subtract(spacing).divide(2)
+        );
+        playerContainer.prefWidthProperty().bind(
+            mainContentHBox.widthProperty().subtract(spacing).divide(2)
+        );
+
+        // Add chat component to left side and let it grow to fill
+        var chatNode = app.initAndRender(
+            chatComponentProvider.get(),
+            Map.of("game", game)
+        );
+        chatContainer.getChildren().add(chatNode);
+        javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
+        // Initialize and insert player list component at top of right side
+        // Pass necessary services and parameters to each player item
+        var playerListNode = app.initAndRender(
+            playerListComponentProvider.get(),
+            Map.of(
+                "game", game,
+                "playerList", playerList,
+                "gameMembersService", gameMembersService,
+                "subscriber", subscriber,
+                "tokenProvider", tokenProvider
+            )
+        );
+        playerContainer.getChildren().addFirst(playerListNode);
+        javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
     }
 
     /**

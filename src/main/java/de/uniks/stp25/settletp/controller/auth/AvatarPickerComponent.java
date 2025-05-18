@@ -59,6 +59,10 @@ public class AvatarPickerComponent extends StackPane {
         int cols = 5;
         int row = 0, col = 0;
         for (String path : avatars) {
+            // skip generic default avatar
+            if (path.endsWith("default_avatar.png")) {
+                continue;
+            }
             // load image from path
             Image img = new Image(
                 Objects.requireNonNull(

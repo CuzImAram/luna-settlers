@@ -149,6 +149,13 @@ public class RegisterController extends SimpleController {
         String avatar = this.selectedAvatarString.getValue().isEmpty()
             ? null // default -> no avatar
             : this.selectedAvatarString.getValue();
+        // Prevent generic/default avatar from being used
+        if (avatar == null) {
+            messageBar.setText("Please select a unique, non-generic avatar before proceeding");
+            DesignUtil.shake(chooseIconButton, 50);
+            registerProgressIndicator.setVisible(false);
+            return;
+        }
         Disposable disposable = userService.createUser(username, avatar, password1)
             .observeOn(fx_Scheduler)
             .subscribe(
@@ -162,11 +169,9 @@ public class RegisterController extends SimpleController {
                     handler.handle(error);
                     registerProgressIndicator.setVisible(false);
                 },
-                () -> {
-                    registerProgressIndicator.setVisible(false);
-                }
+                () -> registerProgressIndicator.setVisible(false)
             );
-        disposables.add(disposable);
+        disposables.subscribe(disposable);
     }
 
     /**
@@ -223,7 +228,7 @@ public class RegisterController extends SimpleController {
                     registerProgressIndicator.setVisible(false);
                 }
             );
-        disposables.add(dis);
+        disposables.subscribe(dis);
     }
 
     /**
@@ -233,13 +238,11 @@ public class RegisterController extends SimpleController {
      */
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
         app.show("/login/mainLobby");
-        disposables.add(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe(
+        disposables.subscribe(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe(
             user -> {
                 // User status set to online
             },
-            error -> {
-                Dialog.error(error, "Error setting user status");
-            }
+            error -> Dialog.error(error, "Error setting user status")
         ));
     }
 

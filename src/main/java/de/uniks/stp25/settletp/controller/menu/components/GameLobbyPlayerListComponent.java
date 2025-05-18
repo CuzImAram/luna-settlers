@@ -2,15 +2,11 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.User;
-// Removed shared UserService; items fetch user data themselves
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-// FXCollections2 removed; individual items handle their own data fetching
+import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Map;
 import javafx.collections.ObservableList;
-// ObservableMap removed
 import javafx.fxml.FXML;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.TilePane;
@@ -23,20 +19,22 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
+/**
+ * GameLobbyPlayerListComponent is responsible for rendering the player list in the game lobby. It
+ * dynamically creates player list items based on the provided player list and game context.
+ */
 @Component(view = "GameLobbyPlayerList.fxml")
 public class GameLobbyPlayerListComponent extends ScrollPane {
 
     public static final AppLogger log = AppLogger.of(GameLobbyPlayerListComponent.class);
 
-    @FXML
-    public TilePane itemListPane;
-
     @Inject
     public Provider<GameLobbyPlayerListItemComponent> playerListItemComponentProvider;
-
-
     @Inject
     public FxFor fxFor;
+
+    @FXML
+    public TilePane itemListPane;
 
     @Param("subscriber")
     public Subscriber subscriber;
@@ -44,7 +42,6 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public GameMembersService gameMembersService;
     @Param("tokenProvider")
     public TokenProvider tokenProvider;
-
     @Param("game")
     public Game game;
     @Param("playerList")
@@ -54,8 +51,6 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public GameLobbyPlayerListComponent() {
         // Constructor for Dagger injection
     }
-
-    // Removed shared userService injection
 
     @OnRender
     public void renderPlayerList() {
@@ -80,7 +75,9 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
                     "subscriber", subscriber,
                     "tokenProvider", tokenProvider
                 ),
-                (node, member) -> {}
+                (node, member) -> {
+                    log.info("WS", "Adding player item for member: {}", member);
+                }
             ).disposable()
         );
     }

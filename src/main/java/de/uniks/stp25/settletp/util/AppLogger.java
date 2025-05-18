@@ -1,101 +1,67 @@
 package de.uniks.stp25.settletp.util;
 
+import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.Marker;
+import org.apache.logging.log4j.spi.ExtendedLogger;
 
-/**
- * Lightweight wrapper around Log4j2 Logger to prepend custom prefixes to log messages.
- * Usage:
- *   private static final AppLogger log = AppLogger.of(MyClass.class);
- *   log.debug("Network", "Connected to server");
- */
 public class AppLogger {
 
-    private final Logger logger;
+    // damit Log4j unsere Wrapper-Klasse überspringt
+    private static final String FQCN = AppLogger.class.getName();
+
+    private final ExtendedLogger logger;
 
     private AppLogger(Class<?> clazz) {
-        this.logger = LogManager.getLogger(clazz);
+        // LogManager liefert in der Praxis ein ExtendedLogger-Objekt
+        this.logger = (ExtendedLogger) LogManager.getLogger(clazz);
     }
 
-    /**
-     * Create a logger for the given class.
-     * @param clazz the class
-     * @return AppLogger instance
-     */
     public static AppLogger of(Class<?> clazz) {
         return new AppLogger(clazz);
     }
 
-    /**
-     * Log a DEBUG message with a custom prefix.
-     */
-    public void debug(String prefix, String message) {
-        if (logger.isDebugEnabled()) {
-            logger.debug(format(prefix, message));
+    // DEBUG
+    public void debug(String prefix, String msg, Object... params) {
+        if (logger.isEnabled(Level.DEBUG, (Marker) null, null)) {
+            logger.logIfEnabled(
+                FQCN,
+                Level.DEBUG,
+                null,                     // kein Marker
+                format(prefix, msg),
+                params
+            );
         }
     }
 
-    /**
-     * Log a DEBUG message with a custom prefix and parameters.
-     */
-    public void debug(String prefix, String format, Object... args) {
-        if (logger.isDebugEnabled()) {
-            logger.debug(format(prefix, format), args);
+    // INFO
+    public void info(String prefix, String msg, Object... params) {
+        if (logger.isEnabled(Level.INFO, (Marker) null, null)) {
+            logger.logIfEnabled(FQCN, Level.INFO, null, format(prefix, msg), params);
         }
     }
 
-    /**
-     * Log an INFO message with a custom prefix.
-     */
-    public void info(String prefix, String message) {
-        logger.info(format(prefix, message));
+    // WARN
+    public void warn(String prefix, String msg, Object... params) {
+        if (logger.isEnabled(Level.WARN, (Marker) null, null)) {
+            logger.logIfEnabled(FQCN, Level.WARN, null, format(prefix, msg), params);
+        }
     }
 
-    /**
-     * Log an INFO message with a custom prefix and parameters.
-     */
-    public void info(String prefix, String format, Object... args) {
-        logger.info(format(prefix, format), args);
+    // ERROR ohne Exception
+    public void error(String prefix, String msg, Object... params) {
+        if (logger.isEnabled(Level.ERROR, (Marker) null, null)) {
+            logger.logIfEnabled(FQCN, Level.ERROR, null, format(prefix, msg), params);
+        }
     }
 
-    /**
-     * Log a WARN message with a custom prefix.
-     */
-    public void warn(String prefix, String message) {
-        logger.warn(format(prefix, message));
+    // ERROR mit Throwable
+    public void error(String prefix, String msg, Throwable t) {
+        if (logger.isEnabled(Level.ERROR, (Marker) null, null)) {
+            logger.logIfEnabled(FQCN, Level.ERROR, null, format(prefix, msg), t);
+        }
     }
 
-    /**
-     * Log a WARN message with a custom prefix and parameters.
-     */
-    public void warn(String prefix, String format, Object... args) {
-        logger.warn(format(prefix, format), args);
-    }
-
-    /**
-     * Log an ERROR message with a custom prefix.
-     */
-    public void error(String prefix, String message) {
-        logger.error(format(prefix, message));
-    }
-
-    /**
-     * Log an ERROR message with a custom prefix and parameters.
-     */
-    public void error(String prefix, String format, Object... args) {
-        logger.error(format(prefix, format), args);
-    }
-
-    /**
-     * Log an ERROR message with a custom prefix and throwable.
-     */
-    public void error(String prefix, String message, Throwable t) {
-        logger.error(format(prefix, message), t);
-    }
-
-    /**
-     * Prepend the prefix in square brackets.
-     */
     private String format(String prefix, String msg) {
         return '[' + prefix + "] " + msg;
     }

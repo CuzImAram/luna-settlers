@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
+import java.util.Objects;
 import java.util.function.Function;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -41,7 +42,7 @@ public final class FXCollections2 {
                 if (change.wasRemoved()) {
                     for (A a : change.getRemoved()) {
                         B b = mapper.apply(a);
-                        target.removeIf(item -> item == null ? b == null : item.equals(b));
+                        target.removeIf(item -> Objects.equals(item, b));
                     }
                 }
                 if (change.wasAdded()) {
@@ -142,10 +143,12 @@ public final class FXCollections2 {
             io.reactivex.rxjava3.disposables.Disposable d = obs
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(b -> {
-                    System.out.println("[Debug] FXCollections2.mapAsMap: fetched value for key=" + a + ": " + b);
-                    map.put(a, b);
-                },
-                    e -> System.err.println("[Debug] FXCollections2.mapAsMap: error fetching " + a + ": " + e));
+                        System.out.println(
+                            "[Debug] FXCollections2.mapAsMap: fetched value for key=" + a + ": " + b);
+                        map.put(a, b);
+                    },
+                    e -> System.err.println(
+                        "[Debug] FXCollections2.mapAsMap: error fetching " + a + ": " + e));
             subs.put(a, d);
         };
         // initial
