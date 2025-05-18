@@ -41,7 +41,7 @@ public class ControllerTest extends ApplicationTest {
     public static void configureTestFx() {
         System.setProperty("testfx.robot.minWait", "0");     // keine minimale Pause
         System.setProperty("testfx.robot.sleep", "0");       // kein extra Sleep
-        System.setProperty("testfx.headless", "true");       // wenn Du Headless laufen willst
+        //System.setProperty("testfx.headless", "true");       // wenn Du Headless laufen willst
         // und Animationen global ausschalten
     }
 

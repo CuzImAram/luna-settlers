@@ -28,13 +28,13 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     public static final AppLogger log = AppLogger.of(GameLobbyPlayerListItemComponent.class);
 
     @FXML
-    public ImageView avatarImage;
+    private ImageView avatarImage;
     @FXML
-    public Label playerNameLabel;
+    private Label playerNameLabel;
     @FXML
-    public ImageView hostIcon;
+    private ImageView hostIcon;
     @FXML
-    public Button kickButton;
+    private Button kickButton;
 
     // No longer using shared memberUserMap; fetch user directly
 

@@ -75,6 +75,7 @@ public class GameLobbyController extends SimpleController {
 
     @Inject
     public GameLobbyController() {
+        log.info("GameLobby", "1: {}", playerList.toString());
     }
 
     @OnRender
@@ -123,7 +124,7 @@ public class GameLobbyController extends SimpleController {
         // Update start button on any change to player list
         playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
         // Clear before loading
-        playerList.clear();
+        //playerList.clear();
         // REST initial load
         subscriber.subscribe(
             gameMembersService.getGameMembers(game._id())
