@@ -19,20 +19,22 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
+/**
+ * GameLobbyPlayerListComponent is responsible for rendering the player list in the game lobby. It
+ * dynamically creates player list items based on the provided player list and game context.
+ */
 @Component(view = "GameLobbyPlayerList.fxml")
 public class GameLobbyPlayerListComponent extends ScrollPane {
 
     public static final AppLogger log = AppLogger.of(GameLobbyPlayerListComponent.class);
 
-    @FXML
-    public TilePane itemListPane;
-
     @Inject
     public Provider<GameLobbyPlayerListItemComponent> playerListItemComponentProvider;
-
-
     @Inject
     public FxFor fxFor;
+
+    @FXML
+    public TilePane itemListPane;
 
     @Param("subscriber")
     public Subscriber subscriber;
@@ -40,7 +42,6 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public GameMembersService gameMembersService;
     @Param("tokenProvider")
     public TokenProvider tokenProvider;
-
     @Param("game")
     public Game game;
     @Param("playerList")
@@ -50,8 +51,6 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public GameLobbyPlayerListComponent() {
         // Constructor for Dagger injection
     }
-
-    // Removed shared userService injection
 
     @OnRender
     public void renderPlayerList() {

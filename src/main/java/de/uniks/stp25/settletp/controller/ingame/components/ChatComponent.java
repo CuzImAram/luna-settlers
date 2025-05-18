@@ -8,10 +8,10 @@ import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.collections.ListChangeListener;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
@@ -32,6 +32,17 @@ public class ChatComponent extends VBox {
 
     public static final AppLogger log = AppLogger.of(ChatComponent.class);
 
+    @Inject
+    public FxFor fxFor;
+    @Inject
+    public Subscriber subscriber;
+    @Inject
+    public Provider<ChatMessageComponent> messageComponentProvider;
+    @Inject
+    public MessageService messageService;
+    @Inject
+    public WebSocketClient webSocketClient;
+
     @FXML
     private ScrollPane scrollPane;
     @FXML
@@ -40,15 +51,6 @@ public class ChatComponent extends VBox {
     private TextField messageField;
     @FXML
     private Button sendImageButton;
-
-    @Inject
-    public FxFor fxFor;
-
-    @Inject
-    public Subscriber subscriber;
-
-    @Inject
-    public Provider<ChatMessageComponent> messageComponentProvider;
 
     @Param("game")
     public Game game;
@@ -59,12 +61,6 @@ public class ChatComponent extends VBox {
     public ChatComponent() {
 
     }
-
-    @Inject
-    public MessageService messageService;
-
-    @Inject
-    public WebSocketClient webSocketClient;
 
     @OnRender
     public void onRender() {
@@ -83,7 +79,8 @@ public class ChatComponent extends VBox {
                 messages,
                 messageComponentProvider,
                 Map.of(),
-                (node, item) -> log.debug("Chat", "Rendering message id={} content={}", item._id(), item.body())
+                (node, item) -> log.debug("Chat", "Rendering message id={} content={}", item._id(),
+                    item.body())
             ).disposable()
         );
         // Initial load via REST
@@ -136,7 +133,7 @@ public class ChatComponent extends VBox {
      * Handle WebSocket errors.
      */
     private void handleError(Throwable err) {
-        System.err.println("WebSocket error: " + err);
+        log.error("WS", "WebSocket error", err);
     }
 
     /**

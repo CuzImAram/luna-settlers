@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
@@ -23,12 +24,26 @@ import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
-import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 
+/**
+ * This class represents a component for displaying a player's information in the game lobby. It
+ * includes functionality for kicking a player and toggling their ready state.
+ */
 @Component(view = "GameLobbyPlayerListItem.fxml")
 public class GameLobbyPlayerListItemComponent extends StackPane {
 
     public static final AppLogger log = AppLogger.of(GameLobbyPlayerListItemComponent.class);
+
+    @Inject
+    public UserService userService;
+    @Inject
+    public TokenProvider tokenProvider;
+    @Inject
+    public WebSocketClient webSocketClient;
+    @Inject
+    public GameMembersService gameMembersService;
+    @Inject
+    public Subscriber subscriber;
 
     @FXML
     private ImageView avatarImage;
@@ -41,50 +56,15 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @FXML
     private Button readyButton;
 
-    // No longer using shared memberUserMap; fetch user directly
-
     @Param("item")
     public Member member;
     @Param("game")
     public Game game;
-    @Inject
-    public GameMembersService gameMembersService;
-    @Inject
-    public Subscriber subscriber;
-    @Inject
-    public TokenProvider tokenProvider;
 
-    @Inject
-    public UserService userService;
-    @Inject
-    public WebSocketClient webSocketClient;
 
     @Inject
     public GameLobbyPlayerListItemComponent() {
 
-    }
-
-    /**
-     * Kick this member from the game (host only).
-     */
-    @FXML
-    public void handleKickButton() {
-        subscriber.subscribe(
-            gameMembersService.deleteGameMember(game._id(), member.userId())
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    m -> log.info("GameLobby",
-                        "Kicked user {}", member.userId()),
-                    err -> {
-                        log.error("GameLobby",
-                            "Error kicking user {} {}", member.userId(), err);
-                        Dialog.showErrorAlert(
-                            "Server not reachable",
-                            "Unable to kick player due to server error. "
-                                + "Please try again.");
-                    }
-                )
-        );
     }
 
     @OnRender
@@ -143,6 +123,55 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     }
 
     /**
+     * Kick this member from the game (host only).
+     */
+    @FXML
+    public void handleKickButton() {
+        subscriber.subscribe(
+            gameMembersService.deleteGameMember(game._id(), member.userId())
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    m -> log.info("GameLobby",
+                        "Kicked user {}", member.userId()),
+                    err -> {
+                        log.error("GameLobby",
+                            "Error kicking user {} {}", member.userId(), err);
+                        Dialog.showErrorAlert(
+                            "Server not reachable",
+                            "Unable to kick player due to server error. "
+                                + "Please try again.");
+                    }
+                )
+        );
+    }
+
+    /**
+     * Toggles ready state when the ready button is clicked.
+     */
+    @FXML
+    public void onReadyClicked() {
+        boolean newReady = !member.ready();
+        subscriber.subscribe(
+            gameMembersService.updateGameMember(
+                    game._id(), member.userId(), new UpdateMemberDto(newReady)
+                )
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    m -> {
+                        // update local member state for later toggles
+                        this.member = m;
+                        updateReadyStyle(m.ready());
+                        updateReadyButtonLabel(m.ready());
+                    },
+                    err -> log.error(
+                        "GameLobby",
+                        "Error updating ready state for {}", member.userId(), err
+                    )
+                )
+        );
+    }
+
+    /**
      * Updates the text color based on ready status.
      */
     private void updateReadyStyle(boolean ready) {
@@ -154,37 +183,12 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
             }
         });
     }
+
     /**
      * Updates the ready button label based on ready status.
      */
     private void updateReadyButtonLabel(boolean ready) {
         Platform.runLater(() -> readyButton.setText(ready ? "Unready" : "Ready"));
-    }
-
-    /**
-     * Toggles ready state when the ready button is clicked.
-     */
-    @FXML
-    public void onReadyClicked() {
-        boolean newReady = !member.ready();
-        subscriber.subscribe(
-            gameMembersService.updateGameMember(
-                game._id(), member.userId(), new UpdateMemberDto(newReady)
-            )
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(
-                m -> {
-                    // update local member state for subsequent toggles
-                    this.member = m;
-                    updateReadyStyle(m.ready());
-                    updateReadyButtonLabel(m.ready());
-                },
-                err -> log.error(
-                    "GameLobby",
-                    "Error updating ready state for {}", member.userId(), err
-                )
-            )
-        );
     }
 
 
