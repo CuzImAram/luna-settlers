@@ -27,9 +27,11 @@ public class BurgerMenuComponentTest {
 
     @BeforeAll
     public static void initJfx() throws InterruptedException {
-        CountDownLatch latch = new CountDownLatch(1);
-        Platform.startup(latch::countDown);
-        latch.await();
+        try {
+            Platform.startup(() -> {});
+        } catch (IllegalStateException ignored) {
+            // already started, ignore
+        }
     }
 
     @Mock
