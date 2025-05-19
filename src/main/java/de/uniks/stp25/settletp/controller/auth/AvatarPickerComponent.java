@@ -4,9 +4,10 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Objects;
+import javafx.beans.property.StringProperty;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -17,6 +18,7 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * JavaFX component for selecting a predefined avatar.
@@ -25,7 +27,7 @@ import org.fulib.fx.annotation.event.OnRender;
 public class AvatarPickerComponent extends StackPane {
 
     @FXML
-    private GridPane avatarGrid;
+    private GridPane avatarGrid; // used to display the avatar buttons in a matrix like structure
     @FXML
     private Button cancelButton;
     @FXML
@@ -33,13 +35,15 @@ public class AvatarPickerComponent extends StackPane {
     @FXML
     private VBox container;
 
+    public static final Image DEFAULT_AVATAR =
+        new Image(Objects.requireNonNull(AvatarPickerComponent.class.getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png"
+        )));
+
     private String selectedAvatarBase64;
     private Button previewButton;
-    private Consumer<String> onSelectCallback;
+    private StringProperty onSelectCallback;
     private Boolean isBurgerMenuComponent;
-
-    @Inject
-    TokenProvider tokenProvider;
 
     @Inject
     public AvatarPickerComponent() {
@@ -53,23 +57,22 @@ public class AvatarPickerComponent extends StackPane {
      */
     @OnRender
     public void initialize() {
+        // get a list of all avatars
         List<String> avatars = AvatarUtil.getAvatarResourcePaths();
         int cols = 5;
         int row = 0, col = 0;
         for (String path : avatars) {
+            // skip generic default avatar
+            if (path.endsWith("default_avatar.png")) {
+                continue;
+            }
+            // load image from path
             Image img = new Image(
-                getClass().getResourceAsStream(path), 60, 60, true, true
+                Objects.requireNonNull(
+                    getClass().getResourceAsStream(path)), 60, 60, true, true
             );
-            ImageView iv = new ImageView(img);
-            Button btn = new Button();
-            String filename = path.substring(path.lastIndexOf('/') + 1);
-            String idName =
-                filename.contains(".") ? filename.substring(0, filename.lastIndexOf('.'))
-                    : filename;
-            btn.setId("avatar-" + idName);
-            btn.setGraphic(iv);
-            btn.setStyle("-fx-background-color: transparent;");
-            btn.setOnAction(e -> onAvatarSelected(path, img));
+            // create a new button for each avatar to choose them
+            Button btn = createAvatarButton(path, img);
             avatarGrid.add(btn, col, row);
             col++;
             if (col >= cols) {
@@ -77,53 +80,22 @@ public class AvatarPickerComponent extends StackPane {
                 row++;
             }
         }
-        cancelButton.setOnAction(e -> closeOverlay());
-        // blocker catches clicks to prevent interaction with underlying UI
-        blocker.setOnMouseClicked(e -> closeOverlay());
-        // ensure container centered within overlay
-        StackPane.setAlignment(container, Pos.CENTER);
-    }
 
-    // remove stage-level close; not used in overlay mode
-
-    /**
-     * Handles avatar button clicks by setting the selected avatar,
-     * updating the preview button, invoking the callback, and closing the overlay.
-     */
-    private void onAvatarSelected(String path, Image img) {
-        // store selected avatar as Base64 data URI from resource
-        selectedAvatarBase64 = AvatarUtil.getBase64AvatarFromResource(path);
-        // update preview graphic
-        if (previewButton != null) {
-            updatePreviewImageView(img);
-        }
-        // notify listener
-        if (this.onSelectCallback != null) {
-            this.onSelectCallback.accept(selectedAvatarBase64);
-        }
-        closeOverlay();
+        // blocker catches clicks to prevent interaction with the underlying UI
+        blocker.setOnMouseClicked(e -> {
+            cancelSelection();
+        });
     }
 
     /**
-     * Updates the preview button graphic and applies a border if appropriate.
+     * Handles the cancel button click event.
+     *
+     * @param event the action event
      */
-    private void updatePreviewImageView(Image img) {
-        ImageView iv = new ImageView(img);
-        iv.setFitWidth(30);
-        iv.setFitHeight(30);
-        iv.setPreserveRatio(true);
-        previewButton.setGraphic(iv);
-        if (!isBurgerMenuComponent) {
-            previewButton.setStyle(
-                "-fx-background-color: transparent; " +
-                "-fx-border-color: #39A7DF; " +
-                "-fx-border-width: 2; " +
-                "-fx-border-radius: 4;"
-            );
-        }
+    @FXML
+    private void handleCancelButton(ActionEvent event) {
+        cancelSelection();
     }
-
-    // private void closeDialog() { ... }
 
     /**
      * Prepares this component as an overlay on the given stack pane. Clicking the trigger button
@@ -135,6 +107,7 @@ public class AvatarPickerComponent extends StackPane {
      */
     public void prepare(javafx.scene.layout.StackPane pane,
         javafx.scene.control.Button button,
+        StringProperty onSelect) {
         Consumer<String> onSelect, Boolean isBurgerMenuComponent) {
         this.onSelectCallback = onSelect;
         this.previewButton = button;
@@ -181,20 +154,88 @@ public class AvatarPickerComponent extends StackPane {
         });
     }
 
+    @NotNull
+    private Button createAvatarButton(String path, Image img) {
+        ImageView iv = new ImageView(img);
+        Button btn = new Button();
+        String filename = path.substring(path.lastIndexOf('/') + 1);
+        String idName =
+            filename.contains(".") ? filename.substring(0, filename.lastIndexOf('.'))
+                : filename;
+        btn.setId("avatar-" + idName);
+        btn.setGraphic(iv);
+        btn.setStyle("-fx-background-color: transparent;");
+        btn.setOnAction(e -> {
+            // store selected avatar as Base64 data URI from resource
+            selectedAvatarBase64 = AvatarUtil.getBase64AvatarFromResource(path);
+            // update preview graphic
+            fillPreviewButton(img);
+            // notify listener
+            if (this.onSelectCallback != null) {
+                this.onSelectCallback.set(selectedAvatarBase64);
+            }
+            closeOverlay();
+        });
+        return btn;
+    }
+
+    /**
+     * Updates the preview button to display the provided image and applies selection highlighting
+     * styles.
+     *
+     * @param img the image to be displayed on the preview button
+     */
+    private void fillPreviewButton(Image img) {
+        if (previewButton == null) {
+            return;
+        }
+
+        ImageView previewIv = new ImageView(img);
+        previewIv.setFitWidth(30);
+        previewIv.setFitHeight(30);
+        previewIv.setPreserveRatio(true);
+        previewButton.setGraphic(previewIv);
+        // highlight selection if not in burger menu
+        if (!isBurgerMenuComponent) {
+            previewButton.setStyle(
+                    "-fx-background-color: transparent; " +
+                            "-fx-border-color: #39A7DF; " +
+                            "-fx-border-width: 2; " +
+                            "-fx-border-radius: 4;"
+            );
+        }
+    }
+
+    /**
+     * Cancels the current avatar selection process by resetting the callback value, updating the
+     * preview button to default settings, and closing the overlay.
+     * <p>
+     * This method performs the following actions: - Sets the `onSelectCallback` to an empty string,
+     * indicating no avatar is selected. - Updates the preview button to use the default avatar
+     * image. - Closes the selection overlay by making it invisible and unmanaged in the UI.
+     */
+    private void cancelSelection() {
+        onSelectCallback.set("");
+        fillPreviewButton(DEFAULT_AVATAR);
+        closeOverlay();
+    }
+
+    /**
+     * Opens the avatar picker overlay by making the component visible and managed within the UI
+     * layout. This method ensures the overlay is displayed and can be interacted with.
+     */
     private void openOverlay() {
         this.setVisible(true);
         this.setManaged(true);
     }
 
+    /**
+     * Closes the avatar picker overlay by making the component invisible and unmanaged within the
+     * user interface. This ensures that the overlay is hidden and no longer occupies space in the
+     * UI layout.
+     */
     private void closeOverlay() {
         this.setVisible(false);
         this.setManaged(false);
-    }
-
-    /**
-     * Returns the selected avatar as a Base64 data URI.
-     */
-    public String getSelectedAvatarBase64() {
-        return this.selectedAvatarBase64;
     }
 }

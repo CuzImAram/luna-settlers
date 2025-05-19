@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.text.Text?>
+
+<fx:root type="HBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+         fx:controller="de.uniks.stp25.settletp.controller.ingame.components.ChatMessageComponent"
+         spacing="5.0">
+    <children>
+        <Region fx:id="spacer" HBox.hgrow="ALWAYS" />
+        <VBox fx:id="messageBox" spacing="5.0" style="-fx-background-color: #e6e6e6; -fx-padding: 10.0; -fx-border-color: black; -fx-border-width: 1.0;">
+            <padding>
+                <Insets top="5.0" right="5.0" bottom="5.0" left="5.0"/>
+            </padding>
+            <children>
+                <Label fx:id="senderLabel" style="-fx-font-weight: bold;"/>
+                <Text fx:id="messageText"/>
+                <HBox>
+                    <children>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="timeLabel" style="-fx-font-size: 10;"/>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+    </children>
+</fx:root>

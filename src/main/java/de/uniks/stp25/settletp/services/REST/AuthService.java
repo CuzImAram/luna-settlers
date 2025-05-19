@@ -8,12 +8,16 @@ import de.uniks.stp25.settletp.model.network.WebSocketSubscriptions;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.network.websocket.ChatWebSocketClient;
+import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
+import retrofit2.Response;
 
 import javax.inject.Inject;
 
 
 public class AuthService {
+
+    public static final AppLogger log = AppLogger.of(AuthService.class);
 
     @Inject
     AuthRepository authRepository;
@@ -34,6 +38,17 @@ public class AuthService {
             loginResult -> {
                 tokenProvider.setAccessToken(loginResult.accessToken());
                 tokenProvider.setCurrentUser(loginResult.toUser());
+
+                try {
+                    chatWebSocketClient.connect();
+                    chatWebSocketClient.sendMessage(WebSocketSubscriptions.SUBSCRIBE_GROUPS);
+
+                } catch (Exception e) {
+                    log.error(
+                        "WS",
+                        "Error while sending group subscription message: {}",
+                        e.getMessage());
+                }
                 return loginResult;
             }
         );
@@ -49,5 +64,9 @@ public class AuthService {
     public Observable<LoginResult> refresh(String token) {
         RefreshDto refreshDto = new RefreshDto(token);
         return authRepository.refresh(refreshDto);
+    }
+
+    public Observable<Response<Void>> logout() {
+        return authRepository.logout();
     }
 }

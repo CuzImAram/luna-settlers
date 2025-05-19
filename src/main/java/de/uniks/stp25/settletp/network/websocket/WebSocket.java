@@ -1,17 +1,28 @@
 package de.uniks.stp25.settletp.network.websocket;
 
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import jakarta.websocket.*;
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import de.uniks.stp25.settletp.services.websocket.ChatMessageService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import jakarta.websocket.ClientEndpointConfig;
+import jakarta.websocket.CloseReason;
+import jakarta.websocket.ContainerProvider;
+import jakarta.websocket.Endpoint;
+import jakarta.websocket.EndpointConfig;
+import jakarta.websocket.Session;
+import jakarta.websocket.WebSocketContainer;
 import java.net.URI;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 @Singleton
 public class WebSocket extends Endpoint {
+
+    public static final AppLogger log = AppLogger.of(WebSocket.class);
 
     private Session session;
     private final MessageDispatcher dispatcher = new MessageDispatcher();
@@ -21,26 +32,30 @@ public class WebSocket extends Endpoint {
     @Inject
     TokenProvider tokenProvider;
 
+    @Inject
+    ChatMessageService chatMessageService;
 
     @Inject
     public WebSocket() {
     }
 
     public synchronized void connect() {
-        if (session != null && session.isOpen()) return; // already connected
+        if (session != null && session.isOpen()) {
+            return; // already connected
+        }
 
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
             jwt = tokenProvider.getAccessToken();
 
             ClientEndpointConfig config = ClientEndpointConfig.Builder.create()
-                    .configurator(new ClientEndpointConfig.Configurator() {
-                        @Override
-                        public void beforeRequest(Map<String, List<String>> headers) {
-                            headers.put("Authorization", Collections.singletonList("Bearer " + jwt));
-                        }
-                    })
-                    .build();
+                .configurator(new ClientEndpointConfig.Configurator() {
+                    @Override
+                    public void beforeRequest(Map<String, List<String>> headers) {
+                        headers.put("Authorization", Collections.singletonList("Bearer " + jwt));
+                    }
+                })
+                .build();
 
             container.connectToServer(this, config, URI.create(uri));
 
@@ -58,30 +73,32 @@ public class WebSocket extends Endpoint {
     @Override
     public void onOpen(Session session, EndpointConfig config) {
         this.session = session;
+        chatMessageService.onConnect(session);
         session.addMessageHandler(dispatcher);
     }
 
     @Override
     public void onClose(Session session, CloseReason reason) {
+        chatMessageService.onDisconnect(session);
         this.session = null;
     }
 
     @Override
     public void onError(Session session, Throwable thr) {
-        System.err.println("❌ WebSocket error: " + thr.getMessage());
+        log.error("WS", "WebSocket error: " + thr.getMessage());
     }
 
     public void sendMessage(String message) {
         ensureConnected();
         if (session.isOpen()) {
-            System.out.println("2. Sending message: " + message);
+            log.debug("WS", "Sending message: " + message);
             session.getAsyncRemote().sendText(message);
         }
     }
 
     public void subscribeTo(String pattern) {
         String message = String.format("{\"event\":\"%s\",\"data\":\"%s\"}", "subscribe", pattern);
-        System.out.println("📩 Subscribing to: " + message);
+        log.debug("WS", "Subscribing to: " + message);
         sendMessage(message);
     }
 
