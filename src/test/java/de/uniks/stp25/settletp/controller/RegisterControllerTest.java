@@ -92,7 +92,7 @@ public class RegisterControllerTest extends ControllerTest {
          */
 
         // Arrange:
-        User createdUser = new User("1", "Hans", "offline", List.of(), "0", "0", null);
+        User createdUser = new User("1", "Hans", "offline", "0", "0", null);
         // Stub user creation with any avatar value
         when(mockUserRepository.postUser(any(CreateUserDto.class)))
             .thenReturn(Observable.just(createdUser));

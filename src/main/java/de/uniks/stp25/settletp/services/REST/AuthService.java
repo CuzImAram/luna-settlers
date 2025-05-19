@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.model.dto.LoginDto;
 import de.uniks.stp25.settletp.model.dto.RefreshDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
+import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
 import retrofit2.Response;
 

@@ -110,16 +110,10 @@ public class MainLobbyController extends SimpleController {
     GameService gameService;
 
     @Inject
-    UserService userService;
-
-    @Inject
     Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
     Provider<MainLobbyPlayersComponent> playersComponentProvider;
-
-    @Inject
-    Subscriber subscriber;
 
     @Inject
     public MainLobbyController() {
@@ -140,16 +134,6 @@ public class MainLobbyController extends SimpleController {
                     System.out.println("Error fetching users: " + error.getMessage());
                 }
         ));
-        disposables.add(this.friendsService.getFriends(tokenProvider.getCurrentUser()
-                        ._id()).observeOn(fx_Scheduler)
-                .subscribe(
-                        friendsRes -> {
-                            friends.addAll(friendsRes.stream().filter(Objects::nonNull).toList());
-                        },
-                        error -> {
-                            System.out.println("Error fetching friends: " + error.getMessage());
-                        }
-                ));
 
         disposables.add(
                 this.friendsService.getFriends(tokenProvider.getCurrentUser()._id())
@@ -190,14 +174,7 @@ public class MainLobbyController extends SimpleController {
                         error -> {
                             error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
                         }
-                ));
-
-    private void reload(User user) {
-        //System.out.println("Mongo"+user.name());
-    }
-
-    @OnRender
-    public void render() {
+                        ));
     }
 
     @OnRender(1)
@@ -277,6 +254,9 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public void createGameButtonClicked() {
         app.show("/login/mainLobby/gameLobby");
+    }
+
+
     private void updateGames() {
         games.sort(Comparator.comparing(Game::createdAt).reversed());
         gamesContainer.getChildren().clear();
@@ -380,13 +360,6 @@ public class MainLobbyController extends SimpleController {
             app.initAndRender(playersComponent, Map.of("player", user));
             playersContainer.getChildren().add(playersComponent);
         }
-    }
-
-    @FXML
-    public void createGameButtonClicked() {
-        // Öffne das CreateGame-Overlay
-
-        createGameComponent.open();
     }
 
     @OnDestroy

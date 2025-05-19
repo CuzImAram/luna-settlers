@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.network.websocket;
 
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.websocket.ChatMessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import jakarta.websocket.ClientEndpointConfig;
 import jakarta.websocket.CloseReason;
@@ -105,7 +104,6 @@ public class WebSocket extends Endpoint {
             System.out.println("⚠️ Already subscribed to: " + pattern);
             return;
         }
-        String message = String.format("{\"event\":\"subscribe\",\"data\":\"%s\"}", pattern);
         sendMessage(message);
     }
 
