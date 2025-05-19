@@ -7,12 +7,11 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javafx.animation.TranslateTransition;
-import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
@@ -52,6 +51,10 @@ public class BurgerMenuComponent extends VBox {
     @SubComponent
     public AvatarPickerComponent avatarPickerComponent;
 
+    // stored references for positioning
+    private Button menuButton;
+    private StackPane parentPane;
+
     @Inject
     public BurgerMenuComponent() {
     }
@@ -64,11 +67,16 @@ public class BurgerMenuComponent extends VBox {
      * @param button the button that opens the menu
      */
     public void prepare(StackPane pane, Button button) {
+        this.parentPane = pane;
+        this.menuButton = button;
 
         createClickBlocker(pane);
-        setTranslateX(
-                prefWidth(-1));
         pane.getChildren().add(this);
+        // pin to top right corner of the screen
+        StackPane.setAlignment(this, Pos.TOP_RIGHT);
+        // hide menu initially
+        this.setVisible(false);
+        this.setManaged(false);
         button.setOnAction(this::handleBurgerMenuButton);
         //  init status label
         statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
@@ -116,34 +124,24 @@ public class BurgerMenuComponent extends VBox {
      * Opens the menu and sets the position of the menu to the button.
      */
     private void openMenu() {
-        // activate click blocker to register clicks outside the menu
+        // enable click blocker
         clickBlocker.setDisable(false);
-
-        // calculate position of the menu
-        Point2D buttonPosInScene = this.localToScene(0,
-                61);
-        Point2D buttonPosInOverlay = this.sceneToLocal(buttonPosInScene);
-
-        // set the menu position down to the button
-        this.setLayoutX(buttonPosInOverlay.getX());
-        this.setTranslateY(buttonPosInOverlay.getY());
+        // show menu immediately to allow layout
         this.setVisible(true);
         this.setManaged(true);
 
-        // calculate width of the menu
-        double menuWidth = this.prefWidth(-1);
-        if (menuWidth <= 0) {
-            menuWidth = 200;  // fallback falls prefWidth nicht gesetzt
-        }
-        this.setTranslateX(menuWidth);
+        // set dimensions
+        double menuWidth = prefWidth(-1) > 0 ? prefWidth(-1) : 200;
+        double margin    = 10;
 
-        // menu slide in animation
+        // slide in from the right
+        setTranslateX(menuWidth + margin);
         TranslateTransition slideIn = new TranslateTransition(Duration.millis(200),
                 this);
         slideIn.setToX(0);
         slideIn.play();
 
-        this.menuVisible = true;
+        menuVisible = true;
     }
 
     /**
