@@ -126,7 +126,7 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        disposables.add(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
+        disposables.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
                 usersRes -> {
                     users.addAll(usersRes);
                 },
@@ -135,31 +135,18 @@ public class MainLobbyController extends SimpleController {
                 }
         ));
 
-        disposables.add(
-                this.friendsService.getFriends(tokenProvider.getCurrentUser()._id())
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                friendsRes -> {
-                                    friends.addAll(friendsRes.stream().filter(Objects::nonNull).toList());
-                                },
-                                error -> {
-                                    System.out.println("Error fetching friends: " + error.getMessage());
-                                }
-                        )
-        );
-
-        disposables.add(this.webSocketClient.listen("users.*.*", User.class)
+        disposables.subscribe(this.webSocketClient.listen("users.*.*", User.class)
                 .observeOn(fx_Scheduler)
                 .subscribe(
                         user -> {
                             if (user == null || user.data == null) return;
-                            if(user.event.contains("created")){
+                            if (user.event.contains("created")) {
                                 boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
                                 if (!exists) {
                                     users.add(user.data);
                                 }
                             }
-                            if(user.event.contains("updated")){
+                            if (user.event.contains("updated")) {
                                 for (int i = 0; i < users.size(); i++) {
                                     if (users.get(i)._id().equals(user.data._id())) {
                                         users.set(i, user.data);
@@ -167,14 +154,14 @@ public class MainLobbyController extends SimpleController {
                                     }
                                 }
                             }
-                            if(user.event.contains("deleted")){
+                            if (user.event.contains("deleted")) {
                                 users.removeIf(u -> u._id().equals(user.data._id()));
                             }
                         },
                         error -> {
                             error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
                         }
-                        ));
+                ));
     }
 
     @OnRender(1)

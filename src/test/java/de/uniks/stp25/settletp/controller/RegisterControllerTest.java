@@ -104,7 +104,6 @@ public class RegisterControllerTest extends ControllerTest {
             "Hans",
             "offline",
             null,
-            List.of(),
             "accessToken",
             "refreshToken"
         );
@@ -374,7 +373,7 @@ public class RegisterControllerTest extends ControllerTest {
         when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
         LoginResult loginAlice = new LoginResult(
             "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
-            "Alice", "offline", null, List.of(), "access", "refresh"
+            "Alice", "offline", null,  "access", "refresh"
         );
         when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
         User modifiedUser = new User("1", "Alice", "online", "0", "0", null);
@@ -416,7 +415,7 @@ public class RegisterControllerTest extends ControllerTest {
         when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
         LoginResult loginAlice = new LoginResult(
             "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
-            "Alice", "offline", null, List.of(), "access", "refresh"
+            "Alice", "offline", null,  "access", "refresh"
         );
         when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
         User modifiedUser = new User("1", "Alice", "online",  "0", "0", null);

@@ -10,7 +10,6 @@ public record LoginResult(
     String name,
     String status,
     @Nullable String avatar,
-    List<String> friends,
     String accessToken,
     String refreshToken) {
 
