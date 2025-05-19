@@ -121,65 +121,6 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        disposables.add(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
-                usersRes -> {
-                    users.addAll(usersRes);
-                },
-                error -> {
-                    System.out.println("Error fetching users: " + error.getMessage());
-                }
-        ));
-        disposables.add(this.friendsService.getFriends(tokenProvider.getCurrentUser()
-                        ._id()).observeOn(fx_Scheduler)
-                .subscribe(
-                        friendsRes -> {
-                            friends.addAll(friendsRes.stream().filter(Objects::nonNull).toList());
-                        },
-                        error -> {
-                            System.out.println("Error fetching friends: " + error.getMessage());
-                        }
-                ));
-
-        disposables.add(this.webSocketClient.listen("users.*.*", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) return;
-                            if(user.event.contains("created")){
-                                boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
-                                if (!exists) {
-                                    users.add(user.data);
-                                }
-                            }
-                            if(user.event.contains("updated")){
-                                for (int i = 0; i < users.size(); i++) {
-                                    if (users.get(i)._id().equals(user.data._id())) {
-                                        users.set(i, user.data);
-                                        break;
-                                    }
-                                }
-                            }
-                            if(user.event.contains("deleted")){
-                                users.removeIf(u -> u._id().equals(user.data._id()));
-                            }
-                        },
-                        error -> {
-                            error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
-                        }
-                ));
-        disposables.add(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) return;
-                            // update the status label in the burger menu
-                            Platform.runLater(() ->
-                                    burgerMenuComponent.getStatusLabel()
-                                            .setText("Status: " + user.data.status())
-                            );
-                        }
-                )
-        );
     }
 
     private void reload(User user) {
@@ -363,6 +304,26 @@ public class MainLobbyController extends SimpleController {
                 app.initAndRender(friendListComponentProvider.get(),Map.of("userList", users, "friends", friends));
         friendListComponent.prepare(overlayPane, burgerMenuComponent.friendListButton);
         friendListComponent.setButtons();
+    }
+
+    @OnRender
+    public void prepareStatusLabel() {
+        if (tokenProvider.getCurrentUser() == null) {
+            return; // Skip if no user is logged in (during testing)
+        }
+        disposables.add(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        user -> {
+                            if (user == null || user.data == null) return;
+                            // update the status label in the burger menu
+                            Platform.runLater(() ->
+                                    burgerMenuComponent.getStatusLabel()
+                                            .setText("Status: " + user.data.status())
+                            );
+                        }
+                )
+        );
     }
 
     @FXML

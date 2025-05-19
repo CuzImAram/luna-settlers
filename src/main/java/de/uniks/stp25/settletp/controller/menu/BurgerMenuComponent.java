@@ -80,7 +80,8 @@ public class BurgerMenuComponent extends VBox {
         button.setOnAction(this::handleBurgerMenuButton);
         //  init status label
         statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
-        statusLabel.setText("Status: " + tokenProvider.getCurrentUser().status());
+        User currentUser = tokenProvider.getCurrentUser();
+        statusLabel.setText("Status: " + (currentUser != null ? currentUser.status() : "unknown"));
 
         // create a property to receive avatar selections
         StringProperty avatarSelection = new SimpleStringProperty();

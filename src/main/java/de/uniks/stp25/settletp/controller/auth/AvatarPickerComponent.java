@@ -182,7 +182,9 @@ public class AvatarPickerComponent extends StackPane {
             }
             // update selection to rest backend
             User curr = tokenProvider.getCurrentUser();
-            userService.setAvatar(curr, selectedAvatarBase64).subscribe();
+            if (curr != null) {
+                userService.setAvatar(curr, selectedAvatarBase64).subscribe();
+            }
             closeOverlay();
         });
         return btn;
