@@ -139,6 +139,9 @@ public class MainLobbyController extends SimpleController {
                         games.add(game);
                     }
                     updateGames();
+                },
+                error -> {
+                    Dialog.error(error, "render Games failed");
                 }
         );
     }
@@ -164,6 +167,9 @@ public class MainLobbyController extends SimpleController {
                                 }
                             }
                             updateGames();
+                        },
+                        error -> {
+                            Dialog.error(error, "updating Games failed");
                         }
                 ));
     }
@@ -203,6 +209,9 @@ public class MainLobbyController extends SimpleController {
                         }
                     }
                     updatePlayers();
+                },
+                error -> {
+                    Dialog.error(error, "render player failed");
                 }
         );
     }
@@ -247,6 +256,9 @@ public class MainLobbyController extends SimpleController {
                                 }
                             }
                             updatePlayers();
+                        },
+                        error -> {
+                            Dialog.error(error, "updating player failed");
                         }
                 ));
     }
@@ -270,6 +282,7 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public void createGameButtonClicked() {
         // Öffne das CreateGame-Overlay
+
         createGameComponent.open();
     }
 
