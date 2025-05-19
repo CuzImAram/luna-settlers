@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.testfx.util.WaitForAsyncUtils;
 
 import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
@@ -59,10 +60,14 @@ public class BurgerMenuComponentTest {
 
     @Test
     public void testStatusToggle() {
-        // Trigger the toggle
-        component.handleStatusLabelClick(mock(MouseEvent.class));
+        Platform.runLater(() -> {
+            // Trigger the toggle
+            component.handleStatusLabelClick(mock(MouseEvent.class));
 
-        // Verify the service call toggles to OFFLINE
-        verify(userService).setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE);
+            // Verify the service call toggles to OFFLINE
+            verify(userService).setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE);
+        });
+
+        WaitForAsyncUtils.waitForFxEvents();
     }
 }
