@@ -4,10 +4,8 @@ package de.uniks.stp25.settletp.services.REST;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.dto.LoginDto;
 import de.uniks.stp25.settletp.model.dto.RefreshDto;
-import de.uniks.stp25.settletp.model.network.WebSocketSubscriptions;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.websocket.ChatWebSocketClient;
 import io.reactivex.rxjava3.core.Observable;
 
 import javax.inject.Inject;
@@ -18,8 +16,6 @@ public class AuthService {
     @Inject
     AuthRepository authRepository;
 
-    @Inject
-    ChatWebSocketClient chatWebSocketClient;
 
     @Inject
     TokenProvider tokenProvider;

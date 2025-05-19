@@ -7,6 +7,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.net.URI;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -17,17 +18,17 @@ public class WebSocket extends Endpoint {
     private final MessageDispatcher dispatcher = new MessageDispatcher();
     private final String uri = "wss://pioneers.uniks.de/ws/v1/events";
     private String jwt;
+    private final Set<String> subscribedPatterns = ConcurrentHashMap.newKeySet();
+    private final Map<String, Set<Consumer<String>>> patternHandlers = new ConcurrentHashMap<>();
 
     @Inject
     TokenProvider tokenProvider;
 
-
     @Inject
-    public WebSocket() {
-    }
+    public WebSocket() {}
 
     public synchronized void connect() {
-        if (session != null && session.isOpen()) return; // already connected
+        if (session != null && session.isOpen()) return;
 
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
@@ -43,7 +44,6 @@ public class WebSocket extends Endpoint {
                     .build();
 
             container.connectToServer(this, config, URI.create(uri));
-
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -74,24 +74,39 @@ public class WebSocket extends Endpoint {
     public void sendMessage(String message) {
         ensureConnected();
         if (session.isOpen()) {
-            System.out.println("2. Sending message: " + message);
             session.getAsyncRemote().sendText(message);
         }
     }
 
     public void subscribeTo(String pattern) {
-        String message = String.format("{\"event\":\"%s\",\"data\":\"%s\"}", "subscribe", pattern);
-        System.out.println("📩 Subscribing to: " + message);
+        if (!subscribedPatterns.add(pattern)) {
+            System.out.println("⚠️ Already subscribed to: " + pattern);
+            return;
+        }
+        String message = String.format("{\"event\":\"subscribe\",\"data\":\"%s\"}", pattern);
         sendMessage(message);
+    }
+
+    public void unsubscribeFrom(String pattern, Consumer<String> handler) {
+        dispatcher.removeHandler(handler);
+
+        Set<Consumer<String>> handlers = patternHandlers.get(pattern);
+        if (handlers != null) {
+            handlers.remove(handler);
+            if (handlers.isEmpty()) {
+                patternHandlers.remove(pattern);
+                subscribedPatterns.remove(pattern);
+                String message = String.format("{\"event\":\"unsubscribe\",\"data\":\"%s\"}", pattern);
+                sendMessage(message);
+            }
+        }
     }
 
     public void addMessageHandler(String pattern, Consumer<String> handler) {
         Pattern regex = Pattern.compile(pattern.replace(".", "\\.").replace("*", "[^.]+"));
         dispatcher.addHandler(regex, handler);
-    }
 
-    public void removeMessageHandler(Consumer<String> handler) {
-        dispatcher.removeHandler(handler);
+        patternHandlers.computeIfAbsent(pattern, p -> ConcurrentHashMap.newKeySet()).add(handler);
     }
 
     public Session getSession() {

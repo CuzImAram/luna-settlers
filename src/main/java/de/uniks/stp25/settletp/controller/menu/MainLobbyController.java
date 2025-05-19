@@ -109,6 +109,19 @@ public class MainLobbyController extends SimpleController {
                         }
                 ));
 
+        disposables.add(
+                this.friendsService.getFriends(tokenProvider.getCurrentUser()._id())
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                friendsRes -> {
+                                    friends.addAll(friendsRes.stream().filter(Objects::nonNull).toList());
+                                },
+                                error -> {
+                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                }
+                        )
+        );
+
         disposables.add(this.webSocketClient.listen("users.*.*", User.class)
                 .observeOn(fx_Scheduler)
                 .subscribe(
@@ -137,12 +150,6 @@ public class MainLobbyController extends SimpleController {
                         }
                 ));
 
-        disposables.add(webSocketClient
-                .listen("groups.*.messages.*.*", Message.class)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(event -> {
-                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
-                }, error -> error.printStackTrace()));
     }
 
     @OnRender

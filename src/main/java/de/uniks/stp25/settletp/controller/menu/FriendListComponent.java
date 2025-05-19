@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
@@ -65,6 +66,8 @@ public class FriendListComponent extends AnchorPane {
     @Inject
     UserService userService;
     @Inject
+    FriendsService friendsService;
+    @Inject
     Subscriber subscriber;
     @Inject
     FxFor fxFor;
@@ -95,11 +98,16 @@ public class FriendListComponent extends AnchorPane {
 
     @OnRender
     public void initUsers() {
-        filteredUserList = new FilteredList<>(userList, user -> true);
-        sortedUserList = new SortedList<>(filteredUserList, Comparator.comparing(user -> user.name().toLowerCase()));
-        sortedUserList.removeIf(user -> user._id().equals(tokenProvider.getCurrentUser()._id()));
+        // Filter users: exclude current user and users who are already friends
+        filteredUserList = new FilteredList<>(userList, user ->
+                !user._id().equals(tokenProvider.getCurrentUser()._id()) &&
+                        userFriends.stream().noneMatch(friend -> friend._id().equals(user._id()))
+        );
 
-        // Try rendering the plain userList
+        // Sort alphabetically
+        sortedUserList = new SortedList<>(filteredUserList, Comparator.comparing(user -> user.name().toLowerCase()));
+
+        // Render UI
         fxFor.of(
                 addableList,
                 sortedUserList,

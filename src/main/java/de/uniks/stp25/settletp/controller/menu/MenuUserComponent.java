@@ -80,7 +80,6 @@ public class MenuUserComponent extends AnchorPane {
                Map.of("chatPartner", user));
 
        directMessageComponent.prepare(this.overlayPane, chatButton);
-
     }
 
     private void handleAddFriend() {

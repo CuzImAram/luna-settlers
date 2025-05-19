@@ -6,14 +6,16 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
-<fx:root alignment="CENTER_LEFT" spacing="10" style="-fx-padding: 10;" type="HBox" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MessageComponent">
+<fx:root alignment="CENTER_LEFT" spacing="10" style="-fx-padding: 10;" type="HBox"
+         xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1"
+         fx:controller="de.uniks.stp25.settletp.controller.menu.MessageComponent">
 
     <Region fx:id="spacer" HBox.hgrow="ALWAYS" />
 
-    <VBox alignment="BOTTOM_RIGHT" maxWidth="300" spacing="5" style="-fx-background-color: #e6e6e6; -fx-padding: 10; -fx-border-color: black; -fx-border-width: 1;">
-
-        <Text fx:id="Message" text="Hi, what's up?" wrappingWidth="280" />
-        <Label fx:id="timeStamp" style="-fx-font-size: 10;" text="12:13 am" />
-
+    <VBox fx:id="bubble" alignment="BOTTOM_RIGHT" maxWidth="300" spacing="5"
+          style="-fx-background-color: #e6e6e6; -fx-padding: 10; -fx-border-color: black; -fx-border-width: 1;">
+        <Text fx:id="messageText" wrappingWidth="280" />
+        <Label fx:id="timeStamp" style="-fx-font-size: 10;" />
     </VBox>
+
 </fx:root>

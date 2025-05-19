@@ -37,9 +37,6 @@ public class SoundUtil {
                 mediaPlayer.play();
             });
 
-            mediaPlayer.setOnPlaying(() -> System.out.println("Media is playing"));
-            mediaPlayer.setOnEndOfMedia(() -> System.out.println("Media finished"));
-            mediaPlayer.setOnError(() -> System.err.println("Media error: " + mediaPlayer.getError()));
 
             mediaPlayer.statusProperty().addListener((obs, oldStatus, newStatus) ->
                     System.out.println("MediaPlayer status changed: " + newStatus));

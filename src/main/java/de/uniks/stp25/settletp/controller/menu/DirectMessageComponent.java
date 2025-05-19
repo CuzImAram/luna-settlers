@@ -9,6 +9,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.MessageService;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.animation.TranslateTransition;
@@ -25,9 +26,11 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
@@ -39,9 +42,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Component(view = "DirectChatView.fxml")
 public class DirectMessageComponent extends AnchorPane {
@@ -80,8 +81,6 @@ public class DirectMessageComponent extends AnchorPane {
     @Inject
     TokenProvider tokenProvider;
 
-
-
     private boolean chatVisible = false;
     public final Region clickBlocker = new Region();
     private StackPane parentRoot;
@@ -93,7 +92,6 @@ public class DirectMessageComponent extends AnchorPane {
     @Inject
     public DirectMessageComponent() {
         this.setStyle("-fx-background-color: #FFFFFF;");
-
     }
 
     @Inject
@@ -118,13 +116,10 @@ public class DirectMessageComponent extends AnchorPane {
 
     private String groupID = null;
 
-    public CompositeDisposable disposables = new CompositeDisposable();
     ObservableList<Message> messages = FXCollections.observableArrayList();
 
+    private final Set<String> subscribedGroups = new HashSet<>();
 
-
-    LocalDateTime time = LocalDateTime.now();
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
 
     @OnRender
     public void render() {
@@ -139,19 +134,17 @@ public class DirectMessageComponent extends AnchorPane {
                 atBottom = true;
             }
         });
-
-
     }
 
     @OnRender
     public void renderMessages() {
-        Disposable disposable = fxFor.of(
-                messageContainer,
-                messages,
-                messageComponentProvider
-        ).disposable();
-
-        subscriber.subscribe(disposable);
+        subscriber.subscribe(
+                fxFor.of(
+                        messageContainer,
+                        messages,
+                        messageComponentProvider
+                ).disposable()
+        );
     }
 
     public void prepare(StackPane root, Button button) {
@@ -161,94 +154,79 @@ public class DirectMessageComponent extends AnchorPane {
         setVisible(false);
         setManaged(false);
         root.getChildren().add(this);
-
-        button.setOnAction(this::handleOpenChat);
         closeButton.setOnAction(this::handleCloseChat);
 
-        disposables.add(groupsService.getGroups()
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(groups -> {
-                    boolean found = false;
-                    for (Group group : groups) {
-                        List<String> members = group.members();
-                        if (members.size() == 2
-                                && members.contains(chatPartner._id())
-                                && members.contains(tokenProvider.getCurrentUser()._id())) {
-
-                            found = true;
-                            groupID = group._id();
-                            loadMessagesForGroup(group);
-                            break;
-                        }
-                    }
-
-                    if (!found) {
-                        createDirectMessageGroup();
-                    }
-                }, error -> error.printStackTrace())
-        );
+        openMenu();
     }
 
     private void loadMessagesForGroup(Group group) {
-        disposables.add(messageService.getMessages("groups", group._id())
+        subscriber.subscribe(messageService.getMessages("groups", group._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(messagesRes -> {
                     messages.addAll(messagesRes);
                     subscribeToGroupMessages(group._id());
-                }, error -> error.printStackTrace()));
+                }, Throwable::printStackTrace));
     }
 
     private void createDirectMessageGroup() {
         List<String> members = List.of(chatPartner._id(), tokenProvider.getCurrentUser()._id());
-        String name = "Chat-" + chatPartner.name() + ":" + tokenProvider.getCurrentUser().name();
+        String name = tokenProvider.getCurrentUser().name()+ "-" + chatPartner.name();
 
-        disposables.add(groupsService.createGroup(name, members)
+        subscriber.subscribe(groupsService.createGroup(name, members)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(grp -> {
                     groupID = grp._id();
                     subscribeToGroupMessages(grp._id());
-                }, error -> error.printStackTrace()));
+                }, Throwable::printStackTrace));
     }
 
     private void subscribeToGroupMessages(String groupId) {
-        disposables.add(webSocketClient
+        if (!subscribedGroups.add(groupId)) {
+            // Already subscribed
+            return;
+        }
+
+        subscriber.subscribe(webSocketClient
                 .listen("groups." + groupId + ".messages.*.*", Message.class)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(event -> {
-                    if (event == null) return;
+                .subscribe(msgEvt -> {
+                    if (msgEvt == null) return;
 
-                    switch (event.event) {
-                        case "created":
-                            if (messages.stream().noneMatch(m -> m._id().equals(event.data._id()))) {
-                                Platform.runLater(() -> messages.add(event.data));
-                            }
-                            break;
-                        case "updated":
-                            for (int i = 0; i < messages.size(); i++) {
-                                if (messages.get(i)._id().equals(event.data._id())) {
-                                    messages.set(i, event.data);
-                                    break;
-                                }
-                            }
-                            break;
-                        case "deleted":
-                            messages.removeIf(m -> m._id().equals(event.data._id()));
-                            break;
+                    if (!Objects.equals(msgEvt.data.sender(), tokenProvider.getCurrentUser()._id())) {
+                        SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
                     }
-                }, error -> error.printStackTrace()));
+                    if (msgEvt.event.endsWith(".created")) {
+                        boolean alreadyPresent = messages.stream()
+                                .anyMatch(m -> m._id().equals(msgEvt.data._id()));
+
+                        if (!alreadyPresent) {
+                            Platform.runLater(() -> {
+                                try {
+                                    messages.add(msgEvt.data);
+                                } catch (IllegalArgumentException e) {
+                                    System.err.println("Tried to add duplicate message: " + msgEvt.data._id());
+                                }
+                            });
+                        }
+                    } else if (msgEvt.event.endsWith(".updated")) {
+                        for (int i = 0; i < messages.size(); i++) {
+                            if (messages.get(i)._id().equals(msgEvt.data._id())) {
+                                messages.set(i, msgEvt.data);
+                                break;
+                            }
+                        }
+                    } else if (msgEvt.event.endsWith(".deleted")) {
+                        messages.removeIf(m -> m._id().equals(msgEvt.data._id()));
+                    } else {
+                        System.out.println("Unknown event: " + msgEvt.event);
+                    }
+                }, Throwable::printStackTrace));
     }
 
     private void handleCloseChat(ActionEvent actionEvent) {
         closeMenu();
     }
 
-    private void handleOpenChat(ActionEvent actionEvent) {
-        if (!chatVisible) {
-            openMenu();
-        } else {
-            closeMenu();
-        }
-    }
 
     private void createClickBlocker(StackPane pane) {
         clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
@@ -288,6 +266,26 @@ public class DirectMessageComponent extends AnchorPane {
         TranslateTransition slideIn = new TranslateTransition(Duration.millis(200), this);
         slideIn.setToX(0);
         slideIn.play();
+        subscriber.subscribe(groupsService.getGroups()
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(groups -> {
+                    boolean found = false;
+                    for (Group group : groups) {
+                        List<String> members = group.members();
+                        if (members.size() == 2
+                                && members.contains(chatPartner._id())
+                                && members.contains(tokenProvider.getCurrentUser()._id())) {
+                            found = true;
+                            groupID = group._id();
+                            loadMessagesForGroup(group);
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        createDirectMessageGroup();
+                    }
+                }, Throwable::printStackTrace)
+        );
         this.chatVisible = true;
     }
 
@@ -301,30 +299,20 @@ public class DirectMessageComponent extends AnchorPane {
             this.setManaged(false);
         });
         slideOut.play();
-
-        disposables.clear();
-
+        subscriber.dispose();
         this.chatVisible = false;
     }
-
-
-
-    @OnRender
-    public void onRender() {
-    }
-
     private void writeMessage(MouseEvent mouseEvent) {
         if (messageField.getText().isEmpty()) {
             return;
         }
-        String conent = messageField.getText();
-        postMessage(conent);
+        String content = messageField.getText();
+        postMessage(content);
         messageField.clear();
-
     }
     public void postMessage(String content) {
-        disposables.add(
-                this.messageService.createMessage("groups",groupID, content)
+        subscriber.subscribe(
+                this.messageService.createMessage("groups", groupID, content)
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
                                 message -> {
@@ -333,5 +321,4 @@ public class DirectMessageComponent extends AnchorPane {
                         )
         );
     }
-
 }
