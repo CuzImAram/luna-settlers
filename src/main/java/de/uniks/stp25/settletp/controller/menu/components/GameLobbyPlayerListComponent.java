@@ -1,0 +1,90 @@
+package de.uniks.stp25.settletp.controller.menu.components;
+
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.Map;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.TilePane;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.constructs.forloop.FxFor;
+import org.fulib.fx.controller.Subscriber;
+
+/**
+ * GameLobbyPlayerListComponent is responsible for rendering the player list in the game lobby. It
+ * dynamically creates player list items based on the provided player list and game context.
+ */
+@Component(view = "GameLobbyPlayerList.fxml")
+public class GameLobbyPlayerListComponent extends ScrollPane {
+
+    public static final AppLogger log = AppLogger.of(GameLobbyPlayerListComponent.class);
+
+    @Inject
+    public Provider<GameLobbyPlayerListItemComponent> playerListItemComponentProvider;
+    @Inject
+    public FxFor fxFor;
+
+    @FXML
+    public TilePane itemListPane;
+
+    @Param("subscriber")
+    public Subscriber subscriber;
+    @Param("gameMembersService")
+    public GameMembersService gameMembersService;
+    @Param("tokenProvider")
+    public TokenProvider tokenProvider;
+    @Param("game")
+    public Game game;
+    @Param("playerList")
+    public ObservableList<Member> playerList;
+
+    @Inject
+    public GameLobbyPlayerListComponent() {
+        // Constructor for Dagger injection
+    }
+
+    @OnRender
+    public void renderPlayerList() {
+        log.info("GameLobby", "GameLobbyPlayerListComponent.renderPlayerList: game = {}", game);
+        // Ensure TilePane fills the ScrollPane viewport
+        itemListPane.prefWidthProperty().unbind();
+        itemListPane.prefWidthProperty().bind(this.widthProperty());
+        itemListPane.prefHeightProperty().unbind();
+        itemListPane.prefHeightProperty().bind(this.heightProperty());
+        itemListPane.getChildren().clear();
+        // Dynamically render each player item
+        // Pass the game to each item for host logic
+        // Render each player with host/kick controls
+        subscriber.subscribe(
+            fxFor.of(
+                itemListPane,
+                playerList,
+                playerListItemComponentProvider,
+                Map.of(
+                    "game", game,
+                    "gameMembersService", gameMembersService,
+                    "subscriber", subscriber,
+                    "tokenProvider", tokenProvider
+                ),
+                (node, member) -> {
+                    log.info("WS", "Adding player item for member: {}", member);
+                }
+            ).disposable()
+        );
+    }
+
+    @OnDestroy
+    public void destroy() {
+        subscriber.dispose();
+    }
+
+}

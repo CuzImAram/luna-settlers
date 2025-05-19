@@ -1,11 +1,11 @@
 package de.uniks.stp25.settletp.util;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.image.BufferedImage;
 import java.awt.Color;
-
-import static org.junit.jupiter.api.Assertions.*;
+import java.awt.image.BufferedImage;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests for image encoding with size limit in AvatarUtil.
@@ -21,11 +21,7 @@ public class AvatarUtilEncodeTest {
                 img.setRGB(x, y, Color.RED.getRGB());
             }
         }
-        // Use reflection to invoke private method
-        var method = AvatarUtil.class.getDeclaredMethod(
-            "encodeImageWithLimit", BufferedImage.class, int.class);
-        method.setAccessible(true);
-        String dataUri = (String) method.invoke(null, img, 16384);
+        String dataUri = AvatarUtil.encodeImageWithLimit(img);
         assertNotNull(dataUri, "Encoded data URI should not be null");
         assertTrue(dataUri.startsWith("data:image/png;base64,"),
             "Data URI must have correct prefix");

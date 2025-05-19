@@ -21,4 +21,16 @@ public class DesignUtil {
         tt.play();
     }
 
+    /**
+     * Shake the given nodes for the given duration.
+     *
+     * @param millis the duration in milliseconds
+     * @param nodes  the nodes to shake
+     */
+    public static void shakeNodes(int millis, Node... nodes) {
+        for (Node node : nodes) {
+            shake(node, millis);
+        }
+    }
+
 }

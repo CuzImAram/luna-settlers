@@ -7,11 +7,14 @@ import de.uniks.stp25.settletp.model.dto.RefreshDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import io.reactivex.rxjava3.core.Observable;
+import retrofit2.Response;
 
 import javax.inject.Inject;
 
 
 public class AuthService {
+
+    public static final AppLogger log = AppLogger.of(AuthService.class);
 
     @Inject
     AuthRepository authRepository;
@@ -45,5 +48,9 @@ public class AuthService {
     public Observable<LoginResult> refresh(String token) {
         RefreshDto refreshDto = new RefreshDto(token);
         return authRepository.refresh(refreshDto);
+    }
+
+    public Observable<Response<Void>> logout() {
+        return authRepository.logout();
     }
 }

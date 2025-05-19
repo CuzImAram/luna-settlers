@@ -49,6 +49,7 @@ public class LoginControllerTest extends ControllerTest {
         // create mocks
         super.start(stage);
 
+
         app.show(loginController);
 
     }
@@ -90,7 +91,7 @@ public class LoginControllerTest extends ControllerTest {
         He sees the Lobby screen.
          */
         waitForFxEvents();
-        verify(app, times(1)).show("/login/mainLobby/gameLobby");
+        verify(app, times(1)).show("/login/mainLobby/");
     }
 
     @Test

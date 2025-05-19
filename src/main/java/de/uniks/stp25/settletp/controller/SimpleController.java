@@ -1,9 +1,9 @@
 package de.uniks.stp25.settletp.controller;
 
 import io.reactivex.rxjava3.core.Scheduler;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 public class SimpleController {
 
@@ -14,7 +14,7 @@ public class SimpleController {
     public Scheduler fx_Scheduler = FulibFxApp.FX_SCHEDULER;
 
     // manages the lifecycle of RxJava subscriptions
-    public CompositeDisposable disposables = new CompositeDisposable();
+    public Subscriber disposables = new Subscriber();
 
     @Inject
     public SimpleController() {
@@ -26,7 +26,7 @@ public class SimpleController {
      * used to set up any necessary resources or state.
      */
     public void init() {
-        disposables.clear();
+
     }
 
     /**
@@ -37,7 +37,7 @@ public class SimpleController {
         disposables.dispose();
     }
 
-    public CompositeDisposable getDisposables() {
+    public Subscriber getDisposables() {
         return disposables;
     }
 }

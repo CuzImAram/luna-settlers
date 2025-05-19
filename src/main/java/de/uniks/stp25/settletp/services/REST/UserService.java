@@ -23,7 +23,6 @@ public class UserService {
 
     /**
      * Constructor for UserService.
-     *
      */
     @Inject
     public UserService() {

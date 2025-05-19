@@ -31,6 +31,7 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import okhttp3.ResponseBody;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -72,8 +73,15 @@ public class RegisterControllerTest extends ControllerTest {
     @Override
     public void start(Stage stage) throws Exception {
         super.start(stage);
+        // Inject avatar picker and show registration view
         registerController.avatarPickerComponent = avatarPickerComponent;
         app.show(registerController);
+    }
+
+    @BeforeEach
+    public void selectDefaultAvatar() {
+        // Ensure a non-generic avatar is selected for most tests
+        registerController.selectedAvatarString.setValue("dummyAvatarBase64");
     }
 
     @Test
@@ -84,8 +92,9 @@ public class RegisterControllerTest extends ControllerTest {
          */
 
         // Arrange:
-        User createdUser = new User("1", "Hans", "offline", "0", "0", null);
-        when(mockUserRepository.postUser(new CreateUserDto("Hans", null, "ValidPass1!")))
+        User createdUser = new User("1", "Hans", "offline", List.of(), "0", "0", null);
+        // Stub user creation with any avatar value
+        when(mockUserRepository.postUser(any(CreateUserDto.class)))
             .thenReturn(Observable.just(createdUser));
 
         LoginResult fakeLoginResult = new LoginResult(
@@ -276,9 +285,11 @@ public class RegisterControllerTest extends ControllerTest {
         GridPane avatarGrid = lookup("#avatarGrid").queryAs(GridPane.class);
         assertTrue(avatarGrid.isVisible(),
             "Avatar grid should be visible after clicking chooseIconButton");
-        // Determine first avatar button ID
-        List<String> paths = AvatarUtil.getAvatarResourcePaths();
-        assertFalse(paths.isEmpty(), "No avatar resources found");
+        // Determine first non-default avatar button ID (skip generic default)
+        List<String> paths = AvatarUtil.getAvatarResourcePaths().stream()
+            .filter(p -> !p.endsWith("default_avatar.png"))
+            .collect(java.util.stream.Collectors.toList());
+        assertFalse(paths.isEmpty(), "No non-default avatar resources found");
         String firstPath = paths.get(0);
         String filename = firstPath.substring(firstPath.lastIndexOf('/') + 1);
         String idName = filename.contains(".")
@@ -302,7 +313,60 @@ public class RegisterControllerTest extends ControllerTest {
             "Preview button should be highlighted with border-color #39A7DF");
     }
 
-    
+    @Test
+    public void testChooseAvatarCancel() {
+        // Open the avatar picker overlay
+        clickOn("#chooseIconButton");
+        waitForFxEvents();
+        // Ensure the avatar picker is visible
+        assertTrue(avatarPickerComponent.isVisible(),
+            "Avatar grid should be visible after clicking chooseIconButton");
+        // Click the cancel button
+        clickOn("#cancelButton");
+        waitForFxEvents();
+        // The avatar picker should no longer be visible
+        assertFalse(avatarPickerComponent.isVisible(),
+            "Avatar grid should not be visible after clicking cancelButton");
+        // check value
+        assertEquals("", registerController.selectedAvatarString.getValue());
+    }
+
+    @Test
+    public void testSignupWithGenericAvatarFails() {
+        /*
+         START
+         Hans is on the Sign Up screen with the generic avatar selected (no custom icon).
+         ACTION
+         Hans fills in username and matching passwords and clicks SIGN UP.
+         RESULT
+         The Sign Up screen shows an inline error: "Please select a unique, non-generic avatar before proceeding."
+         No network call to createUser is made.
+        */
+        // Ensure generic avatar (empty selection)
+        assertEquals("dummyAvatarBase64", registerController.selectedAvatarString.getValue());
+        // Fill in valid username and passwords
+        clickOn("#usernameField").write("Hans");
+        clickOn("#passwordField1").write("ValidPass1!");
+        clickOn("#passwordField2").write("ValidPass1!");
+        // Use generic avatar (no selection)
+        registerController.selectedAvatarString.setValue("");
+        // Attempt to sign up with generic avatar
+        clickOn("#signUpButton");
+        waitForFxEvents();
+        // Assert: no createUser network call
+        verify(mockUserRepository, times(0)).postUser(any());
+        // Assert: error message is shown
+        assertEquals(
+            "Please select a unique, non-generic avatar before proceeding",
+            lookup("#messageBar").queryLabeled().getText()
+        );
+        // Assert: progress indicator is hidden
+        javafx.scene.control.ProgressIndicator pi = lookup("#registerProgressIndicator")
+            .queryAs(javafx.scene.control.ProgressIndicator.class);
+        assertFalse(pi.isVisible(), "Progress indicator should be hidden after validation error");
+    }
+
+
     @Test
     public void testSignupLeadingSpacesSuccess() {
         // Stub createUser and login for a successful "Alice" registration

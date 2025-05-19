@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.model.dto.UpdateGameDto;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Inject;
+import java.util.List;
 
 /**
  * The GameService class is responsible for handling game-related operations. It interacts with the
@@ -19,6 +20,10 @@ public class GameService {
 
     @Inject
     public GameService() {
+    }
+
+    public Observable<List<Game>> getGames() {
+        return gamesRepository.getGames();
     }
 
     /**

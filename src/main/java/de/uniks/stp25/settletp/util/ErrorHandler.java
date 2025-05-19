@@ -14,13 +14,17 @@ public class ErrorHandler {
 
     // maps http errors
     private final Map<Integer, Consumer<HttpException>> httpErrorHandlers = new HashMap<>();
-    // maps other error type (like IOException, UnknownHostException)
+    // maps another error type (like IOException, UnknownHostException)
     private final Map<Class<? extends Throwable>, Consumer<Throwable>> errorTypeHandlers = new HashMap<>();
     // default error handler
     private Consumer<Throwable> defaultErrorHandler = throwable -> {
         // Default error handling
         System.err.println("An error occurred: " + throwable.getMessage());
     };
+
+    public static ErrorHandler create() {
+        return new ErrorHandler();
+    }
 
     /**
      * Adds a custom error handler for a specific HTTP status code.
@@ -65,7 +69,7 @@ public class ErrorHandler {
      * @param error The error to handle.
      */
     public void handle(Throwable error) {
-        if (!(error instanceof HttpException)) {
+        if (!(error instanceof HttpException httpException)) {
             if (errorTypeHandlers.containsKey(error.getClass())) {
                 Consumer<Throwable> handler = errorTypeHandlers.get(error.getClass());
                 handler.accept(error);
@@ -74,7 +78,6 @@ public class ErrorHandler {
             }
             return;
         }
-        HttpException httpException = (HttpException) error;
         int httpCode = httpException.code();
         if (!httpErrorHandlers.containsKey(httpCode)) {
             defaultErrorHandler.accept(error);

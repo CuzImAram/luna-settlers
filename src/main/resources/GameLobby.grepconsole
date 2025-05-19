@@ -1,0 +1,11 @@
+<grepconsole>
+  <highlighting>
+    <highlight>
+      <pattern>\[GameLobby\].*</pattern>
+      <fgColor>0,128,0</fgColor> <!-- RGB für Grün -->
+      <background>false</background>
+      <regex>true</regex>
+      <caseSensitive>true</caseSensitive>
+    </highlight>
+  </highlighting>
+</grepconsole>
