@@ -167,6 +167,11 @@ public class BurgerMenuComponent extends VBox {
         }
     }
 
+    /**
+     * Handler for status label clicks. Toggles the user status between online and offline.
+     *
+     * @param event mouse event that was triggered
+     */
     @FXML
     public void handleStatusLabelClick(MouseEvent event) {
         // Read current status directly from the label text
