@@ -49,6 +49,7 @@ public class LoginControllerTest extends ControllerTest {
         // create mocks
         super.start(stage);
 
+
         app.show(loginController);
 
     }
