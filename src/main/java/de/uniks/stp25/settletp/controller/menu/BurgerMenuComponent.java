@@ -114,7 +114,7 @@ public class BurgerMenuComponent extends VBox {
 
         // calculate position of the menu
         Point2D buttonPosInScene = this.localToScene(0,
-                this.getHeight());
+                61);
         Point2D buttonPosInOverlay = this.sceneToLocal(buttonPosInScene);
 
         // set the menu position down to the button
@@ -126,7 +126,7 @@ public class BurgerMenuComponent extends VBox {
         // calculate width of the menu
         double menuWidth = this.prefWidth(-1);
         if (menuWidth <= 0) {
-            menuWidth = 150;  // fallback falls prefWidth nicht gesetzt
+            menuWidth = 200;  // fallback falls prefWidth nicht gesetzt
         }
         this.setTranslateX(menuWidth);
 

@@ -95,20 +95,7 @@ public class AvatarPickerComponent extends StackPane {
         selectedAvatarBase64 = AvatarUtil.getBase64AvatarFromResource(path);
         // update preview graphic
         if (previewButton != null) {
-            ImageView previewIv = new ImageView(img);
-            previewIv.setFitWidth(30);
-            previewIv.setFitHeight(30);
-            previewIv.setPreserveRatio(true);
-            previewButton.setGraphic(previewIv);
-            // highlight selection, but not for the burger menu button
-            if (!isBurgerMenuComponent) {
-                previewButton.setStyle(
-                        "-fx-background-color: transparent; " +
-                                "-fx-border-color: #39A7DF; " +
-                                "-fx-border-width: 2; " +
-                                "-fx-border-radius: 4;"
-                );
-            }
+            updatePreviewImageView(img);
         }
         // notify listener
         if (this.onSelectCallback != null) {
@@ -116,6 +103,26 @@ public class AvatarPickerComponent extends StackPane {
         }
         closeOverlay();
     }
+
+    /**
+     * Updates the preview button graphic and applies a border if appropriate.
+     */
+    private void updatePreviewImageView(Image img) {
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(30);
+        iv.setFitHeight(30);
+        iv.setPreserveRatio(true);
+        previewButton.setGraphic(iv);
+        if (!isBurgerMenuComponent) {
+            previewButton.setStyle(
+                "-fx-background-color: transparent; " +
+                "-fx-border-color: #39A7DF; " +
+                "-fx-border-width: 2; " +
+                "-fx-border-radius: 4;"
+            );
+        }
+    }
+
     // private void closeDialog() { ... }
 
     /**
@@ -159,25 +166,9 @@ public class AvatarPickerComponent extends StackPane {
 
         // Initialize preview button with current user avatar, if present
         User currentUser = tokenProvider.getCurrentUser();
-        if (currentUser != null) {
-            String avatarDataUri = currentUser.avatar();
-            if (avatarDataUri != null && !avatarDataUri.isEmpty()) {
-                Image initImg = new Image(avatarDataUri, 30, 30, true, true);
-                ImageView initIv = new ImageView(initImg);
-                initIv.setFitWidth(30);
-                initIv.setFitHeight(30);
-                initIv.setPreserveRatio(true);
-                previewButton.setGraphic(initIv);
-                // apply selection style unless used in burger menu
-                if (!isBurgerMenuComponent) {
-                    previewButton.setStyle(
-                        "-fx-background-color: transparent; " +
-                        "-fx-border-color: #39A7DF; " +
-                        "-fx-border-width: 2; " +
-                        "-fx-border-radius: 4;"
-                    );
-                }
-            }
+        if (currentUser != null && currentUser.avatar() != null && !currentUser.avatar().isEmpty()) {
+            Image initImg = new Image(currentUser.avatar(), 30, 30, true, true);
+            updatePreviewImageView(initImg);
         }
 
         // toggle on button click
