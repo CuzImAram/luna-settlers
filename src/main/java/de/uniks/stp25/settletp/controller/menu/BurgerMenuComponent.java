@@ -8,6 +8,8 @@ import de.uniks.stp25.settletp.services.REST.UserService;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
@@ -72,14 +74,19 @@ public class BurgerMenuComponent extends VBox {
         statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
         statusLabel.setText("Status: " + tokenProvider.getCurrentUser().status());
 
-        // init avatar picker
+        // create a property to receive avatar selections
+        StringProperty avatarSelection = new SimpleStringProperty();
+        avatarSelection.addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && !newVal.isEmpty()) {
+                User curr = tokenProvider.getCurrentUser();
+                userService.setAvatar(curr, newVal).subscribe();
+            }
+        });
+
         avatarPickerComponent.prepare(
                 pane,
                 changeIconButton,
-                base64 -> {
-                    User curr = tokenProvider.getCurrentUser();
-                    userService.setAvatar(curr, base64).subscribe();
-                },
+                avatarSelection,
                 true
         );
     }

@@ -186,10 +186,6 @@ public class MainLobbyController extends SimpleController {
         //System.out.println("Mongo"+user.name());
     }
 
-    @OnRender
-    public void render() {
-    }
-
     @OnRender(1)
     public void prepareBurgerMenu() {
         burgerMenuComponent.prepare(overlayPane, burgerMenuButton);

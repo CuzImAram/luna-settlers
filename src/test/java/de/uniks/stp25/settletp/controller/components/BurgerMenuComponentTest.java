@@ -51,7 +51,7 @@ public class BurgerMenuComponentTest {
         statusField.set(component, label);
 
         // Stub to return a test user
-        User user = new User("testId", "Hans", "online", "", "", null);
+        User user = new User("testId", "Hans", "online", null, "", "", null);
         when(tokenProvider.getCurrentUser()).thenReturn(user);
         when(userService.setStatus(any(User.class), any(Status.class)))
             .thenReturn(Observable.empty());

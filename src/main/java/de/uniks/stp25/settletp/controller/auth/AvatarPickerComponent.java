@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.auth;
 
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import java.util.List;
 import java.util.Objects;
@@ -44,6 +45,11 @@ public class AvatarPickerComponent extends StackPane {
     private Button previewButton;
     private StringProperty onSelectCallback;
     private Boolean isBurgerMenuComponent;
+
+    @Inject
+    TokenProvider tokenProvider;
+    @Inject
+    UserService userService;
 
     @Inject
     public AvatarPickerComponent() {
@@ -107,8 +113,8 @@ public class AvatarPickerComponent extends StackPane {
      */
     public void prepare(javafx.scene.layout.StackPane pane,
         javafx.scene.control.Button button,
-        StringProperty onSelect) {
-        Consumer<String> onSelect, Boolean isBurgerMenuComponent) {
+        StringProperty onSelect,
+        Boolean isBurgerMenuComponent) {
         this.onSelectCallback = onSelect;
         this.previewButton = button;
         this.isBurgerMenuComponent = isBurgerMenuComponent;
@@ -141,7 +147,7 @@ public class AvatarPickerComponent extends StackPane {
         User currentUser = tokenProvider.getCurrentUser();
         if (currentUser != null && currentUser.avatar() != null && !currentUser.avatar().isEmpty()) {
             Image initImg = new Image(currentUser.avatar(), 30, 30, true, true);
-            updatePreviewImageView(initImg);
+            fillPreviewButton(initImg);
         }
 
         // toggle on button click
@@ -174,6 +180,9 @@ public class AvatarPickerComponent extends StackPane {
             if (this.onSelectCallback != null) {
                 this.onSelectCallback.set(selectedAvatarBase64);
             }
+            // update selection to rest backend
+            User curr = tokenProvider.getCurrentUser();
+            userService.setAvatar(curr, selectedAvatarBase64).subscribe();
             closeOverlay();
         });
         return btn;
