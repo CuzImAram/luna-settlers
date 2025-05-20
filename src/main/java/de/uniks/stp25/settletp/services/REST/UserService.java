@@ -70,6 +70,12 @@ public class UserService {
         return updateUser(user._id(), user.name(), status, user.avatar(), user.friends(), null);
     }
 
+    public Observable<User> setAvatar(User user, String avatar) {
+        // Convert user's status string to Status enum
+        Status statusEnum = Status.valueOf(user.status().toUpperCase());
+        return updateUser(user._id(), user.name(), statusEnum, avatar, user.friends(), null);
+    }
+
     /**
      * Delete a user using the UserRepository.
      *

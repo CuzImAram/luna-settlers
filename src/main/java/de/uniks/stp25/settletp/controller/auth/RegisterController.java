@@ -101,7 +101,8 @@ public class RegisterController extends SimpleController {
         avatarPickerComponent.prepare(
             overlayPane,
             chooseIconButton,
-            selectedAvatarString
+            selectedAvatarString,
+                false
         );
     }
 
@@ -240,7 +241,7 @@ public class RegisterController extends SimpleController {
         app.show("/login/mainLobby");
         disposables.subscribe(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe(
             user -> {
-                // User status set to online
+                // todo: check epic #59
             },
             error -> Dialog.error(error, "Error setting user status")
         ));

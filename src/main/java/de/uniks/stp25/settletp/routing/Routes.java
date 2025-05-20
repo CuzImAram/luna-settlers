@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.routing;
 
-import de.uniks.stp25.settletp.controller.menu.DirectMessageController;
+import de.uniks.stp25.settletp.controller.menu.DirectMessageComponent;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
@@ -21,7 +21,7 @@ public class Routes {
 
   @Route("menu/directMessage")
   @Inject
-  public Provider<DirectMessageController> directMessageController;
+  public Provider<DirectMessageComponent> directMessageController;
 
   @Route("login/mainLobby")
   @Inject

@@ -18,7 +18,7 @@ public interface GroupsRepository {
     Observable<List<Group>> getGroups();
 
     @POST("groups")
-    Observable<Group> createGroup(CreateGroupDto createGroupDto);
+    Observable<Group> createGroup(@Body CreateGroupDto createGroupDto);
 
     @GET("groups/{id}")
     Observable<Group> getGroupById(@Path("id") String groupId);

@@ -10,7 +10,10 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
-<AnchorPane prefHeight="600.0" prefWidth="353.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.DirectMessageController">
+<fx:root type="AnchorPane"
+         xmlns="http://javafx.com/javafx/21"
+         xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.DirectMessageComponent">
+
     <children>
         <VBox fillWidth="true" spacing="10.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
 
@@ -20,7 +23,6 @@
                     <Insets bottom="10" left="10" right="10" top="10" />
                 </padding>
 
-                <!-- New Close Button -->
                 <Button fx:id="closeButton" text="X" />
 
                 <ImageView fx:id="profileImage" fitHeight="30.0" fitWidth="30.0" preserveRatio="true" />
@@ -60,5 +62,4 @@
 
         </VBox>
     </children>
-</AnchorPane>
-
+</fx:root>

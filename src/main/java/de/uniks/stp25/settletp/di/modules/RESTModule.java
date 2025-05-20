@@ -3,12 +3,8 @@ package de.uniks.stp25.settletp.di.modules;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
+
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -81,6 +77,12 @@ public abstract class RESTModule {
     @Provides
     public static UserRepository provideUserRepository(Retrofit retrofit) {
         return retrofit.create(UserRepository.class);
+    }
+
+    @Singleton
+    @Provides
+    public static FriendsRepository provideFriendsRepository(Retrofit retrofit) {
+        return retrofit.create(FriendsRepository.class);
     }
     // Repo Providers END
 

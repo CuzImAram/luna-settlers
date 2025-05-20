@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.controller.auth;
 
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import java.util.List;
 import java.util.Objects;
@@ -41,6 +44,12 @@ public class AvatarPickerComponent extends StackPane {
     private String selectedAvatarBase64;
     private Button previewButton;
     private StringProperty onSelectCallback;
+    private Boolean isBurgerMenuComponent;
+
+    @Inject
+    TokenProvider tokenProvider;
+    @Inject
+    UserService userService;
 
     @Inject
     public AvatarPickerComponent() {
@@ -104,10 +113,12 @@ public class AvatarPickerComponent extends StackPane {
      */
     public void prepare(javafx.scene.layout.StackPane pane,
         javafx.scene.control.Button button,
-        StringProperty onSelect) {
+        StringProperty onSelect,
+        Boolean isBurgerMenuComponent) {
         this.onSelectCallback = onSelect;
         this.previewButton = button;
-        // add an overlay component once
+        this.isBurgerMenuComponent = isBurgerMenuComponent;
+        // add overlay component once
         pane.getChildren().add(this);
         // unbind any previous size bindings to avoid bound-value exceptions
         if (this.prefWidthProperty().isBound()) {
@@ -131,6 +142,14 @@ public class AvatarPickerComponent extends StackPane {
         // ensure centered alignment over the parent StackPane
         javafx.geometry.Pos center = javafx.geometry.Pos.CENTER;
         javafx.scene.layout.StackPane.setAlignment(this, center);
+
+        // Initialize preview button with current user avatar, if present
+        User currentUser = tokenProvider.getCurrentUser();
+        if (currentUser != null && currentUser.avatar() != null && !currentUser.avatar().isEmpty()) {
+            Image initImg = new Image(currentUser.avatar(), 30, 30, true, true);
+            fillPreviewButton(initImg);
+        }
+
         // toggle on button click
         button.setOnAction(e -> {
             if (this.isVisible()) {
@@ -161,6 +180,11 @@ public class AvatarPickerComponent extends StackPane {
             if (this.onSelectCallback != null) {
                 this.onSelectCallback.set(selectedAvatarBase64);
             }
+            // update selection to rest backend
+            User curr = tokenProvider.getCurrentUser();
+            if (curr != null) {
+                userService.setAvatar(curr, selectedAvatarBase64).subscribe();
+            }
             closeOverlay();
         });
         return btn;
@@ -182,13 +206,15 @@ public class AvatarPickerComponent extends StackPane {
         previewIv.setFitHeight(30);
         previewIv.setPreserveRatio(true);
         previewButton.setGraphic(previewIv);
-        // highlight selection
-        previewButton.setStyle(
-            "-fx-background-color: transparent; " +
-                "-fx-border-color: #39A7DF; " +
-                "-fx-border-width: 2; " +
-                "-fx-border-radius: 4;"
-        );
+        // highlight selection if not in burger menu
+        if (!isBurgerMenuComponent) {
+            previewButton.setStyle(
+                    "-fx-background-color: transparent; " +
+                            "-fx-border-color: #39A7DF; " +
+                            "-fx-border-width: 2; " +
+                            "-fx-border-radius: 4;"
+            );
+        }
     }
 
     /**

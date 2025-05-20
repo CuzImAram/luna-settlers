@@ -10,7 +10,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
-<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<StackPane fx:id="overlayPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
   fx:controller="de.uniks.stp25.settletp.controller.menu.GameLobbyController">
   <children>
     <VBox prefHeight="360.0" prefWidth="411.0" spacing="10" VBox.vgrow="ALWAYS">
