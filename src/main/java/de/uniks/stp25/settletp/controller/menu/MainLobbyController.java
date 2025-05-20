@@ -89,7 +89,6 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FulibFxApp app;
-    WebSocketClient webSocketClient;
 
     @Inject
     FxFor fxFor;
@@ -107,6 +106,8 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FriendsService friendsService;
+    @Inject
+    WebSocketClient webSocketClient;
 
     @Inject
     GroupsService groupsService;
