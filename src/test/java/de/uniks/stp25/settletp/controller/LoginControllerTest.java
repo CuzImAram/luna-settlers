@@ -69,7 +69,6 @@ public class LoginControllerTest extends ControllerTest {
             "Hans",
             "online",
             "avatar.png",
-            List.of("1"),
             "accessToken",
             "refreshToken"
         );

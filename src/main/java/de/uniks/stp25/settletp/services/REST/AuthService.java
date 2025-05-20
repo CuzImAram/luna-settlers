@@ -4,10 +4,8 @@ package de.uniks.stp25.settletp.services.REST;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.dto.LoginDto;
 import de.uniks.stp25.settletp.model.dto.RefreshDto;
-import de.uniks.stp25.settletp.model.network.WebSocketSubscriptions;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.websocket.ChatWebSocketClient;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
 import retrofit2.Response;
@@ -22,8 +20,6 @@ public class AuthService {
     @Inject
     AuthRepository authRepository;
 
-    @Inject
-    ChatWebSocketClient chatWebSocketClient;
 
     @Inject
     TokenProvider tokenProvider;
@@ -38,17 +34,6 @@ public class AuthService {
             loginResult -> {
                 tokenProvider.setAccessToken(loginResult.accessToken());
                 tokenProvider.setCurrentUser(loginResult.toUser());
-
-                try {
-                    chatWebSocketClient.connect();
-                    chatWebSocketClient.sendMessage(WebSocketSubscriptions.SUBSCRIBE_GROUPS);
-
-                } catch (Exception e) {
-                    log.error(
-                        "WS",
-                        "Error while sending group subscription message: {}",
-                        e.getMessage());
-                }
                 return loginResult;
             }
         );

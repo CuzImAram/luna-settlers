@@ -60,20 +60,19 @@ public class UserService {
      *
      * @return an Observable that emits the result
      */
-    public Observable<User> updateUser(String userId, String username, Status status, String avatar,
-        List<String> friends, String password) {
+    public Observable<User> updateUser(String userId, String username, Status status, String avatar, String password) {
         return this.userRepository.patchUser(userId,
-            new UpdateUserDto(username, status.getStatus(), avatar, friends, password));
+            new UpdateUserDto(username, status.getStatus(), avatar, password));
     }
 
     public Observable<User> setStatus(User user, Status status) {
-        return updateUser(user._id(), user.name(), status, user.avatar(), user.friends(), null);
+        return updateUser(user._id(), user.name(), status, user.avatar(),null);
     }
 
     public Observable<User> setAvatar(User user, String avatar) {
         // Convert user's status string to Status enum
         Status statusEnum = Status.valueOf(user.status().toUpperCase());
-        return updateUser(user._id(), user.name(), statusEnum, avatar, user.friends(), null);
+        return updateUser(user._id(), user.name(), statusEnum, avatar, null);
     }
 
     /**

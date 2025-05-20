@@ -10,12 +10,11 @@ public record LoginResult(
     String name,
     String status,
     @Nullable String avatar,
-    List<String> friends,
     String accessToken,
     String refreshToken) {
 
     public User toUser() {
-        return new User(_id, name, status, friends, createdAt, updatedAt, avatar);
+        return new User(_id, name, status,  createdAt, updatedAt, avatar);
     }
 
 }

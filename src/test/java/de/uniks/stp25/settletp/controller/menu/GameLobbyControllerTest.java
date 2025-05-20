@@ -74,7 +74,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         "1",
         false
     );
-    public static final User OWNER_USER = new User("1", "Matthias", "online", List.of(), "t1", "t1",
+    public static final User OWNER_USER = new User("1", "Matthias", "online", "t1", "t1",
         null);
 
     @Mock
@@ -162,7 +162,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         Game game = new Game("t1", "t1", "game1", "TestGame", "owner1", 0);
         Member m1 = MEMBER;
         Member m2 = new Member("t1", "t1", "game1", "2", false);
-        User user1 = new User("1", "matthias", "online", List.of(), "", "", null);
+        User user1 = new User("1", "matthias", "online", "", "", null);
         Message message1 = new Message("t1", "t1", "1", "player1", "Hello World!");
         Message message2 = new Message("t1", "t1", "2", "player2", "Hello Worlddd!");
         when(mockGameMembersService.getGameMembers("game1"))
@@ -223,8 +223,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         Message msgMoritz = new Message("t1", "t1", "m1", "moritz", "damnnnnnn :-)");
         Message msgHans = new Message("t1", "t1", "h1", "hans", "lol");
         // Prepare users
-        User moritzUser = new User("m1", "Moritz", "online", List.of(), "", "", null);
-        User hansUser = new User("h1", "Me", "online", List.of(), "", "", null);
+        User moritzUser = new User("m1", "Moritz", "online",  "", "", null);
+        User hansUser = new User("h1", "Me", "online",  "", "", null);
         // Stub member service to avoid NPE in member list
         when(mockGameMembersService.getGameMembers("game1"))
             .thenReturn(Observable.just(List.of()));
@@ -270,7 +270,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         gameLobbyController.game = game;
         ObservableList<Member> playerList = FXCollections.observableArrayList();
         Member otherMember = new Member("t2", "t2", "game1", "2", false);
-        User otherUser = new User("2", "otherUser", "online", List.of(), "", "", null);
+        User otherUser = new User("2", "otherUser", "online",  "", "", null);
         when(mockGameMembersService.getGameMembers("game1"))
             .thenReturn(Observable.just(List.of(MEMBER, otherMember)));
         when(mockWebSocketClient.listen("games.game1.members.*.*", Member.class))
@@ -322,10 +322,10 @@ public class GameLobbyControllerTest extends ControllerTest {
             .thenReturn(Observable.never());
         when(mockUserRepository.getUserById("owner1"))
             .thenReturn(
-                Observable.just(new User("owner1", "Hans", "online", List.of(), "", "", null)));
+                Observable.just(new User("owner1", "Hans", "online", "", "", null)));
         when(mockUserRepository.getUserById("player2"))
             .thenReturn(
-                Observable.just(new User("player2", "Moritz", "online", List.of(), "", "", null)));
+                Observable.just(new User("player2", "Moritz", "online","", "", null)));
         // Stub delete failure
         when(mockGameMembersService.deleteGameMember("game1", "player2"))
             .thenReturn(Observable.error(new RuntimeException("Server error")));
@@ -335,7 +335,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
             .thenReturn(Observable.never());
         // Host user
-        User ownerUser = new User("owner1", "Hans", "online", List.of(), "", "", null);
+        User ownerUser = new User("owner1", "Hans", "online", "", "", null);
         when(mockTokenProvider.getCurrentUser()).thenReturn(ownerUser);
         // Setup controller
         gameLobbyController.playerList = playerList;
@@ -396,8 +396,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
             .thenReturn(Observable.never());
         // Stub user lookups for names
-        User hansUser = new User("t1", "Hans", "online", List.of(), "", "", null);
-        User thomasUser = new User("t2", "Thomas", "online", List.of(), "", "", null);
+        User hansUser = new User("t1", "Hans", "online",  "", "", null);
+        User thomasUser = new User("t2", "Thomas", "online", "", "", null);
         when(mockUserRepository.getUserById("Hans")).thenReturn(Observable.just(hansUser));
         when(mockUserRepository.getUserById("Thomas")).thenReturn(Observable.just(thomasUser));
         // Emulate current user as Thomas (non-host)
@@ -458,7 +458,7 @@ public class GameLobbyControllerTest extends ControllerTest {
             .thenReturn(Observable.just(List.of()));
         when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
             .thenReturn(Observable.never());
-        User moritzUser = new User("moritz", "Moritz", "online", List.of(), "", "", null);
+        User moritzUser = new User("moritz", "Moritz", "online", "", "", null);
         when(mockUserRepository.getUserById("moritz")).thenReturn(Observable.just(moritzUser));
         when(mockTokenProvider.getCurrentUser()).thenReturn(moritzUser);
         // Stub updateGameMember calls

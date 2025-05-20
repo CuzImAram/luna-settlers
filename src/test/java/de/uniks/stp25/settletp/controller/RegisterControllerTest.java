@@ -92,7 +92,7 @@ public class RegisterControllerTest extends ControllerTest {
          */
 
         // Arrange:
-        User createdUser = new User("1", "Hans", "offline", List.of(), "0", "0", null);
+        User createdUser = new User("1", "Hans", "offline", "0", "0", null);
         // Stub user creation with any avatar value
         when(mockUserRepository.postUser(any(CreateUserDto.class)))
             .thenReturn(Observable.just(createdUser));
@@ -104,21 +104,19 @@ public class RegisterControllerTest extends ControllerTest {
             "Hans",
             "offline",
             null,
-            List.of(),
             "accessToken",
             "refreshToken"
         );
         when(mockAuthRepository.login(any(LoginDto.class)))
             .thenReturn(Observable.just(fakeLoginResult));
 
-        User modifiedUser = new User("1", "Hans", "online", List.of(), "0", "0", null);
+        User modifiedUser = new User("1", "Hans", "online", "0", "0", null);
         when(mockUserRepository.patchUser(
             "1",
             new UpdateUserDto(
                 "Hans",
                 "online",
                 null,
-                List.of(),
                 null)))
             .thenReturn(Observable.just(modifiedUser));
 
@@ -141,8 +139,8 @@ public class RegisterControllerTest extends ControllerTest {
          */
 
         verify(mockUserRepository, times(1)).patchUser(
-            eq("1"), // user id
-            eq(new UpdateUserDto("Hans", "online", null, List.of(), null))
+            eq("1"), // user _id
+            eq(new UpdateUserDto("Hans", "online", null, null))
         );
 
         verify(mockUserRepository, times(1)).postUser(any(CreateUserDto.class));
@@ -371,21 +369,20 @@ public class RegisterControllerTest extends ControllerTest {
     @Test
     public void testSignupLeadingSpacesSuccess() {
         // Stub createUser and login for a successful "Alice" registration
-        User alice = new User("1", "Alice", "offline", List.of(), "0", "0", null);
+        User alice = new User("1", "Alice", "offline",  "0", "0", null);
         when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
         LoginResult loginAlice = new LoginResult(
             "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
-            "Alice", "offline", null, List.of(), "access", "refresh"
+            "Alice", "offline", null,  "access", "refresh"
         );
         when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
-        User modifiedUser = new User("1", "Alice", "online", List.of(), "0", "0", null);
+        User modifiedUser = new User("1", "Alice", "online", "0", "0", null);
         when(mockUserRepository.patchUser(
             "1",
             new UpdateUserDto(
                 "Alice",
                 "online",
                 null,
-                List.of(),
                 null)))
             .thenReturn(Observable.just(modifiedUser));
 
@@ -414,21 +411,20 @@ public class RegisterControllerTest extends ControllerTest {
     @Test
     public void testSignupTrailingSpacesSuccess() {
         // Stub createUser and login again for trailing spaces
-        User alice = new User("1", "Alice", "offline", List.of(), "0", "0", null);
+        User alice = new User("1", "Alice", "offline",  "0", "0", null);
         when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
         LoginResult loginAlice = new LoginResult(
             "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
-            "Alice", "offline", null, List.of(), "access", "refresh"
+            "Alice", "offline", null,  "access", "refresh"
         );
         when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
-        User modifiedUser = new User("1", "Alice", "online", List.of(), "0", "0", null);
+        User modifiedUser = new User("1", "Alice", "online",  "0", "0", null);
         when(mockUserRepository.patchUser(
             "1",
             new UpdateUserDto(
                 "Alice",
                 "online",
                 null,
-                List.of(),
                 null)))
             .thenReturn(Observable.just(modifiedUser));
 
