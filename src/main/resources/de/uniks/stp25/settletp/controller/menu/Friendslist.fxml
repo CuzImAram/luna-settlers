@@ -12,7 +12,7 @@
 <?import javafx.scene.text.Text?>
 
 <fx:root type="AnchorPane"
-         xmlns="http://javafx.com/javafx/23.0.1"
+         xmlns="http://javafx.com/javafx/21"
          xmlns:fx="http://javafx.com/fxml/1"
 fx:controller="de.uniks.stp25.settletp.controller.menu.FriendListComponent">
 

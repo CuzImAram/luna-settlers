@@ -18,11 +18,13 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.controller.SubComponent;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
@@ -35,6 +37,9 @@ public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
 
+//    @Inject
+//    @SubComponent
+//    public BurgerMenuComponent burgerMenuComponent;
     @Inject
     public Provider<GameLobbyPlayerListComponent> playerListComponentProvider;
     @Inject
@@ -66,6 +71,8 @@ public class GameLobbyController extends SimpleController {
     private VBox chatContainer;
     @FXML
     private HBox mainContentHBox;
+    @FXML
+    private StackPane overlayPane;
 
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
@@ -190,5 +197,13 @@ public class GameLobbyController extends SimpleController {
         startGameButton.setDisable(!allReady);
         readyErrorLabel.setVisible(!allReady);
     }
+
+    /**
+     * Adds functionality to the top right burger menu button.
+     */
+//    @OnRender(1)
+//    public void prepareBurgerMenu() {
+//        burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
+//    }
 
 }

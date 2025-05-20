@@ -14,7 +14,7 @@ public record LoginResult(
     String refreshToken) {
 
     public User toUser() {
-        return new User(_id, name, status, createdAt, updatedAt, avatar);
+        return new User(_id, name, status, friends, createdAt, updatedAt, avatar);
     }
 
 }

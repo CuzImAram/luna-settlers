@@ -76,11 +76,13 @@ public class WebSocket extends Endpoint {
     @Override
     public void onOpen(Session session, EndpointConfig config) {
         this.session = session;
+        chatMessageService.onConnect(session);
         session.addMessageHandler(dispatcher);
     }
 
     @Override
     public void onClose(Session session, CloseReason reason) {
+        chatMessageService.onDisconnect(session);
         this.session = null;
     }
 

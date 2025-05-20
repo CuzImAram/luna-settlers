@@ -200,7 +200,7 @@ public class RegisterControllerTest extends ControllerTest {
          ACTION
          Hans clicks that link.
          */
-        clickOn("#loginButton");  // assuming this is the fx:_id of the link/button
+        clickOn("#loginButton");  // assuming this is the fx:id of the link/button
 
         waitForFxEvents();
 
