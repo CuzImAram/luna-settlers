@@ -9,8 +9,6 @@ import jakarta.websocket.Endpoint;
 import jakarta.websocket.EndpointConfig;
 import jakarta.websocket.Session;
 import jakarta.websocket.WebSocketContainer;
-import jakarta.websocket.*;
-
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.net.URI;
@@ -21,8 +19,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+
 
 @Singleton
 public class WebSocket extends Endpoint {
@@ -76,13 +73,11 @@ public class WebSocket extends Endpoint {
     @Override
     public void onOpen(Session session, EndpointConfig config) {
         this.session = session;
-        chatMessageService.onConnect(session);
         session.addMessageHandler(dispatcher);
     }
 
     @Override
     public void onClose(Session session, CloseReason reason) {
-        chatMessageService.onDisconnect(session);
         this.session = null;
     }
 

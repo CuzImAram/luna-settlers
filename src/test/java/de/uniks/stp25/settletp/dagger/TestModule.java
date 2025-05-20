@@ -53,9 +53,6 @@ public class TestModule {
         return mock(MessagesRepository.class);
     }
 
-    @Provides @Singleton
-    FriendsRepository provideFriendsRepository() { return mock(FriendsRepository.class); }
-
     @Provides
     @Singleton
     FriendsRepository friendsRepository() {

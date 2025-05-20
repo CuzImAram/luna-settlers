@@ -7,7 +7,6 @@ public record User(
     String _id,
     String name,
     String status,
-    List<String> friends,
     String createdAt,
     String updatedAt,
     @Nullable String avatar

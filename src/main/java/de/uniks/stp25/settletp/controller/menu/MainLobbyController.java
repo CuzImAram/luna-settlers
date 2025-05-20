@@ -88,9 +88,6 @@ public class MainLobbyController extends SimpleController {
     public CreateGameComponent createGameComponent;
 
     @Inject
-    Provider<FriendListComponent> friendListComponentProvider;
-
-    @Inject
     FulibFxApp app;
     WebSocketClient webSocketClient;
 
@@ -101,7 +98,6 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     Subscriber subscriber;
-    AuthService authService;
 
     @Inject
     GameService gameService;
@@ -117,35 +113,15 @@ public class MainLobbyController extends SimpleController {
 
     ObservableList<User> users = FXCollections.observableArrayList();
     ObservableList<Friend> friends = FXCollections.observableArrayList();
-    Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
     AuthService authService;
-
-    @Inject
-    GameService gameService;
-    Subscriber subscriber;
-
     @Inject
     Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
     Provider<MainLobbyPlayersComponent> playersComponentProvider;
 
-    @Inject
-    FulibFxApp app;
-
-    @Inject
-    FxFor fxFor;
-
-    @Inject
-    TokenProvider tokenProvider;
-
-    @Inject
-    FriendsService friendsService;
-
-    ObservableList<User> users = FXCollections.observableArrayList();
-    ObservableList<Friend> friends = FXCollections.observableArrayList();
 
     @Inject
     public MainLobbyController() {
@@ -166,8 +142,6 @@ public class MainLobbyController extends SimpleController {
                     System.out.println("Error fetching users: " + error.getMessage());
                 }
         ));
-    }
-
         disposables.subscribe(this.webSocketClient.listen("users.*.*", User.class)
                 .observeOn(fx_Scheduler)
                 .subscribe(
@@ -195,9 +169,9 @@ public class MainLobbyController extends SimpleController {
                             error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
                         }
                 ));
-    private void reload(User user) {
-        //System.out.println("Mongo"+user.name());
     }
+
+
 
     @OnRender(1)
     public void prepareBurgerMenu() {
@@ -272,12 +246,6 @@ public class MainLobbyController extends SimpleController {
                         }
                 ));
     }
-
-    @FXML
-    public void createGameButtonClicked() {
-        app.show("/login/mainLobby/gameLobby");
-    }
-
 
     private void updateGames() {
         games.sort(Comparator.comparing(Game::createdAt).reversed());
@@ -385,19 +353,11 @@ public class MainLobbyController extends SimpleController {
     }
 
     @OnRender
-    public void prepareFriendList() {
-        FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(),Map.of("userList", users, "friends", friends));
-        friendListComponent.prepare(overlayPane, burgerMenuComponent.friendListButton);
-        friendListComponent.setButtons();
-    }
-
-    @OnRender
     public void prepareStatusLabel() {
         if (tokenProvider.getCurrentUser() == null) {
             return; // Skip if no user is logged in (during testing)
         }
-        disposables.add(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
+        disposables.subscribe(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
                 .observeOn(fx_Scheduler)
                 .subscribe(
                         user -> {

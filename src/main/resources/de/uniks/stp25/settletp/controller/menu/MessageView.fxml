@@ -7,7 +7,7 @@
 <?import javafx.scene.text.Text?>
 
 <fx:root alignment="CENTER_LEFT" spacing="10" style="-fx-padding: 10;" type="HBox"
-         xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1"
+         xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
          fx:controller="de.uniks.stp25.settletp.controller.menu.MessageComponent">
 
     <Region fx:id="spacer" HBox.hgrow="ALWAYS" />
