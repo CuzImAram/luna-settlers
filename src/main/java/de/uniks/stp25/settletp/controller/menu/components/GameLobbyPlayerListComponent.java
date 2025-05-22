@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
@@ -42,8 +42,8 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public GameMembersService gameMembersService;
     @Param("tokenProvider")
     public TokenProvider tokenProvider;
-    @Param("game")
-    public Game game;
+    @Param("gameCache")
+    public GameCache gameCache;
     @Param("playerList")
     public ObservableList<Member> playerList;
 
@@ -54,7 +54,7 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
 
     @OnRender
     public void renderPlayerList() {
-        log.info("GameLobby", "GameLobbyPlayerListComponent.renderPlayerList: game = {}", game);
+        log.info("GameLobby", "GameLobbyPlayerListComponent.renderPlayerList: game = {}", gameCache.get());
         // Ensure TilePane fills the ScrollPane viewport
         itemListPane.prefWidthProperty().unbind();
         itemListPane.prefWidthProperty().bind(this.widthProperty());
@@ -70,7 +70,7 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
                 playerList,
                 playerListItemComponentProvider,
                 Map.of(
-                    "game", game,
+                    "gameCache", gameCache,
                     "gameMembersService", gameMembersService,
                     "subscriber", subscriber,
                     "tokenProvider", tokenProvider

@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.Constants;
-import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -58,8 +58,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
 
     @Param("item")
     public Member member;
-    @Param("game")
-    public Game game;
+    @Param("gameCache")
+    public GameCache gameCache;
 
 
     @Inject
@@ -71,16 +71,24 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     public void renderPlayerInfos() {
         log.info("GameLobby", "Render player info for {}", member.userId());
 
-        // Determine host and show Kick/Host icon
-        boolean isHostItem = member.userId().equals(game.owner());
-        boolean currentIsHost = tokenProvider.getCurrentUser()._id().equals(game.owner());
-        hostIcon.setVisible(isHostItem);
-        kickButton.setVisible(!isHostItem && currentIsHost);
-        // Initialize ready button visibility and label for current user
+        // initial visibility according to current host
+        updateHostViews(gameCache.get().owner());
+
+        // react to host changes
+        gameCache.item.addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                updateHostViews(newVal.owner());
+            }
+        });
+        // Determine host and self for ready behavior
+        String hostId = gameCache.get().owner();
+        boolean isHostItem = member.userId().equals(hostId);
         boolean isCurrentUser = tokenProvider.getCurrentUser()._id().equals(member.userId());
-        readyButton.setVisible(isCurrentUser);
-        updateReadyStyle(member.ready());
-        updateReadyButtonLabel(member.ready());
+        // Host is always ready and cannot toggle; only non-host current user may toggle
+        readyButton.setVisible(isCurrentUser && !isHostItem);
+        boolean readyState = isHostItem || member.ready();
+        updateReadyStyle(readyState);
+        updateReadyButtonLabel(readyState);
         // Placeholder details
         playerNameLabel.setText(member.userId());
         avatarImage.setImage(
@@ -108,13 +116,16 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         // Listen for ready-state updates via WebSocket
         subscriber.subscribe(
             webSocketClient.listen(
-                    "games." + game._id() + ".members.*.*", Member.class)
+                    "games." + gameCache.get()._id() + ".members.*.*", Member.class)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(evt -> {
                     Member m = evt.data;
                     if (m.userId().equals(member.userId()) && evt.event.endsWith(".updated")) {
-                        updateReadyStyle(m.ready());
-                        updateReadyButtonLabel(m.ready());
+                        // Recompute host status and ready state
+                        boolean hostItemWs = m.userId().equals(gameCache.get().owner());
+                        boolean readyWs = hostItemWs || m.ready();
+                        updateReadyStyle(readyWs);
+                        updateReadyButtonLabel(readyWs);
                     }
                 }, err -> log.error(
                     "GameLobby",
@@ -128,7 +139,7 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @FXML
     public void handleKickButton() {
         subscriber.subscribe(
-            gameMembersService.deleteGameMember(game._id(), member.userId())
+            gameMembersService.deleteGameMember(gameCache.get()._id(), member.userId())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     m -> log.info("GameLobby",
@@ -153,7 +164,7 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         boolean newReady = !member.ready();
         subscriber.subscribe(
             gameMembersService.updateGameMember(
-                    game._id(), member.userId(), new UpdateMemberDto(newReady)
+                    gameCache.get()._id(), member.userId(), new UpdateMemberDto(newReady)
                 )
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
@@ -189,6 +200,19 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
      */
     private void updateReadyButtonLabel(boolean ready) {
         Platform.runLater(() -> readyButton.setText(ready ? "Unready" : "Ready"));
+    }
+
+    /**
+     * Updates host crown visibility and kick button depending on the current host.
+     */
+    private void updateHostViews(String currentHostId) {
+        boolean isHostItem = member.userId().equals(currentHostId);
+        boolean currentIsHost = tokenProvider.getCurrentUser()._id().equals(currentHostId);
+        Platform.runLater(() -> {
+            hostIcon.setVisible(isHostItem);
+            // Host cannot kick himself, only others
+            kickButton.setVisible(!isHostItem && currentIsHost);
+        });
     }
 
 

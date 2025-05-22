@@ -9,16 +9,16 @@ import jakarta.websocket.Endpoint;
 import jakarta.websocket.EndpointConfig;
 import jakarta.websocket.Session;
 import jakarta.websocket.WebSocketContainer;
-import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.net.URI;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.*;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 
 @Singleton
@@ -37,13 +37,16 @@ public class WebSocket extends Endpoint {
     TokenProvider tokenProvider;
 
     @Inject
-    public WebSocket() {}
+    public WebSocket() {
+    }
 
     public synchronized void connect() {
         if (session != null && session.isOpen()) {
             return; // already connected
         }
-        if (session != null && session.isOpen()) return;
+        if (session != null && session.isOpen()) {
+            return;
+        }
 
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
@@ -97,10 +100,10 @@ public class WebSocket extends Endpoint {
     public void subscribeTo(String pattern) {
         String message = String.format("{\"event\":\"%s\",\"data\":\"%s\"}", "subscribe", pattern);
         log.debug("WS", "Subscribing to: " + message);
-        if (!subscribedPatterns.add(pattern)) {
-            System.out.println("⚠️ Already subscribed to: " + pattern);
-            return;
-        }
+//        if (!subscribedPatterns.add(pattern)) {
+//            System.out.println("⚠️ Already subscribed to: " + pattern);
+//            return;
+//        }
         sendMessage(message);
     }
 
@@ -113,7 +116,8 @@ public class WebSocket extends Endpoint {
             if (handlers.isEmpty()) {
                 patternHandlers.remove(pattern);
                 subscribedPatterns.remove(pattern);
-                String message = String.format("{\"event\":\"unsubscribe\",\"data\":\"%s\"}", pattern);
+                String message = String.format("{\"event\":\"unsubscribe\",\"data\":\"%s\"}",
+                    pattern);
                 sendMessage(message);
             }
         }
