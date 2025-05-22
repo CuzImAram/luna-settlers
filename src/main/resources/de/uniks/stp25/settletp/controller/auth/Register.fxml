@@ -14,8 +14,8 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane fx:id="overlayPane" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.RegisterController">
-  <AnchorPane>
+<StackPane fx:id="overlayPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.RegisterController">
+  <AnchorPane prefHeight="400" prefWidth="600">
 
     <!-- Zentraler Container -->
     <VBox fx:id="registerPane" alignment="CENTER_LEFT" fillWidth="true" spacing="20" AnchorPane.bottomAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20" AnchorPane.topAnchor="20">
@@ -54,7 +54,7 @@
         <StackPane>
           <children>
             <PasswordField fx:id="passwordField2" promptText="Confirm Password" />
-            <TextField fx:id="passwordVisibleField2" managed="false" promptText="Password" visible="false" />
+            <TextField fx:id="passwordVisibleField2" managed="false" promptText="Confirm Password" visible="false" />
             <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
               <graphic>
                 <ImageView fitHeight="20" fitWidth="20" pickOnBounds="true" preserveRatio="true">
