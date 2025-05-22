@@ -44,7 +44,7 @@
               <graphic>
                 <ImageView fitHeight="20" fitWidth="20" pickOnBounds="true" preserveRatio="true">
                   <image>
-                    <Image url="@../../assets/Icons/password_eye.png" />
+                    <Image url="@../../assets/icons/password_eye.png" />
                   </image>
                 </ImageView>
               </graphic>
@@ -59,7 +59,7 @@
               <graphic>
                 <ImageView fitHeight="20" fitWidth="20" pickOnBounds="true" preserveRatio="true">
                   <image>
-                    <Image url="@../../assets/Icons/password_eye.png" />
+                    <Image url="@../../assets/icons/password_eye.png" />
                   </image>
                 </ImageView>
               </graphic>

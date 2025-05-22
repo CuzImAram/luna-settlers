@@ -6,6 +6,9 @@ import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.routing.Routes;
 import java.nio.file.Path;
 import java.util.logging.Level;
+
+import javafx.scene.Scene;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
@@ -26,18 +29,25 @@ public class App extends FulibFxApp {
     @Override
     public void start(Stage primaryStage) {
 
+        // inject dependencies
         this.component = DaggerMainComponent
             .builder()
             .mainApp(this)
             .build();
 
-        // inject dependencies
-        primaryStage.setWidth(900);
-        primaryStage.setHeight(600);
+        // Load custom font
+        Font.loadFont(getClass().getResource("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf").toExternalForm(), 12);
 
         try {
             // set first scene
             super.start(primaryStage);
+
+            // stage formatting
+            primaryStage.setResizable(false);
+            primaryStage.setWidth(900);
+            primaryStage.setHeight(600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
+            primaryStage.centerOnScreen();
+
             // register routes
             registerRoutes(component.routing());
             // fulibFx -> init auto refresher

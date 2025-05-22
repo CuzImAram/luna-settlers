@@ -26,7 +26,7 @@
         <graphic>
           <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
             <image>
-              <Image url="@../../assets/Icons/burger_menu_button.png" />
+              <Image url="@../../assets/icons/burger_menu_button.png" />
             </image>
           </ImageView>
         </graphic>
