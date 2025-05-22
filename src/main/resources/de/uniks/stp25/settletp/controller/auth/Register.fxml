@@ -13,43 +13,38 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.auth.RegisterController"
-  fx:id="overlayPane">
+
+<StackPane fx:id="overlayPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.RegisterController">
   <AnchorPane prefHeight="400" prefWidth="600">
 
     <!-- Zentraler Container -->
-    <VBox fx:id="registerPane" alignment="CENTER_LEFT" fillWidth="true" spacing="20"
-      AnchorPane.bottomAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20"
-      AnchorPane.topAnchor="20">
+    <VBox fx:id="registerPane" alignment="CENTER_LEFT" fillWidth="true" spacing="20" AnchorPane.bottomAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20" AnchorPane.topAnchor="20">
       <padding>
-        <Insets bottom="30" left="30" right="30" top="30"/>
+        <Insets bottom="30" left="30" right="30" top="30" />
       </padding>
 
       <!-- Titel und Separator -->
-      <Label style="-fx-font-size: 24px; -fx-font-weight: bold;" text="Sign Up"/>
-      <Separator prefWidth="200" style="-fx-background-color: #39A7DF;"/>
+      <Label style="-fx-font-size: 24px; -fx-font-weight: bold;" text="Sign Up" />
+      <Separator prefWidth="200" style="-fx-background-color: #39A7DF;" />
 
       <!-- Username -->
       <VBox alignment="CENTER_LEFT" fillWidth="true" spacing="5">
-        <Label text="User Name:"/>
-        <TextField fx:id="usernameField" maxWidth="Infinity" promptText="Username"/>
+        <Label text="User Name:" />
+        <TextField fx:id="usernameField" maxWidth="Infinity" promptText="Username" />
       </VBox>
 
       <!-- Passwort -->
       <VBox alignment="CENTER_LEFT" fillWidth="true" spacing="5">
-        <Label text="Password:"/>
+        <Label text="Password:" />
         <StackPane>
           <children>
-            <PasswordField fx:id="passwordField1" promptText="Password"/>
-            <TextField fx:id="passwordVisibleField1" managed="false" promptText="Password"
-              visible="false"/>
-            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility1"
-              style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+            <PasswordField fx:id="passwordField1" promptText="Password" />
+            <TextField fx:id="passwordVisibleField1" managed="false" promptText="Password" visible="false" />
+            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
               <graphic>
                 <ImageView fitHeight="20" fitWidth="20" pickOnBounds="true" preserveRatio="true">
                   <image>
-                    <Image url="@../../assets/buttons/password_eye.png"/>
+                    <Image url="@../../assets/buttons/password_eye.png" />
                   </image>
                 </ImageView>
               </graphic>
@@ -58,15 +53,13 @@
         </StackPane>
         <StackPane>
           <children>
-            <PasswordField fx:id="passwordField2" promptText="Confirm Password"/>
-            <TextField fx:id="passwordVisibleField2" managed="false" promptText="Password"
-              visible="false"/>
-            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2"
-              style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+            <PasswordField fx:id="passwordField2" promptText="Confirm Password" />
+            <TextField fx:id="passwordVisibleField2" managed="false" promptText="Confirm Password" visible="false" />
+            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
               <graphic>
                 <ImageView fitHeight="20" fitWidth="20" pickOnBounds="true" preserveRatio="true">
                   <image>
-                    <Image url="@../../assets/buttons/password_eye.png"/>
+                    <Image url="@../../assets/buttons/password_eye.png" />
                   </image>
                 </ImageView>
               </graphic>
@@ -75,20 +68,19 @@
         </StackPane>
         <HBox alignment="CENTER">
           <children>
-            <Label fx:id="messageBar"/>
+            <Label fx:id="messageBar" />
           </children>
         </HBox>
       </VBox>
 
       <!-- Icon auswählen -->
       <HBox alignment="CENTER" spacing="10">
-        <Label text="Choose Icon:"/>
-        <Button fx:id="chooseIconButton" mnemonicParsing="false"
-          style="-fx-background-color: transparent;">
+        <Label text="Choose Icon:" />
+        <Button fx:id="chooseIconButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
           <graphic>
             <ImageView fitHeight="30" fitWidth="30" pickOnBounds="true" preserveRatio="true">
               <image>
-                <Image url="@../../assets/avatars/default_avatar.png"/>
+                <Image url="@../../assets/avatars/default_avatar.png" />
               </image>
             </ImageView>
           </graphic>
@@ -97,21 +89,15 @@
 
       <!-- Progress + Sign Up -->
       <HBox alignment="CENTER" spacing="10">
-        <ProgressIndicator fx:id="registerProgressIndicator" prefHeight="24" prefWidth="24"
-          visible="false"/>
-        <Button fx:id="signUpButton" mnemonicParsing="false" onAction="#handleSignUp"
-          style="-fx-font-size: 14px; -fx-background-color: #39A7DF; -fx-text-fill: white;"
-          text="SIGN UP"/>
+        <ProgressIndicator fx:id="registerProgressIndicator" prefHeight="24" prefWidth="24" visible="false" />
+        <Button fx:id="signUpButton" mnemonicParsing="false" onAction="#handleSignUp" style="-fx-font-size: 14px; -fx-background-color: #39A7DF; -fx-text-fill: white;" text="SIGN UP" />
       </HBox>
 
       <!-- Footer-Link -->
       <HBox alignment="CENTER">
-        <Button fx:id="loginButton" mnemonicParsing="false" onAction="#handleLogin"
-          style="-fx-background-color: transparent;">
+        <Button fx:id="loginButton" mnemonicParsing="false" onAction="#handleLogin" style="-fx-background-color: transparent;">
           <graphic>
-            <Label fx:id="loginLabel" style="-fx-font-size: 10px; -fx-text-alignment: center;"
-              text="Already have an account? Log in to continue your adventure." textFill="#39A7DF"
-              wrapText="true"/>
+            <Label fx:id="loginLabel" style="-fx-font-size: 10px; -fx-text-alignment: center;" text="Already have an account? Log in to continue your adventure." textFill="#39A7DF" wrapText="true" />
           </graphic>
         </Button>
       </HBox>
