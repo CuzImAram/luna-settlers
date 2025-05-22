@@ -9,6 +9,8 @@
 }
 
 .password-field {
+    -fx-font-family: 'Orbitron';
+
     -fx-background-color: rgba(27, 71, 132, 0.3);
     -fx-background-radius: 36;
     -fx-border-radius: 36;
@@ -22,6 +24,8 @@
 }
 
 .text-field {
+    -fx-font-family: 'Orbitron';
+
     -fx-background-color: rgba(27, 71, 132, 0.3);
     -fx-background-radius: 36;
     -fx-border-radius: 36;
