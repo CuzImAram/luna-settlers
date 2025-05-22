@@ -23,7 +23,7 @@
       </font>
    </Label>
 
-  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="20" styleClass="pane" AnchorPane.bottomAnchor="80.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
+  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane" AnchorPane.bottomAnchor="80.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
     <padding>
       <Insets bottom="30" left="30" right="30" top="30" />
     </padding>
@@ -35,36 +35,39 @@
           <Font size="24.0" />
         </font>
             <HBox.margin>
-               <Insets top="12.0" />
+               <Insets bottom="20.0" />
             </HBox.margin>
       </Label>
     </HBox>
       <Region prefHeight="200.0" prefWidth="200.0" />
 
     <!-- Username -->
-    <VBox alignment="CENTER_LEFT" fillWidth="true" spacing="5">
+    <VBox alignment="CENTER_LEFT" fillWidth="true">
       <Label text="User Name:">
         <font>
           <Font size="16.0" />
         </font>
             <VBox.margin>
-               <Insets bottom="5.0" />
+               <Insets bottom="10.0" />
             </VBox.margin>
       </Label>
       <TextField fx:id="usernameField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="  Username" styleClass="password-field">
             <VBox.margin>
                <Insets />
             </VBox.margin></TextField>
+         <VBox.margin>
+            <Insets bottom="10.0" />
+         </VBox.margin>
     </VBox>
 
     <!-- Password mit Toggle -->
-    <VBox alignment="CENTER_LEFT" fillWidth="true" spacing="5.0">
+    <VBox alignment="CENTER_LEFT" fillWidth="true">
       <Label text="Password:">
         <font>
           <Font size="16.0" />
         </font>
             <VBox.margin>
-               <Insets bottom="5.0" />
+               <Insets bottom="10.0" />
             </VBox.margin>
       </Label>
       <StackPane>
@@ -94,7 +97,7 @@
     <!-- Progress + Sign In -->
     <HBox alignment="CENTER">
       <ProgressIndicator fx:id="loginProgressIndicator" visible="false" />
-      <Button fx:id="signInButton" minHeight="56.0" mnemonicParsing="false" onAction="#handleSignInButton" styleClass="auth-button" text=" Sign In " />
+      <Button fx:id="signInButton" minHeight="52.0" mnemonicParsing="false" onAction="#handleSignInButton" styleClass="auth-button" text="Sign In" />
          <Region prefHeight="32.0" prefWidth="32.0" />
     </HBox>
 
