@@ -27,7 +27,7 @@
          <graphic>
             <ImageView fx:id="settingsImageView" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                <image>
-                  <Image url="@../../assets/buttons/settings_icon.png" />
+                  <Image url="@../../assets/Icons/settings_icon.png" />
                </image>
             </ImageView>
          </graphic>
@@ -52,7 +52,7 @@
         <graphic>
           <ImageView fx:id="togglePasswordImageView" fitHeight="20" fitWidth="20" pickOnBounds="true" preserveRatio="true">
                   <image>
-                     <Image url="@../../assets/buttons/password_eye.png" />
+                     <Image url="@../../assets/Icons/password_eye.png" />
                   </image></ImageView>
         </graphic>
       </Button>

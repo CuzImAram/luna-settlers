@@ -46,7 +46,7 @@
     <ImageView fx:id="hostIcon" fitHeight="48.0" fitWidth="48.0" visible="false"
       StackPane.alignment="TOP_RIGHT">
       <image>
-        <Image url="@../../../assets/buttons/host_crown.png"/>
+        <Image url="@../../../assets/Icons/host_crown.png"/>
       </image>
     </ImageView>
     <Button fx:id="kickButton" onAction="#handleKickButton" text="Kick" visible="false"

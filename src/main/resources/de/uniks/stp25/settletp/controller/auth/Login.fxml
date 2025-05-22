@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import com.gluonhq.charm.glisten.control.ProgressIndicator?>
+<?import java.net.URL?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
@@ -11,13 +12,14 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane prefHeight="400" prefWidth="600" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" styleClass="background" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
 
-  <VBox fx:id="loginPane" alignment="CENTER_LEFT" fillWidth="true" spacing="20" styleClass="login-box" AnchorPane.bottomAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20" AnchorPane.topAnchor="20">
+  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="20" styleClass="pane" AnchorPane.bottomAnchor="90.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="100.0">
     <padding>
       <Insets bottom="30" left="30" right="30" top="30" />
     </padding>
@@ -41,7 +43,7 @@
           <Font size="18" />
         </font>
       </Label>
-      <TextField fx:id="usernameField" maxWidth="Infinity" promptText="Hans" />
+      <TextField fx:id="usernameField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="36.0" promptText="username" styleClass="password-field" />
     </VBox>
 
     <!-- Password mit Toggle -->
@@ -54,15 +56,15 @@
       <StackPane>
         <children>
           <!-- Verdeckt -->
-          <PasswordField fx:id="passwordField" promptText="password" />
+          <PasswordField fx:id="passwordField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="36.0" promptText="password" />
           <!-- Klartext -->
-          <TextField fx:id="passwordVisibleField" managed="false" promptText="password" visible="false" />
+          <TextField fx:id="passwordVisibleField" managed="false" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="36.0" promptText="password" visible="false" />
           <Button graphicTextGap="0.0" mnemonicParsing="false" onAction="#handleToggleVisibility" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
             <graphic>
               <!-- Eye-Icon -->
-              <ImageView fx:id="toggleEye" fitHeight="25" fitWidth="25" pickOnBounds="true" preserveRatio="true">
+              <ImageView fx:id="toggleEye" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                 <image>
-                  <Image url="@../../assets/buttons/password_eye.png" />
+                  <Image url="@../../assets/Icons/password_eye.png" />
                 </image>
               </ImageView>
             </graphic>
@@ -76,6 +78,7 @@
     <HBox alignment="CENTER">
       <ProgressIndicator fx:id="loginProgressIndicator" visible="false" />
       <Button fx:id="signInButton" mnemonicParsing="false" onAction="#handleSignInButton" style="-fx-font-size: 14px;                      -fx-background-color: #39A7DF;                      -fx-text-fill: white;" text="SIGN IN" />
+         <Region prefHeight="32.0" prefWidth="32.0" />
     </HBox>
 
     <!-- Footer -->
@@ -87,4 +90,8 @@
          </Button>
     </HBox>
   </VBox>
+   <stylesheets>
+      <URL value="@../../style/auth.css" />
+      <URL value="@../../style/gerneral.css" />
+   </stylesheets>
 </AnchorPane>

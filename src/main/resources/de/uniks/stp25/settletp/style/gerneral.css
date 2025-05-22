@@ -1,0 +1,23 @@
+.pane {
+    -fx-background-color: rgba(27, 71, 132, 0.15);
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-style: solid;
+}
+
+.password-field {
+    -fx-background-color: rgba(27, 71, 132, 0.3);
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+
+    -fx-border-color: rgba(0, 8, 24, 0.3);
+    -fx-border-width: 1;
+    -fx-border-style: solid;
+}
+
+.button {
+
+}

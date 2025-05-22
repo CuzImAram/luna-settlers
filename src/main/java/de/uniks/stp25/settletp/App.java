@@ -31,11 +31,9 @@ public class App extends FulibFxApp {
             .mainApp(this)
             .build();
 
-        primaryStage.setWidth(600);
-        primaryStage.setHeight(400);
-        // init Dagger injection
-        primaryStage.setWidth(600);
-        primaryStage.setHeight(400);
+        // inject dependencies
+        primaryStage.setWidth(900);
+        primaryStage.setHeight(600);
 
         try {
             // set first scene
