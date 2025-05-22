@@ -80,8 +80,9 @@ public class RegisterController extends SimpleController {
     @OnInit
     public void init() {
         super.init();
-        app.stage().setMinWidth(600);
-        app.stage().setMinHeight(600);
+        app.stage().setTitle("Register");
+        app.stage().setWidth(900);
+        app.stage().setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
     }
 
     @OnRender
