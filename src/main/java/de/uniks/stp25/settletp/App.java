@@ -37,7 +37,7 @@ public class App extends FulibFxApp {
             .mainApp(this)
             .build();
 
-        // Load custom font
+         // Load custom font
          Font.loadFont(getClass().getResource("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf").toExternalForm(), 12);
 
         try {
@@ -52,8 +52,6 @@ public class App extends FulibFxApp {
 
             // register routes
             registerRoutes(component.routing());
-            String classPath = Objects.requireNonNull(App.class.getResource("App.class"))
-              .toString();
 
             show("login/login");
         } catch (Exception e) {
