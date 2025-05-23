@@ -44,15 +44,6 @@ public class App extends FulibFxApp {
       // register routes
       registerRoutes(component.routing());
 
-      String classPath = Objects.requireNonNull(App.class.getResource("App.class"))
-          .toString();
-      if (!classPath.startsWith("jar:")) {
-        // running from .class files, probably in dev, enable watcher
-        // fulibFx -> init auto refresher
-        autoRefresher().setup(
-            Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
-      }
-
       show("login/login");
     } catch (Exception e) {
       LOGGER.log(Level.SEVERE, "Error starting application", e);
