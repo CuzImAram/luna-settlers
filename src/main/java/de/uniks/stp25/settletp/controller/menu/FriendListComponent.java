@@ -56,7 +56,6 @@ public class FriendListComponent extends AnchorPane {
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
-    private StackPane parentRoot;
     private double menuWidth = 300;
 
     @Inject
@@ -79,7 +78,10 @@ public class FriendListComponent extends AnchorPane {
     TokenProvider tokenProvider;
 
 
-
+    @Param("parent")
+    public StackPane parentRoot;
+    @Param("button")
+    public Button button;
     @Param("userList")
     ObservableList<User> userList;
     @Param("friends")
@@ -130,13 +132,12 @@ public class FriendListComponent extends AnchorPane {
 
 
 
-    public void prepare(StackPane root, Button button) {
-        this.parentRoot = root;
-        createClickBlocker(root);
+    public void prepare() {
+        createClickBlocker(parentRoot);
         setTranslateX(prefWidth(-1));
         setVisible(false);
         setManaged(false);
-        root.getChildren().add(this);
+        parentRoot.getChildren().add(this);
         button.setOnAction(this::handleFriendListButton);
     }
 

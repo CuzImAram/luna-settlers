@@ -13,6 +13,8 @@ import de.uniks.stp25.settletp.util.PasswordResponse;
 import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
+import java.util.Map;
+
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
@@ -25,6 +27,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
+import javax.inject.Provider;
+
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.SubComponent;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -70,8 +74,7 @@ public class RegisterController extends SimpleController {
     public StringProperty selectedAvatarString = new SimpleStringProperty("");
 
     @Inject
-    @SubComponent
-    public AvatarPickerComponent avatarPickerComponent;
+    public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
 
     @Inject
     public RegisterController() {
@@ -97,13 +100,15 @@ public class RegisterController extends SimpleController {
                 updateSignUpButton()
         );
         updateSignUpButton();
+
         // prepare avatar picker overlay on the first render (with callback)
-        avatarPickerComponent.prepare(
-            overlayPane,
-            chooseIconButton,
-            selectedAvatarString,
-                false
-        );
+        AvatarPickerComponent avatarPickerComponent = avatarPickerComponentProvider.get();
+        app.initAndRender(avatarPickerComponent, Map.of(
+                "pane", overlayPane,
+                "button", chooseIconButton,
+                "selection", selectedAvatarString,
+                "isBurger", false));
+        avatarPickerComponent.prepare();
     }
 
 
