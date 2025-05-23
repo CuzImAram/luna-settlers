@@ -37,29 +37,21 @@ public class App extends FulibFxApp {
             .mainApp(this)
             .build();
 
-        // Load custom font
-        // Font.loadFont(getClass().getResource("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf").toExternalForm(), 12);
+         // Load custom font
+         Font.loadFont(getClass().getResource("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf").toExternalForm(), 12);
 
         try {
             // set first scene
             super.start(primaryStage);
 
             // stage formatting
-//            primaryStage.setResizable(false);
-//            primaryStage.setWidth(900);
-//            primaryStage.setHeight(600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
-//            primaryStage.centerOnScreen();
+            primaryStage.setResizable(false);
+            primaryStage.setWidth(900);
+            primaryStage.setHeight(600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
+            primaryStage.centerOnScreen();
 
             // register routes
             registerRoutes(component.routing());
-            String classPath = Objects.requireNonNull(App.class.getResource("App.class"))
-              .toString();
-            if (!classPath.startsWith("jar:")) {
-              // running from .class files, probably in dev, enable watcher
-              // fulibFx -> init auto refresher
-//              autoRefresher().setup(
-//                  Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
-            }
 
             show("login/login");
         } catch (Exception e) {
