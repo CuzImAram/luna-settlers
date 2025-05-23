@@ -1,12 +1,21 @@
 package de.uniks.stp25.settletp.dagger;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.*;
-
+import de.uniks.stp25.settletp.network.repositories.AuthRepository;
+import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
+import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
+import de.uniks.stp25.settletp.network.repositories.GamesRepository;
+import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
+import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
+import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -88,5 +97,19 @@ public class TestModule {
             .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
             .addConverterFactory(GsonConverterFactory.create())
             .build();
+    }
+
+    /**
+     * Provide a mock WebSocketClient to prevent real socket connections in tests.
+     */
+    @Provides
+    @Singleton
+    public WebSocketClient webSocketClient() {
+        // Return a mock that never emits any events
+        WebSocketClient client = mock(WebSocketClient.class);
+        // Stub listen(...) to return an empty stream so no real WS events occur
+        when(client.listen(anyString(), any(Class.class))).thenReturn(
+            io.reactivex.rxjava3.core.Observable.never());
+        return client;
     }
 }

@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.uniks.stp25.settletp.util.AppLogger;
 import jakarta.websocket.MessageHandler;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -27,8 +26,11 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
 
         @Override
         public boolean equals(Object obj) {
-            if (!(obj instanceof PatternHandler other)) return false;
-            return pattern.pattern().equals(other.pattern.pattern()) && handler.equals(other.handler);
+            if (!(obj instanceof PatternHandler other)) {
+                return false;
+            }
+            return pattern.pattern().equals(other.pattern.pattern()) && handler.equals(
+                other.handler);
         }
 
         @Override
@@ -57,7 +59,13 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
         log.debug("WS", "Received WebSocket message: {}", message);
         try {
             JsonNode root = new ObjectMapper().readTree(message);
-            String event = root.get("event").asText();
+            // Safely extract the 'event' field; ignore messages without it
+            JsonNode eventNode = root.get("event");
+            if (eventNode == null || eventNode.isNull()) {
+                log.warn("WS", "Ignoring message without 'event' field: {}", message);
+                return;
+            }
+            String event = eventNode.asText();
             for (PatternHandler ph : handlers) {
                 if (ph.pattern.matcher(event).matches()) {
                     ph.handler.accept(message);
@@ -65,6 +73,7 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
                 }
             }
         } catch (Exception e) {
+            log.error("WS", "Failed to parse WebSocket message: {}", e);
             System.err.println("❌ Failed to dispatch WebSocket message: " + e.getMessage());
         }
     }
