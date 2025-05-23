@@ -77,6 +77,9 @@ public class RegisterController extends SimpleController {
     public RegisterController() {
     }
 
+    /**
+     * Initialize the registration view and set the minimum window size.
+     */
     @OnInit
     public void init() {
         super.init();
@@ -84,6 +87,9 @@ public class RegisterController extends SimpleController {
         app.stage().setMinHeight(600);
     }
 
+    /**
+     * Set up field bindings, listeners, and avatar picker overlay when view is rendered.
+     */
     @OnRender
     public void render() {
         passwordField1.textProperty().bindBidirectional(passwordVisibleField1.textProperty());
@@ -97,7 +103,7 @@ public class RegisterController extends SimpleController {
                 updateSignUpButton()
         );
         updateSignUpButton();
-        // prepare avatar picker overlay on the first render (with callback)
+        // initialize avatar picker overlay on first render
         avatarPickerComponent.prepare(
             overlayPane,
             chooseIconButton,
@@ -107,6 +113,9 @@ public class RegisterController extends SimpleController {
     }
 
 
+    /**
+     * Dispose of any resources when the registration view is destroyed.
+     */
     @OnDestroy
     public void destroy() {
         super.dispose();
@@ -146,7 +155,7 @@ public class RegisterController extends SimpleController {
             return;
         }
 
-        // Ausgewählten Avatar (Base64) aus der Callback-Variable holen
+        // Retrieve selected avatar Base64 string from callback variable
         String avatar = this.selectedAvatarString.getValue().isEmpty()
             ? null // default -> no avatar
             : this.selectedAvatarString.getValue();
