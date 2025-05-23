@@ -61,25 +61,40 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
         itemListPane.prefHeightProperty().unbind();
         itemListPane.prefHeightProperty().bind(this.heightProperty());
         itemListPane.getChildren().clear();
-        // Dynamically render each player item
-        // Pass the game to each item for host logic
-        // Render each player with host/kick controls
-        subscriber.subscribe(
-            fxFor.of(
-                itemListPane,
-                playerList,
-                playerListItemComponentProvider,
-                // Pass gameCache, playerList and services to each item for toggling readiness
-                Map.of(
-                    "gameCache", gameCache,
-                    "playerList", playerList,
-                    "gameMembersService", gameMembersService,
-                    "subscriber", subscriber,
-                    "tokenProvider", tokenProvider
-                ),
-                (node, member) -> log.info("WS", "Adding player item for member: {}", member)
-            ).disposable()
-        );
+        // Dynamically render each player item via FxFor (with fallback on errors)
+        itemListPane.getChildren().clear();
+        try {
+            // Pass the game to each item for host logic, plus services
+            var disposable = fxFor.of(
+                    itemListPane,
+                    playerList,
+                    playerListItemComponentProvider,
+                    Map.of(
+                        "gameCache", gameCache,
+                        "playerList", playerList,
+                        "gameMembersService", gameMembersService,
+                        "subscriber", subscriber,
+                        "tokenProvider", tokenProvider
+                    ),
+                    (node, member) -> log.info("WS", "Adding player item for member: {}", member)
+                )
+                .disposable();
+            subscriber.subscribe(disposable);
+        } catch (Exception e) {
+            log.error("GameLobby", "FxFor failed, falling back to manual player list render", e);
+            // Fallback: simple manual add of all current players
+            for (Member m : playerList) {
+                GameLobbyPlayerListItemComponent comp = playerListItemComponentProvider.get();
+                comp.member = m;
+                comp.gameCache = gameCache;
+                comp.playerList = playerList;
+                comp.gameMembersService = gameMembersService;
+                comp.subscriber = subscriber;
+                comp.tokenProvider = tokenProvider;
+                comp.renderPlayerInfos();
+                itemListPane.getChildren().add(comp);
+            }
+        }
     }
 
     @OnDestroy

@@ -42,9 +42,11 @@ public class App extends FulibFxApp {
             super.start(primaryStage);
             // register routes
             registerRoutes(component.routing());
-            // fulibFx -> init auto refresher
-            autoRefresher().setup(
-                Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
+            // fulibFx -> init auto refresher (skip during TestFX headless runs)
+            if (!Boolean.getBoolean("testfx.headless")) {
+                autoRefresher().setup(
+                    Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
+            }
 
             show("login/login");
         } catch (Exception e) {

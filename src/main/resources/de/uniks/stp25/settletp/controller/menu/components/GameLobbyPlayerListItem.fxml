@@ -15,11 +15,7 @@
   <children>
     <!-- Player avatar -->
     <ImageView fx:id="avatarImage" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true"
-      preserveRatio="true">
-      <image>
-        <Image url="@../../../assets/avatars/default_avatar.png"/>
-      </image>
-    </ImageView>
+      preserveRatio="true" />
 
     <VBox alignment="BOTTOM_CENTER" style="-fx-background-color: transparent;">
       <children>
@@ -44,11 +40,7 @@
 
     <!-- Host icon oder Kick-Button oben rechts -->
     <ImageView fx:id="hostIcon" fitHeight="48.0" fitWidth="48.0" visible="false"
-      StackPane.alignment="TOP_RIGHT">
-      <image>
-        <Image url="@../../../assets/buttons/host_crown.png"/>
-      </image>
-    </ImageView>
+      StackPane.alignment="TOP_RIGHT" />
     <Button fx:id="kickButton" onAction="#handleKickButton" text="Kick" visible="false"
       StackPane.alignment="TOP_RIGHT"/>
     <!-- Ready/Unready toggle for current user -->
