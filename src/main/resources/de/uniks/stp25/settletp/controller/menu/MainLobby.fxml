@@ -46,7 +46,7 @@
             <Font size="16.0" />
           </font>
         </Label>
-        <ScrollPane fx:id="playersScrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="ALWAYS" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+        <ScrollPane fx:id="playersScrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" hmax="0.0" vbarPolicy="NEVER" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
           <VBox fx:id="playersContainer" fillWidth="true" />
         </ScrollPane>
       </VBox>
@@ -57,7 +57,7 @@
             <Font size="16.0" />
           </font>
         </Label>
-        <ScrollPane fx:id="gamesScrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="ALWAYS" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+        <ScrollPane fx:id="gamesScrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" hmax="0.0" vbarPolicy="NEVER" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
           <VBox fx:id="gamesContainer" fillWidth="true" />
         </ScrollPane>
       </VBox>

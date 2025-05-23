@@ -36,12 +36,12 @@ public class JoinGameComponent extends VBox {
     @Inject
     public GameMembersService gameMembersService;
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
 
     @Param("game")
-    Game game;
+    public Game game;
 
     @Inject
     public JoinGameComponent() {

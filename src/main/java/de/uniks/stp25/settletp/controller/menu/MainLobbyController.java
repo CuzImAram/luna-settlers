@@ -30,6 +30,8 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -67,13 +69,21 @@ public class MainLobbyController extends SimpleController {
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
 
+    @FXML
     public StackPane overlayPane;
+    @FXML
     public Label welcomeLabel;
+    @FXML
     public Button toggleSoundButton;
+    @FXML
     public VBox playersContainer;
+    @FXML
     public VBox gamesContainer;
+    @FXML
     public Button createGameButton;
+    @FXML
     public Button logoutButton;
+    @FXML
     public Button burgerMenuButton;
 
     @Inject
@@ -106,8 +116,9 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FriendsService friendsService;
+
     @Inject
-    WebSocketClient webSocketClient;
+    public WebSocketClient webSocketClient;
 
     @Inject
     GroupsService groupsService;
@@ -117,11 +128,12 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     AuthService authService;
-    @Inject
-    Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
-    Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    public Provider<GamesComponent> gamesComponentProvider;
+
+    @Inject
+    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
 
 
     @Inject

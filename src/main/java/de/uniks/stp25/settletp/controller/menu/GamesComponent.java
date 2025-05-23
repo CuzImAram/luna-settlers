@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
@@ -21,6 +22,8 @@ import java.util.Map;
 public class GamesComponent extends HBox {
 
     @FXML
+    HBox componentContainer;
+    @FXML
     Label gameNameLabel;
 
     @FXML
@@ -30,10 +33,10 @@ public class GamesComponent extends HBox {
     FulibFxApp app;
 
     @Inject
-    Provider<JoinGameComponent> joinGameComponentProvider;
+    public Provider<JoinGameComponent> joinGameComponentProvider;
 
     @Inject
-    GameMembersService gameMembersService;
+    public GameMembersService gameMembersService;
 
     @Param("item")
     public Game game;
@@ -47,6 +50,19 @@ public class GamesComponent extends HBox {
     @OnRender
     public void render() {
         gameNameLabel.setText(game.name());
+    }
+
+    @OnRender
+    public void popup() {
+        String message = "game " + "open" + "\n with " + game.members() + " players";
+        Tooltip tt = new Tooltip(message);
+        Tooltip.install(gameNameLabel, tt);
+    }
+
+    @OnRender
+    public void buttonVisibility() {
+        componentContainer.setOnMouseEntered(e -> joinGameButton.setVisible(true));
+        componentContainer.setOnMouseExited(e -> joinGameButton.setVisible(false));
     }
 
     @FXML
