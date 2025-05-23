@@ -41,7 +41,7 @@
           <Font size="18" />
         </font>
       </Label>
-      <TextField fx:id="usernameField" maxWidth="Infinity" promptText="Hans" />
+      <TextField fx:id="usernameField" maxWidth="Infinity" promptText="Username" />
     </VBox>
 
     <!-- Password mit Toggle -->
@@ -54,9 +54,9 @@
       <StackPane>
         <children>
           <!-- Verdeckt -->
-          <PasswordField fx:id="passwordField" promptText="password" />
+          <PasswordField fx:id="passwordField" promptText="Password" />
           <!-- Klartext -->
-          <TextField fx:id="passwordVisibleField" managed="false" promptText="password" visible="false" />
+          <TextField fx:id="passwordVisibleField" managed="false" promptText="Password" visible="false" />
           <Button graphicTextGap="0.0" mnemonicParsing="false" onAction="#handleToggleVisibility" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
             <graphic>
               <!-- Eye-Icon -->
