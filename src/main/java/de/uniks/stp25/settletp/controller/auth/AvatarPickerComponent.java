@@ -180,11 +180,6 @@ public class AvatarPickerComponent extends StackPane {
             if (this.onSelectCallback != null) {
                 this.onSelectCallback.set(selectedAvatarBase64);
             }
-            // update selection to rest backend
-            User curr = tokenProvider.getCurrentUser();
-            if (curr != null) {
-                userService.setAvatar(curr, selectedAvatarBase64).subscribe();
-            }
             closeOverlay();
         });
         return btn;
@@ -205,7 +200,11 @@ public class AvatarPickerComponent extends StackPane {
         previewIv.setFitWidth(30);
         previewIv.setFitHeight(30);
         previewIv.setPreserveRatio(true);
-        previewButton.setGraphic(previewIv);
+
+        if (!img.equals(DEFAULT_AVATAR)) {
+            previewButton.setGraphic(previewIv);
+        }
+
         // highlight selection if not in burger menu
         if (!isBurgerMenuComponent) {
             previewButton.setStyle(

@@ -52,7 +52,7 @@ public class BurgerMenuComponent extends VBox {
     public AvatarPickerComponent avatarPickerComponent;
 
     // stored references for positioning
-    private Button menuButton;
+    public Button menuButton;
     private StackPane parentPane;
 
     @Inject
@@ -156,7 +156,7 @@ public class BurgerMenuComponent extends VBox {
         this.clickBlocker.setDisable(true);
     }
 
-    private void handleClickBlocker(MouseEvent mouseEvent) {
+    public void handleClickBlocker(MouseEvent mouseEvent) {
         closeMenu();
     }
 
