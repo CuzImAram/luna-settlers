@@ -507,8 +507,7 @@ public class GameLobbyControllerTest extends ControllerTest {
             eq(new UpdateMemberDto(false))))
             .thenReturn(Observable.just(moritzUnready));
         // Inject dependencies
-        ObservableList<Member> list = FXCollections.observableArrayList();
-        gameLobbyController.playerList = list;
+        gameLobbyController.playerList = playerList;
         gameLobbyController.tokenProvider = mockTokenProvider;
         gameLobbyController.gameMembersService = mockGameMembersService;
         gameLobbyController.webSocketClient = mockWebSocketClient;
