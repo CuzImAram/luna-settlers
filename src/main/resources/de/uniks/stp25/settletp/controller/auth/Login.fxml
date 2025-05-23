@@ -51,7 +51,7 @@
                <Insets bottom="10.0" />
             </VBox.margin>
       </Label>
-      <TextField fx:id="usernameField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="  Username" styleClass="password-field">
+      <TextField fx:id="usernameField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Username" styleClass="password-field">
             <VBox.margin>
                <Insets />
             </VBox.margin></TextField>
@@ -73,12 +73,12 @@
       <StackPane>
         <children>
           <!-- Verdeckt -->
-          <PasswordField fx:id="passwordField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="  Password">
+          <PasswordField fx:id="passwordField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Password">
                   <StackPane.margin>
                      <Insets />
                   </StackPane.margin></PasswordField>
           <!-- Klartext -->
-          <TextField fx:id="passwordVisibleField" managed="false" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="  Password" visible="false" />
+          <TextField fx:id="passwordVisibleField" managed="false" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Password" visible="false" />
           <Button graphicTextGap="0.0" mnemonicParsing="false" onAction="#handleToggleVisibility" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
             <graphic>
               <!-- Eye-Icon -->
