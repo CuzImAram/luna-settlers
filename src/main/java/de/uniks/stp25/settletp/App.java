@@ -31,8 +31,6 @@ public class App extends FulibFxApp {
             .mainApp(this)
             .build();
 
-        primaryStage.setWidth(600);
-        primaryStage.setHeight(400);
         // init Dagger injection
         primaryStage.setWidth(600);
         primaryStage.setHeight(400);
@@ -45,7 +43,8 @@ public class App extends FulibFxApp {
             // fulibFx -> init auto refresher (skip during TestFX headless runs)
             if (!Boolean.getBoolean("testfx.headless")) {
                 autoRefresher().setup(
-                    Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
+                    Path.of(
+                        "src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
             }
 
             show("login/login");
