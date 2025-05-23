@@ -23,9 +23,9 @@
       </font>
    </Label>
 
-  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane" AnchorPane.bottomAnchor="80.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
+  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane" AnchorPane.bottomAnchor="100.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
     <padding>
-      <Insets bottom="30" left="30" right="30" top="30" />
+      <Insets bottom="7.0" left="30.0" right="30.0" top="15.0" />
     </padding>
 
     <!-- Titel -->
@@ -105,11 +105,11 @@
     <HBox alignment="CENTER">
          <Button fx:id="registerButton" mnemonicParsing="false" onAction="#handleRegisterButton" style="-fx-background-color: transparent;">
             <graphic>
-            <Label fx:id="registerLabel" alignment="CENTER" style="-fx-font-size: 10px;                     -fx-text-alignment: center;" text="Don't have an account? Sign up now to start your journey." textFill="#39a7df" wrapText="true">
-                  <padding>
-                     <Insets bottom="5.0" />
-                  </padding></Label>
+            <Label fx:id="registerLabel" alignment="CENTER" style="-fx-font-size: 10px;                     -fx-text-alignment: center;" text="Don't have an account? Sign up now to start your journey." textFill="#39a7df" wrapText="true" />
             </graphic>
+            <HBox.margin>
+               <Insets />
+            </HBox.margin>
          </Button>
     </HBox>
   </VBox>

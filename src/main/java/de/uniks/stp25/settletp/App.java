@@ -38,17 +38,17 @@ public class App extends FulibFxApp {
             .build();
 
         // Load custom font
-        Font.loadFont(getClass().getResource("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf").toExternalForm(), 12);
+        // Font.loadFont(getClass().getResource("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf").toExternalForm(), 12);
 
         try {
             // set first scene
             super.start(primaryStage);
 
             // stage formatting
-            primaryStage.setResizable(false);
-            primaryStage.setWidth(900);
-            primaryStage.setHeight(600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
-            primaryStage.centerOnScreen();
+//            primaryStage.setResizable(false);
+//            primaryStage.setWidth(900);
+//            primaryStage.setHeight(600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
+//            primaryStage.centerOnScreen();
 
             // register routes
             registerRoutes(component.routing());
