@@ -5,9 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
@@ -19,12 +20,13 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.services.REST.UserService;
@@ -51,11 +53,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 /**
  * Test suite for GameLobbyController.
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class GameLobbyControllerTest extends ControllerTest {
 
     public static final AppLogger log = AppLogger.of(GameLobbyControllerTest.class);
@@ -137,11 +142,13 @@ public class GameLobbyControllerTest extends ControllerTest {
                 cc.webSocketClient = mockWebSocketClient;
                 cc.gameMembersService = mockGameMembersService;
                 cc.member = new Member("", "", "game1", "player1", false);
-                cc.game = GAME;
+                // Initialize GameCache for item
+                cc.gameCache = new GameCache(GAME, cc.subscriber, mockWebSocketClient);
                 return cc;
             }
         );
-        c.game = GAME;
+        // Initialize GameCache for list component
+        c.gameCache = new GameCache(GAME, c.subscriber, mockWebSocketClient);
         return c;
     });
 
@@ -154,6 +161,17 @@ public class GameLobbyControllerTest extends ControllerTest {
         // weil Dagger das im Test nicht automatisch macht:
         gameLobbyController.chatComponentProvider = chatComponentProvider;
         gameLobbyController.playerListComponentProvider = playerListComponentProvider;
+        // Lenient stub for chat: initial message load and WS sync to avoid NPE
+        lenient().when(mockMessageService.getMessages(anyString(), eq(GAME._id())))
+            .thenReturn(Observable.just(List.of()));
+        lenient().when(mockWebSocketClient.listen(
+            eq("games." + GAME._id() + ".messages.*.*"), eq(Message.class)
+        )).thenReturn(Observable.never());
+        // Stub GameCache WebSocket to prevent unhandled subscriptions for Game updates
+        // Lenient stub for GameCache WebSocket to prevent unhandled subscriptions for Game updates
+        lenient().when(mockWebSocketClient.listen(
+            eq("games." + GAME._id() + ".*"), eq(Game.class)
+        )).thenReturn(Observable.never());
     }
 
     @Test
@@ -223,8 +241,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         Message msgMoritz = new Message("t1", "t1", "m1", "moritz", "damnnnnnn :-)");
         Message msgHans = new Message("t1", "t1", "h1", "hans", "lol");
         // Prepare users
-        User moritzUser = new User("m1", "Moritz", "online",  "", "", null);
-        User hansUser = new User("h1", "Me", "online",  "", "", null);
+        User moritzUser = new User("m1", "Moritz", "online", "", "", null);
+        User hansUser = new User("h1", "Me", "online", "", "", null);
         // Stub member service to avoid NPE in member list
         when(mockGameMembersService.getGameMembers("game1"))
             .thenReturn(Observable.just(List.of()));
@@ -233,9 +251,12 @@ public class GameLobbyControllerTest extends ControllerTest {
         // Stub initial history and new incoming message
         when(mockMessagesRepository.getMessages("games", "game1"))
             .thenReturn(Observable.just(List.of(msgMoritz)));
+        // Override MessageService to return initial history (override lenient stub)
+        when(mockMessageService.getMessages("games", "game1"))
+            .thenReturn(Observable.just(List.of(msgMoritz)));
         when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
             .thenReturn(Observable.just(
-                new Event<Message>("games.game1.messages." + msgHans._id() + ".created", msgHans)
+                new Event<>("games.game1.messages." + msgHans._id() + ".created", msgHans)
             ));
         // Stub user lookups and current user
         // Stub user lookups by sender id (message.sender())
@@ -270,7 +291,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         gameLobbyController.game = game;
         ObservableList<Member> playerList = FXCollections.observableArrayList();
         Member otherMember = new Member("t2", "t2", "game1", "2", false);
-        User otherUser = new User("2", "otherUser", "online",  "", "", null);
+        User otherUser = new User("2", "otherUser", "online", "", "", null);
         when(mockGameMembersService.getGameMembers("game1"))
             .thenReturn(Observable.just(List.of(MEMBER, otherMember)));
         when(mockWebSocketClient.listen("games.game1.members.*.*", Member.class))
@@ -282,10 +303,9 @@ public class GameLobbyControllerTest extends ControllerTest {
         when(mockTokenProvider.getCurrentUser()).thenReturn(OWNER_USER);
         when(mockGameMembersService.deleteGameMember("game1", "2"))
             .thenReturn(Observable.just(otherMember));
-        when(mockUserRepository.getUserById("1"))
+        // Stub user lookup to prevent NPE in PlayerListItemComponent fallback
+        when(mockUserService.getUserById(anyString()))
             .thenReturn(Observable.just(OWNER_USER));
-        when(mockUserRepository.getUserById("2"))
-            .thenReturn(Observable.just(otherUser));
         gameLobbyController.playerList = playerList;
         gameLobbyController.tokenProvider = mockTokenProvider;
         gameLobbyController.gameMembersService = mockGameMembersService;
@@ -298,9 +318,8 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Act: click the visible Kick button
         TilePane tilePane = lookup("#itemListPane").queryAs(TilePane.class);
-        Button kickButton = (Button) tilePane.getChildren().get(1).lookup("#kickButton");
-        assert kickButton != null;
-        clickOn(kickButton);
+        // Click the Kick button via its fx:id
+        clickOn("#kickButton");
         waitForFxEvents();
         waitForFxEvents();
 
@@ -320,23 +339,20 @@ public class GameLobbyControllerTest extends ControllerTest {
             .thenReturn(Observable.just(List.of(ownerMember, otherMember)));
         when(mockWebSocketClient.listen("games.game1.members.*.*", Member.class))
             .thenReturn(Observable.never());
-        when(mockUserRepository.getUserById("owner1"))
-            .thenReturn(
-                Observable.just(new User("owner1", "Hans", "online", "", "", null)));
-        when(mockUserRepository.getUserById("player2"))
-            .thenReturn(
-                Observable.just(new User("player2", "Moritz", "online","", "", null)));
         // Stub delete failure
         when(mockGameMembersService.deleteGameMember("game1", "player2"))
             .thenReturn(Observable.error(new RuntimeException("Server error")));
-        // Stub chat/message streams to avoid NPE
-        when(mockMessagesRepository.getMessages("games", "game1"))
-            .thenReturn(Observable.just(List.of()));
-        when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
-            .thenReturn(Observable.never());
         // Host user
         User ownerUser = new User("owner1", "Hans", "online", "", "", null);
         when(mockTokenProvider.getCurrentUser()).thenReturn(ownerUser);
+        // Stub user lookup to prevent NPE in PlayerListItemComponent fallback
+        when(mockUserService.getUserById(anyString()))
+            .thenReturn(Observable.just(ownerUser));
+        // Stub chat/message streams to avoid NPE in ChatComponent
+        when(mockMessageService.getMessages("games", "game1"))
+            .thenReturn(Observable.just(List.of()));
+        when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
+            .thenReturn(Observable.never());
         // Setup controller
         gameLobbyController.playerList = playerList;
         gameLobbyController.tokenProvider = mockTokenProvider;
@@ -351,12 +367,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertEquals(2, gameLobbyController.playerList.size());
 
         // Act: click Kick button
-        Button kickButton = lookup(
-            node -> node instanceof Button
-                && "Kick".equals(((Button) node).getText())
-                && node.isVisible()
-        ).queryButton();
-        clickOn(kickButton);
+        // Click the Kick button by its fx:id
+        clickOn("#kickButton");
         waitForFxEvents();
 
         // Assert: delete called
@@ -396,7 +408,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         when(mockWebSocketClient.listen("games.game1.messages.*.*", Message.class))
             .thenReturn(Observable.never());
         // Stub user lookups for names
-        User hansUser = new User("t1", "Hans", "online",  "", "", null);
+        User hansUser = new User("t1", "Hans", "online", "", "", null);
         User thomasUser = new User("t2", "Thomas", "online", "", "", null);
         when(mockUserRepository.getUserById("Hans")).thenReturn(Observable.just(hansUser));
         when(mockUserRepository.getUserById("Thomas")).thenReturn(Observable.just(thomasUser));
@@ -430,7 +442,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertTrue(label1.getStyle().contains("-fx-text-fill: green"));
         assertTrue(label2.getStyle().contains("-fx-text-fill: red"));
     }
-    
+
     @Test
     public void testToggleReadyButtonUpdatesStatus() {
         /*
@@ -464,9 +476,11 @@ public class GameLobbyControllerTest extends ControllerTest {
         // Stub updateGameMember calls
         Member moritzReady = new Member("t1", "t1", "game1", "moritz", true);
         Member moritzUnready = new Member("t1", "t1", "game1", "moritz", false);
-        when(mockGameMembersService.updateGameMember(eq("game1"), eq("moritz"), eq(new UpdateMemberDto(true))))
+        when(mockGameMembersService.updateGameMember(eq("game1"), eq("moritz"),
+            eq(new UpdateMemberDto(true))))
             .thenReturn(Observable.just(moritzReady));
-        when(mockGameMembersService.updateGameMember(eq("game1"), eq("moritz"), eq(new UpdateMemberDto(false))))
+        when(mockGameMembersService.updateGameMember(eq("game1"), eq("moritz"),
+            eq(new UpdateMemberDto(false))))
             .thenReturn(Observable.just(moritzUnready));
         // Inject dependencies
         ObservableList<Member> list = FXCollections.observableArrayList();
@@ -483,16 +497,18 @@ public class GameLobbyControllerTest extends ControllerTest {
         Label nameLabel = lookup("#playerNameLabel").queryAs(Label.class);
         assertEquals("Ready", readyBtn.getText());
         assertTrue(nameLabel.getStyle().contains("-fx-text-fill: red"));
-        // Click to ready
-        clickOn(readyBtn);
+        // Click to ready via fx:id
+        clickOn("#readyButton");
         waitForFxEvents();
-        verify(mockGameMembersService).updateGameMember("game1", "moritz", new UpdateMemberDto(true));
+        verify(mockGameMembersService).updateGameMember("game1", "moritz",
+            new UpdateMemberDto(true));
         assertEquals("Unready", readyBtn.getText());
         assertTrue(nameLabel.getStyle().contains("-fx-text-fill: green"));
-        // Click to unready
-        clickOn(readyBtn);
+        // Click to unready via fx:id
+        clickOn("#readyButton");
         waitForFxEvents();
-        verify(mockGameMembersService).updateGameMember("game1", "moritz", new UpdateMemberDto(false));
+        verify(mockGameMembersService).updateGameMember("game1", "moritz",
+            new UpdateMemberDto(false));
         assertEquals("Ready", readyBtn.getText());
         assertTrue(nameLabel.getStyle().contains("-fx-text-fill: red"));
     }

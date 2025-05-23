@@ -1,18 +1,19 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.Constants;
-import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.UserCache;
+import de.uniks.stp25.settletp.model.User;
+import javafx.collections.ListChangeListener;
+import io.reactivex.rxjava3.disposables.Disposable;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.Dialog;
-import io.reactivex.rxjava3.disposables.Disposable;
-import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -21,6 +22,7 @@ import javafx.scene.layout.StackPane;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
@@ -44,6 +46,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     public GameMembersService gameMembersService;
     @Inject
     public Subscriber subscriber;
+    @Inject
+    public UserCache userCache;
 
     @FXML
     private ImageView avatarImage;
@@ -60,6 +64,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     public Member member;
     @Param("gameCache")
     public GameCache gameCache;
+    @Param("playerList")
+    public javafx.collections.ObservableList<Member> playerList;
 
 
     @Inject
@@ -89,48 +95,61 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         boolean readyState = isHostItem || member.ready();
         updateReadyStyle(readyState);
         updateReadyButtonLabel(readyState);
-        // Placeholder details
-        playerNameLabel.setText(member.userId());
-        avatarImage.setImage(
-            AvatarUtil.loadAvatar(Constants.DEFAULT_AVATAR_BASE64, 128, 128)
-        );
-        // Fetch full user info asynchronously and update UI
-        Disposable dis = userService.getUserById(member.userId())
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(
-                u -> {
-                    log.debug("GameLobby", "User {} data received", member.userId());
-                    playerNameLabel.setText(u.name());
-                    if (u.avatar() != null) {
-                        avatarImage.setImage(
-                            AvatarUtil.loadAvatar(u.avatar(), 128, 128)
-                        );
+
+        // Load user info and update avatar and name, react to changes
+        if (userCache != null) {
+            // initial display if cache already initialized
+            if (userCache.initializedProperty().get()) {
+                User u0 = userCache.users.stream()
+                    .filter(u -> u._id().equals(member.userId()))
+                    .findFirst()
+                    .orElse(null);
+                if (u0 != null) {
+                    updateAvatarAndName(u0.name(), u0.avatar());
+                }
+            }
+            // update when cache initialization completes
+            userCache.initializedProperty().addListener((obs, oldVal, newVal) -> {
+                if (newVal) {
+                    User u1 = userCache.users.stream()
+                        .filter(u -> u._id().equals(member.userId()))
+                        .findFirst()
+                        .orElse(null);
+                    if (u1 != null) {
+                        updateAvatarAndName(u1.name(), u1.avatar());
                     }
-                },
-                err ->
-                    log.error(
-                        "GameLobby",
-                        "Error loading user {}", member.userId(), err)
-            );
-        subscriber.subscribe(dis);
-        // Listen for ready-state updates via WebSocket
-        subscriber.subscribe(
-            webSocketClient.listen(
-                    "games." + gameCache.get()._id() + ".members.*.*", Member.class)
+                }
+            });
+            // update when specific user in cache changes
+            userCache.users.addListener((ListChangeListener<User>) change -> {
+                while (change.next()) {
+                    if (change.wasAdded() || change.wasReplaced() || change.wasUpdated()) {
+                        for (User u2 : change.getAddedSubList()) {
+                            if (u2._id().equals(member.userId())) {
+                                updateAvatarAndName(u2.name(), u2.avatar());
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            // fallback: load user via REST once
+            Disposable dis = userService.getUserById(member.userId())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(evt -> {
-                    Member m = evt.data;
-                    if (m.userId().equals(member.userId()) && evt.event.endsWith(".updated")) {
-                        // Recompute host status and ready state
-                        boolean hostItemWs = m.userId().equals(gameCache.get().owner());
-                        boolean readyWs = hostItemWs || m.ready();
-                        updateReadyStyle(readyWs);
-                        updateReadyButtonLabel(readyWs);
-                    }
-                }, err -> log.error(
-                    "GameLobby",
-                    "Error on member WS updates", err))
-        );
+                .subscribe(
+                    u -> {
+                        playerNameLabel.setText(u.name());
+                        if (u.avatar() != null) {
+                            avatarImage.setImage(AvatarUtil.loadAvatar(u.avatar(), 128, 128));
+                        }
+                    },
+                    err -> log.error(
+                        "GameLobby",
+                        "Error loading user {}", member.userId(), err
+                    )
+                );
+            subscriber.subscribe(dis);
+        }
     }
 
     /**
@@ -186,20 +205,25 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
      * Updates the text color based on ready status.
      */
     private void updateReadyStyle(boolean ready) {
-        Platform.runLater(() -> {
-            if (ready) {
-                playerNameLabel.setStyle("-fx-text-fill: green;");
-            } else {
-                playerNameLabel.setStyle("-fx-text-fill: red;");
-            }
-        });
+        // Update text color immediately
+        if (ready) {
+            playerNameLabel.setStyle("-fx-text-fill: green;");
+        } else {
+            playerNameLabel.setStyle("-fx-text-fill: red;");
+        }
+    }
+
+    private void updateAvatarAndName(String name, String avatar) {
+        playerNameLabel.setText(name);
+        avatarImage.setImage(AvatarUtil.loadAvatar(avatar, 128, 128));
     }
 
     /**
      * Updates the ready button label based on ready status.
      */
     private void updateReadyButtonLabel(boolean ready) {
-        Platform.runLater(() -> readyButton.setText(ready ? "Unready" : "Ready"));
+        // Update button label immediately
+        readyButton.setText(ready ? "Unready" : "Ready");
     }
 
     /**
@@ -208,12 +232,17 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     private void updateHostViews(String currentHostId) {
         boolean isHostItem = member.userId().equals(currentHostId);
         boolean currentIsHost = tokenProvider.getCurrentUser()._id().equals(currentHostId);
-        Platform.runLater(() -> {
-            hostIcon.setVisible(isHostItem);
-            // Host cannot kick himself, only others
-            kickButton.setVisible(!isHostItem && currentIsHost);
-        });
+        // Update host icon and kick button visibility immediately
+        hostIcon.setVisible(isHostItem);
+        // Host cannot kick self, only others
+        kickButton.setVisible(!isHostItem && currentIsHost);
     }
 
-
+    /**
+     * Dispose WebSocket subscriptions when this component is destroyed.
+     */
+    @OnDestroy
+    public void onDestroy() {
+        subscriber.dispose();
+    }
 }

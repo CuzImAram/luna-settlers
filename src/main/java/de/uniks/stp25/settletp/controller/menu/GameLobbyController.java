@@ -7,9 +7,9 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.GameService;
-import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import java.util.Map;
@@ -26,7 +26,6 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.SubComponent;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
@@ -39,7 +38,7 @@ public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
 
-//    @Inject
+    //    @Inject
 //    @SubComponent
 //    public BurgerMenuComponent burgerMenuComponent;
     @Inject
@@ -120,16 +119,13 @@ public class GameLobbyController extends SimpleController {
         // Clear before loading
         //playerList.clear();
         // REST initial load
+        // Initial load of members (synchronous on FX thread for immediate rendering)
+        // Initial load of members (synchronous on FX thread for immediate rendering)
         subscriber.subscribe(
             gameMembersService.getGameMembers(game._id())
-                .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    list -> {
-                        playerList.addAll(list);
-                    },
-                    throwable -> {
-                        ErrorHandler.create().handle(throwable);
-                    }
+                    list -> playerList.addAll(list),
+                    throwable -> ErrorHandler.create().handle(throwable)
                 )
         );
         // WebSocket updates
@@ -151,10 +147,10 @@ public class GameLobbyController extends SimpleController {
                             }
                         } else if (evtName.endsWith(".deleted")) {
                             playerList.removeIf(x -> x.userId().equals(m.userId()));
-                        // If the current player was removed (kicked / left), leave lobby
-                        if (m.userId().equals(tokenProvider.getCurrentUser()._id())) {
-                            app.show("/login/mainLobby");
-                        }
+                            // If the current player was removed (kicked / left), leave lobby
+                            if (m.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                                app.show("/login/mainLobby");
+                            }
                         }
                     },
                     throwable -> {

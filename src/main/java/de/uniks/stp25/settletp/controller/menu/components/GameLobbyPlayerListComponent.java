@@ -69,15 +69,15 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
                 itemListPane,
                 playerList,
                 playerListItemComponentProvider,
+                // Pass gameCache, playerList and services to each item for toggling readiness
                 Map.of(
                     "gameCache", gameCache,
+                    "playerList", playerList,
                     "gameMembersService", gameMembersService,
                     "subscriber", subscriber,
                     "tokenProvider", tokenProvider
                 ),
-                (node, member) -> {
-                    log.info("WS", "Adding player item for member: {}", member);
-                }
+                (node, member) -> log.info("WS", "Adding player item for member: {}", member)
             ).disposable()
         );
     }
