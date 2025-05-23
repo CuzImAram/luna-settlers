@@ -115,6 +115,6 @@
   </VBox>
    <stylesheets>
       <URL value="@../../style/auth.css" />
-      <URL value="@../../style/gerneral.css" />
+      <URL value="@../../style/general.css" />
    </stylesheets>
 </AnchorPane>

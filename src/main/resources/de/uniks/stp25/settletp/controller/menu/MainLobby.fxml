@@ -79,7 +79,7 @@
         </VBox>
    <stylesheets>
       <URL value="@../../style/lobby.css" />
-      <URL value="@../../style/gerneral.css" />
+      <URL value="@../../style/general.css" />
    </stylesheets>
 
   <!-- Das BurgerMenuComponent wird programmgesteuert hier hinzugefügt -->
