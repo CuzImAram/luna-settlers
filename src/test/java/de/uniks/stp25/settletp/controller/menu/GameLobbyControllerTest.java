@@ -512,4 +512,57 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertEquals("Ready", readyBtn.getText());
         assertTrue(nameLabel.getStyle().contains("-fx-text-fill: red"));
     }
+
+    @Test
+    public void testLeaveRemovesMemberFromPlayerList() {
+        /*
+         User Story:
+         Start: Thomas is a joined player (non-host) in the Game 4 lobby alongside host Hans and Moritz. The “Leave” button is visible.
+         Action: Thomas clicks the “Leave” button.
+         Result:
+           - Thomas is removed from the lobby; his avatar, name and ready indicator disappear for all remaining players.
+           - Hans and Moritz continue in the lobby with updated player count.
+           - The Games List in the Lobby is accordingly updated for everyone in real time.
+        */
+        // Arrange: game and three members
+        Game game = new Game("t1", "t1", "game4", "Game4", "hans", 0);
+        Member hansMember = new Member("t1", "t1", "game4", "hans", false);
+        Member thomasMember = new Member("t1", "t1", "game4", "thomas", false);
+        Member moritzMember = new Member("t1", "t1", "game4", "moritz", false);
+        when(mockGameMembersService.getGameMembers("game4"))
+            .thenReturn(Observable.just(List.of(hansMember, thomasMember, moritzMember)));
+        // Simulate deletion via WebSocket when Thomas leaves
+        when(mockWebSocketClient.listen("games.game4.members.*.*", Member.class))
+            .thenReturn(Observable.just(
+                new Event<>("games.game4.members.thomas.deleted", thomasMember)
+            ));
+        // Stub other streams to avoid NPE
+        when(mockWebSocketClient.listen("games.game4.messages.*.*", Message.class))
+            .thenReturn(Observable.never());
+        when(mockWebSocketClient.listen("games.game4.*", Game.class))
+            .thenReturn(Observable.never());
+        when(mockMessageService.getMessages(anyString(), anyString()))
+            .thenReturn(Observable.just(List.of()));
+        when(mockUserRepository.getUserById(anyString()))
+            .thenReturn(Observable.just(new User("x", "", "", "", "", null)));
+        // Current user is Hans (host)
+        User hansUser = new User("hans", "Hans", "online", "", "", null);
+        when(mockTokenProvider.getCurrentUser()).thenReturn(hansUser);
+        // Inject into controller
+        gameLobbyController.game = game;
+        gameLobbyController.playerList = FXCollections.observableArrayList();
+        gameLobbyController.tokenProvider = mockTokenProvider;
+        gameLobbyController.gameMembersService = mockGameMembersService;
+        gameLobbyController.webSocketClient = mockWebSocketClient;
+        gameLobbyController.subscriber = new Subscriber();
+        // Act: show lobby UI and process events
+        Platform.runLater(() -> app.show(gameLobbyController));
+        waitForFxEvents();
+        // Assert: Thomas removed, only Hans and Moritz remain
+        assertEquals(2, gameLobbyController.playerList.size());
+        assertTrue(gameLobbyController.playerList.stream()
+            .anyMatch(m -> m.userId().equals("hans")), "Hans should remain");
+        assertTrue(gameLobbyController.playerList.stream()
+            .anyMatch(m -> m.userId().equals("moritz")), "Moritz should remain");
+    }
 }
