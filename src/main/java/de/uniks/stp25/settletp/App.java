@@ -57,8 +57,8 @@ public class App extends FulibFxApp {
             if (!classPath.startsWith("jar:")) {
               // running from .class files, probably in dev, enable watcher
               // fulibFx -> init auto refresher
-              autoRefresher().setup(
-                  Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
+//              autoRefresher().setup(
+//                  Path.of("src/main/resources/de/uniks/stp25/settletp/controller/menu/components"));
             }
 
             show("login/login");
