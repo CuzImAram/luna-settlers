@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import javafx.animation.TranslateTransition;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -34,10 +35,7 @@ import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -181,13 +179,34 @@ public class FriendListComponent extends AnchorPane {
                 }
             }
         });
+
+        pendingRequests.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
+        pendingRequests.managedProperty().bind(pendingRequests.visibleProperty());
+
+        pendingText.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
+        pendingText.managedProperty().bind(pendingText.visibleProperty());
     }
     private Predicate<User> isNonFriend(String currentUserId) {
-        return user -> !user._id().equals(currentUserId) &&
-                userFriends.stream().noneMatch(friend ->
-                        (friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
-                                (friend.to().equals(currentUserId) && friend.from().equals(user._id()))
-                );
+        return user -> {
+            if (user._id().equals(currentUserId)) {
+                return false;
+            }
+
+            Optional<Friend> relation = userFriends.stream()
+                    .filter(friend ->
+                            (friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
+                                    (friend.to().equals(currentUserId) && friend.from().equals(user._id()))
+                    )
+                    .findFirst();
+
+            // Include if:
+            // - no relation exists, OR
+            // - it's a request sent by current user
+            return relation.isEmpty() || (
+                    relation.get().status().equals("requested") &&
+                            relation.get().from().equals(currentUserId)
+            );
+        };
     }
 
     private Predicate<User> isFriend(String currentUserId) {
@@ -206,14 +225,6 @@ public class FriendListComponent extends AnchorPane {
                                 friend.from().equals(user._id()) &&
                                 friend.status().equals("requested")
                 );
-    }
-
-    private boolean isNotFriend(User user) {
-        return false;
-    }
-
-    private boolean isFriend(User user) {
-        return false;
     }
 
     private void handleSearch(MouseEvent mouseEvent) {

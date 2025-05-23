@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import javafx.application.Platform;
@@ -33,6 +34,7 @@ import java.util.Map;
 @Component(view = "ChatUserView.fxml")
 public class MenuUserComponent extends AnchorPane {
 
+    public static final AppLogger log = AppLogger.of(MenuUserComponent.class);
     @FXML
     private ImageView profileImage;
     @FXML
@@ -168,17 +170,37 @@ public class MenuUserComponent extends AnchorPane {
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                         response -> {
-                            // Handle successful friend request
-                            System.out.println("Friend request declined successfully");
+                            log.info(
+                                    "Friend Service",
+                                    "Friend request declined successfully"
+                            );
                         },
                         error -> {
-                            // Handle error
-                            System.err.println("Error declining friend request: " + error.getMessage());
+                            log.error(
+                                    "Friend Service",
+                                    "Error declining friend request: " + error.getMessage()
+                            );
                         }
                 );
     }
 
     private void handleAcceptRequest(MouseEvent mouseEvent) {
+        this.friendsService.answerRequest(user._id(), tokenProvider.getCurrentUser()._id(), "accepted")
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                        response -> {
+                            log.info(
+                                    "Friend Service",
+                                    "Friend request accepted successfully"
+                            );
+                        },
+                        error -> {
+                            log.error(
+                                    "Friend Service",
+                                    "Error accepting friend request: " + error.getMessage()
+                            );
+                        }
+                );
 
     }
 
@@ -205,9 +227,6 @@ public class MenuUserComponent extends AnchorPane {
         directMessageComponent.prepare(overlayPane, chatButton);
     }
 
-    private void handleAddFriend() {
-
-    }
 
     private void handleDeclineRequest() {
 
