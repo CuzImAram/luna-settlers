@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
@@ -8,12 +9,11 @@ import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.services.UserCache;
-import de.uniks.stp25.settletp.model.User;
-import javafx.collections.ListChangeListener;
-import io.reactivex.rxjava3.disposables.Disposable;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.Dialog;
+import io.reactivex.rxjava3.disposables.Disposable;
+import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -88,7 +88,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
                 updateHostViews(newHostId);
                 // update ready button: only visible for current user when not host
                 boolean isHostItem2 = member.userId().equals(newHostId);
-                boolean isCurrentUser2 = tokenProvider.getCurrentUser()._id().equals(member.userId());
+                boolean isCurrentUser2 = tokenProvider.getCurrentUser()._id()
+                    .equals(member.userId());
                 readyButton.setVisible(isCurrentUser2 && !isHostItem2);
             }
         });
@@ -194,8 +195,18 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     m -> {
-                        // update local member state for later toggles
+                        // update local member state and shared playerList
                         this.member = m;
+                        // Reflect change in shared playerList so models stay in sync
+                        if (playerList != null) {
+                            for (int i = 0; i < playerList.size(); i++) {
+                                if (playerList.get(i).userId().equals(m.userId())) {
+                                    playerList.set(i, m);
+                                    break;
+                                }
+                            }
+                        }
+                        // update UI style and button label
                         updateReadyStyle(m.ready());
                         updateReadyButtonLabel(m.ready());
                     },

@@ -28,9 +28,9 @@ import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.Subscriber;
 
 @Title("SettleTP - Game Lobby")
 @Controller
@@ -45,8 +45,6 @@ public class GameLobbyController extends SimpleController {
     public Provider<GameLobbyPlayerListComponent> playerListComponentProvider;
     @Inject
     public Provider<ChatComponent> chatComponentProvider;
-    @Inject
-    public Subscriber subscriber;
     @Inject
     public GameMembersService gameMembersService;
     @Inject
@@ -70,18 +68,18 @@ public class GameLobbyController extends SimpleController {
     private Label readyErrorLabel;
     @FXML
     private Button leaveButton;
+
     @FXML
     private VBox chatContainer;
     @FXML
     private HBox mainContentHBox;
     @FXML
     private StackPane overlayPane;
-
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
+
     @Param("game")
     public Game game;
-
     /**
      * Cache that keeps the {@link #game} instance in sync with server-side changes.
      */
@@ -91,45 +89,28 @@ public class GameLobbyController extends SimpleController {
     public GameLobbyController() {
     }
 
-    @OnRender
-    public void manageMemberList() {
-        // -----------------------------------------
-        // Keep the current game instance up-to-date
-        // -----------------------------------------
-        if (gameCache == null) {
-            gameCache = new GameCache(game, subscriber, webSocketClient);
-            // When the game object changes, update local reference and UI
-            gameCache.item.addListener((obs, oldVal, newVal) -> {
-                if (newVal != null) {
-                    this.game = newVal;
-                    // Update UI (e.g. name label) on FX thread
-                    gameNameLabel.setText(newVal.name());
-                    updateStartButton();
-                } else {
-                    // Game was deleted – leave lobby gracefully
-                    app.show("/login/mainLobby");
-                }
-            });
-            // Initial UI
-            gameNameLabel.setText(game.name());
-        }
-
-        // Update start button on any change to player list
-        playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
-        // Clear before loading
-        //playerList.clear();
+    @OnInit
+    public void initServerCommunication() {
         // REST initial load
         // Initial load of members (synchronous on FX thread for immediate rendering)
         // Initial load of members (synchronous on FX thread for immediate rendering)
-        subscriber.subscribe(
+        gameCache = new GameCache(game, disposables, webSocketClient);
+        disposables.subscribe(
             gameMembersService.getGameMembers(game._id())
                 .subscribe(
-                    list -> playerList.addAll(list),
+                    list -> {
+                        // Add initial members without duplicating existing entries
+                        for (Member m : list) {
+                            if (!playerList.contains(m)) {
+                                playerList.add(m);
+                            }
+                        }
+                    },
                     throwable -> ErrorHandler.create().handle(throwable)
                 )
         );
         // WebSocket updates
-        subscriber.subscribe(
+        disposables.subscribe(
             webSocketClient.listen("games." + game._id() + ".members.*.*", Member.class)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
@@ -137,7 +118,10 @@ public class GameLobbyController extends SimpleController {
                         String evtName = evt.event;
                         Member m = evt.data;
                         if (evtName.endsWith(".created")) {
-                            playerList.add(m);
+                            // Add new member only if not already present
+                            if (!playerList.contains(m)) {
+                                playerList.add(m);
+                            }
                         } else if (evtName.endsWith(".updated")) {
                             for (int i = 0; i < playerList.size(); i++) {
                                 if (playerList.get(i).userId().equals(m.userId())) {
@@ -162,6 +146,30 @@ public class GameLobbyController extends SimpleController {
                     }
                 )
         );
+    }
+
+    @OnRender
+    public void manageMemberList() {
+        // -----------------------------------------
+        // Keep the current game instance up-to-date
+        // -----------------------------------------
+        gameCache.item.addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                this.game = newVal;
+                // Update UI (e.g. name label) on FX thread
+                gameNameLabel.setText(newVal.name());
+                updateStartButton();
+            } else {
+                // Game was deleted – leave lobby gracefully
+                app.show("/login/mainLobby");
+            }
+        });
+        gameNameLabel.setText(game.name());
+
+        // Update start button on any change to player list
+        playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
+        // Clear before loading (keep any pre-seeded items, but avoid duplicates)
+        //playerList.clear();
         // Initial button state
         updateStartButton();
 
@@ -172,7 +180,30 @@ public class GameLobbyController extends SimpleController {
     @OnDestroy
     public void onDestroy() {
         // dispose from events
-        subscriber.dispose();
+        disposables.dispose();
+    }
+
+    /**
+     * Handles the Start Game button click.
+     */
+    @FXML
+    public void handleStartGameButton() {
+        // Only host may start
+        String currentUser = tokenProvider.getCurrentUser()._id();
+        String hostId = gameCache.get().owner();
+        boolean isHost = currentUser.equals(hostId);
+        // Check if all players ready (treat host as always ready)
+        boolean allReady = playerList.stream()
+            .allMatch(m -> m.ready() || m.userId().equals(hostId));
+        if (isHost) {
+            if (!allReady) {
+                readyErrorLabel.setText("Cannot start until all players are ready.");
+                readyErrorLabel.setVisible(true);
+            } else {
+                // proceed to in-game view
+                app.show("/login/mainLobby/gameLobby/inGame");
+            }
+        }
     }
 
     /**
@@ -187,7 +218,7 @@ public class GameLobbyController extends SimpleController {
         if (isHost) {
             if (playerList.size() <= 1) {
                 // Host is alone -> delete game
-                subscriber.subscribe(
+                disposables.subscribe(
                     gameService.deleteGame(gameId)
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
@@ -209,7 +240,7 @@ public class GameLobbyController extends SimpleController {
                     return;
                 }
 
-                subscriber.subscribe(
+                disposables.subscribe(
                     gameService.updateGame(gameId, null, newOwnerId, null)
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
                         .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -221,7 +252,7 @@ public class GameLobbyController extends SimpleController {
             }
         } else {
             // Normal player leaves via members delete
-            subscriber.subscribe(
+            disposables.subscribe(
                 gameMembersService.deleteGameMember(gameId, currentUser)
                     .observeOn(FulibFxApp.FX_SCHEDULER)
                     .subscribe(
@@ -260,12 +291,23 @@ public class GameLobbyController extends SimpleController {
                 "gameCache", gameCache,
                 "playerList", playerList,
                 "gameMembersService", gameMembersService,
-                "subscriber", subscriber,
+                "subscriber", disposables,
                 "tokenProvider", tokenProvider
             )
         );
         playerContainer.getChildren().addFirst(playerListNode);
         javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
+        // Subscribe to game start events to enter in-game view
+        disposables.subscribe(
+            webSocketClient.listen(
+                    "games." + game._id() + ".started", Game.class
+                )
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    evt -> app.show("/login/mainLobby/gameLobby/inGame"),
+                    ErrorHandler.create()::handle
+                )
+        );
     }
 
     /**
@@ -279,8 +321,17 @@ public class GameLobbyController extends SimpleController {
         boolean isHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
         // Host button visible and enabled only if host and everyone ready
         startGameButton.setVisible(isHost);
-        startGameButton.setDisable(!allReady);
-        readyErrorLabel.setVisible(!allReady && isHost);
+        if (isHost) {
+            // Always enable the button; show red background if not all players ready
+            startGameButton.setDisable(false);
+            if (allReady) {
+                startGameButton.setStyle("");
+            } else {
+                startGameButton.setStyle("-fx-background-color: red;");
+            }
+        }
+        // hide error label on any state change
+        readyErrorLabel.setVisible(false);
     }
 
     /**

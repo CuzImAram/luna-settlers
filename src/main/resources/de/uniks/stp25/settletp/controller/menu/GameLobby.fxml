@@ -44,7 +44,7 @@
           <!-- Chat messages container -->
           <VBox fx:id="chatContainer" fillWidth="true" spacing="10" VBox.vgrow="ALWAYS"/>
           <VBox fx:id="playerContainer" fillWidth="true" spacing="5" VBox.vgrow="ALWAYS">
-            <Button fx:id="startGameButton" mnemonicParsing="false" text="Start Game">
+            <Button fx:id="startGameButton" mnemonicParsing="false" text="Start Game" onAction="#handleStartGameButton">
               <VBox.margin>
                 <Insets top="10.0"/>
               </VBox.margin>
