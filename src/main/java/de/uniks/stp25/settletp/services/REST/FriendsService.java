@@ -20,10 +20,10 @@ public class FriendsService {
     public Observable<Friend> sendFriendRequest(String userId, String friendId) {
         return  this.friendsRepository.requestFriend(userId, friendId);
     }
-    public Observable<List<Friend>> getFriends(String userId) {
-        return this.friendsRepository.getFriends(userId);
+    public Observable<List<Friend>> getFriends(String userId, String status) {
+        return this.friendsRepository.getFriends(userId, status);
     }
-    public Observable<Friend> acceptFriendRequest(String userId, String friendId, String status) {
+    public Observable<Friend> answerRequest(String userId, String friendId, String status) {
         UpdateFriendDto updateFriendDto = new UpdateFriendDto(status);
         return this.friendsRepository.updateFriendStatus(userId, friendId, updateFriendDto);
     }

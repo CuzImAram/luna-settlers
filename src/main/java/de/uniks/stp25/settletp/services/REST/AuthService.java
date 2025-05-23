@@ -34,6 +34,7 @@ public class AuthService {
             loginResult -> {
                 tokenProvider.setAccessToken(loginResult.accessToken());
                 tokenProvider.setCurrentUser(loginResult.toUser());
+                System.out.println(loginResult._id());
                 return loginResult;
             }
         );

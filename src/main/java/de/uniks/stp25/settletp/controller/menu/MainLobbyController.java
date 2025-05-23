@@ -2,31 +2,22 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
-import de.uniks.stp25.settletp.util.SoundUtil;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.GameService;
-import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
-import de.uniks.stp25.settletp.services.REST.UserService;
-import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -45,19 +36,10 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
-import org.fulib.fx.annotation.param.Params;
-import org.fulib.fx.controller.Subscriber;
-
-import java.util.*;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import org.fulib.fx.constructs.forloop.FxFor;
-import org.fulib.fx.controller.Subscriber;
-
-import java.util.*;
 
 @Title("SettleTP - Main Lobby")
 @Controller
@@ -143,6 +125,32 @@ public class MainLobbyController extends SimpleController {
                     System.out.println("Error fetching users: " + error.getMessage());
                 }
         ));
+        disposables.subscribe(
+                this.friendsService
+                        .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                friendsRes -> {
+                                    friends.addAll(friendsRes);
+                                },
+                                error -> {
+                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                }
+                        )
+        );
+        disposables.subscribe(
+                this.friendsService
+                        .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                friendsRes -> {
+                                    friends.addAll(friendsRes);
+                                },
+                                error -> {
+                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                }
+                        )
+        );
         disposables.subscribe(this.webSocketClient.listen("users.*.*", User.class)
                 .observeOn(fx_Scheduler)
                 .subscribe(
@@ -170,6 +178,32 @@ public class MainLobbyController extends SimpleController {
                             error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
                         }
                 ));
+        disposables.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        friendEvent -> {
+                            if (friendEvent == null || friendEvent.data == null) return;
+
+                            if (friendEvent.event.contains("created")) {
+                                boolean exists = friends.stream().anyMatch(f -> f._id().equals(friendEvent.data._id()));
+                                if (!exists) {
+                                    friends.add(friendEvent.data);
+                                }
+                            }
+                            if (friendEvent.event.contains("updated")) {
+                                for (int i = 0; i < friends.size(); i++) {
+                                    if (friends.get(i)._id().equals(friendEvent.data._id())) {
+                                        friends.set(i, friendEvent.data);
+                                        break;
+                                    }
+                                }
+                            }
+                            if (friendEvent.event.contains("deleted")) {
+                                friends.removeIf(f -> f._id().equals(friendEvent.data._id()));
+                            }
+                        }
+        ));
+
     }
 
 

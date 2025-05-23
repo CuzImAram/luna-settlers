@@ -15,21 +15,21 @@ import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
-import javafx.scene.control.Button;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
+import org.fulib.fx.constructs.listview.ComponentListCell;
 import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
@@ -38,10 +38,16 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 @Component(view = "Friendslist.fxml")
 public class FriendListComponent extends AnchorPane {
 
+    @FXML private Text pendingText;
+    @FXML private ListView<User> pendingRequests;
+    @FXML private ListView<User> addableListView;
     @FXML private AnchorPane root;
     @FXML private Button backButton;
     @FXML private ImageView backIcon;
@@ -50,9 +56,8 @@ public class FriendListComponent extends AnchorPane {
     @FXML private ImageView searchIcon;
     @FXML private ImageView menuIcon;
     @FXML private ScrollPane friendsScrollPane;
-    @FXML public VBox friendsList;
+    @FXML public ListView<User> friendsList;
     @FXML private ScrollPane addableScrollPane;
-    @FXML private VBox addableList;
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
@@ -78,18 +83,21 @@ public class FriendListComponent extends AnchorPane {
     @Inject
     TokenProvider tokenProvider;
 
-
-
     @Param("userList")
-    ObservableList<User> userList;
+    ObservableList<User> allUserList;
     @Param("friends")
     ObservableList<Friend> userFriends;
 
-    FilteredList<User> filteredUserList;
-    SortedList<User> sortedUserList;
+
+    SortedList<User> sortedNonFriends;
+    SortedList<User> sortedFriends;
+    SortedList<User> sortedPendingFriends;
+
+
 
     FilteredList<User> friends;
     FilteredList<User> nonFriends;
+    FilteredList<User> pendingFriends;
 
     @Inject
     public FriendListComponent() {
@@ -98,26 +106,110 @@ public class FriendListComponent extends AnchorPane {
 
     @OnRender
     public void initUsers() {
-        // Filter users: exclude current user and users who are already friends
-        filteredUserList = new FilteredList<>(userList, user ->
-                !user._id().equals(tokenProvider.getCurrentUser()._id()) &&
-                        userFriends.stream().noneMatch(friend -> friend._id().equals(user._id()))
-        );
+        String currentUserId = tokenProvider.getCurrentUser()._id();
 
-        // Sort alphabetically
-        sortedUserList = new SortedList<>(filteredUserList, Comparator.comparing(user -> user.name().toLowerCase()));
+        if (allUserList == null || userFriends == null) {
+            System.out.println("User data not initialized");
+            return;
+        }
 
-        // Render UI
-        fxFor.of(
-                addableList,
-                sortedUserList,
-                menuUserComponentProvider,
-                (menuUserComponent, user) -> menuUserComponent.overlayPane = parentRoot
-        ).disposable();
+        nonFriends = new FilteredList<>(allUserList, isNonFriend(currentUserId));
+        friends = new FilteredList<>(allUserList, isFriend(currentUserId));
+        pendingFriends = new FilteredList<>(allUserList, isPending(currentUserId));
+
+        userFriends.addListener((ListChangeListener<Friend>) change -> {
+            nonFriends.setPredicate(isNonFriend(currentUserId));
+            friends.setPredicate(isFriend(currentUserId));
+            pendingFriends.setPredicate(isPending(currentUserId));
+        });
+
+
+        sortedNonFriends = new SortedList<>(nonFriends, Comparator.comparing(user -> user.name().toLowerCase()));
+        sortedFriends = new SortedList<>(friends, Comparator.comparing(user -> user.name().toLowerCase()));
+        sortedPendingFriends = new SortedList<>(pendingFriends, Comparator.comparing(user -> user.name().toLowerCase()));
+
+        addableListView.setItems(sortedNonFriends);
+        friendsList.setItems(sortedFriends);
+        pendingRequests.setItems(sortedPendingFriends);
+
+
+
+        addableListView.setCellFactory(listView -> new ListCell<>() {
+            @Override
+            protected void updateItem(User user, boolean empty) {
+                super.updateItem(user, empty);
+                if (empty || user == null) {
+                    setGraphic(null);
+                } else {
+                    MenuUserComponent component = app.initAndRender(
+                            menuUserComponentProvider.get(),
+                            Map.of("item", user, "overlayPane", parentRoot, "friend", userFriends)
+                    );
+                    setGraphic(component);
+                }
+            }
+        });
+
+        friendsList.setCellFactory(listView -> new ListCell<>() {
+            @Override
+            protected void updateItem(User user, boolean empty) {
+                super.updateItem(user, empty);
+                if (empty || user == null) {
+                    setGraphic(null);
+                } else {
+                    MenuUserComponent component = app.initAndRender(
+                            menuUserComponentProvider.get(),
+                            Map.of("item", user, "overlayPane", parentRoot, "friend", userFriends)
+                    );
+                    setGraphic(component);
+                }
+            }
+        });
+
+        pendingRequests.setCellFactory(listView -> new ListCell<>() {
+            @Override
+            protected void updateItem(User user, boolean empty) {
+                super.updateItem(user, empty);
+                if (empty || user == null) {
+                    setGraphic(null);
+                } else {
+                    MenuUserComponent component = app.initAndRender(
+                            menuUserComponentProvider.get(),
+                            Map.of("item", user, "overlayPane", parentRoot, "friend", userFriends)
+                    );
+                    setGraphic(component);
+                }
+            }
+        });
+    }
+    private Predicate<User> isNonFriend(String currentUserId) {
+        return user -> !user._id().equals(currentUserId) &&
+                userFriends.stream().noneMatch(friend ->
+                        (friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
+                                (friend.to().equals(currentUserId) && friend.from().equals(user._id()))
+                );
+    }
+
+    private Predicate<User> isFriend(String currentUserId) {
+        return user -> !user._id().equals(currentUserId) &&
+                userFriends.stream().anyMatch(friend ->
+                        friend.status().equals("accepted") &&
+                                ((friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
+                                        (friend.to().equals(currentUserId) && friend.from().equals(user._id())))
+                );
+    }
+
+    private Predicate<User> isPending(String currentUserId) {
+        return user -> !user._id().equals(currentUserId) &&
+                userFriends.stream().anyMatch(friend ->
+                        friend.to().equals(currentUserId) &&
+                                friend.from().equals(user._id()) &&
+                                friend.status().equals("requested")
+                );
     }
 
     private boolean isNotFriend(User user) {
-                                  return false;
+        return false;
     }
 
     private boolean isFriend(User user) {
@@ -125,10 +217,8 @@ public class FriendListComponent extends AnchorPane {
     }
 
     private void handleSearch(MouseEvent mouseEvent) {
-        String searchText = searchField.getText().trim().toLowerCase();
+
     }
-
-
 
     public void prepare(StackPane root, Button button) {
         this.parentRoot = root;
@@ -142,7 +232,7 @@ public class FriendListComponent extends AnchorPane {
 
     public void setButtons() {
         backButton.setOnMouseClicked(this::handleCloseChat);
-        searchButton.setOnAction(this::handleSearch);
+        searchButton.setOnMouseClicked(this::handleSearch);
     }
 
     private void handleCloseChat(MouseEvent mouseEvent) {
