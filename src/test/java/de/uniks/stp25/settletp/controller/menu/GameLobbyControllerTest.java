@@ -565,4 +565,71 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertTrue(gameLobbyController.playerList.stream()
             .anyMatch(m -> m.userId().equals("moritz")), "Moritz should remain");
     }
+    
+    @Test
+    public void testHostLeavePromotesNewHost() {
+        /*
+         User Story:
+         Start: Hans is the host in the Game 4 lobby with players Moritz and Thomas. The "Leave" button is visible.
+         Action: Hans clicks the "Leave" button, causing his client to exit the lobby.
+         Result:
+           - Hans is removed from the lobby; his avatar, name and status disappear for all remaining players.
+           - One of the remaining players (Moritz) is promoted to host — their avatar gains the host crown overlay and the "Start Game" button appears for them.
+           - The new host sees host controls (kick on Thomas); no ready buttons are visible for his own item.
+        */
+        // Arrange: initial game and members
+        Game game = new Game("t1","t1","game4","Game4","hans",0);
+        Member hans = new Member("t1","t1","game4","hans",false);
+        Member moritz = new Member("t1","t1","game4","moritz",false);
+        Member thomas = new Member("t1","t1","game4","thomas",false);
+        when(mockGameMembersService.getGameMembers("game4"))
+            .thenReturn(Observable.just(List.of(hans,moritz,thomas)));
+        // Member deletion event for Hans
+        when(mockWebSocketClient.listen("games.game4.members.*.*", Member.class))
+            .thenReturn(Observable.just(new Event<>("games.game4.members.hans.deleted", hans)));
+        // Game update event promoting Moritz to host
+        Game updated = new Game("t1","t1","game4","Game4","moritz",0);
+        when(mockWebSocketClient.listen("games.game4.*", Game.class))
+            .thenReturn(Observable.just(new Event<>("games.game4.updated", updated)));
+        // Stub other streams
+        when(mockWebSocketClient.listen("games.game4.messages.*.*", Message.class))
+            .thenReturn(Observable.never());
+        when(mockMessageService.getMessages(anyString(), anyString()))
+            .thenReturn(Observable.just(List.of()));
+        when(mockUserRepository.getUserById(anyString()))
+            .thenReturn(Observable.just(new User("x","","","","",null)));
+        // Moritz is current user (new host)
+        User moritzUser = new User("moritz","Moritz","online","","",null);
+        when(mockTokenProvider.getCurrentUser()).thenReturn(moritzUser);
+        // Inject into controller
+        gameLobbyController.game = game;
+        gameLobbyController.playerList = FXCollections.observableArrayList();
+        gameLobbyController.tokenProvider = mockTokenProvider;
+        gameLobbyController.gameMembersService = mockGameMembersService;
+        gameLobbyController.webSocketClient = mockWebSocketClient;
+        gameLobbyController.subscriber = new Subscriber();
+        // Act: show lobby and process events
+        Platform.runLater(() -> app.show(gameLobbyController));
+        waitForFxEvents();
+        // Assert: Hans removed; only Moritz and Thomas remain
+        assertEquals(2, gameLobbyController.playerList.size());
+        // Start button visible for host
+        assertTrue(lookup("#startGameButton").queryButton().isVisible());
+        // Host crown: Moritz at index 0
+        ImageView hostIconMoritz = lookup("#hostIcon").nth(0).queryAs(ImageView.class);
+        ImageView hostIconThomas = lookup("#hostIcon").nth(1).queryAs(ImageView.class);
+        assertTrue(hostIconMoritz.isVisible(), "Moritz should be the new host");
+        assertFalse(hostIconThomas.isVisible(), "Thomas should not be host");
+        // Kick button visible on Thomas for host
+        Button kickThomas = lookup("#kickButton").nth(1).queryButton();
+        assertTrue(kickThomas.isVisible(), "Host should see kick button for other players");
+        // No ready buttons are visible (host items have no ready toggle)
+        // The readyButton nodes still exist but should all be hidden
+        assertTrue(
+            lookup("#readyButton").queryAll()
+                .stream()
+                .allMatch(node -> !node.isVisible()),
+            "No ready buttons should be visible for the new host scenario"
+        );
+    }
 }

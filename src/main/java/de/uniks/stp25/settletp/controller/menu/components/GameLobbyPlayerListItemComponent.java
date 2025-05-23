@@ -80,10 +80,16 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         // initial visibility according to current host
         updateHostViews(gameCache.get().owner());
 
-        // react to host changes
+        // react to host changes: update host icon, kick and ready button visibility
         gameCache.item.addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
-                updateHostViews(newVal.owner());
+                String newHostId = newVal.owner();
+                // update host crown and kick button
+                updateHostViews(newHostId);
+                // update ready button: only visible for current user when not host
+                boolean isHostItem2 = member.userId().equals(newHostId);
+                boolean isCurrentUser2 = tokenProvider.getCurrentUser()._id().equals(member.userId());
+                readyButton.setVisible(isCurrentUser2 && !isHostItem2);
             }
         });
         // Determine host and self for ready behavior
