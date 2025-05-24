@@ -28,7 +28,11 @@
           <Button fx:id="burgerMenuButton" mnemonicParsing="false"
             style="-fx-background-color: transparent;">
             <graphic>
-              <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true" />
+              <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                <image>
+                  <Image url="@../../assets/icons/burger_menu_button.png"/>
+                </image>
+              </ImageView>
             </graphic>
           </Button>
         </children>

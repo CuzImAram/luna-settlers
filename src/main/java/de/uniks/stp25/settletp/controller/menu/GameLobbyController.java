@@ -38,9 +38,8 @@ public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
 
-    //    @Inject
-//    @SubComponent
-//    public BurgerMenuComponent burgerMenuComponent;
+    @Inject
+    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
     public Provider<GameLobbyPlayerListComponent> playerListComponentProvider;
     @Inject
@@ -337,9 +336,14 @@ public class GameLobbyController extends SimpleController {
     /**
      * Adds functionality to the top right burger menu button.
      */
-//    @OnRender(1)
-//    public void prepareBurgerMenu() {
-//        burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
-//    }
+    @OnRender(1)
+    public void prepareBurgerMenu() {
+        BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
+        app.initAndRender(burgerMenuComponent, Map.of(
+                "parent", overlayPane,
+                "button", burgerMenuButton
+        ));
+        burgerMenuComponent.prepare();
+    }
 
 }

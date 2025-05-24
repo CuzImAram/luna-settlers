@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
+import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatMessageComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
@@ -33,6 +34,8 @@ import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
+
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -40,10 +43,15 @@ import javafx.scene.control.Button;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
+
+import javax.inject.Inject;
 import javax.inject.Provider;
+
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 import org.junit.jupiter.api.BeforeEach;
@@ -102,6 +110,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     WebSocketClient mockWebSocketClient;
     @Mock
     TokenProvider mockTokenProvider;
+    @Mock Subscriber mockSubscriber;
 
     @Spy
     Provider<ChatComponent> chatComponentProvider
@@ -124,6 +133,30 @@ public class GameLobbyControllerTest extends ControllerTest {
         c.webSocketClient = mockWebSocketClient;
         return c;
     });
+
+    @Spy
+    Provider<BurgerMenuComponent> burgerMenuComponentProvider = spyProvider(() -> {
+        BurgerMenuComponent b = new BurgerMenuComponent();
+        b.app = app;
+        b.fx_Scheduler = Schedulers.trampoline();
+        // stub listen right here before b.prepare() ever runs:
+        when(mockWebSocketClient.listen(anyString(), any()))
+                .thenReturn(Observable.never());
+
+        b.webSocketClient = mockWebSocketClient;
+        b.subscriber      = mockSubscriber;
+        b.statusLabel = new Label();
+        b.tokenProvider = mockTokenProvider;
+        b.avatarPickerComponentProvider = spyProvider(() -> {
+            AvatarPickerComponent a = new AvatarPickerComponent();
+            a.previewButton = new Button();
+            a.blocker = new Region();
+            a.tokenProvider = mockTokenProvider;
+            return a;
+        });
+        return b;
+    });
+
     @Spy
     Provider<GameLobbyPlayerListComponent> playerListComponentProvider
         = spyProvider(() -> {
@@ -181,6 +214,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         // Stub WebSocket for game start events and any Game-class topics
         lenient().when(mockWebSocketClient.listen(anyString(), eq(Game.class)))
             .thenReturn(Observable.never());
+        gameLobbyController.burgerMenuComponentProvider = burgerMenuComponentProvider;
     }
 
     @Test

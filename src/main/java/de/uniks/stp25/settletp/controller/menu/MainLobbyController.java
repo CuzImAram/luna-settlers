@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
@@ -77,8 +78,7 @@ public class MainLobbyController extends SimpleController {
     public Button burgerMenuButton;
 
     @Inject
-    @SubComponent
-    public BurgerMenuComponent burgerMenuComponent;
+    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
 
     @Inject
     Provider<FriendListComponent> friendListComponentProvider;
@@ -122,6 +122,8 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     Provider<MainLobbyPlayersComponent> playersComponentProvider;
+
+    BurgerMenuComponent burgerMenuComponent;
 
 
     @Inject
@@ -176,14 +178,23 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender(1)
     public void prepareBurgerMenu() {
-        burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
+        burgerMenuComponent = burgerMenuComponentProvider.get();
+        app.initAndRender(burgerMenuComponent, Map.of(
+                "parent", overlayPane,
+                "button", burgerMenuButton
+        ));
+        burgerMenuComponent.prepare();
     }
 
-    @OnRender
+    @OnRender(2)
     public void prepareFriendList() {
         FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(),Map.of("userList", users, "friends", friends));
-        friendListComponent.prepare(overlayPane, burgerMenuComponent.friendListButton);
+                app.initAndRender(friendListComponentProvider.get(),Map.of(
+                        "parent", overlayPane,
+                        "button", burgerMenuComponent.friendListButton,
+                        "userList", users,
+                        "friends", friends));
+        friendListComponent.prepare();
         friendListComponent.setButtons();
     }
 
@@ -351,26 +362,6 @@ public class MainLobbyController extends SimpleController {
             app.initAndRender(playersComponent, Map.of("player", user));
             playersContainer.getChildren().add(playersComponent);
         }
-    }
-
-    @OnRender
-    public void prepareStatusLabel() {
-        if (tokenProvider.getCurrentUser() == null) {
-            return; // Skip if no user is logged in (during testing)
-        }
-        disposables.subscribe(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) return;
-                            // update the status label in the burger menu
-                            Platform.runLater(() ->
-                                    burgerMenuComponent.getStatusLabel()
-                                            .setText("Status: " + user.data.status())
-                            );
-                        }
-                )
-        );
     }
 
     @FXML

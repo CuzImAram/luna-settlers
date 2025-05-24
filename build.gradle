@@ -141,6 +141,8 @@ jacocoTestReport {
 test {
     useJUnitPlatform()
 
+    jvmArgs = ['-Xshare:off']
+
     testLogging {
         exceptionFormat = 'full'
         showStackTraces = true
