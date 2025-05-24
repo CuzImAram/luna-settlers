@@ -9,6 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
+import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.Order;
+
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.dto.LoginDto;
@@ -29,7 +33,46 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import retrofit2.HttpException;
 
 @ExtendWith(MockitoExtension.class)
+@TestMethodOrder(OrderAnnotation.class)
 public class LoginControllerTest extends ControllerTest {
+    /**
+     * Ensures the stage is at a known size and that the main login controls
+     * are actually visible before any other tests run.  Having this ordered test
+     * guards against head‑less environments where the scene might not be shown
+     * unless the window is explicitly sized.
+     */
+    @Test
+    @Order(1)
+    public void testStageSizeAndInitialVisibility() {
+        // Resize the primary stage to 900×600
+        interact(() -> {
+            Stage stage = (Stage) lookup("#usernameField")
+                    .query()
+                    .getScene()
+                    .getWindow();
+            stage.setWidth(900);
+            stage.setHeight(600);
+        });
+
+        waitForFxEvents();
+
+        Stage stage = (Stage) lookup("#usernameField")
+                .query()
+                .getScene()
+                .getWindow();
+
+        // Verify the size
+        assertEquals(900, stage.getWidth(), 0.1);
+        assertEquals(600, stage.getHeight(), 0.1);
+
+        // Verify that the critical login controls are visible
+        assertTrue(lookup("#usernameField").query().isVisible(),
+                "Username field should be visible");
+        assertTrue(lookup("#passwordField").query().isVisible(),
+                "Password field should be visible");
+        assertTrue(lookup("#signInButton").query().isVisible(),
+                "Sign‑in button should be visible");
+    }
 
     @Mock
     AuthRepository mockAuthRepository;

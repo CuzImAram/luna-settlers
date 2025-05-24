@@ -37,23 +37,9 @@ public class ControllerTest extends ApplicationTest {
         FxToolkit.registerStage(Stage::new);
     }
 
-    @BeforeAll
-    public static void configureTestFx() {
-        System.setProperty("testfx.robot.minWait", "0");     // keine minimale Pause
-        System.setProperty("testfx.robot.sleep", "0");       // kein extra Sleep
-        //System.setProperty("testfx.headless", "true");       // wenn Du Headless laufen willst
-        // und Animationen global ausschalten
-    }
-
     @BeforeEach
     public void initMocks() {
         MockitoAnnotations.openMocks(this);
-        // wait for UI components to load
-        try {
-            Thread.sleep(300);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     @Override
