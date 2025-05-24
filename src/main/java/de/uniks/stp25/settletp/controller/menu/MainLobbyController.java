@@ -208,6 +208,15 @@ public class MainLobbyController extends SimpleController {
         friendListComponent.setButtons();
     }
 
+    @OnRender(3)
+    public void prepareWelcomeLabel() {
+        if (tokenProvider.getCurrentUser() != null) {
+            welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
+        } else {
+            welcomeLabel.setText("Welcome, Anon");
+        }
+    }
+
     /**
      * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und
      * initial versteckt.
