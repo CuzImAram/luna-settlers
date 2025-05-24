@@ -138,13 +138,8 @@ public class DirectMessageComponent extends AnchorPane {
 
     @OnRender
     public void renderMessages() {
-        subscriber.subscribe(
-                fxFor.of(
-                        messageContainer,
-                        messages,
-                        messageComponentProvider
-                ).disposable()
-        );
+        System.out.println("Rendering");
+
     }
 
     public void prepare(StackPane root, Button button) {
@@ -155,6 +150,13 @@ public class DirectMessageComponent extends AnchorPane {
         setManaged(false);
         root.getChildren().add(this);
         closeButton.setOnAction(this::handleCloseChat);
+        subscriber.subscribe(
+                fxFor.of(
+                        messageContainer,
+                        messages,
+                        messageComponentProvider
+                ).disposable()
+        );
 
         openMenu();
     }
@@ -163,7 +165,10 @@ public class DirectMessageComponent extends AnchorPane {
         subscriber.subscribe(messageService.getMessages("groups", group._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(messagesRes -> {
-                    messages.addAll(messagesRes);
+                    Platform.runLater(() -> {
+                        messages.clear();
+                        messages.addAll(messagesRes);
+                    });
                     subscribeToGroupMessages(group._id());
                 }, Throwable::printStackTrace));
     }
@@ -299,7 +304,10 @@ public class DirectMessageComponent extends AnchorPane {
             this.setManaged(false);
         });
         slideOut.play();
+        subscribedGroups.clear();
         subscriber.dispose();
+        this.parentRoot.getChildren().remove(clickBlocker);
+        this.parentRoot.getChildren().remove(this);
         this.chatVisible = false;
     }
     private void writeMessage(MouseEvent mouseEvent) {
