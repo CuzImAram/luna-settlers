@@ -23,7 +23,7 @@
       </font>
    </Label>
 
-  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane" AnchorPane.bottomAnchor="100.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
+  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane" AnchorPane.bottomAnchor="90.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
     <padding>
       <Insets bottom="7.0" left="30.0" right="30.0" top="15.0" />
     </padding>
@@ -91,7 +91,14 @@
           </Button>
         </children>
       </StackPane>
-         <Label fx:id="messageBar" />
+         <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
+            <children>
+               <Label fx:id="messageBar" alignment="CENTER" contentDisplay="CENTER" styleClass="message-bar">
+                  <HBox.margin>
+                     <Insets bottom="5.0" top="5.0" />
+                  </HBox.margin></Label>
+            </children>
+         </HBox>
     </VBox>
 
     <!-- Progress + Sign In -->

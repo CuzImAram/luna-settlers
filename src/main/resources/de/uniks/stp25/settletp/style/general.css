@@ -72,6 +72,11 @@
     -fx-padding: 8 20;
 }
 
+.message-bar {
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: rgba(233, 76, 76, 1);
+}
+
 .auth-button:hover {
     -fx-border-color: rgba(255, 255, 255, 0.7);
     -fx-cursor: hand;
