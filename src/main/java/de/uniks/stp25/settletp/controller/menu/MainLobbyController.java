@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
@@ -65,7 +66,8 @@ import java.util.*;
 @Controller
 public class MainLobbyController extends SimpleController {
 
-    private ArrayList<Game> games;
+    private ArrayList<Game> openGames;
+    private ArrayList<Game> runningGames;
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
 
@@ -102,6 +104,7 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FxFor fxFor;
+
     @Inject
     TokenProvider tokenProvider;
 
@@ -134,7 +137,6 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     public Provider<MainLobbyPlayersComponent> playersComponentProvider;
-
 
     @Inject
     public MainLobbyController() {
@@ -213,16 +215,24 @@ public class MainLobbyController extends SimpleController {
     }
 
     @OnRender
+    public void renderWelcomeLabel(){
+        welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
+    }
+
+    @OnRender
     public void renderGames() {
         Observable<List<Game>> obsGames = gameService.getGames();
-        if (games == null) {
-            games = new ArrayList<>();
+        if (openGames == null) {
+            openGames = new ArrayList<>();
+        }
+        if(runningGames == null){
+            runningGames = new ArrayList<>();
         }
         obsGames.observeOn(fx_Scheduler).subscribe(
                 receivedGames -> {
-                    System.out.println(receivedGames.size());
                     for (Game game : receivedGames) {
-                        games.add(game);
+                        //TODO sort games in openGames and runningGames depending on the state
+                        openGames.add(game);
                     }
                     updateGames();
                 },
@@ -237,18 +247,19 @@ public class MainLobbyController extends SimpleController {
         subscriber.subscribe(
                 this.webSocketClient.listen("games.*.*", Game.class).observeOn(fx_Scheduler).subscribe(
                         gameEvt -> {
+                            //TODO sort games in openGames and runningGames depending on the state
                             if (gameEvt.event.contains("created")) {
-                                games.add(gameEvt.data);
+                                openGames.add(gameEvt.data);
                             } else if (gameEvt.event.contains("updated")) {
-                                for (int i = 0; i < games.size(); i++) {
-                                    if (games.get(i)._id().equals(gameEvt.data._id())) {
-                                        games.set(i, gameEvt.data);
+                                for (int i = 0; i < openGames.size(); i++) {
+                                    if (openGames.get(i)._id().equals(gameEvt.data._id())) {
+                                        openGames.set(i, gameEvt.data);
                                     }
                                 }
                             } else if (gameEvt.event.contains("deleted")) {
-                                for (int i = 0; i < games.size(); i++) {
-                                    if (games.get(i)._id().equals(gameEvt.data._id())) {
-                                        games.remove(i);
+                                for (int i = 0; i < openGames.size(); i++) {
+                                    if (openGames.get(i)._id().equals(gameEvt.data._id())) {
+                                        openGames.remove(i);
                                     }
                                 }
                             }
@@ -261,9 +272,15 @@ public class MainLobbyController extends SimpleController {
     }
 
     private void updateGames() {
-        games.sort(Comparator.comparing(Game::createdAt).reversed());
+        openGames.sort(Comparator.comparing(Game::createdAt).reversed());
+        runningGames.sort(Comparator.comparing(Game::createdAt).reversed());
         gamesContainer.getChildren().clear();
-        for (Game game : games) {
+        for (Game game : openGames) {
+            GamesComponent gamesComponent = gamesComponentProvider.get();
+            app.initAndRender(gamesComponent, Map.of("item", game, "overlayPane", overlayPane));
+            gamesContainer.getChildren().add(gamesComponent);
+        }
+        for (Game game : runningGames) {
             GamesComponent gamesComponent = gamesComponentProvider.get();
             app.initAndRender(gamesComponent, Map.of("item", game, "overlayPane", overlayPane));
             gamesContainer.getChildren().add(gamesComponent);
@@ -394,11 +411,13 @@ public class MainLobbyController extends SimpleController {
 
     @OnDestroy
     public void destroyController() {
+        subscriber.dispose();
         super.dispose();
     }
 
     @FXML
     public void handleLogoutButton() {
+        userService.setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE).subscribe();
         Disposable dis = authService.logout()
                 .observeOn(fx_Scheduler).subscribe(
                         response -> {
