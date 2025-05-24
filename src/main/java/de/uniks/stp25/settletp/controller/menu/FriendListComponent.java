@@ -59,23 +59,23 @@ public class FriendListComponent extends AnchorPane {
     private double menuWidth = 300;
 
     @Inject
-    Provider<MenuUserComponent> menuUserComponentProvider;
+    public Provider<MenuUserComponent> menuUserComponentProvider;
     @Inject
-    WebSocketClient webSocketClient;
+    public WebSocketClient webSocketClient;
     @Inject
-    UserService userService;
+    public UserService userService;
     @Inject
-    FriendsService friendsService;
+    public FriendsService friendsService;
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
     @Inject
-    FxFor fxFor;
+    public FxFor fxFor;
 
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
 
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
 
 
     @Param("parent")

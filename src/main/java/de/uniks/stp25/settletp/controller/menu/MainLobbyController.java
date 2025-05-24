@@ -81,33 +81,34 @@ public class MainLobbyController extends SimpleController {
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
 
     @Inject
-    Provider<FriendListComponent> friendListComponentProvider;
+    public Provider<FriendListComponent> friendListComponentProvider;
 
     @Inject
-    @SubComponent
-    public CreateGameComponent createGameComponent;
+    public Provider<CreateGameComponent> createGameComponentProvider;
 
     @Inject
     FulibFxApp app;
 
     @Inject
     FxFor fxFor;
-    @Inject
-    TokenProvider tokenProvider;
 
     @Inject
-    Subscriber subscriber;
+    public TokenProvider tokenProvider;
 
     @Inject
-    GameService gameService;
+    public Subscriber subscriber;
 
     @Inject
-    UserService userService;
+    public GameService gameService;
+
+    @Inject
+    public UserService userService;
 
     @Inject
     FriendsService friendsService;
+
     @Inject
-    WebSocketClient webSocketClient;
+    public WebSocketClient webSocketClient;
 
     @Inject
     GroupsService groupsService;
@@ -118,12 +119,15 @@ public class MainLobbyController extends SimpleController {
     @Inject
     AuthService authService;
     @Inject
-    Provider<GamesComponent> gamesComponentProvider;
+
+    public Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
-    Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
 
     BurgerMenuComponent burgerMenuComponent;
+
+    CreateGameComponent createGameComponent;
 
 
     @Inject
@@ -204,6 +208,8 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void prepareCreateGame() {
+        createGameComponent = createGameComponentProvider.get();
+        app.initAndRender(createGameComponent);
         createGameComponent.prepare(overlayPane);
     }
 
@@ -219,7 +225,6 @@ public class MainLobbyController extends SimpleController {
         }
         obsGames.observeOn(fx_Scheduler).subscribe(
                 receivedGames -> {
-                    System.out.println(receivedGames.size());
                     for (Game game : receivedGames) {
                         games.add(game);
                     }
