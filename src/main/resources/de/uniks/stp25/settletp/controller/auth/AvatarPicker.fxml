@@ -7,17 +7,17 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<fx:root fx:id="root" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent">
+<fx:root fx:id="root" stylesheets="@../../style/general.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent">
     <!-- dark background blocker -->
     <Region fx:id="blocker" maxHeight="Infinity" maxWidth="Infinity" style="-fx-background-color: rgba(0,0,0,0.4);" />
     <!-- Picker content -->
-    <VBox fx:id="container" alignment="TOP_CENTER" maxHeight="400.0" maxWidth="350.0" prefHeight="400.0" prefWidth="350.0" spacing="10" style="-fx-background-color: white;" StackPane.alignment="CENTER">
+    <VBox fx:id="container" alignment="TOP_CENTER" maxHeight="400.0" maxWidth="350.0" prefHeight="400.0" prefWidth="350.0" spacing="10" styleClass="dark-pane" StackPane.alignment="CENTER">
         <padding>
             <Insets bottom="10" left="10" right="10" top="10" />
         </padding>
         <!-- Grid of avatar buttons -->
         <GridPane fx:id="avatarGrid" hgap="10" vgap="10" VBox.vgrow="ALWAYS" />
         <!-- Cancel button -->
-        <Button fx:id="cancelButton" onAction="#handleCancelButton" text="Cancel" />
+        <Button fx:id="cancelButton" onAction="#handleCancelButton" styleClass="auth-button" text="Cancel" />
     </VBox>
 </fx:root>
