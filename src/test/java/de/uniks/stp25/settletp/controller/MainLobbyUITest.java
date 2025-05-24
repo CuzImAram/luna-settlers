@@ -9,10 +9,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.*;
 import io.reactivex.rxjava3.core.Observable;
@@ -52,7 +49,7 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class MainLobbyUITest extends ControllerTest  {
+public class MainLobbyUITest extends ControllerTest {
 
     public static final Game GAME = new Game(
             "t1",
@@ -88,6 +85,9 @@ public class MainLobbyUITest extends ControllerTest  {
     WebSocketClient mockWebSocketClient;
 
     @Mock
+    FriendsRepository mockFriendsRepository;
+
+    @Mock
     TokenProvider mockTokenProvider;
 
     @Mock
@@ -114,7 +114,7 @@ public class MainLobbyUITest extends ControllerTest  {
     FriendsService mockFriendsService;
 
     @Spy
-    Provider<GamesComponent> GamesComponentProvider = spyProvider( () -> {
+    Provider<GamesComponent> GamesComponentProvider = spyProvider(() -> {
         GamesComponent g = new GamesComponent();
         g.app = app;
         g.gameMembersService = mockGameMembersService;
@@ -133,7 +133,7 @@ public class MainLobbyUITest extends ControllerTest  {
     });
 
     @Spy
-    Provider<MainLobbyPlayersComponent> mainLobbyPlayersComponentProvider = spyProvider( () -> {
+    Provider<MainLobbyPlayersComponent> mainLobbyPlayersComponentProvider = spyProvider(() -> {
         MainLobbyPlayersComponent m = new MainLobbyPlayersComponent();
         m.player = PLAYER;
         return m;
@@ -152,6 +152,7 @@ public class MainLobbyUITest extends ControllerTest  {
         f.menuUserComponentProvider = spyProvider(() -> {
             MenuUserComponent m = new MenuUserComponent();
             m.app = app;
+            m.tokenProvider = mockTokenProvider;
             m.directMessageControllerProvider = spyProvider(() -> {
                 DirectMessageComponent d = new DirectMessageComponent();
                 d.fxFor = new FxFor(app);
@@ -173,9 +174,12 @@ public class MainLobbyUITest extends ControllerTest  {
                 .thenReturn(Observable.never());
 
         b.webSocketClient = mockWebSocketClient;
-        b.subscriber      = new Subscriber();
+        b.subscriber = new Subscriber();
         b.statusLabel = new Label();
         b.tokenProvider = mockTokenProvider;
+        b.userService = mockUserService;
+        b.friendsService = mockFriendsService;
+        b.friendListComponentProvider = friendListComponentProvider;
         b.avatarPickerComponentProvider = spyProvider(() -> {
             AvatarPickerComponent a = new AvatarPickerComponent();
             a.previewButton = new Button();
@@ -187,7 +191,9 @@ public class MainLobbyUITest extends ControllerTest  {
     });
 
     @Spy
-    Provider<CreateGameComponent> createGameComponentProvider = spyProvider(() -> {return new CreateGameComponent();});
+    Provider<CreateGameComponent> createGameComponentProvider = spyProvider(() -> {
+        return new CreateGameComponent();
+    });
 
     @BeforeEach
     public void init() {
@@ -198,15 +204,17 @@ public class MainLobbyUITest extends ControllerTest  {
         mainLobbyController.friendListComponentProvider = friendListComponentProvider;
         mainLobbyController.burgerMenuComponentProvider = burgerMenuComponentProvider;
         mainLobbyController.createGameComponentProvider = createGameComponentProvider;
+        when(mockFriendsService.getFriends(anyString(), anyString()))
+                .thenReturn(Observable.just(List.of()));
     }
 
     @Test
-    public void playerListTest(){
+    public void playerListTest() {
         //Start: Hans sees the Lobby screen of Luna Settlers. In the “Players” panel he sees a mix of players with statuses (Online, Offline).
         //Action: The Lobby UI loads the full player list
-        User player1 = new User("1","Mathias", "online", "1", "2", "a");
-        User player2 = new User("2","Ruben", "offline", "1", "2", "a");
-        User player3 = new User("3","Domenik", "online", "1", "2", "a");
+        User player1 = new User("1", "Mathias", "online", "1", "2", "a");
+        User player2 = new User("2", "Ruben", "offline", "1", "2", "a");
+        User player3 = new User("3", "Domenik", "online", "1", "2", "a");
 
         when(mockUserRepository.getUsers()).thenReturn(Observable.just(List.of(player1, player2, player3)));
         when(mockGamesRepository.getGames()).thenReturn(Observable.just(List.of(GAME)));
@@ -252,7 +260,7 @@ public class MainLobbyUITest extends ControllerTest  {
     }
 
     @Test
-    public void gameListTest(){
+    public void gameListTest() {
         // Start: Hans sees the Lobby screen of Luna Settlers. The “Games” panel contains multiple games created at different times
         // Action: The Lobby UI retrieves the list of games from the server
 
@@ -267,7 +275,7 @@ public class MainLobbyUITest extends ControllerTest  {
         when(mockTokenProvider.getCurrentUser()).thenReturn(PLAYER);
         when(mockUserRepository.getUserById(any())).thenReturn(Observable.just(PLAYER));
         when(mockGameMembersService.createGameMember("3", false, "hallo"))
-                .thenReturn(Observable.just(new Member("1", "1","3", "1", false)));
+                .thenReturn(Observable.just(new Member("1", "1", "3", "1", false)));
 
         mainLobbyController.webSocketClient = mockWebSocketClient;
         mainLobbyController.userService = mockUserService;
