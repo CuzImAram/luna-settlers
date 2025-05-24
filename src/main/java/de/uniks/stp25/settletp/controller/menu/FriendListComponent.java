@@ -61,29 +61,34 @@ public class FriendListComponent extends AnchorPane {
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
-    private StackPane parentRoot;
     private double menuWidth = 300;
 
     private final StringProperty searchText = new SimpleStringProperty("");
 
     @Inject
-    Provider<MenuUserComponent> menuUserComponentProvider;
+    public Provider<MenuUserComponent> menuUserComponentProvider;
     @Inject
-    WebSocketClient webSocketClient;
+    public WebSocketClient webSocketClient;
     @Inject
-    UserService userService;
+    public UserService userService;
     @Inject
-    FriendsService friendsService;
+    public FriendsService friendsService;
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
     @Inject
-    FxFor fxFor;
+    public FxFor fxFor;
 
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
 
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
+
+
+    @Param("parent")
+    public StackPane parentRoot;
+    @Param("button")
+    public Button button;
 
     @Param("userList")
     ObservableList<User> allUserList;
@@ -252,13 +257,12 @@ public class FriendListComponent extends AnchorPane {
 
     }
 
-    public void prepare(StackPane root, Button button) {
-        this.parentRoot = root;
-        createClickBlocker(root);
+    public void prepare() {
+        createClickBlocker(parentRoot);
         setTranslateX(prefWidth(-1));
         setVisible(false);
         setManaged(false);
-        root.getChildren().add(this);
+        parentRoot.getChildren().add(this);
         button.setOnAction(this::handleFriendListButton);
     }
 

@@ -98,13 +98,13 @@ public class DirectMessageComponent extends AnchorPane {
     MessageComponent messageComponent;
 
     @Inject
-    FxFor fxFor;
+    public FxFor fxFor;
 
     @Inject
     Provider<MessageComponent> messageComponentProvider;
 
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
 
     @Inject
     ControllerManager controllerManager;

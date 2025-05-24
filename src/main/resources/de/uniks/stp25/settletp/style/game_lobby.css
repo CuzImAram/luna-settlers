@@ -1,0 +1,5 @@
+.background {
+    -fx-background-image: url("../assets/backgrounds/background_game_lobby.png");
+    -fx-background-position: top left;
+    -fx-background-size: cover;
+}

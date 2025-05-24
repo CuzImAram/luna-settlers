@@ -56,9 +56,9 @@ public class MenuUserComponent extends AnchorPane {
 
 
     @Inject
-    ControllerManager controllerManager;
+    public ControllerManager controllerManager;
     @Inject
-    Provider<DirectMessageComponent> directMessageControllerProvider;
+    public Provider<DirectMessageComponent> directMessageControllerProvider;
     @Inject
     FulibFxApp app;
     @Inject

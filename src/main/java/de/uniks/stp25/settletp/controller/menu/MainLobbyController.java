@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
 import de.uniks.stp25.settletp.model.Game;
@@ -69,15 +70,13 @@ public class MainLobbyController extends SimpleController {
     public Button burgerMenuButton;
 
     @Inject
-    @SubComponent
-    public BurgerMenuComponent burgerMenuComponent;
+    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
 
     @Inject
-    Provider<FriendListComponent> friendListComponentProvider;
+    public Provider<FriendListComponent> friendListComponentProvider;
 
     @Inject
-    @SubComponent
-    public CreateGameComponent createGameComponent;
+    public Provider<CreateGameComponent> createGameComponentProvider;
 
     @Inject
     FulibFxApp app;
@@ -86,22 +85,24 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FxFor fxFor;
-    @Inject
-    TokenProvider tokenProvider;
 
     @Inject
-    Subscriber subscriber;
+    public TokenProvider tokenProvider;
 
     @Inject
-    GameService gameService;
+    public Subscriber subscriber;
 
     @Inject
-    UserService userService;
+    public GameService gameService;
+
+    @Inject
+    public UserService userService;
 
     @Inject
     FriendsService friendsService;
+
     @Inject
-    WebSocketClient webSocketClient;
+    public WebSocketClient webSocketClient;
 
     @Inject
     GroupsService groupsService;
@@ -112,10 +113,15 @@ public class MainLobbyController extends SimpleController {
     @Inject
     AuthService authService;
     @Inject
-    Provider<GamesComponent> gamesComponentProvider;
+
+    public Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
-    Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
+
+    BurgerMenuComponent burgerMenuComponent;
+
+    CreateGameComponent createGameComponent;
 
 
     @Inject
@@ -258,14 +264,23 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender(1)
     public void prepareBurgerMenu() {
-        burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
+        burgerMenuComponent = burgerMenuComponentProvider.get();
+        app.initAndRender(burgerMenuComponent, Map.of(
+                "parent", overlayPane,
+                "button", burgerMenuButton
+        ));
+        burgerMenuComponent.prepare();
     }
 
-    @OnRender
+    @OnRender(2)
     public void prepareFriendList() {
         FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(),Map.of("userList", users, "friends", friends));
-        friendListComponent.prepare(overlayPane, burgerMenuComponent.friendListButton);
+                app.initAndRender(friendListComponentProvider.get(),Map.of(
+                        "parent", overlayPane,
+                        "button", burgerMenuComponent.friendListButton,
+                        "userList", users,
+                        "friends", friends));
+        friendListComponent.prepare();
         friendListComponent.setButtons();
     }
 
@@ -275,6 +290,8 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void prepareCreateGame() {
+        createGameComponent = createGameComponentProvider.get();
+        app.initAndRender(createGameComponent);
         createGameComponent.prepare(overlayPane);
     }
 
@@ -290,7 +307,6 @@ public class MainLobbyController extends SimpleController {
         }
         obsGames.observeOn(fx_Scheduler).subscribe(
                 receivedGames -> {
-                    System.out.println(receivedGames.size());
                     for (Game game : receivedGames) {
                         games.add(game);
                     }
@@ -433,26 +449,6 @@ public class MainLobbyController extends SimpleController {
             app.initAndRender(playersComponent, Map.of("player", user));
             playersContainer.getChildren().add(playersComponent);
         }
-    }
-
-    @OnRender
-    public void prepareStatusLabel() {
-        if (tokenProvider.getCurrentUser() == null) {
-            return; // Skip if no user is logged in (during testing)
-        }
-        disposables.subscribe(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) return;
-                            // update the status label in the burger menu
-                            Platform.runLater(() ->
-                                    burgerMenuComponent.getStatusLabel()
-                                            .setText("Status: " + user.data.status())
-                            );
-                        }
-                )
-        );
     }
 
     @OnRender

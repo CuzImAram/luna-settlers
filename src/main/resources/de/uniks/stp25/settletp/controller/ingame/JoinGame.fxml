@@ -24,7 +24,7 @@
                      <graphic>
                         <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                            <image>
-                              <Image url="@../../assets/buttons/password_eye.png" />
+                              <Image url="@../../assets/icons/password_eye.png" />
                            </image>
                         </ImageView>
                      </graphic>

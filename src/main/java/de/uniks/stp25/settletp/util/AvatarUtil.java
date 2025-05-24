@@ -105,8 +105,7 @@ public class AvatarUtil {
      * Encodes a BufferedImage to Base64, scaling it down if necessary so that the encoded string
      * does not exceed maxLength.
      */
-    public static String encodeImageWithLimit(BufferedImage image)
-        throws IOException {
+    public static String encodeImageWithLimit(BufferedImage image) throws IOException {
         double scale = 1.0;
         while (true) {
             BufferedImage bmp = image;

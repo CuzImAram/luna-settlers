@@ -4,9 +4,12 @@ import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
@@ -20,14 +23,21 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javax.inject.Inject;
+import javax.inject.Provider;
+
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.controller.SubComponent;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.constructs.forloop.FxFor;
+import org.fulib.fx.controller.Subscriber;
+
+import java.util.Map;
 
 @Component(view = "BurgerMenu.fxml")
 public class BurgerMenuComponent extends VBox {
 
     private boolean menuVisible = false;
-
     @FXML
     public VBox entryListBox;
     @FXML
@@ -43,17 +53,30 @@ public class BurgerMenuComponent extends VBox {
     public CompositeDisposable disposables = new CompositeDisposable();
 
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
     @Inject
-    UserService userService;
+    public UserService userService;
+    @Inject
+    public FulibFxApp app;
 
     @Inject
-    @SubComponent
-    public AvatarPickerComponent avatarPickerComponent;
+    public FxFor fxFor;
 
-    // stored references for positioning
+    @Inject
+    public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
+    @Inject
+    public Subscriber subscriber;
+    @Inject
+    public WebSocketClient webSocketClient;
+    @Inject
+    public Scheduler fx_Scheduler;
+
+    @Param("parent")
+    public StackPane parentPane;
+    @Param("button")
     public Button menuButton;
-    private StackPane parentPane;
+
+    public AvatarPickerComponent avatarPickerComponent;
 
     @Inject
     public BurgerMenuComponent() {
@@ -63,41 +86,21 @@ public class BurgerMenuComponent extends VBox {
     /**
      * Prepares the burger menu component. This method is called in the parent controller
      *
-     * @param pane   the basic pane of the parent controller
-     * @param button the button that opens the menu
      */
-    public void prepare(StackPane pane, Button button) {
-        this.parentPane = pane;
-        this.menuButton = button;
-
-        createClickBlocker(pane);
-        pane.getChildren().add(this);
+    public void prepare() {
+        createClickBlocker();
+        parentPane.getChildren().add(this);
         // pin to top right corner of the screen
         StackPane.setAlignment(this, Pos.TOP_RIGHT);
         // hide menu initially
         this.setVisible(false);
         this.setManaged(false);
-        button.setOnAction(this::handleBurgerMenuButton);
+        menuButton.setOnAction(this::handleBurgerMenuButton);
+
         //  init status label
-        statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
-        User currentUser = tokenProvider.getCurrentUser();
-        statusLabel.setText("Status: " + (currentUser != null ? currentUser.status() : "unknown"));
+        prepareStatusLabel();
+        prepareAvatarSelection();
 
-        // create a property to receive avatar selections
-        StringProperty avatarSelection = new SimpleStringProperty();
-        avatarSelection.addListener((obs, oldVal, newVal) -> {
-            if (newVal != null && !newVal.isEmpty()) {
-                User curr = tokenProvider.getCurrentUser();
-                userService.setAvatar(curr, newVal).subscribe();
-            }
-        });
-
-        avatarPickerComponent.prepare(
-                pane,
-                changeIconButton,
-                avatarSelection,
-                true
-        );
     }
 
     /**
@@ -148,10 +151,9 @@ public class BurgerMenuComponent extends VBox {
     /**
      * Creates a click blocker for the given pane. This is a region that will block
      *
-     * @param pane pane of the parent controller
      */
-    public void createClickBlocker(StackPane pane) {
-        pane.getChildren().add(this.clickBlocker);
+    public void createClickBlocker() {
+        parentPane.getChildren().add(this.clickBlocker);
         this.clickBlocker.setOnMouseClicked(this::handleClickBlocker);
         this.clickBlocker.setDisable(true);
     }
@@ -183,8 +185,45 @@ public class BurgerMenuComponent extends VBox {
         userService.setStatus(tokenProvider.getCurrentUser(), newStatus).subscribe();
     }
 
+    public void prepareStatusLabel() {
+        statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
+        User currentUser = tokenProvider.getCurrentUser();
+        statusLabel.setText("Status: " + (currentUser != null ? currentUser.status() : "unknown"));
 
-    // make Status Label accessible
-    public Label getStatusLabel() { return statusLabel; }
+        if (tokenProvider.getCurrentUser() == null) {
+            return; // Skip if no user is logged in (during testing)
+        }
+        subscriber.subscribe(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        user -> {
+                            if (user == null || user.data == null) return;
+                            // update the status label in the burger menu
+                            Platform.runLater(() ->
+                                    statusLabel.setText("Status: " + user.data.status())
+                            );
+                        }
+                )
+        );
+    }
+
+    private void prepareAvatarSelection() {
+        // create a property to receive avatar selections
+        StringProperty avatarSelection = new SimpleStringProperty();
+        avatarSelection.addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && !newVal.isEmpty()) {
+                User curr = tokenProvider.getCurrentUser();
+                userService.setAvatar(curr, newVal).subscribe();
+            }
+        });
+
+        avatarPickerComponent = avatarPickerComponentProvider.get();
+        app.initAndRender(avatarPickerComponent, Map.of(
+                "pane", parentPane,
+                "button", changeIconButton,
+                "selection", avatarSelection,
+                "isBurger", true));
+        avatarPickerComponent.prepare();
+    }
 
 }
