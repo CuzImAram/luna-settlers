@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller;
 
-import de.uniks.stp25.settletp.App;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -11,14 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.testfx.framework.junit5.ApplicationTest;
-import static org.junit.jupiter.api.Assertions.*;
 
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class GameLobbyUITest extends ApplicationTest {
 
     @Override
     public void start(Stage stage) throws Exception {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/de/uniks/stp25/settletp/controller/menu/GameLobby.fxml"));
+        FXMLLoader loader = new FXMLLoader(
+            getClass().getResource("/de/uniks/stp25/settletp/controller/menu/GameLobby.fxml"));
         Parent root = loader.load();
         Scene scene = new Scene(root);
         stage.setScene(scene);
@@ -26,7 +27,7 @@ public class GameLobbyUITest extends ApplicationTest {
     }
 
     @Test
-    public void gameLobbyTest(){
+    public void gameLobbyTest() {
         assertNotNull(lookup("#gameNameLabel").queryAs(Label.class));
         assertNotNull(lookup("#readyErrorLabel").queryAs(Label.class));
         assertNotNull(lookup("#toggleSoundButton").queryAs(Button.class));

@@ -141,22 +141,22 @@ jacocoTestReport {
 test {
     useJUnitPlatform()
 
-    jvmArgs = ['-Xshare:off']
+    // increase memory to avoid OOME when loading images in headless CI
+    jvmArgs = ['-Xshare:off', '-Xmx1g']
 
     testLogging {
         exceptionFormat = 'full'
         showStackTraces = true
     }
 
-    if (hasProperty('headless') || System.getenv('CI')) {
-        systemProperties = [
-                'java.awt.headless': 'true',
-                'testfx.robot'     : 'glass',
-                'testfx.headless'  : 'true',
-                'glass.platform'   : 'Monocle',
-                'monocle.platform' : 'Headless',
-                'prism.order'      : 'sw',
-                'prism.text'       : 't2k',
-        ]
-    }
+    // always run TestFX in headless mode
+    systemProperties = [
+        'java.awt.headless' : 'true',
+        'testfx.robot'      : 'glass',
+        'testfx.headless'   : 'true',
+        'glass.platform'    : 'Monocle',
+        'monocle.platform'  : 'Headless',
+        'prism.order'       : 'sw',
+        'prism.text'        : 't2k'
+    ]
 }

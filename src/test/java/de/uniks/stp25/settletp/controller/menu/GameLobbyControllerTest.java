@@ -33,9 +33,8 @@ import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
-import java.util.List;
-
 import io.reactivex.rxjava3.schedulers.Schedulers;
+import java.util.List;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -47,11 +46,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
-
-import javax.inject.Inject;
 import javax.inject.Provider;
-
-import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,7 +105,8 @@ public class GameLobbyControllerTest extends ControllerTest {
     WebSocketClient mockWebSocketClient;
     @Mock
     TokenProvider mockTokenProvider;
-    @Mock Subscriber mockSubscriber;
+    @Mock
+    Subscriber mockSubscriber;
 
     @Spy
     Provider<ChatComponent> chatComponentProvider
@@ -141,10 +137,10 @@ public class GameLobbyControllerTest extends ControllerTest {
         b.fx_Scheduler = Schedulers.trampoline();
         // stub listen right here before b.prepare() ever runs:
         when(mockWebSocketClient.listen(anyString(), any()))
-                .thenReturn(Observable.never());
+            .thenReturn(Observable.never());
 
         b.webSocketClient = mockWebSocketClient;
-        b.subscriber      = mockSubscriber;
+        b.subscriber = mockSubscriber;
         b.statusLabel = new Label();
         b.tokenProvider = mockTokenProvider;
         b.avatarPickerComponentProvider = spyProvider(() -> {

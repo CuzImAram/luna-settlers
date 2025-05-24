@@ -13,7 +13,6 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
-import de.uniks.stp25.settletp.controller.menu.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateUserDto;
@@ -29,10 +28,10 @@ import io.reactivex.rxjava3.core.Observable;
 import java.io.IOException;
 import java.util.List;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
+import javax.inject.Provider;
 import okhttp3.ResponseBody;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,8 +42,6 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import retrofit2.HttpException;
 import retrofit2.Response;
-
-import javax.inject.Provider;
 
 /**
  * Test class for RegisterController.
@@ -382,11 +379,11 @@ public class RegisterControllerTest extends ControllerTest {
     @Test
     public void testSignupLeadingSpacesSuccess() {
         // Stub createUser and login for a successful "Alice" registration
-        User alice = new User("1", "Alice", "offline",  "0", "0", null);
+        User alice = new User("1", "Alice", "offline", "0", "0", null);
         when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
         LoginResult loginAlice = new LoginResult(
             "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
-            "Alice", "offline", null,  "access", "refresh"
+            "Alice", "offline", null, "access", "refresh"
         );
         when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
         User modifiedUser = new User("1", "Alice", "online", "0", "0", null);
@@ -424,14 +421,14 @@ public class RegisterControllerTest extends ControllerTest {
     @Test
     public void testSignupTrailingSpacesSuccess() {
         // Stub createUser and login again for trailing spaces
-        User alice = new User("1", "Alice", "offline",  "0", "0", null);
+        User alice = new User("1", "Alice", "offline", "0", "0", null);
         when(mockUserRepository.postUser(any())).thenReturn(Observable.just(alice));
         LoginResult loginAlice = new LoginResult(
             "2025-01-01T00:00:00Z", "2025-01-01T01:00:00Z", "1",
-            "Alice", "offline", null,  "access", "refresh"
+            "Alice", "offline", null, "access", "refresh"
         );
         when(mockAuthRepository.login(any())).thenReturn(Observable.just(loginAlice));
-        User modifiedUser = new User("1", "Alice", "online",  "0", "0", null);
+        User modifiedUser = new User("1", "Alice", "online", "0", "0", null);
         when(mockUserRepository.patchUser(
             "1",
             new UpdateUserDto(

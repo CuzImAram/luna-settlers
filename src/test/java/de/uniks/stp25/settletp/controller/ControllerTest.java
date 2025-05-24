@@ -32,16 +32,12 @@ public class ControllerTest extends ApplicationTest {
         };
     }
 
-    @Override
-    public void init() throws Exception {
-        FxToolkit.registerStage(Stage::new);
-    }
 
     @BeforeAll
-    public static void configureTestFx() {
+    public static void configureTestFx() throws Exception {
         System.setProperty("testfx.robot.minWait", "0");
         System.setProperty("testfx.robot.sleep", "0");
-        System.setProperty("testfx.headless", "true");
+        FxToolkit.registerPrimaryStage();
     }
 
     @BeforeEach
@@ -51,7 +47,6 @@ public class ControllerTest extends ApplicationTest {
 
     @Override
     public void start(Stage stage) throws Exception {
-        super.start(stage);
         this.stage = stage;
         stage.setX(0);
         stage.setY(0);
@@ -70,6 +65,8 @@ public class ControllerTest extends ApplicationTest {
     public void stop() throws Exception {
         super.stop();
         app.stop();
+        FxToolkit.cleanupStages();
+        FxToolkit.cleanupApplication(app);
         app = null;
         stage = null;
         testComponent = null;
