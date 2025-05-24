@@ -51,6 +51,16 @@ import org.fulib.fx.controller.Subscriber;
 
 import java.util.*;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+import org.fulib.fx.constructs.forloop.FxFor;
+import org.fulib.fx.controller.Subscriber;
+
+import java.util.*;
+
 @Title("SettleTP - Main Lobby")
 @Controller
 public class MainLobbyController extends SimpleController {
@@ -94,7 +104,6 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FxFor fxFor;
-
     @Inject
     public TokenProvider tokenProvider;
 
@@ -109,7 +118,6 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FriendsService friendsService;
-
     @Inject
     public WebSocketClient webSocketClient;
 
@@ -122,7 +130,6 @@ public class MainLobbyController extends SimpleController {
     @Inject
     AuthService authService;
     @Inject
-
     public Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
@@ -140,6 +147,13 @@ public class MainLobbyController extends SimpleController {
     @OnInit
     public void initController() {
         super.init();
+        // stage formatting
+        Platform.runLater(() -> {
+            app.stage().setResizable(true);
+            app.stage().setWidth(1536);
+            app.stage().setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
+            app.stage().centerOnScreen();
+        });
     }
 
     @OnRender
@@ -182,7 +196,9 @@ public class MainLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler)
                 .subscribe(
                         user -> {
-                            if (user == null || user.data == null) return;
+                            if (user == null || user.data == null) {
+                                return;
+                            }
                             if (user.event.contains("created")) {
                                 boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
                                 if (!exists) {
@@ -270,7 +286,6 @@ public class MainLobbyController extends SimpleController {
     }
 
 
-
     @OnRender(1)
     public void prepareBurgerMenu() {
         burgerMenuComponent = burgerMenuComponentProvider.get();
@@ -284,13 +299,22 @@ public class MainLobbyController extends SimpleController {
     @OnRender(2)
     public void prepareFriendList() {
         FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(),Map.of(
+                app.initAndRender(friendListComponentProvider.get(), Map.of(
                         "parent", overlayPane,
                         "button", burgerMenuComponent.friendListButton,
                         "userList", users,
                         "friends", friends));
         friendListComponent.prepare();
         friendListComponent.setButtons();
+    }
+
+    @OnRender(3)
+    public void prepareWelcomeLabel() {
+        if (tokenProvider.getCurrentUser() != null) {
+            welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
+        } else {
+            welcomeLabel.setText("Welcome, Anon");
+        }
     }
 
     /**
@@ -316,6 +340,7 @@ public class MainLobbyController extends SimpleController {
         }
         obsGames.observeOn(fx_Scheduler).subscribe(
                 receivedGames -> {
+                    System.out.println(receivedGames.size());
                     for (Game game : receivedGames) {
                         games.add(game);
                     }

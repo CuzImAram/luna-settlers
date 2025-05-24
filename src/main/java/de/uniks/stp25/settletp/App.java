@@ -45,7 +45,6 @@ public class App extends FulibFxApp {
             super.start(primaryStage);
 
             // stage formatting
-            primaryStage.setResizable(false);
             primaryStage.setWidth(900);
             primaryStage.setHeight(600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
             primaryStage.centerOnScreen();

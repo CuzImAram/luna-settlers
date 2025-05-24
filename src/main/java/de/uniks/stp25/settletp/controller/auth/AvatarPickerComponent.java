@@ -162,20 +162,27 @@ public class AvatarPickerComponent extends StackPane {
     @NotNull
     private Button createAvatarButton(String path, Image img) {
         ImageView iv = new ImageView(img);
+        iv.setFitWidth(64);
+        iv.setFitHeight(64);
+        iv.setPreserveRatio(true);
+
         Button btn = new Button();
+        btn.setPrefSize(64, 64); // Set button size to match image
+        btn.setMinSize(64, 64);
+        btn.setMaxSize(64, 64);
+
         String filename = path.substring(path.lastIndexOf('/') + 1);
-        String idName =
-            filename.contains(".") ? filename.substring(0, filename.lastIndexOf('.'))
-                : filename;
+        String idName = filename.contains(".") ? filename.substring(0, filename.lastIndexOf('.')) : filename;
         btn.setId("avatar-" + idName);
+        btn.setStyle("-fx-background-color: transparent; " +
+                "-fx-background-image: url('/de/uniks/stp25/settletp/assets/texture/texture_button.png'); " +
+                "-fx-background-size: cover; " +
+                "-fx-padding: 0;");
+
         btn.setGraphic(iv);
-        btn.setStyle("-fx-background-color: transparent;");
         btn.setOnAction(e -> {
-            // store selected avatar as Base64 data URI from resource
             selectedAvatarBase64 = AvatarUtil.getBase64AvatarFromResource(path);
-            // update preview graphic
             fillPreviewButton(img);
-            // notify listener
             if (this.onSelect != null) {
                 this.onSelect.set(selectedAvatarBase64);
             }
