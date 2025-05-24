@@ -4,12 +4,14 @@ import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -21,12 +23,15 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.SubComponent;
@@ -45,6 +50,7 @@ import java.util.Map;
 @Controller
 public class MainLobbyController extends SimpleController {
 
+    private static final Logger log = LogManager.getLogger(MainLobbyController.class);
     private ArrayList<Game> games;
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
@@ -203,6 +209,18 @@ public class MainLobbyController extends SimpleController {
                             }
                         }
         ));
+
+        disposables.subscribe(
+                this.webSocketClient.listen("groups.*.messages.*.created", Message.class)
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                messageEvent -> {
+                                        if (!tokenProvider.isMuted() && !messageEvent.data.sender().equals(tokenProvider.getCurrentUser()._id())) {
+                                            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                                        }
+                                }
+                        )
+        );
 
     }
 
@@ -405,6 +423,16 @@ public class MainLobbyController extends SimpleController {
                         }
                 )
         );
+    }
+
+    @OnRender
+    public void prepareMuteButton() {
+        this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
+    }
+
+    private void toggleMute(MouseEvent mouseEvent) {
+        tokenProvider.setMuted(!tokenProvider.isMuted());
+        log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
     }
 
     @FXML

@@ -125,7 +125,7 @@ public class DirectMessageComponent extends AnchorPane {
     public void render() {
         chatPartnerName.setText(chatPartner.name());
         sendButton.setOnMouseClicked(this::writeMessage);
-        sendFRButton.setOnMouseClicked(this::writeMessage);
+        sendFRButton.setOnMouseClicked(this::handleSendFriendRequest);
         scrollPane.setVvalue(1.0);
         scrollPane.setOnScroll(event -> {
             if (scrollPane.getVvalue() == 0) {
@@ -134,6 +134,10 @@ public class DirectMessageComponent extends AnchorPane {
                 atBottom = true;
             }
         });
+    }
+
+    private void handleSendFriendRequest(MouseEvent mouseEvent) {
+        
     }
 
     @OnRender
@@ -234,20 +238,22 @@ public class DirectMessageComponent extends AnchorPane {
 
 
     private void createClickBlocker(StackPane pane) {
-        clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
-        clickBlocker.setMouseTransparent(true);
-        clickBlocker.setPickOnBounds(true);
-        clickBlocker.setManaged(false);
-        clickBlocker.prefWidthProperty().bind(pane.widthProperty());
-        clickBlocker.prefHeightProperty().bind(pane.heightProperty());
+        if (!pane.getChildren().contains(clickBlocker)) {
+            clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
+            clickBlocker.setMouseTransparent(true);
+            clickBlocker.setPickOnBounds(true);
+            clickBlocker.setManaged(false);
+            clickBlocker.prefWidthProperty().bind(pane.widthProperty());
+            clickBlocker.prefHeightProperty().bind(pane.heightProperty());
 
-        clickBlocker.setOnMouseClicked(event -> {
-            if (!this.getBoundsInParent().contains(event.getX(), event.getY())) {
-                closeMenu();
-            }
-        });
+            clickBlocker.setOnMouseClicked(event -> {
+                if (!this.getBoundsInParent().contains(event.getX(), event.getY())) {
+                    closeMenu();
+                }
+            });
 
-        pane.getChildren().add(clickBlocker);
+            pane.getChildren().add(clickBlocker);
+        }
     }
 
     private void openMenu() {
@@ -309,6 +315,8 @@ public class DirectMessageComponent extends AnchorPane {
         this.parentRoot.getChildren().remove(clickBlocker);
         this.parentRoot.getChildren().remove(this);
         this.chatVisible = false;
+        this.parentRoot.getChildren().remove(clickBlocker);
+        this.parentRoot.getChildren().remove(this);
     }
     private void writeMessage(MouseEvent mouseEvent) {
         if (messageField.getText().isEmpty()) {
