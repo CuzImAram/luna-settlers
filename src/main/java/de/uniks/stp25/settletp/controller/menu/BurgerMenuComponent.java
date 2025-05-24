@@ -32,6 +32,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+
 import javax.inject.Inject;
 import javax.inject.Provider;
 
@@ -87,7 +88,7 @@ public class BurgerMenuComponent extends VBox {
     @Inject
     public Subscriber subscriber;
     @Inject
-    FriendsService friendsService;
+    public FriendsService friendsService;
     @Inject
     public WebSocketClient webSocketClient;
     @Inject
@@ -107,7 +108,6 @@ public class BurgerMenuComponent extends VBox {
 
     /**
      * Prepares the burger menu component. This method is called in the parent controller
-     *
      */
     public void prepare() {
         createClickBlocker();
@@ -158,7 +158,7 @@ public class BurgerMenuComponent extends VBox {
 
         // set dimensions
         double menuWidth = prefWidth(-1) > 0 ? prefWidth(-1) : 200;
-        double margin    = 10;
+        double margin = 10;
 
         // slide in from the right
         setTranslateX(menuWidth + margin);
@@ -172,7 +172,6 @@ public class BurgerMenuComponent extends VBox {
 
     /**
      * Creates a click blocker for the given pane. This is a region that will block
-     *
      */
     public void createClickBlocker() {
         parentPane.getChildren().add(this.clickBlocker);
@@ -379,6 +378,7 @@ public class BurgerMenuComponent extends VBox {
         );
 
     }
+
     @OnRender(1)
     public void prepareFriendList() {
         FriendListComponent friendListComponent =
