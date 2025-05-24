@@ -8,6 +8,8 @@ import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import javafx.animation.TranslateTransition;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -62,6 +64,8 @@ public class FriendListComponent extends AnchorPane {
     private StackPane parentRoot;
     private double menuWidth = 300;
 
+    private final StringProperty searchText = new SimpleStringProperty("");
+
     @Inject
     Provider<MenuUserComponent> menuUserComponentProvider;
     @Inject
@@ -114,6 +118,21 @@ public class FriendListComponent extends AnchorPane {
         nonFriends = new FilteredList<>(allUserList, isNonFriend(currentUserId));
         friends = new FilteredList<>(allUserList, isFriend(currentUserId));
         pendingFriends = new FilteredList<>(allUserList, isPending(currentUserId));
+
+        searchText.addListener((obs, oldVal, newVal) -> {
+            nonFriends.setPredicate(user ->
+                    isNonFriend(currentUserId).test(user) &&
+                            user.name().toLowerCase().contains(newVal.toLowerCase())
+            );
+            friends.setPredicate(user ->
+                    isFriend(currentUserId).test(user) &&
+                            user.name().toLowerCase().contains(newVal.toLowerCase())
+            );
+            pendingFriends.setPredicate(user ->
+                    isPending(currentUserId).test(user) &&
+                            user.name().toLowerCase().contains(newVal.toLowerCase())
+            );
+        });
 
         userFriends.addListener((ListChangeListener<Friend>) change -> {
             nonFriends.setPredicate(isNonFriend(currentUserId));
@@ -228,6 +247,8 @@ public class FriendListComponent extends AnchorPane {
     }
 
     private void handleSearch(MouseEvent mouseEvent) {
+        String query = searchField.getText();
+        searchText.set(query != null ? query.trim() : "");
 
     }
 
