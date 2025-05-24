@@ -39,9 +39,9 @@ public class ControllerTest extends ApplicationTest {
 
     @BeforeAll
     public static void configureTestFx() {
-        System.setProperty("testfx.robot.minWait", "0");     // keine minimale Pause
-        System.setProperty("testfx.robot.sleep", "0");       // kein extra Sleep
-        // und Animationen global ausschalten
+        System.setProperty("testfx.robot.minWait", "0");
+        System.setProperty("testfx.robot.sleep", "0");
+        System.setProperty("testfx.headless", "true");
     }
 
     @BeforeEach

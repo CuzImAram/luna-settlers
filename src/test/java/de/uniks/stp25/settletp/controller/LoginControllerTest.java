@@ -1,4 +1,3 @@
-// src/test/java/de/uniks/stp25/settletp/controller/LoginControllerTest.java
 package de.uniks.stp25.settletp.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,7 +17,6 @@ import de.uniks.stp25.settletp.services.REST.AuthService;
 import io.reactivex.rxjava3.core.Observable;
 import java.io.IOException;
 import java.net.UnknownHostException;
-import java.util.List;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,7 +46,6 @@ public class LoginControllerTest extends ControllerTest {
     public void start(Stage stage) throws Exception {
         // create mocks
         super.start(stage);
-
 
         app.show(loginController);
 
