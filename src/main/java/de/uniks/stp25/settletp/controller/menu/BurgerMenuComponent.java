@@ -1,22 +1,32 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -25,6 +35,7 @@ import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 
+import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -33,9 +44,12 @@ import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
 import java.util.Map;
+import java.util.Objects;
 
 @Component(view = "BurgerMenu.fxml")
 public class BurgerMenuComponent extends VBox {
+
+    private static final AppLogger log = AppLogger.of(BurgerMenuComponent.class);
 
     private boolean menuVisible = false;
     @FXML
@@ -47,11 +61,17 @@ public class BurgerMenuComponent extends VBox {
     @FXML
     public Label statusLabel;
 
+    ObservableList<User> users = FXCollections.observableArrayList();
+    ObservableList<Friend> friends = FXCollections.observableArrayList();
+
     // click blocker is used to register a click next to the burger menu
     public Region clickBlocker = new Region();
 
     public CompositeDisposable disposables = new CompositeDisposable();
-
+    @Inject
+    public Provider<FriendListComponent> friendListComponentProvider;
+    @Inject
+    Provider<DirectMessageComponent> directMessageComponentProvider;
     @Inject
     public TokenProvider tokenProvider;
     @Inject
@@ -66,6 +86,8 @@ public class BurgerMenuComponent extends VBox {
     public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
     @Inject
     public Subscriber subscriber;
+    @Inject
+    FriendsService friendsService;
     @Inject
     public WebSocketClient webSocketClient;
     @Inject
@@ -224,6 +246,149 @@ public class BurgerMenuComponent extends VBox {
                 "selection", avatarSelection,
                 "isBurger", true));
         avatarPickerComponent.prepare();
+    }
+
+
+    // _______________ Friend List Logic _______________
+
+    @OnRender
+    public void renderFriendList() {
+        subscriber.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
+                usersRes -> {
+                    users.addAll(usersRes);
+                },
+                error -> {
+                    System.out.println("Error fetching users: " + error.getMessage());
+                }
+        ));
+        subscriber.subscribe(
+                this.friendsService
+                        .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                friendsRes -> {
+                                    friends.addAll(friendsRes);
+                                },
+                                error -> {
+                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                }
+                        )
+        );
+        subscriber.subscribe(
+                this.friendsService
+                        .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                friendsRes -> {
+                                    friends.addAll(friendsRes);
+                                },
+                                error -> {
+                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                }
+                        )
+        );
+        subscriber.subscribe(this.webSocketClient.listen("users.*.*", User.class)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        user -> {
+                            if (user == null || user.data == null) {
+                                return;
+                            }
+                            if (user.event.contains("created")) {
+                                boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
+                                if (!exists) {
+                                    users.add(user.data);
+                                }
+                            }
+                            if (user.event.contains("updated")) {
+                                for (int i = 0; i < users.size(); i++) {
+                                    if (users.get(i)._id().equals(user.data._id())) {
+                                        users.set(i, user.data);
+                                        break;
+                                    }
+                                }
+                            }
+                            if (user.event.contains("deleted")) {
+                                users.removeIf(u -> u._id().equals(user.data._id()));
+                            }
+                        },
+                        error -> {
+                            error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
+                        }
+                ));
+        subscriber.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        friendEvent -> {
+                            if (friendEvent == null || friendEvent.data == null) return;
+
+                            if (friendEvent.event.contains("created")) {
+                                boolean exists = friends.stream().anyMatch(f -> f._id().equals(friendEvent.data._id()));
+                                if (!exists) {
+                                    friends.add(friendEvent.data);
+                                }
+                            }
+                            if (friendEvent.event.contains("updated")) {
+                                for (int i = 0; i < friends.size(); i++) {
+                                    if (friends.get(i)._id().equals(friendEvent.data._id())) {
+                                        friends.set(i, friendEvent.data);
+                                        break;
+                                    }
+                                }
+                            }
+                            if (friendEvent.event.contains("deleted")) {
+                                friends.removeIf(f -> f._id().equals(friendEvent.data._id()));
+                            }
+                        }
+                ));
+
+        subscriber.subscribe(
+                webSocketClient.listen("groups.*.messages.*.created", Message.class)
+                        .observeOn(fx_Scheduler) // Already puts you on JavaFX thread
+                        .subscribe(messageEvent -> {
+                            if (!tokenProvider.isMuted() && !(messageEvent.data.sender().equals(tokenProvider.getCurrentUser()._id())) && messageEvent.event.endsWith("created")) {
+                                SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                                User user = users.stream()
+                                        .filter(u -> u._id().equals(messageEvent.data.sender()))
+                                        .findFirst()
+                                        .orElse(null);
+                                if (user == null) {
+                                    log.warn("User not found for message: {}", String.valueOf(messageEvent.data));
+                                }
+                                Image avatarImage = user != null ? AvatarCache.get(user.avatar(), 64, 64) : null;
+                                ImageView avatarView = new ImageView(avatarImage);
+                                avatarView.setFitWidth(48);
+                                avatarView.setFitHeight(48);
+
+                                Notifications.create()
+                                        .title(user != null ? user.name() : "New Message")
+                                        .text("You have a new message.")
+                                        .graphic(avatarImage != null ? avatarView : null)
+                                        .hideAfter(Duration.seconds(5))
+                                        .position(Pos.BOTTOM_RIGHT)
+                                        .onAction(event -> {
+                                            DirectMessageComponent component = app.initAndRender(
+                                                    directMessageComponentProvider.get(),
+                                                    Map.of("chatPartner", Objects.requireNonNull(user))
+                                            );
+                                            component.prepare(parentPane);
+                                        })
+                                        .show();
+                            }
+                        })
+        );
+
+    }
+    @OnRender(1)
+    public void prepareFriendList() {
+        FriendListComponent friendListComponent =
+                app.initAndRender(friendListComponentProvider.get(), Map.of(
+                        "parent", parentPane,
+                        "button", friendListButton,
+                        "userList", users,
+                        "friends", friends));
+        friendListComponent.prepare();
+        friendListComponent.setButtons();
     }
 
 }

@@ -125,7 +125,7 @@ public class DirectMessageComponent extends AnchorPane {
     public void render() {
         chatPartnerName.setText(chatPartner.name());
         sendButton.setOnMouseClicked(this::writeMessage);
-        sendFRButton.setOnMouseClicked(this::writeMessage);
+        sendFRButton.setOnMouseClicked(this::handleSendFriendRequest);
         scrollPane.setVvalue(1.0);
         scrollPane.setOnScroll(event -> {
             if (scrollPane.getVvalue() == 0) {
@@ -136,18 +136,11 @@ public class DirectMessageComponent extends AnchorPane {
         });
     }
 
-    @OnRender
-    public void renderMessages() {
-        subscriber.subscribe(
-                fxFor.of(
-                        messageContainer,
-                        messages,
-                        messageComponentProvider
-                ).disposable()
-        );
+    private void handleSendFriendRequest(MouseEvent mouseEvent) {
+        
     }
 
-    public void prepare(StackPane root, Button button) {
+    public void prepare(StackPane root) {
         this.parentRoot = root;
         createClickBlocker(root);
         setTranslateX(prefWidth(-1));
@@ -155,6 +148,14 @@ public class DirectMessageComponent extends AnchorPane {
         setManaged(false);
         root.getChildren().add(this);
         closeButton.setOnAction(this::handleCloseChat);
+        subscriber.subscribe(
+                fxFor.of(
+                        messageContainer,
+                        messages,
+                        messageComponentProvider,
+                        (messageComponent, message) -> messageComponent.groupId = this.groupID
+                ).disposable()
+        );
 
         openMenu();
     }
@@ -163,7 +164,10 @@ public class DirectMessageComponent extends AnchorPane {
         subscriber.subscribe(messageService.getMessages("groups", group._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(messagesRes -> {
-                    messages.addAll(messagesRes);
+                    Platform.runLater(() -> {
+                        messages.clear();
+                        messages.addAll(messagesRes);
+                    });
                     subscribeToGroupMessages(group._id());
                 }, Throwable::printStackTrace));
     }
@@ -192,9 +196,6 @@ public class DirectMessageComponent extends AnchorPane {
                 .subscribe(msgEvt -> {
                     if (msgEvt == null) return;
 
-                    if (!Objects.equals(msgEvt.data.sender(), tokenProvider.getCurrentUser()._id())) {
-                        SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
-                    }
                     if (msgEvt.event.endsWith(".created")) {
                         boolean alreadyPresent = messages.stream()
                                 .anyMatch(m -> m._id().equals(msgEvt.data._id()));
@@ -229,20 +230,22 @@ public class DirectMessageComponent extends AnchorPane {
 
 
     private void createClickBlocker(StackPane pane) {
-        clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
-        clickBlocker.setMouseTransparent(true);
-        clickBlocker.setPickOnBounds(true);
-        clickBlocker.setManaged(false);
-        clickBlocker.prefWidthProperty().bind(pane.widthProperty());
-        clickBlocker.prefHeightProperty().bind(pane.heightProperty());
+        if (!pane.getChildren().contains(clickBlocker)) {
+            clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
+            clickBlocker.setMouseTransparent(true);
+            clickBlocker.setPickOnBounds(true);
+            clickBlocker.setManaged(false);
+            clickBlocker.prefWidthProperty().bind(pane.widthProperty());
+            clickBlocker.prefHeightProperty().bind(pane.heightProperty());
 
-        clickBlocker.setOnMouseClicked(event -> {
-            if (!this.getBoundsInParent().contains(event.getX(), event.getY())) {
-                closeMenu();
-            }
-        });
+            clickBlocker.setOnMouseClicked(event -> {
+                if (!this.getBoundsInParent().contains(event.getX(), event.getY())) {
+                    closeMenu();
+                }
+            });
 
-        pane.getChildren().add(clickBlocker);
+            pane.getChildren().add(clickBlocker);
+        }
     }
 
     private void openMenu() {
@@ -299,8 +302,13 @@ public class DirectMessageComponent extends AnchorPane {
             this.setManaged(false);
         });
         slideOut.play();
+        subscribedGroups.clear();
         subscriber.dispose();
+        this.parentRoot.getChildren().remove(clickBlocker);
+        this.parentRoot.getChildren().remove(this);
         this.chatVisible = false;
+        this.parentRoot.getChildren().remove(clickBlocker);
+        this.parentRoot.getChildren().remove(this);
     }
     private void writeMessage(MouseEvent mouseEvent) {
         if (messageField.getText().isEmpty()) {

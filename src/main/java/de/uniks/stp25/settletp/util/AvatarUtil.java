@@ -155,31 +155,33 @@ public class AvatarUtil {
         }
     }
 
-    public static Image loadAvatar(String src,
-        double width,
-        double height) {
-
-        // fallback avatar
-        if (src == null || src.isBlank()) {
-            return new Image(
-                Constants.DEFAULT_AVATAR_BASE64,
-                width, height, true, true);
-        }
-
-        // 1) Base64-Data-URI
-        if (src.startsWith(DATA_URI_PREFIX)) {
-            // Beispiel-String: data:image/png;base64,iVBORw0KGgoAAA...
-            int comma = src.indexOf(',');
-            if (comma > 0) {
-                String b64 = src.substring(comma + 1);
-                byte[] bytes = Base64.getDecoder().decode(b64.getBytes(StandardCharsets.UTF_8));
-                return new Image(new ByteArrayInputStream(bytes), width, height, true, true);
+    public static Image loadAvatar(String src, double width, double height) {
+        try {
+            // fallback avatar
+            if (src == null || src.isBlank()) {
+                return new Image(Constants.DEFAULT_AVATAR_BASE64, width, height, true, true);
             }
-        }
 
-        // 2) Normaler URL- oder Dateipfad
-        //    Image lädt intern asynchron, wenn das letzte Argument true ist
-        return new Image(src, width, height, true, true);
+            // 1) Base64-Data-URI
+            if (src.startsWith(DATA_URI_PREFIX)) {
+                int comma = src.indexOf(',');
+                if (comma > 0) {
+                    String b64 = src.substring(comma + 1);
+                    byte[] bytes = Base64.getDecoder().decode(b64.getBytes(StandardCharsets.UTF_8));
+                    return new Image(new ByteArrayInputStream(bytes), width, height, true, true);
+                }
+            }
+
+            // 2) File path or URL — fallback safe
+            Image img = new Image(src, width, height, true, true);
+            if (img.isError()) {
+                throw new IllegalArgumentException("Image load failed: " + src);
+            }
+            return img;
+        } catch (Exception e) {
+            System.err.println("Failed to load avatar image: " + e.getMessage());
+            return new Image(Constants.DEFAULT_AVATAR_BASE64, width, height, true, true);
+        }
     }
 
 }
