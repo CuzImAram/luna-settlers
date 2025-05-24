@@ -48,6 +48,12 @@ public class ControllerTest extends ApplicationTest {
     @BeforeEach
     public void initMocks() {
         MockitoAnnotations.openMocks(this);
+        // wait for UI components to load
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override
