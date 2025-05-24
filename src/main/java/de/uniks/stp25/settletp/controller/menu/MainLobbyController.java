@@ -64,71 +64,72 @@ import java.util.*;
 @Controller
 public class MainLobbyController extends SimpleController {
 
-  private ArrayList<Game> games;
-  private ArrayList<User> onlinePlayers;
-  private ArrayList<User> offlinePlayers;
+    private ArrayList<Game> games;
+    private ArrayList<User> onlinePlayers;
+    private ArrayList<User> offlinePlayers;
 
-  public StackPane overlayPane;
-  public Label welcomeLabel;
-  public Button toggleSoundButton;
-  public VBox playersContainer;
-  public VBox gamesContainer;
-  public Button createGameButton;
-  public Button logoutButton;
-  public Button burgerMenuButton;
+    public StackPane overlayPane;
+    public Label welcomeLabel;
+    public Button toggleSoundButton;
+    public VBox playersContainer;
+    public VBox gamesContainer;
+    public Button createGameButton;
+    public Button logoutButton;
+    public Button burgerMenuButton;
 
-  @Inject
-  public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
+    @Inject
+    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
 
-  @Inject
-  Provider<FriendListComponent> friendListComponentProvider;
+    @Inject
+    public Provider<FriendListComponent> friendListComponentProvider;
 
-  @Inject
-  @SubComponent
-  public CreateGameComponent createGameComponent;
+    @Inject
+    public Provider<CreateGameComponent> createGameComponentProvider;
 
-  @Inject
-  FulibFxApp app;
+    @Inject
+    FulibFxApp app;
 
-  @Inject
-  FxFor fxFor;
-  @Inject
-  TokenProvider tokenProvider;
+    @Inject
+    FxFor fxFor;
+    @Inject
+    TokenProvider tokenProvider;
 
-  @Inject
-  Subscriber subscriber;
+    @Inject
+    Subscriber subscriber;
 
-  @Inject
-  GameService gameService;
+    @Inject
+    GameService gameService;
 
-  @Inject
-  UserService userService;
+    @Inject
+    UserService userService;
 
-  @Inject
-  FriendsService friendsService;
-  @Inject
-  WebSocketClient webSocketClient;
+    @Inject
+    FriendsService friendsService;
+    @Inject
+    WebSocketClient webSocketClient;
 
-  @Inject
-  GroupsService groupsService;
+    @Inject
+    GroupsService groupsService;
 
-  ObservableList<User> users = FXCollections.observableArrayList();
-  ObservableList<Friend> friends = FXCollections.observableArrayList();
+    ObservableList<User> users = FXCollections.observableArrayList();
+    ObservableList<Friend> friends = FXCollections.observableArrayList();
 
-  @Inject
-  AuthService authService;
-  @Inject
-  Provider<GamesComponent> gamesComponentProvider;
+    @Inject
+    AuthService authService;
+    @Inject
+    public Provider<GamesComponent> gamesComponentProvider;
 
-  @Inject
-  Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    @Inject
+    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
 
-  BurgerMenuComponent burgerMenuComponent;
+    BurgerMenuComponent burgerMenuComponent;
+
+    CreateGameComponent createGameComponent;
 
 
-  @Inject
-  public MainLobbyController() {
-  }
+    @Inject
+    public MainLobbyController() {
+    }
 
   @OnInit
   public void initController() {
@@ -206,14 +207,16 @@ public class MainLobbyController extends SimpleController {
     friendListComponent.setButtons();
   }
 
-  /**
-   * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und initial
-   * versteckt.
-   */
-  @OnRender
-  public void prepareCreateGame() {
-    createGameComponent.prepare(overlayPane);
-  }
+    /**
+     * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und
+     * initial versteckt.
+     */
+    @OnRender
+    public void prepareCreateGame() {
+        createGameComponent = createGameComponentProvider.get();
+        app.initAndRender(createGameComponent);
+        createGameComponent.prepare(overlayPane);
+    }
 
   @OnRender(1)
   public void renderJoinGameComponent() {
@@ -372,28 +375,28 @@ public class MainLobbyController extends SimpleController {
     }
   }
 
-  @FXML
-  public void createGameButtonClicked() {
-    // Öffne das CreateGame-Overlay
+    @FXML
+    public void createGameButtonClicked() {
+        // Öffne das CreateGame-Overlay
 
-    createGameComponent.open();
-  }
+        createGameComponent.open();
+    }
 
-  @OnDestroy
-  public void destroyController() {
-    super.dispose();
-  }
+    @OnDestroy
+    public void destroyController() {
+        super.dispose();
+    }
 
-  @FXML
-  public void handleLogoutButton() {
-    Disposable dis = authService.logout()
-        .observeOn(fx_Scheduler).subscribe(
-            response -> {
-              app.show("/login/login");
-            }, error -> {
-              Dialog.error(error, "logout failed");
-            }
-        );
-    disposables.add(dis);
-  }
+    @FXML
+    public void handleLogoutButton() {
+        Disposable dis = authService.logout()
+                .observeOn(fx_Scheduler).subscribe(
+                        response -> {
+                            app.show("/login/login");
+                        }, error -> {
+                            Dialog.error(error, "logout failed");
+                        }
+                );
+        disposables.add(dis);
+    }
 }

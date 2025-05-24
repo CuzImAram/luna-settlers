@@ -53,11 +53,11 @@ public class BurgerMenuComponent extends VBox {
     public CompositeDisposable disposables = new CompositeDisposable();
 
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
     @Inject
-    UserService userService;
+    public UserService userService;
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
 
     @Inject
     public FxFor fxFor;
@@ -65,11 +65,11 @@ public class BurgerMenuComponent extends VBox {
     @Inject
     public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
     @Inject
-    WebSocketClient webSocketClient;
+    public WebSocketClient webSocketClient;
     @Inject
-    Scheduler fx_Scheduler;
+    public Scheduler fx_Scheduler;
 
     @Param("parent")
     public StackPane parentPane;
