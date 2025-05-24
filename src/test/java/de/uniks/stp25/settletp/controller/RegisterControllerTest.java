@@ -13,6 +13,7 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
+import de.uniks.stp25.settletp.controller.menu.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateUserDto;
@@ -28,7 +29,9 @@ import io.reactivex.rxjava3.core.Observable;
 import java.io.IOException;
 import java.util.List;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import okhttp3.ResponseBody;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +43,8 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import retrofit2.HttpException;
 import retrofit2.Response;
+
+import javax.inject.Provider;
 
 /**
  * Test class for RegisterController.
@@ -65,16 +70,24 @@ public class RegisterControllerTest extends ControllerTest {
     UserService userService; // ← realer Service, bekommt gemocktes Repository
 
     @InjectMocks
-    AvatarPickerComponent avatarPickerComponent;
-
-    @InjectMocks
     RegisterController registerController;
+
+    AvatarPickerComponent apc;
+
+    @Spy
+    Provider<AvatarPickerComponent> avatarPickerComponentProvider = spyProvider(() -> {
+        apc = new AvatarPickerComponent();
+        apc.previewButton = new Button();
+        apc.blocker = new Region();
+        apc.tokenProvider = mockTokenProvider;
+        return apc;
+    });
 
     @Override
     public void start(Stage stage) throws Exception {
         super.start(stage);
         // Inject avatar picker and show registration view
-        registerController.avatarPickerComponent = avatarPickerComponent;
+        registerController.avatarPickerComponentProvider = avatarPickerComponentProvider;
         app.show(registerController);
     }
 
@@ -318,13 +331,13 @@ public class RegisterControllerTest extends ControllerTest {
         clickOn("#chooseIconButton");
         waitForFxEvents();
         // Ensure the avatar picker is visible
-        assertTrue(avatarPickerComponent.isVisible(),
+        assertTrue(apc.isVisible(),
             "Avatar grid should be visible after clicking chooseIconButton");
         // Click the cancel button
         clickOn("#cancelButton");
         waitForFxEvents();
         // The avatar picker should no longer be visible
-        assertFalse(avatarPickerComponent.isVisible(),
+        assertFalse(apc.isVisible(),
             "Avatar grid should not be visible after clicking cancelButton");
         // check value
         assertEquals("", registerController.selectedAvatarString.getValue());

@@ -19,6 +19,7 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -32,7 +33,7 @@ public class AvatarPickerComponent extends StackPane {
     @FXML
     private Button cancelButton;
     @FXML
-    private Region blocker;
+    public Region blocker;
     @FXML
     private VBox container;
 
@@ -42,14 +43,20 @@ public class AvatarPickerComponent extends StackPane {
         )));
 
     private String selectedAvatarBase64;
-    private Button previewButton;
-    private StringProperty onSelectCallback;
-    private Boolean isBurgerMenuComponent;
 
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
     @Inject
     UserService userService;
+
+    @Param("pane")
+    public StackPane pane;
+    @Param("button")
+    public Button previewButton;
+    @Param("selection")
+    public StringProperty onSelect;
+    @Param("isBurger")
+    public Boolean isBurgerMenuComponent;
 
     @Inject
     public AvatarPickerComponent() {
@@ -107,17 +114,9 @@ public class AvatarPickerComponent extends StackPane {
      * Prepares this component as an overlay on the given stack pane. Clicking the trigger button
      * opens/closes the picker and invokes the onSelect callback upon avatar selection.
      *
-     * @param pane     container where this component is added
-     * @param button   trigger button to toggle picker
-     * @param onSelect callback with Base64 Data URI when an avatar is selected
      */
-    public void prepare(javafx.scene.layout.StackPane pane,
-        javafx.scene.control.Button button,
-        StringProperty onSelect,
-        Boolean isBurgerMenuComponent) {
-        this.onSelectCallback = onSelect;
-        this.previewButton = button;
-        this.isBurgerMenuComponent = isBurgerMenuComponent;
+    public void prepare() {
+
         // add overlay component once
         pane.getChildren().add(this);
         // unbind any previous size bindings to avoid bound-value exceptions
@@ -151,7 +150,7 @@ public class AvatarPickerComponent extends StackPane {
         }
 
         // toggle on button click
-        button.setOnAction(e -> {
+        previewButton.setOnAction(e -> {
             if (this.isVisible()) {
                 closeOverlay();
             } else {
@@ -177,8 +176,8 @@ public class AvatarPickerComponent extends StackPane {
             // update preview graphic
             fillPreviewButton(img);
             // notify listener
-            if (this.onSelectCallback != null) {
-                this.onSelectCallback.set(selectedAvatarBase64);
+            if (this.onSelect != null) {
+                this.onSelect.set(selectedAvatarBase64);
             }
             closeOverlay();
         });
@@ -225,7 +224,7 @@ public class AvatarPickerComponent extends StackPane {
      * image. - Closes the selection overlay by making it invisible and unmanaged in the UI.
      */
     private void cancelSelection() {
-        onSelectCallback.set("");
+        onSelect.set("");
         fillPreviewButton(DEFAULT_AVATAR);
         closeOverlay();
     }
