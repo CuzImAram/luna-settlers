@@ -224,7 +224,7 @@ public class MenuUserComponent extends AnchorPane {
         DirectMessageComponent directMessageComponent = directMessages.get(user._id());
         if (directMessageComponent == null) return;
 
-        directMessageComponent.prepare(overlayPane, chatButton);
+        directMessageComponent.prepare(overlayPane);
     }
 
 

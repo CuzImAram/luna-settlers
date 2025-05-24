@@ -11,6 +11,7 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.SoundUtil;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -21,8 +22,11 @@ import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -30,8 +34,10 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 
+import javafx.util.Duration;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.SubComponent;
@@ -41,10 +47,8 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+
+import java.util.*;
 
 @Title("SettleTP - Main Lobby")
 @Controller
@@ -77,6 +81,8 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FulibFxApp app;
+    @Inject
+    Provider<DirectMessageComponent> directMessageComponentProvider;
 
     @Inject
     FxFor fxFor;
@@ -211,15 +217,39 @@ public class MainLobbyController extends SimpleController {
         ));
 
         disposables.subscribe(
-                this.webSocketClient.listen("groups.*.messages.*.created", Message.class)
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                messageEvent -> {
-                                        if (!tokenProvider.isMuted() && !messageEvent.data.sender().equals(tokenProvider.getCurrentUser()._id())) {
-                                            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
-                                        }
+                webSocketClient.listen("groups.*.messages.*.created", Message.class)
+                        .observeOn(fx_Scheduler) // Already puts you on JavaFX thread
+                        .subscribe(messageEvent -> {
+                            if (!tokenProvider.isMuted() && !(messageEvent.data.sender().equals(tokenProvider.getCurrentUser()._id())) && messageEvent.event.endsWith("created")) {
+                                SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                                User user = users.stream()
+                                        .filter(u -> u._id().equals(messageEvent.data.sender()))
+                                        .findFirst()
+                                        .orElse(null);
+                                if (user == null) {
+                                    log.warn("User not found for message: {}", messageEvent.data);
                                 }
-                        )
+                                Image avatarImage = user != null ? AvatarCache.get(user.avatar(), 64, 64) : null;
+                                ImageView avatarView = new ImageView(avatarImage);
+                                avatarView.setFitWidth(48);
+                                avatarView.setFitHeight(48);
+
+                                Notifications.create()
+                                        .title(user != null ? user.name() : "New Message")
+                                        .text("You have a new message.")
+                                        .graphic(avatarImage != null ? avatarView : null)
+                                        .hideAfter(Duration.seconds(5))
+                                        .position(Pos.BOTTOM_RIGHT)
+                                        .onAction(event -> {
+                                            DirectMessageComponent component = app.initAndRender(
+                                                    directMessageComponentProvider.get(),
+                                                    Map.of("chatPartner", Objects.requireNonNull(user))
+                                            );
+                                            component.prepare(overlayPane);
+                                        })
+                                        .show();
+                            }
+                        })
         );
 
     }

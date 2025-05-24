@@ -140,13 +140,7 @@ public class DirectMessageComponent extends AnchorPane {
         
     }
 
-    @OnRender
-    public void renderMessages() {
-        System.out.println("Rendering");
-
-    }
-
-    public void prepare(StackPane root, Button button) {
+    public void prepare(StackPane root) {
         this.parentRoot = root;
         createClickBlocker(root);
         setTranslateX(prefWidth(-1));
@@ -158,7 +152,8 @@ public class DirectMessageComponent extends AnchorPane {
                 fxFor.of(
                         messageContainer,
                         messages,
-                        messageComponentProvider
+                        messageComponentProvider,
+                        (messageComponent, message) -> messageComponent.groupId = this.groupID
                 ).disposable()
         );
 
@@ -201,9 +196,6 @@ public class DirectMessageComponent extends AnchorPane {
                 .subscribe(msgEvt -> {
                     if (msgEvt == null) return;
 
-                    if (!Objects.equals(msgEvt.data.sender(), tokenProvider.getCurrentUser()._id())) {
-                        SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
-                    }
                     if (msgEvt.event.endsWith(".created")) {
                         boolean alreadyPresent = messages.stream()
                                 .anyMatch(m -> m._id().equals(msgEvt.data._id()));

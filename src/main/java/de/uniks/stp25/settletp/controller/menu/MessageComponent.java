@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.MessageService;
+import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -14,6 +15,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.stage.Popup;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -23,6 +27,7 @@ import javax.inject.Inject;
 
 @Component(view = "MessageView.fxml")
 public class MessageComponent extends HBox {
+    private static final Logger log = LogManager.getLogger(MessageComponent.class);
     @FXML
     private Text messageText;
     @FXML
@@ -33,6 +38,8 @@ public class MessageComponent extends HBox {
     private StackPane bubble;
     @FXML
     private Button deleteButton;
+
+    public static final AppLogger logger = AppLogger.of(MessageComponent.class);
 
     @Inject
     TokenProvider tokenProvider;
@@ -99,6 +106,16 @@ public class MessageComponent extends HBox {
     private void deleteMessage() {
         subscriber.subscribe(
                 this.messageService.deleteMessage("groups",groupId,this.messageItem._id())
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                message -> {
+                                    logger.info("Message Component"," Message deleted successfully");
+                                },
+                                throwable -> {
+                                    // Handle error, e.g., show error message
+                                   logger.error("Message Component"," Error deleting message", throwable);
+                                }
+                        )
         );
     }
 }
