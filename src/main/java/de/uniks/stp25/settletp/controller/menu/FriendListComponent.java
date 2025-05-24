@@ -117,7 +117,7 @@ public class FriendListComponent extends AnchorPane {
 
     @Inject
     public FriendListComponent() {
-        this.setStyle("-fx-background-color: white;");
+        this.setStyle("-fx-background-color: transparent;");
     }
 
     @OnRender

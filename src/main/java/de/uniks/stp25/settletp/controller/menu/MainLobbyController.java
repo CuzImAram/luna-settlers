@@ -156,136 +156,6 @@ public class MainLobbyController extends SimpleController {
         });
     }
 
-    @OnRender
-    public void render() {
-        disposables.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
-                usersRes -> {
-                    users.addAll(usersRes);
-                },
-                error -> {
-                    System.out.println("Error fetching users: " + error.getMessage());
-                }
-        ));
-        disposables.subscribe(
-                this.friendsService
-                        .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                friendsRes -> {
-                                    friends.addAll(friendsRes);
-                                },
-                                error -> {
-                                    System.out.println("Error fetching friends: " + error.getMessage());
-                                }
-                        )
-        );
-        disposables.subscribe(
-                this.friendsService
-                        .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                friendsRes -> {
-                                    friends.addAll(friendsRes);
-                                },
-                                error -> {
-                                    System.out.println("Error fetching friends: " + error.getMessage());
-                                }
-                        )
-        );
-        disposables.subscribe(this.webSocketClient.listen("users.*.*", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) {
-                                return;
-                            }
-                            if (user.event.contains("created")) {
-                                boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
-                                if (!exists) {
-                                    users.add(user.data);
-                                }
-                            }
-                            if (user.event.contains("updated")) {
-                                for (int i = 0; i < users.size(); i++) {
-                                    if (users.get(i)._id().equals(user.data._id())) {
-                                        users.set(i, user.data);
-                                        break;
-                                    }
-                                }
-                            }
-                            if (user.event.contains("deleted")) {
-                                users.removeIf(u -> u._id().equals(user.data._id()));
-                            }
-                        },
-                        error -> {
-                            error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
-                        }
-                ));
-        disposables.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        friendEvent -> {
-                            if (friendEvent == null || friendEvent.data == null) return;
-
-                            if (friendEvent.event.contains("created")) {
-                                boolean exists = friends.stream().anyMatch(f -> f._id().equals(friendEvent.data._id()));
-                                if (!exists) {
-                                    friends.add(friendEvent.data);
-                                }
-                            }
-                            if (friendEvent.event.contains("updated")) {
-                                for (int i = 0; i < friends.size(); i++) {
-                                    if (friends.get(i)._id().equals(friendEvent.data._id())) {
-                                        friends.set(i, friendEvent.data);
-                                        break;
-                                    }
-                                }
-                            }
-                            if (friendEvent.event.contains("deleted")) {
-                                friends.removeIf(f -> f._id().equals(friendEvent.data._id()));
-                            }
-                        }
-        ));
-
-        disposables.subscribe(
-                webSocketClient.listen("groups.*.messages.*.created", Message.class)
-                        .observeOn(fx_Scheduler) // Already puts you on JavaFX thread
-                        .subscribe(messageEvent -> {
-                            if (!tokenProvider.isMuted() && !(messageEvent.data.sender().equals(tokenProvider.getCurrentUser()._id())) && messageEvent.event.endsWith("created")) {
-                                SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
-                                User user = users.stream()
-                                        .filter(u -> u._id().equals(messageEvent.data.sender()))
-                                        .findFirst()
-                                        .orElse(null);
-                                if (user == null) {
-                                    log.warn("User not found for message: {}", messageEvent.data);
-                                }
-                                Image avatarImage = user != null ? AvatarCache.get(user.avatar(), 64, 64) : null;
-                                ImageView avatarView = new ImageView(avatarImage);
-                                avatarView.setFitWidth(48);
-                                avatarView.setFitHeight(48);
-
-                                Notifications.create()
-                                        .title(user != null ? user.name() : "New Message")
-                                        .text("You have a new message.")
-                                        .graphic(avatarImage != null ? avatarView : null)
-                                        .hideAfter(Duration.seconds(5))
-                                        .position(Pos.BOTTOM_RIGHT)
-                                        .onAction(event -> {
-                                            DirectMessageComponent component = app.initAndRender(
-                                                    directMessageComponentProvider.get(),
-                                                    Map.of("chatPartner", Objects.requireNonNull(user))
-                                            );
-                                            component.prepare(overlayPane);
-                                        })
-                                        .show();
-                            }
-                        })
-        );
-
-    }
-
-
     @OnRender(1)
     public void prepareBurgerMenu() {
         burgerMenuComponent = burgerMenuComponentProvider.get();
@@ -296,17 +166,6 @@ public class MainLobbyController extends SimpleController {
         burgerMenuComponent.prepare();
     }
 
-    @OnRender(2)
-    public void prepareFriendList() {
-        FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(), Map.of(
-                        "parent", overlayPane,
-                        "button", burgerMenuComponent.friendListButton,
-                        "userList", users,
-                        "friends", friends));
-        friendListComponent.prepare();
-        friendListComponent.setButtons();
-    }
 
     @OnRender(3)
     public void prepareWelcomeLabel() {
@@ -328,9 +187,6 @@ public class MainLobbyController extends SimpleController {
         createGameComponent.prepare(overlayPane);
     }
 
-    @OnRender(1)
-    public void renderJoinGameComponent() {
-    }
 
     @OnRender
     public void renderGames() {
