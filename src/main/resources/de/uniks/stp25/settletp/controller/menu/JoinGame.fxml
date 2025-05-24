@@ -16,7 +16,7 @@
   <children>
     <HBox alignment="CENTER_LEFT" styleClass="overlapping-pane-light">
       <children>
-        <Label text="Join - Game x">
+        <Label fx:id="joinGameLabel" text="Join - Game x">
           <HBox.margin>
             <Insets bottom="5.0" top="5.0" />
           </HBox.margin>
