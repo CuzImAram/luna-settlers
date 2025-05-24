@@ -93,7 +93,7 @@ public class MainLobbyController extends SimpleController {
     public BurgerMenuComponent burgerMenuComponent;
 
     @Inject
-    Provider<FriendListComponent> friendListComponentProvider;
+    public Provider<FriendListComponent> friendListComponentProvider;
 
     @Inject
     @SubComponent
@@ -106,16 +106,16 @@ public class MainLobbyController extends SimpleController {
     FxFor fxFor;
 
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
 
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
 
     @Inject
-    GameService gameService;
+    public GameService gameService;
 
     @Inject
-    UserService userService;
+    public UserService userService;
 
     @Inject
     FriendsService friendsService;
@@ -130,7 +130,7 @@ public class MainLobbyController extends SimpleController {
     ObservableList<Friend> friends = FXCollections.observableArrayList();
 
     @Inject
-    AuthService authService;
+    public AuthService authService;
 
     @Inject
     public Provider<GamesComponent> gamesComponentProvider;

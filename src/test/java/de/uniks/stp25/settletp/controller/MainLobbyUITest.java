@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp.controller;
 
 import javax.inject.Provider;
+
+import de.uniks.stp25.settletp.controller.menu.FriendListComponent;
 import de.uniks.stp25.settletp.controller.menu.GamesComponent;
 import de.uniks.stp25.settletp.controller.menu.JoinGameComponent;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -77,6 +79,7 @@ public class MainLobbyUITest extends ControllerTest  {
 
     @Mock
     WebSocketClient mockWebSocketClient;
+
     @Mock
     TokenProvider mockTokenProvider;
 
@@ -124,12 +127,16 @@ public class MainLobbyUITest extends ControllerTest  {
         return m;
     });
 
+    @Spy
+    Provider<FriendListComponent> friendListComponentProvider = spyProvider(() -> {return new FriendListComponent();});
+
     @BeforeEach
     public void init() {
         // Hier injizieren wir die Sub-Component-Provider in den Controller,
         // weil Dagger das im Test nicht automatisch macht:
         mainLobbyController.gamesComponentProvider = GamesComponentProvider;
         mainLobbyController.playersComponentProvider = mainLobbyPlayersComponentProvider;
+        mainLobbyController.friendListComponentProvider = friendListComponentProvider;
     }
 
     @Test
@@ -140,12 +147,17 @@ public class MainLobbyUITest extends ControllerTest  {
         User player2 = new User("2","Ruben", "offline", "1", "2", "a");
         User player3 = new User("3","Domenik", "online", "1", "2", "a");
 
-        mainLobbyController.webSocketClient = mockWebSocketClient;
-
         when(mockUserRepository.getUsers()).thenReturn(Observable.just(List.of(player1, player2, player3)));
         when(mockGamesRepository.getGames()).thenReturn(Observable.just(List.of(GAME)));
         when(mockWebSocketClient.listen("users.*.*", User.class)).thenReturn(Observable.never());
         when(mockWebSocketClient.listen("games.*.*", Game.class)).thenReturn(Observable.never());
+        when(mockTokenProvider.getCurrentUser()).thenReturn(PLAYER);
+
+        mainLobbyController.webSocketClient = mockWebSocketClient;
+        mainLobbyController.userService = mockUserService;
+        mainLobbyController.tokenProvider = mockTokenProvider;
+        mainLobbyController.gameService = mockGameService;
+        mainLobbyController.subscriber = new Subscriber();
 
         //Result:
         //All Online players appear at the top of the list
@@ -153,12 +165,12 @@ public class MainLobbyUITest extends ControllerTest  {
 
         // Act
         Platform.runLater(() -> {
-            app.show("/login/mainLobby");
+            app.show(mainLobbyController);
         });
         waitForFxEvents();
 
-        //ObservableList<Node> showedPlayer = lookup("#playersContainer").queryAs(VBox.class).getChildren();
-        //assertEquals(3, showedPlayer.size());
+        ObservableList<Node> showedPlayer = lookup("#playersContainer").queryAs(VBox.class).getChildren();
+        assertEquals(3, showedPlayer.size());
 
     }
 }
