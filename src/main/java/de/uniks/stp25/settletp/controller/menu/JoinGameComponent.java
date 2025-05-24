@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
+import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -99,6 +100,9 @@ public class JoinGameComponent extends VBox {
                     break;
                 case 429:
                     errorLabel.setText("Rate limit reached");
+                    break;
+                default:
+                    errorLabel.setText("joining failed");
                     break;
             }
         }

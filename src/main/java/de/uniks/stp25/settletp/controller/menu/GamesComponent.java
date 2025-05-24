@@ -30,7 +30,7 @@ public class GamesComponent extends HBox {
     Button joinGameButton;
 
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
 
     @Inject
     public Provider<JoinGameComponent> joinGameComponentProvider;
