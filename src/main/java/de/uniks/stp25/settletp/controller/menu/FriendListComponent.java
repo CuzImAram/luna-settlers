@@ -19,6 +19,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
@@ -64,6 +65,14 @@ public class FriendListComponent extends AnchorPane {
     private double menuWidth = 300;
 
     private final StringProperty searchText = new SimpleStringProperty("");
+
+    private static final Image BACK_ICON = new Image(
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/back_button.png").toExternalForm()
+    );
+    private static final Image SEARCH_ICON = new Image(
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/magnifying_glass.png").toExternalForm()
+    );
+
 
     @Inject
     public Provider<MenuUserComponent> menuUserComponentProvider;
@@ -114,6 +123,12 @@ public class FriendListComponent extends AnchorPane {
     @OnRender
     public void initUsers() {
         String currentUserId = tokenProvider.getCurrentUser()._id();
+        this.backIcon.setImage(BACK_ICON);
+        this.backIcon.setStyle("-fx-background-color:  transparent;");
+        this.backButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
+        this.searchIcon.setImage(SEARCH_ICON);
+        this.searchButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
+
 
         if (allUserList == null || userFriends == null) {
             System.out.println("User data not initialized");
@@ -336,9 +351,5 @@ public class FriendListComponent extends AnchorPane {
         } else {
             closeMenu();
         }
-    }
-
-    private void handleSearch(ActionEvent actionEvent) {
-        // implement search logic here
     }
 }

@@ -81,7 +81,7 @@ public class MenuUserComponent extends AnchorPane {
     public MenuUserComponent() {
     }
     private static final Image CHAT_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/openChatButtonIcon.png").toExternalForm()
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/chat.png").toExternalForm()
     );
     private static final Image OFFLINE_STATUS_ICON = new Image(
             MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/statics/offline.png").toExternalForm()

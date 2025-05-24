@@ -55,7 +55,16 @@ import java.util.*;
 @Controller
 public class MainLobbyController extends SimpleController {
 
+
+    private static final Image MUTED_ICON = new Image(
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm()
+    );
+
+    private static final Image UNMUTED_ICON = new Image(
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm()
+    );
     private static final Logger log = LogManager.getLogger(MainLobbyController.class);
+    public ImageView soundIcon;
     private ArrayList<Game> games;
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
@@ -454,10 +463,24 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void prepareMuteButton() {
         this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/sound_on.mp3");
+        }
+        toggleSoundButton.setStyle("-fx-background-color: transparent;-fx-border-color: white; -fx-border-width: 2;");
     }
 
     private void toggleMute(MouseEvent mouseEvent) {
         tokenProvider.setMuted(!tokenProvider.isMuted());
+
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+        }
         log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
     }
 
