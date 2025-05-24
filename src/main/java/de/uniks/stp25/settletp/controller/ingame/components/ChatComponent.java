@@ -64,14 +64,13 @@ public class ChatComponent extends VBox {
 
     @OnRender
     public void onRender() {
-        // Ensure scrollPane auto-scrolls to bottom on new messages
-        messages.addListener((ListChangeListener<Message>) change -> {
-            while (change.next()) {
-                if (change.wasAdded()) {
-                    Platform.runLater(() -> scrollPane.setVvalue(1.0));
-                }
-            }
-        });
+        // Auto-scroll to bottom when the message list pane changes height
+        // Scroll immediately to bottom
+        scrollPane.setVvalue(1.0);
+        // Listen for height changes (due to new messages) and scroll to bottom
+        messageListPane.heightProperty().addListener((obs, oldHeight, newHeight) ->
+            Platform.runLater(() -> scrollPane.setVvalue(1.0))
+        );
         // Dynamic rendering of messages
         subscriber.subscribe(
             fxFor.of(

@@ -1,13 +1,13 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
@@ -31,8 +31,6 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -66,34 +64,24 @@ import java.util.*;
 @Controller
 public class MainLobbyController extends SimpleController {
 
-    private ArrayList<Game> openGames;
-    private ArrayList<Game> runningGames;
+    private ArrayList<Game> games;
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
 
-    @FXML
     public StackPane overlayPane;
-    @FXML
     public Label welcomeLabel;
-    @FXML
     public Button toggleSoundButton;
-    @FXML
     public VBox playersContainer;
-    @FXML
     public VBox gamesContainer;
-    @FXML
     public Button createGameButton;
-    @FXML
     public Button logoutButton;
-    @FXML
     public Button burgerMenuButton;
 
     @Inject
-    @SubComponent
-    public BurgerMenuComponent burgerMenuComponent;
+    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
 
     @Inject
-    public Provider<FriendListComponent> friendListComponentProvider;
+    Provider<FriendListComponent> friendListComponentProvider;
 
     @Inject
     @SubComponent
@@ -104,24 +92,22 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     FxFor fxFor;
+    @Inject
+    TokenProvider tokenProvider;
 
     @Inject
-    public TokenProvider tokenProvider;
+    Subscriber subscriber;
 
     @Inject
-    public Subscriber subscriber;
+    GameService gameService;
 
     @Inject
-    public GameService gameService;
-
-    @Inject
-    public UserService userService;
+    UserService userService;
 
     @Inject
     FriendsService friendsService;
-
     @Inject
-    public WebSocketClient webSocketClient;
+    WebSocketClient webSocketClient;
 
     @Inject
     GroupsService groupsService;
@@ -130,13 +116,15 @@ public class MainLobbyController extends SimpleController {
     ObservableList<Friend> friends = FXCollections.observableArrayList();
 
     @Inject
-    public AuthService authService;
+    AuthService authService;
+    @Inject
+    Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
-    public Provider<GamesComponent> gamesComponentProvider;
+    Provider<MainLobbyPlayersComponent> playersComponentProvider;
 
-    @Inject
-    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    BurgerMenuComponent burgerMenuComponent;
+
 
     @Inject
     public MainLobbyController() {
@@ -190,14 +178,23 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender(1)
     public void prepareBurgerMenu() {
-        burgerMenuComponent.prepare(overlayPane, burgerMenuButton);
+        burgerMenuComponent = burgerMenuComponentProvider.get();
+        app.initAndRender(burgerMenuComponent, Map.of(
+                "parent", overlayPane,
+                "button", burgerMenuButton
+        ));
+        burgerMenuComponent.prepare();
     }
 
-    @OnRender
+    @OnRender(2)
     public void prepareFriendList() {
         FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(),Map.of("userList", users, "friends", friends));
-        friendListComponent.prepare(overlayPane, burgerMenuComponent.friendListButton);
+                app.initAndRender(friendListComponentProvider.get(),Map.of(
+                        "parent", overlayPane,
+                        "button", burgerMenuComponent.friendListButton,
+                        "userList", users,
+                        "friends", friends));
+        friendListComponent.prepare();
         friendListComponent.setButtons();
     }
 
@@ -215,24 +212,16 @@ public class MainLobbyController extends SimpleController {
     }
 
     @OnRender
-    public void renderWelcomeLabel(){
-        welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
-    }
-
-    @OnRender
     public void renderGames() {
         Observable<List<Game>> obsGames = gameService.getGames();
-        if (openGames == null) {
-            openGames = new ArrayList<>();
-        }
-        if(runningGames == null){
-            runningGames = new ArrayList<>();
+        if (games == null) {
+            games = new ArrayList<>();
         }
         obsGames.observeOn(fx_Scheduler).subscribe(
                 receivedGames -> {
+                    System.out.println(receivedGames.size());
                     for (Game game : receivedGames) {
-                        //TODO sort games in openGames and runningGames depending on the state
-                        openGames.add(game);
+                        games.add(game);
                     }
                     updateGames();
                 },
@@ -247,19 +236,18 @@ public class MainLobbyController extends SimpleController {
         subscriber.subscribe(
                 this.webSocketClient.listen("games.*.*", Game.class).observeOn(fx_Scheduler).subscribe(
                         gameEvt -> {
-                            //TODO sort games in openGames and runningGames depending on the state
                             if (gameEvt.event.contains("created")) {
-                                openGames.add(gameEvt.data);
+                                games.add(gameEvt.data);
                             } else if (gameEvt.event.contains("updated")) {
-                                for (int i = 0; i < openGames.size(); i++) {
-                                    if (openGames.get(i)._id().equals(gameEvt.data._id())) {
-                                        openGames.set(i, gameEvt.data);
+                                for (int i = 0; i < games.size(); i++) {
+                                    if (games.get(i)._id().equals(gameEvt.data._id())) {
+                                        games.set(i, gameEvt.data);
                                     }
                                 }
                             } else if (gameEvt.event.contains("deleted")) {
-                                for (int i = 0; i < openGames.size(); i++) {
-                                    if (openGames.get(i)._id().equals(gameEvt.data._id())) {
-                                        openGames.remove(i);
+                                for (int i = 0; i < games.size(); i++) {
+                                    if (games.get(i)._id().equals(gameEvt.data._id())) {
+                                        games.remove(i);
                                     }
                                 }
                             }
@@ -272,15 +260,9 @@ public class MainLobbyController extends SimpleController {
     }
 
     private void updateGames() {
-        openGames.sort(Comparator.comparing(Game::createdAt).reversed());
-        runningGames.sort(Comparator.comparing(Game::createdAt).reversed());
+        games.sort(Comparator.comparing(Game::createdAt).reversed());
         gamesContainer.getChildren().clear();
-        for (Game game : openGames) {
-            GamesComponent gamesComponent = gamesComponentProvider.get();
-            app.initAndRender(gamesComponent, Map.of("item", game, "overlayPane", overlayPane));
-            gamesContainer.getChildren().add(gamesComponent);
-        }
-        for (Game game : runningGames) {
+        for (Game game : games) {
             GamesComponent gamesComponent = gamesComponentProvider.get();
             app.initAndRender(gamesComponent, Map.of("item", game, "overlayPane", overlayPane));
             gamesContainer.getChildren().add(gamesComponent);
@@ -382,26 +364,6 @@ public class MainLobbyController extends SimpleController {
         }
     }
 
-    @OnRender
-    public void prepareStatusLabel() {
-        if (tokenProvider.getCurrentUser() == null) {
-            return; // Skip if no user is logged in (during testing)
-        }
-        disposables.subscribe(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) return;
-                            // update the status label in the burger menu
-                            Platform.runLater(() ->
-                                    burgerMenuComponent.getStatusLabel()
-                                            .setText("Status: " + user.data.status())
-                            );
-                        }
-                )
-        );
-    }
-
     @FXML
     public void createGameButtonClicked() {
         // Öffne das CreateGame-Overlay
@@ -411,13 +373,11 @@ public class MainLobbyController extends SimpleController {
 
     @OnDestroy
     public void destroyController() {
-        subscriber.dispose();
         super.dispose();
     }
 
     @FXML
     public void handleLogoutButton() {
-        userService.setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE).subscribe();
         Disposable dis = authService.logout()
                 .observeOn(fx_Scheduler).subscribe(
                         response -> {

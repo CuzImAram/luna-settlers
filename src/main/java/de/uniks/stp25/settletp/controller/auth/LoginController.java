@@ -24,7 +24,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import retrofit2.HttpException;
 
-@Title("Login")
+@Title("Luna Settlers")
 @Controller
 public class LoginController extends SimpleController {
 
