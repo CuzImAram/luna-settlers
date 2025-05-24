@@ -7,6 +7,9 @@ import de.uniks.stp25.settletp.routing.Routes;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.logging.Level;
+
+import javafx.scene.Scene;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
@@ -32,8 +35,6 @@ public class App extends FulibFxApp {
         .mainApp(this)
         .build();
 
-    primaryStage.setWidth(600);
-    primaryStage.setHeight(400);
     // init Dagger injection
     primaryStage.setWidth(600);
     primaryStage.setHeight(400);
@@ -47,8 +48,8 @@ public class App extends FulibFxApp {
       show("login/login");
     } catch (Exception e) {
       LOGGER.log(Level.SEVERE, "Error starting application", e);
+
     }
-  }
 
   public void setComponent(MainComponent component) {
     this.component = component;
