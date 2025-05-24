@@ -133,6 +133,13 @@ public class MainLobbyController extends SimpleController {
     @OnInit
     public void initController() {
         super.init();
+        // stage formatting
+        Platform.runLater(() -> {
+            app.stage().setResizable(true);
+            app.stage().setWidth(1536);
+            app.stage().setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
+            app.stage().centerOnScreen();
+        });
     }
 
     @OnRender
@@ -196,6 +203,11 @@ public class MainLobbyController extends SimpleController {
                         "friends", friends));
         friendListComponent.prepare();
         friendListComponent.setButtons();
+    }
+
+    @OnRender(3)
+    public void prepareWelcomeLabel() {
+        welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
     }
 
     /**
