@@ -28,6 +28,7 @@ import javax.inject.Inject;
 @Component(view = "MessageView.fxml")
 public class MessageComponent extends HBox {
     private static final Logger log = LogManager.getLogger(MessageComponent.class);
+
     @FXML
     private Text messageText;
     @FXML
@@ -73,13 +74,28 @@ public class MessageComponent extends HBox {
         this.setAlignment(isOwn ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
         getChildren().setAll(isOwn ? spacer : bubble, isOwn ? bubble : spacer);
 
-        // Create popup with delete button
+        // === Delete Popup ===
         Popup deletePopup = new Popup();
         Button deleteButton = new Button("Delete");
         deleteButton.setStyle("-fx-background-color: red; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 6 12;");
         deletePopup.getContent().add(deleteButton);
 
-        // Right-click to show delete button
+        // === Confirmation Popup ===
+        Popup confirmPopup = new Popup();
+        VBox confirmBox = new VBox(10);
+        confirmBox.setStyle("-fx-background-color: white; -fx-padding: 10; -fx-border-color: black; -fx-border-width: 1;");
+        Label confirmLabel = new Label("Are you sure you want to delete this message?");
+        Button yesButton = new Button("Yes");
+        Button cancelButton = new Button("Cancel");
+        yesButton.setStyle("-fx-background-color: red; -fx-text-fill: white;");
+        cancelButton.setStyle("-fx-background-color: gray; -fx-text-fill: white;");
+        HBox confirmButtons = new HBox(10, yesButton, cancelButton);
+        confirmBox.getChildren().addAll(confirmLabel, confirmButtons);
+        confirmPopup.getContent().add(confirmBox);
+
+        // === Event handlers ===
+
+        // Show delete popup on right-click
         bubble.setOnMousePressed(event -> {
             if (event.getButton() == MouseButton.SECONDARY && isOwn) {
                 deletePopup.show(bubble, event.getScreenX(), event.getScreenY());
@@ -88,33 +104,37 @@ public class MessageComponent extends HBox {
             }
         });
 
-        // Hide popup on left-click anywhere
+        // Hide delete popup on other clicks
         this.setOnMousePressed(event -> {
             if (event.getButton() != MouseButton.SECONDARY) {
                 deletePopup.hide();
+                confirmPopup.hide();
             }
         });
 
-        // Delete button logic
+        // Show confirmation popup when delete is clicked
         deleteButton.setOnAction(e -> {
             deletePopup.hide();
-            deleteMessage();
-            // TODO: implement actual delete logic (e.g., call MessageService)
+            confirmPopup.show(bubble, deletePopup.getX(), deletePopup.getY());
         });
+
+        // Confirm deletion
+        yesButton.setOnAction(e -> {
+            confirmPopup.hide();
+            deleteMessage();
+        });
+
+        // Cancel deletion
+        cancelButton.setOnAction(e -> confirmPopup.hide());
     }
 
     private void deleteMessage() {
         subscriber.subscribe(
-                this.messageService.deleteMessage("groups",groupId,this.messageItem._id())
+                this.messageService.deleteMessage("groups", groupId, this.messageItem._id())
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
-                                message -> {
-                                    logger.info("Message Component"," Message deleted successfully");
-                                },
-                                throwable -> {
-                                    // Handle error, e.g., show error message
-                                   logger.error("Message Component"," Error deleting message", throwable);
-                                }
+                                message -> logger.info("Message Component", "Message deleted successfully"),
+                                throwable -> logger.error("Message Component", "Error deleting message", throwable)
                         )
         );
     }
