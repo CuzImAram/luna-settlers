@@ -104,7 +104,7 @@
     <!-- Progress + Sign In -->
     <HBox alignment="CENTER">
       <ProgressIndicator fx:id="loginProgressIndicator" visible="false" />
-      <Button fx:id="signInButton" minHeight="52.0" mnemonicParsing="false" onAction="#handleSignInButton" styleClass="auth-button" text="Sign In" />
+      <Button fx:id="signInButton" defaultButton="true" minHeight="52.0" mnemonicParsing="false" onAction="#handleSignInButton" styleClass="auth-button" text="Sign In" />
          <Region prefHeight="32.0" prefWidth="32.0" />
     </HBox>
 

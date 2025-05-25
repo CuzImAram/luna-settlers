@@ -12,6 +12,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -41,7 +42,7 @@ public class MenuUserComponent extends AnchorPane {
     @FXML
     private ImageView profileImage;
     @FXML
-    private Text username;
+    private Label username;
     @FXML
     private HBox friendButtons;
     @FXML
@@ -63,7 +64,7 @@ public class MenuUserComponent extends AnchorPane {
     @Inject
     public Provider<DirectMessageComponent> directMessageControllerProvider;
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
     @Inject
     FriendsService friendsService;
     @Inject
@@ -74,7 +75,7 @@ public class MenuUserComponent extends AnchorPane {
     @Param("newMessages")
     ObservableList<User> newMessages;
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
     @Param("overlayPane")
     public StackPane overlayPane;
     @Param("friend")
@@ -84,17 +85,12 @@ public class MenuUserComponent extends AnchorPane {
     @Inject
     public MenuUserComponent() {
     }
-    private static final Image CHAT_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/chat.png").toExternalForm()
-    );
+
     private static final Image OFFLINE_STATUS_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/statics/offline.png").toExternalForm()
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/offline.png").toExternalForm()
     );
     private static final Image ONLINE_STATUS_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/statics/online.png").toExternalForm()
-    );
-    private static final Image NEW_MESSAGE_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/red_message_bubble.png").toExternalForm()
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png").toExternalForm()
     );
 
     private final Map<String, DirectMessageComponent> directMessages = new HashMap<>();
@@ -105,8 +101,7 @@ public class MenuUserComponent extends AnchorPane {
         if (user == null) return;
 
         username.setText(user.name());
-        chatIcon.setImage(CHAT_ICON);
-        Image avatarImage = AvatarCache.get(user.avatar(), 64, 64);
+        Image avatarImage = AvatarCache.get(user.avatar(), 32, 32);
         Platform.runLater(() -> profileImage.setImage(avatarImage));
         newMessages.addListener((ListChangeListener<User>) change -> {
             while (change.next()) {
@@ -142,7 +137,6 @@ public class MenuUserComponent extends AnchorPane {
         );
 
 
-
 // ✅ Show correct UI button(s)
         if (isFriend || requestSent) {
             // Friend already or request already sent -> show nothing
@@ -164,12 +158,11 @@ public class MenuUserComponent extends AnchorPane {
             friendButtons.setManaged(false);
         }
 
-        if(user.status().equals("offline")) {
+        if (user.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
         } else {
             statusIcon.setImage(ONLINE_STATUS_ICON);
         }
-
 
 
         // Preload chat component for this user
@@ -182,11 +175,9 @@ public class MenuUserComponent extends AnchorPane {
 
     private void updateNewMessageIcon(boolean hasNewMessage) {
         if (hasNewMessage) {
-            this.newMessageIcon.setImage(NEW_MESSAGE_ICON);
             this.newMessageIcon.setVisible(true);
             this.newMessageIcon.setManaged(true);
         } else {
-            this.newMessageIcon.setImage(null);
             this.newMessageIcon.setVisible(false);
             this.newMessageIcon.setManaged(false);
         }
@@ -260,6 +251,7 @@ public class MenuUserComponent extends AnchorPane {
     private void handleDeclineRequest() {
 
     }
+
     private void handleSendRequest() {
 
     }

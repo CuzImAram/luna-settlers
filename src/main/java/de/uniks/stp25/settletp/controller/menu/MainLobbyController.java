@@ -66,13 +66,8 @@ import java.util.*;
 public class MainLobbyController extends SimpleController {
 
 
-    private static final Image MUTED_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm()
-    );
-
-    private static final Image UNMUTED_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm()
-    );
+    private static Image MUTED_ICON;
+    private static Image UNMUTED_ICON;
     private static final Logger log = LogManager.getLogger(MainLobbyController.class);
     public ImageView soundIcon;
     private ArrayList<Game> games;
@@ -98,7 +93,7 @@ public class MainLobbyController extends SimpleController {
     public Provider<CreateGameComponent> createGameComponentProvider;
 
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
     @Inject
     Provider<DirectMessageComponent> directMessageComponentProvider;
 
@@ -175,18 +170,6 @@ public class MainLobbyController extends SimpleController {
             welcomeLabel.setText("Welcome, Anon");
         }
     }
-
-    /**
-     * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und
-     * initial versteckt.
-     */
-    @OnRender
-    public void prepareCreateGame() {
-        createGameComponent = createGameComponentProvider.get();
-        app.initAndRender(createGameComponent);
-        createGameComponent.prepare(overlayPane);
-    }
-
 
     @OnRender
     public void renderGames() {
@@ -341,16 +324,25 @@ public class MainLobbyController extends SimpleController {
         }
     }
 
+    private void ensureSoundIconsLoaded() {
+        if (MUTED_ICON == null) {
+            MUTED_ICON = new Image(MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm());
+        }
+        if (UNMUTED_ICON == null) {
+            UNMUTED_ICON = new Image(MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm());
+        }
+    }
+
     @OnRender
     public void prepareMuteButton() {
+        ensureSoundIconsLoaded();
         this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
         if (tokenProvider.isMuted()) {
             soundIcon.setImage(MUTED_ICON);
         } else {
             soundIcon.setImage(UNMUTED_ICON);
-            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/sound_on.mp3");
         }
-        toggleSoundButton.setStyle("-fx-background-color: transparent;-fx-border-color: white; -fx-border-width: 2;");
+        toggleSoundButton.setStyle("-fx-background-color: transparent;");
     }
 
     private void toggleMute(MouseEvent mouseEvent) {
@@ -365,10 +357,10 @@ public class MainLobbyController extends SimpleController {
     }
 
     @FXML
-    public void createGameButtonClicked() {
-        // Öffne das CreateGame-Overlay
-
-        createGameComponent.open();
+    public void handleCreateGameButton() {
+        createGameComponent = createGameComponentProvider.get();
+        app.initAndRender(createGameComponent);
+        overlayPane.getChildren().add(createGameComponent);
     }
 
     @OnDestroy

@@ -15,11 +15,7 @@
   <children>
     <!-- Player avatar -->
     <ImageView fx:id="avatarImage" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true"
-      preserveRatio="true">
-      <image>
-        <Image url="@../../../assets/avatars/default_avatar.png"/>
-      </image>
-    </ImageView>
+      preserveRatio="true" />
 
     <VBox alignment="BOTTOM_CENTER" style="-fx-background-color: transparent;">
       <children>

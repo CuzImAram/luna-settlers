@@ -44,6 +44,10 @@ public class Routes {
     public Routes() {
         // Constructor for Dagger injection
     }
+    
+    @Route("login/mainLobby/gameLobby/inGame")
+    @Inject
+    public javax.inject.Provider<de.uniks.stp25.settletp.controller.ingame.InGameController> inGameController;
 
 
 }

@@ -18,6 +18,7 @@ import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -46,33 +47,39 @@ import java.util.stream.Collectors;
 @Component(view = "Friendslist.fxml")
 public class FriendListComponent extends AnchorPane {
 
-    @FXML private Text pendingText;
-    @FXML private ListView<User> pendingRequests;
-    @FXML private ListView<User> addableListView;
-    @FXML private AnchorPane root;
-    @FXML private Button backButton;
-    @FXML private ImageView backIcon;
-    @FXML private TextField searchField;
-    @FXML private Button searchButton;
-    @FXML private ImageView searchIcon;
-    @FXML private ImageView menuIcon;
-    @FXML private ScrollPane friendsScrollPane;
-    @FXML public ListView<User> friendsList;
-    @FXML private ScrollPane addableScrollPane;
+    @FXML
+    private Label pendingText;
+    @FXML
+    private ListView<User> pendingRequests;
+    @FXML
+    private ListView<User> addableListView;
+    @FXML
+    private AnchorPane root;
+    @FXML
+    private Button backButton;
+    @FXML
+    private Button burgerMenuButton;
+    @FXML
+    private ImageView backIcon;
+    @FXML
+    private TextField searchField;
+    @FXML
+    private Button searchButton;
+    @FXML
+    private ImageView searchIcon;
+    @FXML
+    private ImageView menuIcon;
+    @FXML
+    private ScrollPane friendsScrollPane;
+    @FXML
+    public ListView<User> friendsList;
+    @FXML
+    private ScrollPane addableScrollPane;
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
-    private double menuWidth = 300;
 
     private final StringProperty searchText = new SimpleStringProperty("");
-
-    private static final Image BACK_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/back_button.png").toExternalForm()
-    );
-    private static final Image SEARCH_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/magnifying_glass.png").toExternalForm()
-    );
-
 
     @Inject
     public Provider<MenuUserComponent> menuUserComponentProvider;
@@ -111,25 +118,17 @@ public class FriendListComponent extends AnchorPane {
     SortedList<User> sortedPendingFriends;
 
 
-
     FilteredList<User> friends;
     FilteredList<User> nonFriends;
     FilteredList<User> pendingFriends;
 
     @Inject
     public FriendListComponent() {
-        this.setStyle("-fx-background-color: transparent;");
     }
 
     @OnRender
     public void initUsers() {
         String currentUserId = tokenProvider.getCurrentUser()._id();
-        this.backIcon.setImage(BACK_ICON);
-        this.backIcon.setStyle("-fx-background-color:  transparent;");
-        this.backButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
-        this.searchIcon.setImage(SEARCH_ICON);
-        this.searchButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
-
 
         if (allUserList == null || userFriends == null) {
             System.out.println("User data not initialized");
@@ -169,7 +168,6 @@ public class FriendListComponent extends AnchorPane {
         addableListView.setItems(sortedNonFriends);
         friendsList.setItems(sortedFriends);
         pendingRequests.setItems(sortedPendingFriends);
-
 
 
         addableListView.setCellFactory(listView -> new ListCell<>() {
@@ -235,6 +233,7 @@ public class FriendListComponent extends AnchorPane {
         pendingText.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
         pendingText.managedProperty().bind(pendingText.visibleProperty());
     }
+
     private Predicate<User> isNonFriend(String currentUserId) {
         return user -> {
             if (user._id().equals(currentUserId)) {
@@ -276,7 +275,7 @@ public class FriendListComponent extends AnchorPane {
                 );
     }
 
-    private void handleSearch(MouseEvent mouseEvent) {
+    private void handleSearch(ActionEvent actionEvent) {
         String query = searchField.getText();
         searchText.set(query != null ? query.trim() : "");
 
@@ -284,19 +283,19 @@ public class FriendListComponent extends AnchorPane {
 
     public void prepare() {
         createClickBlocker(parentRoot);
-        setTranslateX(prefWidth(-1));
         setVisible(false);
         setManaged(false);
         parentRoot.getChildren().add(this);
         button.setOnAction(this::handleFriendListButton);
+        burgerMenuButton.setOnAction(this::handleCloseChat);
     }
 
     public void setButtons() {
-        backButton.setOnMouseClicked(this::handleCloseChat);
-        searchButton.setOnMouseClicked(this::handleSearch);
+        backButton.setOnAction(this::handleCloseChat);
+        searchButton.setOnAction(this::handleSearch);
     }
 
-    private void handleCloseChat(MouseEvent mouseEvent) {
+    private void handleCloseChat(ActionEvent actionEvent) {
         closeMenu();
     }
 
@@ -318,14 +317,12 @@ public class FriendListComponent extends AnchorPane {
     }
 
     private void openMenu() {
-        if (parentRoot != null) {
-            menuWidth = parentRoot.getWidth() / 2;
-        }
-
-        this.setPrefWidth(menuWidth);
-        this.setMaxWidth(menuWidth);
-        this.setMinWidth(menuWidth);
-        this.setTranslateX(menuWidth);
+        // Align this menu to the top-right corner
+        StackPane.setAlignment(this, Pos.TOP_RIGHT);
+        // Limit menu height to at most 65% of parent height
+        this.prefHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
+        this.maxHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
+        this.setTranslateX(this.getPrefWidth());
 
         clickBlocker.setMouseTransparent(false);
         clickBlocker.toFront();
@@ -345,7 +342,7 @@ public class FriendListComponent extends AnchorPane {
         clickBlocker.setMouseTransparent(true);
 
         TranslateTransition slideOut = new TranslateTransition(Duration.millis(200), this);
-        slideOut.setToX(menuWidth);
+        slideOut.setToX(this.getPrefWidth());
         slideOut.setOnFinished(e -> {
             this.setVisible(false);
             this.setManaged(false);

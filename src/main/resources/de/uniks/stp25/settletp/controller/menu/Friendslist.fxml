@@ -2,58 +2,91 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Text?>
+<?import javafx.scene.text.Font?>
 
-<fx:root stylesheets="@../../style/general.css" type="AnchorPane" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.FriendListComponent">
+<fx:root maxWidth="-Infinity" minWidth="-Infinity" prefWidth="380.0" stylesheets="@../../style/general.css" type="AnchorPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.FriendListComponent">
 
     <children>
-        <VBox spacing="10.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+        <VBox spacing="10.0" styleClass="dark-pane-friendlist" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
             <padding>
-                <Insets bottom="10" left="10" right="10" top="10" />
+                <Insets bottom="3.0" left="3.0" right="3.0" top="3.0" />
             </padding>
 
             <!-- Top Bar -->
             <HBox alignment="CENTER_LEFT" spacing="10">
-                <Button fx:id="backButton">
+                <Button fx:id="backButton" style="-fx-background-color: transparent;">
                     <graphic>
-                        <ImageView fx:id="backIcon" fitHeight="20" fitWidth="20" preserveRatio="true" />
+                        <ImageView fx:id="backIcon" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+                            <image>
+                                <Image url="@../../assets/icons/back_button.png" />
+                            </image>
+                        </ImageView>
                     </graphic>
                 </Button>
-                <Text style="-fx-font-size: 18px; -fx-font-weight: bold;" text="Friendlist" />
+                <Label text="Friendlist">
+                    <font>
+                        <Font size="22.0" />
+                    </font>
+                </Label>
                 <Region HBox.hgrow="ALWAYS" />
-                <ImageView fx:id="menuIcon" fitHeight="20" fitWidth="20" />
-            </HBox>
-
-            <!-- Search Field with Button -->
-            <HBox alignment="CENTER_LEFT" spacing="5.0">
-                <TextField fx:id="searchField" promptText="Search" HBox.hgrow="ALWAYS" />
-                <Button fx:id="searchButton">
+                <Button fx:id="burgerMenuButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
                     <graphic>
-                        <ImageView fx:id="searchIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true" />
+                        <ImageView fx:id="menuicon" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                            <image>
+                                <Image url="@../../assets/icons/burger_menu.png" />
+                            </image>
+                        </ImageView>
                     </graphic>
                 </Button>
             </HBox>
+             <StackPane alignment="CENTER_RIGHT">
+                 <children>
+                     <TextField fx:id="searchField" prefHeight="40.0" promptText="Search" style="-fx-font-size: 16;">
+                         <font>
+                             <Font size="16.0" />
+                         </font>
+                     </TextField>
+                     <Button fx:id="searchButton" style="-fx-background-color: transparent;">
+                         <graphic>
+                             <ImageView fx:id="searchIcon" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                                 <image>
+                                     <Image url="@../../assets/icons/magnifying_glass.png" />
+                                 </image>
+                             </ImageView>
+                         </graphic>
+                     </Button>
+                 </children>
+             </StackPane>
+            <Label fx:id="pendingText" text="Pending Requests">
+            <padding>
+               <Insets left="5.0" />
+            </padding></Label>
 
-            <!-- Pending Requests -->
-            <Text fx:id="pendingText" style="-fx-font-size: 14px; -fx-fill: gray;" text="Pending Requests" />
-
-            <ListView fx:id="pendingRequests" VBox.vgrow="NEVER" />
+            <ListView fx:id="pendingRequests" maxHeight="200.0" minHeight="0.0" style="-fx-background-color: transparent;" stylesheets="@../../style/friendlist.css" VBox.vgrow="NEVER" />
+            <Label text="Friends">
+            <padding>
+               <Insets left="5.0" />
+            </padding></Label>
 
             <!-- Friends List -->
-            <ListView fx:id="friendsList" VBox.vgrow="ALWAYS" />
-
-            <!-- Divider -->
-            <Text style="-fx-font-size: 14px; -fx-fill: gray;" text="You can add" />
+            <ListView fx:id="friendsList" maxHeight="240.0" minHeight="0.0" style="-fx-background-color: transparent;" stylesheets="@../../style/friendlist.css" VBox.vgrow="NEVER" />
+            <Label text="You can add">
+            <padding>
+               <Insets left="5.0" />
+            </padding></Label>
 
             <!-- Addable Users ListView -->
-            <ListView fx:id="addableListView" VBox.vgrow="ALWAYS" />
+            <ListView fx:id="addableListView" maxHeight="300.0" style="-fx-background-color: transparent;" stylesheets="@../../style/friendlist.css" VBox.vgrow="NEVER" />
         </VBox>
     </children>
 </fx:root>

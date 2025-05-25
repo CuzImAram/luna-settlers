@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
@@ -42,8 +42,8 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public GameMembersService gameMembersService;
     @Param("tokenProvider")
     public TokenProvider tokenProvider;
-    @Param("game")
-    public Game game;
+    @Param("gameCache")
+    public GameCache gameCache;
     @Param("playerList")
     public ObservableList<Member> playerList;
 
@@ -54,32 +54,47 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
 
     @OnRender
     public void renderPlayerList() {
-        log.info("GameLobby", "GameLobbyPlayerListComponent.renderPlayerList: game = {}", game);
+        log.info("GameLobby", "GameLobbyPlayerListComponent.renderPlayerList: game = {}", gameCache.get());
         // Ensure TilePane fills the ScrollPane viewport
         itemListPane.prefWidthProperty().unbind();
         itemListPane.prefWidthProperty().bind(this.widthProperty());
         itemListPane.prefHeightProperty().unbind();
         itemListPane.prefHeightProperty().bind(this.heightProperty());
         itemListPane.getChildren().clear();
-        // Dynamically render each player item
-        // Pass the game to each item for host logic
-        // Render each player with host/kick controls
-        subscriber.subscribe(
-            fxFor.of(
-                itemListPane,
-                playerList,
-                playerListItemComponentProvider,
-                Map.of(
-                    "game", game,
-                    "gameMembersService", gameMembersService,
-                    "subscriber", subscriber,
-                    "tokenProvider", tokenProvider
-                ),
-                (node, member) -> {
-                    log.info("WS", "Adding player item for member: {}", member);
-                }
-            ).disposable()
-        );
+        // Dynamically render each player item via FxFor (with fallback on errors)
+        itemListPane.getChildren().clear();
+        try {
+            // Pass the game to each item for host logic, plus services
+            var disposable = fxFor.of(
+                    itemListPane,
+                    playerList,
+                    playerListItemComponentProvider,
+                    Map.of(
+                        "gameCache", gameCache,
+                        "playerList", playerList,
+                        "gameMembersService", gameMembersService,
+                        "subscriber", subscriber,
+                        "tokenProvider", tokenProvider
+                    ),
+                    (node, member) -> log.info("WS", "Adding player item for member: {}", member)
+                )
+                .disposable();
+            subscriber.subscribe(disposable);
+        } catch (Exception e) {
+            log.error("GameLobby", "FxFor failed, falling back to manual player list render", e);
+            // Fallback: simple manual add of all current players
+            for (Member m : playerList) {
+                GameLobbyPlayerListItemComponent comp = playerListItemComponentProvider.get();
+                comp.member = m;
+                comp.gameCache = gameCache;
+                comp.playerList = playerList;
+                comp.gameMembersService = gameMembersService;
+                comp.subscriber = subscriber;
+                comp.tokenProvider = tokenProvider;
+                comp.renderPlayerInfos();
+                itemListPane.getChildren().add(comp);
+            }
+        }
     }
 
     @OnDestroy

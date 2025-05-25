@@ -126,7 +126,7 @@
       <!-- Progress + Sign Up -->
       <HBox alignment="CENTER" spacing="10">
         <ProgressIndicator fx:id="registerProgressIndicator" prefHeight="24" prefWidth="24" visible="false" />
-        <Button fx:id="signUpButton" mnemonicParsing="false" onAction="#handleSignUp" styleClass="auth-button" text="Sign Up" />
+        <Button fx:id="signUpButton" defaultButton="true" mnemonicParsing="false" onAction="#handleSignUp" styleClass="auth-button" text="Sign Up" />
             <Region prefHeight="32.0" prefWidth="32.0" />
       </HBox>
 

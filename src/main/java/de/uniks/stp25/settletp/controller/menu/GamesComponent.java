@@ -70,6 +70,5 @@ public class GamesComponent extends HBox {
         JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
         app.initAndRender(joinGameComponent, Map.of("game", game));
         overlayPane.getChildren().add(joinGameComponent);
-
     }
 }
