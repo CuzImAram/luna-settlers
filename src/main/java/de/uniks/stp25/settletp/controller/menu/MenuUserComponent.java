@@ -63,7 +63,7 @@ public class MenuUserComponent extends AnchorPane {
     @Inject
     public Provider<DirectMessageComponent> directMessageControllerProvider;
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
     @Inject
     FriendsService friendsService;
     @Inject
@@ -74,7 +74,7 @@ public class MenuUserComponent extends AnchorPane {
     @Param("newMessages")
     ObservableList<User> newMessages;
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
     @Param("overlayPane")
     public StackPane overlayPane;
     @Param("friend")
@@ -84,6 +84,7 @@ public class MenuUserComponent extends AnchorPane {
     @Inject
     public MenuUserComponent() {
     }
+
     private static final Image CHAT_ICON = new Image(
             MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/chat.png").toExternalForm()
     );
@@ -142,7 +143,6 @@ public class MenuUserComponent extends AnchorPane {
         );
 
 
-
 // ✅ Show correct UI button(s)
         if (isFriend || requestSent) {
             // Friend already or request already sent -> show nothing
@@ -164,12 +164,11 @@ public class MenuUserComponent extends AnchorPane {
             friendButtons.setManaged(false);
         }
 
-        if(user.status().equals("offline")) {
+        if (user.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
         } else {
             statusIcon.setImage(ONLINE_STATUS_ICON);
         }
-
 
 
         // Preload chat component for this user
@@ -260,6 +259,7 @@ public class MenuUserComponent extends AnchorPane {
     private void handleDeclineRequest() {
 
     }
+
     private void handleSendRequest() {
 
     }
