@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.util;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.spi.ExtendedLogger;
 
 public class AppLogger {
@@ -23,7 +22,7 @@ public class AppLogger {
 
     // DEBUG
     public void debug(String prefix, String msg, Object... params) {
-        if (logger.isEnabled(Level.DEBUG, (Marker) null, null)) {
+        if (logger.isEnabled(Level.DEBUG, null, null)) {
             logger.logIfEnabled(
                 FQCN,
                 Level.DEBUG,
@@ -36,28 +35,28 @@ public class AppLogger {
 
     // INFO
     public void info(String prefix, String msg, Object... params) {
-        if (logger.isEnabled(Level.INFO, (Marker) null, null)) {
+        if (logger.isEnabled(Level.INFO, null, null)) {
             logger.logIfEnabled(FQCN, Level.INFO, null, format(prefix, msg), params);
         }
     }
 
     // WARN
     public void warn(String prefix, String msg, Object... params) {
-        if (logger.isEnabled(Level.WARN, (Marker) null, null)) {
+        if (logger.isEnabled(Level.WARN, null, null)) {
             logger.logIfEnabled(FQCN, Level.WARN, null, format(prefix, msg), params);
         }
     }
 
     // ERROR ohne Exception
     public void error(String prefix, String msg, Object... params) {
-        if (logger.isEnabled(Level.ERROR, (Marker) null, null)) {
+        if (logger.isEnabled(Level.ERROR, null, null)) {
             logger.logIfEnabled(FQCN, Level.ERROR, null, format(prefix, msg), params);
         }
     }
 
     // ERROR mit Throwable
     public void error(String prefix, String msg, Throwable t) {
-        if (logger.isEnabled(Level.ERROR, (Marker) null, null)) {
+        if (logger.isEnabled(Level.ERROR, null, null)) {
             logger.logIfEnabled(FQCN, Level.ERROR, null, format(prefix, msg), t);
         }
     }

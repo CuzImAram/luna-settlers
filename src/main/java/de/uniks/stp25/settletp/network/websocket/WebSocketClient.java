@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.network.websocket;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.CustomObjectMapper;
@@ -9,11 +8,6 @@ import io.reactivex.rxjava3.core.Observable;
 import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
-import java.util.regex.Pattern;
 
 @Singleton
 public class WebSocketClient {
@@ -40,7 +34,7 @@ public class WebSocketClient {
         // Skip WebSocket subscriptions during headless TestFX runs
         if (Boolean.getBoolean("testfx.headless")) {
             log.debug("WS", "Headless mode, skipping WS listen for pattern {}", pattern);
-            return Observable.<Event<T>>never();
+            return Observable.never();
         }
         return Observable.create(emitter -> {
             checkConnection();
