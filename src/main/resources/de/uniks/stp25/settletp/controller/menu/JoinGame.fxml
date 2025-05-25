@@ -31,7 +31,10 @@
     </HBox>
     <VBox prefHeight="80.0" prefWidth="300.0">
       <children>
-        <Label text="Password:" />
+        <Label text="Password:">
+               <padding>
+                  <Insets left="5.0" />
+               </padding></Label>
         <StackPane alignment="CENTER_RIGHT">
           <children>
             <PasswordField fx:id="passwordField" prefHeight="28.0" styleClass="password-field" />
@@ -57,13 +60,13 @@
         </HBox>
       </children>
       <VBox.margin>
-        <Insets left="50.0" right="50.0" top="30.0" />
+        <Insets left="100.0" right="100.0" top="30.0" />
       </VBox.margin>
     </VBox>
     <HBox alignment="CENTER">
       <children>
         <Button fx:id="joinGameButton" defaultButton="true" mnemonicParsing="false" onAction="#handleJoinGameButton" style="-fx-font-size: 18;" styleClass="auth-button" text="Join" />
-        <Region prefWidth="20.0" />
+        <Region prefWidth="60.0" />
         <Button fx:id="cancelButton" mnemonicParsing="false" onAction="#handleCancelButton" style="-fx-font-size: 18;" styleClass="auth-button" text="Cancel" />
       </children>
       <VBox.margin>

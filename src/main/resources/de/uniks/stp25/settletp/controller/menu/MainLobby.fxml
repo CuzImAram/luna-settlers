@@ -118,7 +118,7 @@
                   </VBox.margin>
                   <children>
                      <Region />
-                      <Button fx:id="createGameButton" mnemonicParsing="false" onAction="#createGameButtonClicked" styleClass="auth-button" text="New Game" />
+                      <Button fx:id="createGameButton" mnemonicParsing="false" onAction="#handleCreateGameButton" styleClass="auth-button" text="New Game" />
                      <Region />
                   </children>
                </HBox>

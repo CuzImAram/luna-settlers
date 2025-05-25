@@ -25,7 +25,7 @@
     -fx-border-color: rgba(30, 52, 70, 0.6);
     -fx-border-width: 5;
     -fx-border-radius: 15 15 0 0;
-    -fx-background-radius: 15 15 0 0;
+    -fx-background-radius: 10 10 0 0;
 
     -fx-background-insets: 0;
     -fx-border-insets: -5; /* pull border outward */
@@ -42,20 +42,7 @@
     -fx-border-style: solid;
 }
 
-.password-field {
-    -fx-font-family: 'Orbitron';
-
-    -fx-background-color: rgba(27, 71, 132, 0.3);
-    -fx-background-radius: 36;
-    -fx-border-radius: 36;
-
-    -fx-border-color: rgba(0, 8, 24, 0.3);
-    -fx-border-width: 1;
-    -fx-border-style: solid;
-
-    -fx-prompt-text-fill: rgba(255, 255, 255, 0.2);
-    -fx-text-fill: white;
-    -fx-padding: 0 0 0 16;
+.password-field > .text-field {
 }
 
 .text-field {

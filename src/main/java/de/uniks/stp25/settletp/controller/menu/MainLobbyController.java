@@ -171,18 +171,6 @@ public class MainLobbyController extends SimpleController {
         }
     }
 
-    /**
-     * Bereitet das CreateGame-Overlay vor, indem es in den Overlay-Pane eingebunden wird und
-     * initial versteckt.
-     */
-    @OnRender
-    public void prepareCreateGame() {
-        createGameComponent = createGameComponentProvider.get();
-        app.initAndRender(createGameComponent);
-        createGameComponent.prepare(overlayPane);
-    }
-
-
     @OnRender
     public void renderGames() {
         Observable<List<Game>> obsGames = gameService.getGames();
@@ -369,10 +357,10 @@ public class MainLobbyController extends SimpleController {
     }
 
     @FXML
-    public void createGameButtonClicked() {
-        // Öffne das CreateGame-Overlay
-
-        createGameComponent.open();
+    public void handleCreateGameButton() {
+        createGameComponent = createGameComponentProvider.get();
+        app.initAndRender(createGameComponent);
+        overlayPane.getChildren().add(createGameComponent);
     }
 
     @OnDestroy
