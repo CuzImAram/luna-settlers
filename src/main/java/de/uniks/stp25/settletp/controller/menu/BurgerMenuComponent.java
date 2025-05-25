@@ -7,13 +7,16 @@ import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -56,11 +59,17 @@ public class BurgerMenuComponent extends VBox {
     @FXML
     public VBox entryListBox;
     @FXML
+    public Button burgerMenuReturnButton;
+    @FXML
     public Button friendListButton;
     @FXML
     public Button changeIconButton;
     @FXML
-    public Label statusLabel;
+    public Button changeStatusButton;
+    @FXML
+    public Button closeGameButton;
+    @FXML
+    public Button logoutButton;
 
     ObservableList<User> users = FXCollections.observableArrayList();
     ObservableList<Friend> friends = FXCollections.observableArrayList();
@@ -78,6 +87,8 @@ public class BurgerMenuComponent extends VBox {
     public TokenProvider tokenProvider;
     @Inject
     public UserService userService;
+    @Inject
+    AuthService authService;
     @Inject
     public FulibFxApp app;
 
@@ -119,7 +130,9 @@ public class BurgerMenuComponent extends VBox {
         this.setVisible(false);
         this.setManaged(false);
         menuButton.setOnAction(this::handleBurgerMenuButton);
-
+        burgerMenuReturnButton.setOnAction(this::handleBurgerMenuButton);
+        closeGameButton.setOnAction(this::handleCloseGameButton);
+        logoutButton.setOnAction(this::handleLogoutButton);
         //  init status label
         prepareStatusLabel();
         prepareAvatarSelection();
@@ -192,15 +205,32 @@ public class BurgerMenuComponent extends VBox {
         }
     }
 
+    private void handleLogoutButton(ActionEvent actionEvent) {
+        Disposable dis = authService.logout()
+                .observeOn(fx_Scheduler).subscribe(
+                        response -> {
+                            app.show("/login/login");
+                        }, error -> {
+                            Dialog.error(error, "logout failed");
+                        }
+                );
+        disposables.add(dis);
+    }
+
+    private void handleCloseGameButton(ActionEvent actionEvent) {
+        Platform.exit();
+        System.exit(0);
+    }
+
     /**
      * Handler for status label clicks. Toggles the user status between online and offline.
      *
      * @param event mouse event that was triggered
      */
     @FXML
-    public void handleStatusLabelClick(MouseEvent event) {
+    public void handleChangeStatusClick(MouseEvent event) {
         // Read current status directly from the label text
-        String current = statusLabel.getText().replace("Status: ", "").trim();
+        String current = changeStatusButton.getText().replace("Status: ", "").trim();
         Status newStatus = "online".equalsIgnoreCase(current) ? Status.OFFLINE : Status.ONLINE;
 
         // Send REST toggle
@@ -208,9 +238,9 @@ public class BurgerMenuComponent extends VBox {
     }
 
     public void prepareStatusLabel() {
-        statusLabel.setOnMouseClicked(this::handleStatusLabelClick);
+        changeStatusButton.setOnMouseClicked(this::handleChangeStatusClick);
         User currentUser = tokenProvider.getCurrentUser();
-        statusLabel.setText("Status: " + (currentUser != null ? currentUser.status() : "unknown"));
+        changeStatusButton.setText("Status: " + (currentUser != null ? currentUser.status() : "unknown"));
 
         if (tokenProvider.getCurrentUser() == null) {
             return; // Skip if no user is logged in (during testing)
@@ -222,7 +252,7 @@ public class BurgerMenuComponent extends VBox {
                             if (user == null || user.data == null) return;
                             // update the status label in the burger menu
                             Platform.runLater(() ->
-                                    statusLabel.setText("Status: " + user.data.status())
+                                    changeStatusButton.setText("Status: " + user.data.status())
                             );
                         }
                 )
@@ -359,7 +389,7 @@ public class BurgerMenuComponent extends VBox {
                                 ImageView avatarView = new ImageView(avatarImage);
                                 avatarView.setFitWidth(48);
                                 avatarView.setFitHeight(48);
-                                if(!newMessages.contains(user)){
+                                if (!newMessages.contains(user)) {
                                     newMessages.add(user);
                                 }
 
