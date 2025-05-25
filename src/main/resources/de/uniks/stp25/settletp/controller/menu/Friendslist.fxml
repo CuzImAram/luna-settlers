@@ -14,7 +14,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<fx:root maxWidth="-Infinity" minWidth="-Infinity" prefWidth="400.0" stylesheets="@../../style/general.css" type="AnchorPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.FriendListComponent">
+<fx:root maxWidth="-Infinity" minWidth="-Infinity" prefWidth="420.0" stylesheets="@../../style/general.css" type="AnchorPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.FriendListComponent">
 
     <children>
         <VBox spacing="10.0" styleClass="dark-pane-friendlist" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
