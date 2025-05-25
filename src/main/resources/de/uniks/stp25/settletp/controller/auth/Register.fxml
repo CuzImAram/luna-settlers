@@ -73,7 +73,7 @@
                      <StackPane.margin>
                         <Insets bottom="5.0" />
                      </StackPane.margin></TextField>
-            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+            <Button fx:id="togglePassword1Button" mnemonicParsing="false" onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
               <graphic>
                 <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                   <image>
@@ -88,7 +88,7 @@
           <children>
             <PasswordField fx:id="passwordField2" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Confirm Password" />
             <TextField fx:id="passwordVisibleField2" managed="false" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Confirm Password" visible="false" />
-            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+            <Button fx:id="togglePassword2Button" mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
               <graphic>
                 <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                   <image>

@@ -21,6 +21,7 @@ public interface TestComponent extends MainComponent {
     AuthRepository authRepository();
 
     UserRepository userRepository();
+    javax.inject.Provider<de.uniks.stp25.settletp.controller.auth.RegisterController> registerController();
 
     TokenProvider tokenProvider();
 

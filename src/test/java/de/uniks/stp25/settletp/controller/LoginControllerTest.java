@@ -22,6 +22,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
+// static mocking imports removed if unused
+// CompositeException import removed (no longer used)
+import javafx.scene.control.ProgressIndicator;
+import java.net.UnknownHostException;
+import java.io.IOException;
 
 @ExtendWith(MockitoExtension.class)
 public class LoginControllerTest extends ControllerTest {
@@ -75,4 +80,77 @@ public class LoginControllerTest extends ControllerTest {
         assertFalse(pwVisible.isVisible());
     }
 
+    @Test
+    public void testInvalidCredentialsShowsError() {
+        HttpException http401 = new HttpException(
+            Response.error(401, ResponseBody.create(null, "Unauthorized")));
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(http401));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("wrong");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Invalid password. Please try again.", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testPasswordTooShortShowsError() {
+        HttpException http400 = new HttpException(
+            Response.error(400, ResponseBody.create(null, "")));
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(http400));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("p");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Password too short", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testRateLimitShowsNoMessage() {
+        String json = "{\"statusCode\":429,\"error\":\"Too Many Requests\",\"message\":\"Rate limit reached\"}";
+        HttpException http429 = new HttpException(
+            Response.error(429, ResponseBody.create(null, json)));
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(http429));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("pass");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testUnknownHostShowsConnectionError() {
+        UnknownHostException uhe = new UnknownHostException();
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(uhe));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("pass");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Connection failed. Please check your internet connection and try again.", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testServerNotFoundShowsError() {
+        IOException ioEx = new IOException();
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(ioEx));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("pass");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Server unreachable. Please try again later.", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
 }
