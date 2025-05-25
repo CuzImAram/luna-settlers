@@ -78,17 +78,8 @@ public class FriendListComponent extends AnchorPane {
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
-    private double menuWidth = 300;
 
     private final StringProperty searchText = new SimpleStringProperty("");
-
-    private static final Image BACK_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/back_button.png").toExternalForm()
-    );
-    private static final Image SEARCH_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/magnifying_glass.png").toExternalForm()
-    );
-
 
     @Inject
     public Provider<MenuUserComponent> menuUserComponentProvider;
@@ -326,19 +317,12 @@ public class FriendListComponent extends AnchorPane {
     }
 
     private void openMenu() {
-        if (parentRoot != null) {
-            menuWidth = parentRoot.getWidth() / 2;
-        }
-
-        this.setPrefWidth(menuWidth);
-        this.setMaxWidth(menuWidth);
-        this.setMinWidth(menuWidth);
         // Align this menu to the top-right corner
         StackPane.setAlignment(this, Pos.TOP_RIGHT);
-        // Limit menu height to at most 60% of parent height
-        this.prefHeightProperty().bind(parentRoot.heightProperty().multiply(0.6));
-        this.maxHeightProperty().bind(parentRoot.heightProperty().multiply(0.6));
-        this.setTranslateX(menuWidth);
+        // Limit menu height to at most 65% of parent height
+        this.prefHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
+        this.maxHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
+        this.setTranslateX(this.getPrefWidth());
 
         clickBlocker.setMouseTransparent(false);
         clickBlocker.toFront();
@@ -358,7 +342,7 @@ public class FriendListComponent extends AnchorPane {
         clickBlocker.setMouseTransparent(true);
 
         TranslateTransition slideOut = new TranslateTransition(Duration.millis(200), this);
-        slideOut.setToX(menuWidth);
+        slideOut.setToX(this.getPrefWidth());
         slideOut.setOnFinished(e -> {
             this.setVisible(false);
             this.setManaged(false);
