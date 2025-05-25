@@ -303,7 +303,6 @@ public class FriendListComponent extends AnchorPane {
         clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
         clickBlocker.setMouseTransparent(true);
         clickBlocker.setPickOnBounds(true);
-        clickBlocker.setManaged(false);
         clickBlocker.prefWidthProperty().bind(pane.widthProperty());
         clickBlocker.prefHeightProperty().bind(pane.heightProperty());
 
