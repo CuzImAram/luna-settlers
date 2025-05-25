@@ -11,7 +11,7 @@ import java.util.List;
 public interface FriendsRepository {
 
     @GET("users/{from}/friends")
-    Observable<List<Friend>> getFriends(@Path("from") String from);
+    Observable<List<Friend>> getFriends(@Path("from") String from, @Query("status") String status);
 
     @PUT("users/{from}/friends/{to}")
     Observable<Friend> requestFriend(@Path("from") String from, @Path("to") String to);

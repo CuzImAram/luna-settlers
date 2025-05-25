@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
+import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -24,58 +25,60 @@ import java.util.Map;
 @Component(view = "JoinGame.fxml")
 public class JoinGameComponent extends VBox {
 
-    @FXML
-    Label errorLabel;
-    @FXML
-    PasswordField passwordField;
-    @FXML
-    TextField passwordVisibleField;
-    @FXML
-    Button passwordVisibleButton;
+  @FXML
+  Label errorLabel;
+  @FXML
+  PasswordField passwordField;
+  @FXML
+  TextField passwordVisibleField;
+  @FXML
+  Button passwordVisibleButton;
+  @FXML
+  Label joinGameLabel;
 
     @Inject
     public GameMembersService gameMembersService;
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
     @Inject
-    FulibFxApp app;
+    public FulibFxApp app;
 
     @Param("game")
-    Game game;
+    public Game game;
 
-    @Inject
-    public JoinGameComponent() {
-    }
+  @Inject
+  public JoinGameComponent() {
+  }
 
-    @OnRender
-    public void initialize() {
-        setVisible(true);
+  @OnRender
+  public void initialize() {
+    setVisible(true);
+    handleFillGameName();
+    // synchronise password field with visible password field
+    passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
+  }
 
-        // synchronise password field with visible password field
-        passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
-    }
+  @FXML
+  public void togglePasswordVisibility() {
+    boolean visible = passwordVisibleField.isVisible();
+    JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);
+  }
 
-    @FXML
-    public void togglePasswordVisibility(){
-        boolean visible = passwordVisibleField.isVisible();
-        JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);
-    }
+  public void open() {
+    setVisible(true);
+  }
 
-    public void open() {
-        setVisible(true);
-    }
+  public void close() {
+    setVisible(false);
+  }
 
-    public void close() {
-        setVisible(false);
-    }
-
-    @FXML
-    public void handleJoinGameButton() {
-        String password = passwordField.getText();
-        Disposable dis = gameMembersService.createGameMember(game._id(), false, password)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
-        subscriber.subscribe(dis);
+  @FXML
+  public void handleJoinGameButton() {
+    String password = passwordField.getText();
+    Disposable dis = gameMembersService.createGameMember(game._id(), false, password)
+        .observeOn(FulibFxApp.FX_SCHEDULER)
+        .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
+    subscriber.subscribe(dis);
 
     }
 
@@ -100,18 +103,25 @@ public class JoinGameComponent extends VBox {
                 case 429:
                     errorLabel.setText("Rate limit reached");
                     break;
+                default:
+                    errorLabel.setText("joining failed");
+                    break;
             }
         }
     }
 
-    public void handleJoinGameSuccess(Member member) {
-        app.show("gameLobby", Map.of("game", game));
-        close();
-    }
+  public void handleJoinGameSuccess(Member member) {
+    app.show("gameLobby", Map.of("game", game));
+    close();
+  }
 
-    @FXML
-    public void handleCancelButton() {
-        close();
-    }
+  public void handleFillGameName() {
+    joinGameLabel.setText("Join - Game " + game.name());
+  }
+
+  @FXML
+  public void handleCancelButton() {
+    close();
+  }
 
 }

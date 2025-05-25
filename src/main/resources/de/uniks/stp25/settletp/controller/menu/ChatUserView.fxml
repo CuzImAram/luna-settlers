@@ -9,6 +9,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
+<?import javafx.scene.layout.StackPane?>
 <fx:root type="AnchorPane"
          xmlns="http://javafx.com/javafx/21"
          xmlns:fx="http://javafx.com/fxml/1"
@@ -20,32 +21,49 @@
               AnchorPane.topAnchor="10.0" AnchorPane.bottomAnchor="10.0">
 
             <!-- Profile Picture -->
-            <ImageView fx:id="profileImage" fitHeight="40.0" fitWidth="40.0" preserveRatio="true" />
+            <ImageView fx:id="profileImage" fitHeight="40.0" fitWidth="40.0" preserveRatio="true"/>
 
             <!-- Username -->
             <Text fx:id="username" text="Thomas" style="-fx-font-size: 14px;" />
 
-            <!-- Spacer -->
+            <!-- Left Spacer -->
             <Region HBox.hgrow="ALWAYS" />
 
-            <!-- Friend Request Buttons (stacked vertically) -->
-            <VBox fx:id="friendButtons" spacing="5.0" visible="false" managed="false">
-                <Button fx:id="addButton" text="+" style="-fx-background-radius: 100; -fx-background-color: #2196F3; -fx-text-fill: white;" />
-                <Button fx:id="declineButton" text="−" style="-fx-background-radius: 100; -fx-background-color: #2196F3; -fx-text-fill: white;" />
-            </VBox>
+            <!-- Centered Button Container -->
+            <StackPane>
+                <!-- Single Add Button -->
+                <Button fx:id="singleAddButton"
+                        text="+" visible="false" managed="false"
+                        style="-fx-background-radius: 100; -fx-background-color: #2196F3; -fx-text-fill: white;" />
 
-            <!-- Single Add Button -->
-            <Button fx:id="singleAddButton" text="+" visible="false" managed="false"
-                    style="-fx-background-radius: 100; -fx-background-color: #2196F3; -fx-text-fill: white;" />
+                <!-- VBox with Accept/Decline -->
+                <HBox fx:id="friendButtons" spacing="5.0"
+                      visible="false" managed="false" alignment="CENTER">
+                    <Button fx:id="addButton" text="+"/>
+                    <Button fx:id="declineButton" text="−"/>
+                </HBox>
+            </StackPane>
 
-            <!-- Chat Icon -->
-            <Button fx:id="chatButton" style="-fx-background-color: transparent;">
-                <graphic>
-                    <ImageView fx:id="chatIcon" fitHeight="24.0" fitWidth="24.0" preserveRatio="true"/>
-                </graphic>
-            </Button>
+            <!-- Right Spacer -->
+            <Region HBox.hgrow="ALWAYS" />
 
-            <!-- Status Icon (ImageView only) -->
+            <!-- Chat Button with New Message Icon Overlay -->
+            <StackPane alignment="CENTER">
+                <Button fx:id="chatButton" style="-fx-background-color: transparent;">
+                    <graphic>
+                        <ImageView fx:id="chatIcon" fitHeight="24.0" fitWidth="24.0" preserveRatio="true"/>
+                    </graphic>
+                </Button>
+
+                <!-- New Message Indicator (top-right) -->
+                <ImageView fx:id="newMessageIcon"
+                           fitWidth="12.0" fitHeight="12.0"
+                           visible="false" managed="false"
+                           StackPane.alignment="TOP_RIGHT"
+                           pickOnBounds="false"/>
+            </StackPane>
+
+            <!-- Status Icon -->
             <ImageView fx:id="statusIcon" fitHeight="24.0" fitWidth="24.0" preserveRatio="true"/>
         </HBox>
     </children>

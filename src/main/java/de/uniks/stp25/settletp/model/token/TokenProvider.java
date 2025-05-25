@@ -10,6 +10,7 @@ public class TokenProvider {
 
     private String token;
     private User currentUser;
+    private boolean muted = false;
 
 
     @Inject
@@ -23,6 +24,14 @@ public class TokenProvider {
 
     public User getCurrentUser() {
         return currentUser;
+    }
+
+    public boolean isMuted() {
+        return this.muted;
+    }
+
+    public void setMuted(boolean muted) {
+        this.muted = muted;
     }
 
 

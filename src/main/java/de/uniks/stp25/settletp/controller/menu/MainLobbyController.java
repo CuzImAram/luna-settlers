@@ -3,40 +3,42 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.SoundUtil;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.GameService;
-import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
-import de.uniks.stp25.settletp.services.REST.UserService;
-import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
 
+import javafx.util.Duration;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.SubComponent;
@@ -46,8 +48,6 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
-import org.fulib.fx.annotation.param.Params;
-import org.fulib.fx.controller.Subscriber;
 
 import java.util.*;
 
@@ -55,6 +55,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
@@ -64,6 +65,16 @@ import java.util.*;
 @Controller
 public class MainLobbyController extends SimpleController {
 
+
+    private static final Image MUTED_ICON = new Image(
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm()
+    );
+
+    private static final Image UNMUTED_ICON = new Image(
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm()
+    );
+    private static final Logger log = LogManager.getLogger(MainLobbyController.class);
+    public ImageView soundIcon;
     private ArrayList<Game> games;
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
@@ -81,33 +92,34 @@ public class MainLobbyController extends SimpleController {
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
 
     @Inject
-    Provider<FriendListComponent> friendListComponentProvider;
+    public Provider<FriendListComponent> friendListComponentProvider;
 
     @Inject
-    @SubComponent
-    public CreateGameComponent createGameComponent;
+    public Provider<CreateGameComponent> createGameComponentProvider;
 
     @Inject
     FulibFxApp app;
+    @Inject
+    Provider<DirectMessageComponent> directMessageComponentProvider;
 
     @Inject
     FxFor fxFor;
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
 
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
 
     @Inject
-    GameService gameService;
+    public GameService gameService;
 
     @Inject
-    UserService userService;
+    public UserService userService;
 
     @Inject
     FriendsService friendsService;
     @Inject
-    WebSocketClient webSocketClient;
+    public WebSocketClient webSocketClient;
 
     @Inject
     GroupsService groupsService;
@@ -118,12 +130,14 @@ public class MainLobbyController extends SimpleController {
     @Inject
     AuthService authService;
     @Inject
-    Provider<GamesComponent> gamesComponentProvider;
+    public Provider<GamesComponent> gamesComponentProvider;
 
     @Inject
-    Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
 
     BurgerMenuComponent burgerMenuComponent;
+
+    CreateGameComponent createGameComponent;
 
 
     @Inject
@@ -133,48 +147,14 @@ public class MainLobbyController extends SimpleController {
     @OnInit
     public void initController() {
         super.init();
+        // stage formatting
+        Platform.runLater(() -> {
+            app.stage().setResizable(true);
+            app.stage().setWidth(1536);
+            app.stage().setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
+            app.stage().centerOnScreen();
+        });
     }
-
-    @OnRender
-    public void render() {
-        disposables.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
-                usersRes -> {
-                    users.addAll(usersRes);
-                },
-                error -> {
-                    System.out.println("Error fetching users: " + error.getMessage());
-                }
-        ));
-        disposables.subscribe(this.webSocketClient.listen("users.*.*", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) return;
-                            if (user.event.contains("created")) {
-                                boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
-                                if (!exists) {
-                                    users.add(user.data);
-                                }
-                            }
-                            if (user.event.contains("updated")) {
-                                for (int i = 0; i < users.size(); i++) {
-                                    if (users.get(i)._id().equals(user.data._id())) {
-                                        users.set(i, user.data);
-                                        break;
-                                    }
-                                }
-                            }
-                            if (user.event.contains("deleted")) {
-                                users.removeIf(u -> u._id().equals(user.data._id()));
-                            }
-                        },
-                        error -> {
-                            error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
-                        }
-                ));
-    }
-
-
 
     @OnRender(1)
     public void prepareBurgerMenu() {
@@ -186,16 +166,14 @@ public class MainLobbyController extends SimpleController {
         burgerMenuComponent.prepare();
     }
 
-    @OnRender(2)
-    public void prepareFriendList() {
-        FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(),Map.of(
-                        "parent", overlayPane,
-                        "button", burgerMenuComponent.friendListButton,
-                        "userList", users,
-                        "friends", friends));
-        friendListComponent.prepare();
-        friendListComponent.setButtons();
+
+    @OnRender(3)
+    public void prepareWelcomeLabel() {
+        if (tokenProvider.getCurrentUser() != null) {
+            welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
+        } else {
+            welcomeLabel.setText("Welcome, Anon");
+        }
     }
 
     /**
@@ -204,12 +182,11 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void prepareCreateGame() {
+        createGameComponent = createGameComponentProvider.get();
+        app.initAndRender(createGameComponent);
         createGameComponent.prepare(overlayPane);
     }
 
-    @OnRender(1)
-    public void renderJoinGameComponent() {
-    }
 
     @OnRender
     public void renderGames() {
@@ -362,6 +339,29 @@ public class MainLobbyController extends SimpleController {
             app.initAndRender(playersComponent, Map.of("player", user));
             playersContainer.getChildren().add(playersComponent);
         }
+    }
+
+    @OnRender
+    public void prepareMuteButton() {
+        this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/sound_on.mp3");
+        }
+        toggleSoundButton.setStyle("-fx-background-color: transparent;-fx-border-color: white; -fx-border-width: 2;");
+    }
+
+    private void toggleMute(MouseEvent mouseEvent) {
+        tokenProvider.setMuted(!tokenProvider.isMuted());
+
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+        }
+        log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
     }
 
     @FXML

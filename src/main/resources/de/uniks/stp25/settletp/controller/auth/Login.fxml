@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import com.gluonhq.charm.glisten.control.ProgressIndicator?>
+<?import java.net.URL?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
@@ -15,14 +16,14 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" styleClass="background" stylesheets="@../../style/auth.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
    <Label alignment="CENTER" text="LUNA SETTLERS" AnchorPane.bottomAnchor="500.0" AnchorPane.leftAnchor="50.0" AnchorPane.rightAnchor="50.0" AnchorPane.topAnchor="50.0">
       <font>
          <Font size="48.0" />
       </font>
    </Label>
 
-  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane" AnchorPane.bottomAnchor="100.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
+  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane" AnchorPane.bottomAnchor="90.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
     <padding>
       <Insets bottom="7.0" left="30.0" right="30.0" top="15.0" />
     </padding>
@@ -90,7 +91,14 @@
           </Button>
         </children>
       </StackPane>
-         <Label fx:id="messageBar" />
+         <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
+            <children>
+               <Label fx:id="messageBar" alignment="CENTER" contentDisplay="CENTER" styleClass="message-bar">
+                  <HBox.margin>
+                     <Insets bottom="5.0" top="5.0" />
+                  </HBox.margin></Label>
+            </children>
+         </HBox>
     </VBox>
 
     <!-- Progress + Sign In -->
@@ -112,4 +120,8 @@
          </Button>
     </HBox>
   </VBox>
+   <stylesheets>
+      <URL value="@../../style/auth.css" />
+      <URL value="@../../style/general.css" />
+   </stylesheets>
 </AnchorPane>

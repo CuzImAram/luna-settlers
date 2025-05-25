@@ -9,6 +9,8 @@ import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import java.net.UnknownHostException;
+
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -58,6 +60,13 @@ public class LoginController extends SimpleController {
     @OnInit
     public void init() {
         super.init();
+        // stage formatting
+        Platform.runLater(() -> {
+            app.stage().setResizable(false);
+            app.stage().setWidth(900);
+            app.stage().setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
+            app.stage().centerOnScreen();
+        });
     }
 
     @OnRender
