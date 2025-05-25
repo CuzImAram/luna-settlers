@@ -124,7 +124,7 @@ public class LoginController extends SimpleController {
                     loginProgressIndicator.setVisible(false);
                 }
             );
-        disposables.add(disposable);
+        disposables.subscribe(disposable);
     }
 
     /**
