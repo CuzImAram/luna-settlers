@@ -20,6 +20,13 @@ repositories {
     maven { url 'https://nexus.gluonhq.com/nexus/content/repositories/releases/' }
 }
 
+import org.gradle.api.tasks.compile.JavaCompile
+
+// Aktiviert das Schreiben von GraphViz-Dateien für alle Kompilierungen (Main & Test)
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ["-Adagger.writeGraphVizFiles=ENABLED"]
+}
+
 
 dependencies {
     // https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter-api
@@ -151,12 +158,12 @@ test {
 
     // always run TestFX in headless mode
     systemProperties = [
-        'java.awt.headless' : 'true',
-        'testfx.robot'      : 'glass',
-        'testfx.headless'   : 'true',
-        'glass.platform'    : 'Monocle',
-        'monocle.platform'  : 'Headless',
-        'prism.order'       : 'sw',
-        'prism.text'        : 't2k'
+            'java.awt.headless': 'true',
+            'testfx.robot'     : 'glass',
+            'testfx.headless'  : 'true',
+            'glass.platform'   : 'Monocle',
+            'monocle.platform' : 'Headless',
+            'prism.order'      : 'sw',
+            'prism.text'       : 't2k'
     ]
 }

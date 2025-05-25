@@ -31,11 +31,13 @@ public class App extends FulibFxApp {
     @Override
     public void start(Stage primaryStage) {
 
-        // inject dependencies
-        this.component = DaggerMainComponent
-            .builder()
-            .mainApp(this)
-            .build();
+        // inject dependencies if not already set (e.g. by tests)
+        if (this.component == null) {
+            this.component = DaggerMainComponent
+                .builder()
+                .mainApp(this)
+                .build();
+        }
 
          // Load custom font
          Font.loadFont(getClass().getResource("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf").toExternalForm(), 12);
