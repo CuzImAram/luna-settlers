@@ -5,23 +5,27 @@ import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
-
+import de.uniks.stp25.settletp.controller.menu.StartController;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import javax.inject.Singleton;
-
 import org.fulib.fx.annotation.Route;
 
 @Singleton
 public class Routes {
 
-    @Route("menu/directMessage")
-    @Inject
-    public Provider<DirectMessageComponent> directMessageController;
+  @Route("")
+  @Inject
+  // default route
+  public Provider<StartController> startController;
 
-    @Route("login/mainLobby")
-    @Inject
-    public Provider<MainLobbyController> mainLobbyController;
+  @Route("menu/directMessage")
+  @Inject
+  public Provider<DirectMessageComponent> directMessageController;
+
+  @Route("login/mainLobby")
+  @Inject
+  public Provider<MainLobbyController> mainLobbyController;
 
     @Route("login/login")
     @Inject
@@ -40,7 +44,7 @@ public class Routes {
     public Routes() {
         // Constructor for Dagger injection
     }
-
+    
     @Route("login/mainLobby/gameLobby/inGame")
     @Inject
     public javax.inject.Provider<de.uniks.stp25.settletp.controller.ingame.InGameController> inGameController;
