@@ -13,7 +13,7 @@
 <fx:root prefWidth="376.0" stylesheets="@../../style/general.css" type="AnchorPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MenuUserComponent">
 
     <children>
-        <HBox alignment="CENTER_LEFT" spacing="3.0" style="-fx-border-color: #1b478426; -fx-border-width: 0 0 2 0;" AnchorPane.bottomAnchor="3.0" AnchorPane.leftAnchor="3.0" AnchorPane.rightAnchor="3.0" AnchorPane.topAnchor="3.0">
+        <HBox fx:id="playerEntry" alignment="CENTER_LEFT" spacing="3.0" style="-fx-border-color: #1b478426; -fx-border-width: 0 0 2 0;" AnchorPane.bottomAnchor="3.0" AnchorPane.leftAnchor="3.0" AnchorPane.rightAnchor="3.0" AnchorPane.topAnchor="3.0">
 
             <!-- Profile Picture -->
             <ImageView fx:id="profileImage" fitHeight="40.0" fitWidth="40.0" preserveRatio="true" />

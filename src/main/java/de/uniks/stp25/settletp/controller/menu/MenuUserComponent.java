@@ -57,7 +57,8 @@ public class MenuUserComponent extends AnchorPane {
     private ImageView chatIcon;
     @FXML
     private ImageView statusIcon;
-
+    @FXML
+    private HBox playerEntry;
 
     @Inject
     public ControllerManager controllerManager;
@@ -152,11 +153,24 @@ public class MenuUserComponent extends AnchorPane {
             friendButtons.setManaged(true);
         } else {
             // Not friends and no request -> show "Add Friend" (+)
-            singleAddButton.setVisible(true);
-            singleAddButton.setManaged(true);
+            // Hide by default; will be shown on hover
+            singleAddButton.setVisible(false);
+            singleAddButton.setManaged(false);
             friendButtons.setVisible(false);
             friendButtons.setManaged(false);
         }
+
+        // Show "Add Friend" button only when hovering over the player entry
+        playerEntry.setOnMouseEntered(e -> {
+            if (!isFriend && !requestSent && !gotRequest) {
+                singleAddButton.setVisible(true);
+                singleAddButton.setManaged(true);
+            }
+        });
+        playerEntry.setOnMouseExited(e -> {
+            singleAddButton.setVisible(false);
+            singleAddButton.setManaged(false);
+        });
 
         if (user.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
