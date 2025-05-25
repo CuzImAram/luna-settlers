@@ -360,7 +360,6 @@ public class MainLobbyController extends SimpleController {
             soundIcon.setImage(MUTED_ICON);
         } else {
             soundIcon.setImage(UNMUTED_ICON);
-            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
         }
         log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
     }
