@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -35,6 +36,8 @@ import java.util.Map;
 public class MenuUserComponent extends AnchorPane {
 
     public static final AppLogger log = AppLogger.of(MenuUserComponent.class);
+    @FXML
+    private ImageView newMessageIcon;
     @FXML
     private ImageView profileImage;
     @FXML
@@ -68,7 +71,8 @@ public class MenuUserComponent extends AnchorPane {
 
     @Param("item")
     public User user;
-
+    @Param("newMessages")
+    ObservableList<User> newMessages;
     @Inject
     public TokenProvider tokenProvider;
     @Param("overlayPane")
@@ -90,6 +94,9 @@ public class MenuUserComponent extends AnchorPane {
     private static final Image ONLINE_STATUS_ICON = new Image(
             MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/statics/online.png").toExternalForm()
     );
+    private static final Image NEW_MESSAGE_ICON = new Image(
+            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/red_message_bubble.png").toExternalForm()
+    );
 
     private final Map<String, DirectMessageComponent> directMessages = new HashMap<>();
 
@@ -102,6 +109,13 @@ public class MenuUserComponent extends AnchorPane {
         chatIcon.setImage(CHAT_ICON);
         Image avatarImage = AvatarCache.get(user.avatar(), 64, 64);
         Platform.runLater(() -> profileImage.setImage(avatarImage));
+        newMessages.addListener((ListChangeListener<User>) change -> {
+            while (change.next()) {
+                if (change.wasAdded() || change.wasRemoved()) {
+                    updateNewMessageIcon(newMessages.contains(user));
+                }
+            }
+        });
 
         chatButton.setOnMouseClicked(this::handleOpenChatWithUser);
         singleAddButton.setOnMouseClicked(this::sendFriendRequest);
@@ -160,9 +174,23 @@ public class MenuUserComponent extends AnchorPane {
         // Preload chat component for this user
         if (!directMessages.containsKey(user._id())) {
             directMessages.put(user._id(), app.initAndRender(directMessageControllerProvider.get(),
-                    Map.of("chatPartner", user)));
+                    Map.of("chatPartner", user,
+                            "newMessages", newMessages)));
         }
     }
+
+    private void updateNewMessageIcon(boolean hasNewMessage) {
+        if (hasNewMessage) {
+            this.newMessageIcon.setImage(NEW_MESSAGE_ICON);
+            this.newMessageIcon.setVisible(true);
+            this.newMessageIcon.setManaged(true);
+        } else {
+            this.newMessageIcon.setImage(null);
+            this.newMessageIcon.setVisible(false);
+            this.newMessageIcon.setManaged(false);
+        }
+    }
+
 
     private void handleDeclineRequest(MouseEvent mouseEvent) {
         this.friendsService.deleteFriend(tokenProvider.getCurrentUser()._id(), user._id())
@@ -222,6 +250,7 @@ public class MenuUserComponent extends AnchorPane {
     private void handleOpenChatWithUser(MouseEvent mouseEvent) {
         DirectMessageComponent directMessageComponent = directMessages.get(user._id());
         if (directMessageComponent == null) return;
+        newMessages.removeIf(user -> user._id().equals(this.user._id()));
 
         directMessageComponent.prepare(overlayPane);
     }

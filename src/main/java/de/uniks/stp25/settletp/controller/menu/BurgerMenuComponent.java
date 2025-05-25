@@ -64,6 +64,7 @@ public class BurgerMenuComponent extends VBox {
 
     ObservableList<User> users = FXCollections.observableArrayList();
     ObservableList<Friend> friends = FXCollections.observableArrayList();
+    ObservableList<User> newMessages = FXCollections.observableArrayList();
 
     // click blocker is used to register a click next to the burger menu
     public Region clickBlocker = new Region();
@@ -358,6 +359,9 @@ public class BurgerMenuComponent extends VBox {
                                 ImageView avatarView = new ImageView(avatarImage);
                                 avatarView.setFitWidth(48);
                                 avatarView.setFitHeight(48);
+                                if(!newMessages.contains(user)){
+                                    newMessages.add(user);
+                                }
 
                                 Notifications.create()
                                         .title(user != null ? user.name() : "New Message")
@@ -386,7 +390,8 @@ public class BurgerMenuComponent extends VBox {
                         "parent", parentPane,
                         "button", friendListButton,
                         "userList", users,
-                        "friends", friends));
+                        "friends", friends,
+                        "newMessages", newMessages));
         friendListComponent.prepare();
         friendListComponent.setButtons();
     }

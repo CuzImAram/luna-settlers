@@ -88,6 +88,8 @@ public class DirectMessageComponent extends AnchorPane {
 
     @Param("chatPartner")
     User chatPartner;
+    @Param("newMessages")
+    ObservableList<User> newMessages;
 
     @Inject
     public DirectMessageComponent() {
@@ -306,6 +308,7 @@ public class DirectMessageComponent extends AnchorPane {
         subscriber.dispose();
         this.parentRoot.getChildren().remove(clickBlocker);
         this.parentRoot.getChildren().remove(this);
+        this.newMessages.removeIf(m -> m._id().equals(chatPartner._id()));
         this.chatVisible = false;
         this.parentRoot.getChildren().remove(clickBlocker);
         this.parentRoot.getChildren().remove(this);
