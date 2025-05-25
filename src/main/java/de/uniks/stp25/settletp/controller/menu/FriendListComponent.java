@@ -98,7 +98,8 @@ public class FriendListComponent extends AnchorPane {
     public StackPane parentRoot;
     @Param("button")
     public Button button;
-
+    @Param("newMessages")
+    ObservableList<User> newMessages;
     @Param("userList")
     ObservableList<User> allUserList;
     @Param("friends")
@@ -180,7 +181,10 @@ public class FriendListComponent extends AnchorPane {
                 } else {
                     MenuUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
-                            Map.of("item", user, "overlayPane", parentRoot, "friend", userFriends)
+                            Map.of("item", user,
+                                    "overlayPane", parentRoot,
+                                    "friend", userFriends,
+                                    "newMessages", newMessages)
                     );
                     setGraphic(component);
                 }
@@ -196,7 +200,10 @@ public class FriendListComponent extends AnchorPane {
                 } else {
                     MenuUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
-                            Map.of("item", user, "overlayPane", parentRoot, "friend", userFriends)
+                            Map.of("item", user,
+                                    "overlayPane", parentRoot,
+                                    "friend", userFriends,
+                                    "newMessages", newMessages)
                     );
                     setGraphic(component);
                 }
@@ -212,7 +219,10 @@ public class FriendListComponent extends AnchorPane {
                 } else {
                     MenuUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
-                            Map.of("item", user, "overlayPane", parentRoot, "friend", userFriends)
+                            Map.of("item", user,
+                                    "overlayPane", parentRoot,
+                                    "friend", userFriends,
+                                    "newMessages", newMessages)
                     );
                     setGraphic(component);
                 }
