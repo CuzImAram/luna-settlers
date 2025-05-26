@@ -41,6 +41,7 @@ import javax.inject.Provider;
 import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
@@ -393,6 +394,7 @@ public class BurgerMenuComponent extends VBox {
                                 }
 
                                 Notifications.create()
+                                        .owner(parentPane.getScene().getWindow())
                                         .title(user != null ? user.name() : "New Message")
                                         .text("You have a new message.")
                                         .graphic(avatarImage != null ? avatarView : null)
