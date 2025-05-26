@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.GameService;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -51,22 +52,29 @@ import org.fulib.fx.controller.Subscriber;
 @Controller
 public class MainLobbyController extends SimpleController {
 
-
+    public static final AppLogger log = AppLogger.of(MainLobbyController.class);
     private static Image MUTED_ICON;
     private static Image UNMUTED_ICON;
-    private static final Logger log = LogManager.getLogger(MainLobbyController.class);
     public ImageView soundIcon;
     private ArrayList<Game> games;
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
 
+    @FXML
     public StackPane overlayPane;
+    @FXML
     public Label welcomeLabel;
+    @FXML
     public Button toggleSoundButton;
+    @FXML
     public VBox playersContainer;
+    @FXML
     public VBox gamesContainer;
+    @FXML
     public Button createGameButton;
+    @FXML
     public Button logoutButton;
+    @FXML
     public Button burgerMenuButton;
 
     @Inject

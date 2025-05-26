@@ -20,7 +20,6 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import okhttp3.ResponseBody;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,7 +30,6 @@ import retrofit2.Response;
 /**
  * UI tests for RegisterController.
  */
-@Disabled("disabled during construction")
 @ExtendWith(MockitoExtension.class)
 public class RegisterControllerTest extends ControllerTest {
 
