@@ -1,8 +1,8 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 
+import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -11,25 +11,22 @@ import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.embed.swing.JFXPanel;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.StackPane;
 import org.fulib.fx.controller.Subscriber;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-/**
- * Tests for FriendListComponent.
- */
-import javafx.embed.swing.JFXPanel;
-import org.junit.jupiter.api.BeforeAll;
 import org.testfx.framework.junit5.ApplicationExtension;
 
 @ExtendWith(MockitoExtension.class)
 @ExtendWith(ApplicationExtension.class)
 public class FriendListComponentTest {
+
     @BeforeAll
     public static void initToolkit() {
         // initialize JavaFX toolkit for testing

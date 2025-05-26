@@ -70,6 +70,8 @@ public class MainLobbyControllerTest extends ControllerTest {
 
         // ---------------------------------------------------------------------------------------------
 
+        stage.setMaxWidth(900);
+        stage.setMaxHeight(600);
         app.show(mainLobbyController);
         waitForFxEvents();
     }
@@ -77,6 +79,25 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void test() {
-        assertEquals("Luna Settlers - Lobby", stage.getTitle());
+        assertEquals("Luna Settlers", stage.getTitle());
+    }
+    
+    @Test
+    public void testWelcomeLabel() {
+        // welcome label should show current user's name
+        String expected = "Welcome, " + OWN_USER.name();
+        assertEquals(expected, mainLobbyController.welcomeLabel.getText());
+    }
+    
+    @Test
+    public void testInitialPlayers() {
+        // with two users stubbed (OWN_USER, USER_2), players container should have two entries
+        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+    }
+    
+    @Test
+    public void testInitialGames() {
+        // with no games stubbed, games container should be empty
+        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
     }
 }

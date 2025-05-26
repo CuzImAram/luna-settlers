@@ -20,17 +20,17 @@ import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -41,19 +41,21 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
-@Component(view = "Friendslist.fxml")
+@Component(view = "FriendListComponent.fxml")
 public class FriendListComponent extends AnchorPane {
 
     @FXML
-    private Text pendingText;
+    private Label pendingText;
     @FXML
-    ListView<User> pendingRequests;
+    public ListView<User> pendingRequests;
     @FXML
-    ListView<User> addableListView;
+    public ListView<User> addableListView;
     @FXML
     private AnchorPane root;
     @FXML
     private Button backButton;
+    @FXML
+    private Button burgerMenuButton;
     @FXML
     private ImageView backIcon;
     @FXML
@@ -75,10 +77,6 @@ public class FriendListComponent extends AnchorPane {
     public final Region clickBlocker = new Region();
 
     private final StringProperty searchText = new SimpleStringProperty("");
-
-    private static Image BACK_ICON;
-    private static Image SEARCH_ICON;
-
 
     @Inject
     public Provider<ChatUserComponent> menuUserComponentProvider;
@@ -105,11 +103,11 @@ public class FriendListComponent extends AnchorPane {
     @Param("button")
     public Button button;
     @Param("newMessages")
-    ObservableList<User> newMessages;
+    public ObservableList<User> newMessages;
     @Param("userList")
-    ObservableList<User> allUserList;
+    public ObservableList<User> allUserList;
     @Param("friends")
-    ObservableList<Friend> userFriends;
+    public ObservableList<Friend> userFriends;
 
 
     SortedList<User> sortedNonFriends;
@@ -128,33 +126,6 @@ public class FriendListComponent extends AnchorPane {
     @OnRender
     public void initUsers() {
         String currentUserId = tokenProvider.getCurrentUser()._id();
-        if (backIcon != null) {
-            if (BACK_ICON == null) {
-                BACK_ICON = new Image(MenuUserComponent.class
-                    .getResource("/de/uniks/stp25/settletp/assets/buttons/back_button.png")
-                    .toExternalForm()
-                );
-            }
-            backIcon.setImage(BACK_ICON);
-            backIcon.setStyle("-fx-background-color:  transparent;");
-        }
-        if (backButton != null) {
-            backButton.setStyle(
-                "-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
-        }
-        if (searchIcon != null) {
-            if (SEARCH_ICON == null) {
-                SEARCH_ICON = new Image(MenuUserComponent.class
-                    .getResource("/de/uniks/stp25/settletp/assets/buttons/magnifying_glass.png")
-                    .toExternalForm()
-                );
-            }
-            searchIcon.setImage(SEARCH_ICON);
-        }
-        if (searchButton != null) {
-            searchButton.setStyle(
-                "-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
-        }
 
         if (allUserList == null || userFriends == null) {
             System.out.println("User data not initialized");
@@ -204,7 +175,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                         menuUserComponentProvider.get(),
                         Map.of("item", user,
                             "overlayPane", parentRoot,
@@ -223,7 +194,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                         menuUserComponentProvider.get(),
                         Map.of("item", user,
                             "overlayPane", parentRoot,
@@ -242,7 +213,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                         menuUserComponentProvider.get(),
                         Map.of("item", user,
                             "overlayPane", parentRoot,
@@ -254,14 +225,11 @@ public class FriendListComponent extends AnchorPane {
             }
         });
 
-        if (pendingRequests != null) {
-            pendingRequests.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
-            pendingRequests.managedProperty().bind(pendingRequests.visibleProperty());
-        }
-        if (pendingText != null) {
-            pendingText.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
-            pendingText.managedProperty().bind(pendingText.visibleProperty());
-        }
+        pendingRequests.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
+        pendingRequests.managedProperty().bind(pendingRequests.visibleProperty());
+
+        pendingText.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
+        pendingText.managedProperty().bind(pendingText.visibleProperty());
     }
 
     private Predicate<User> isNonFriend(String currentUserId) {
