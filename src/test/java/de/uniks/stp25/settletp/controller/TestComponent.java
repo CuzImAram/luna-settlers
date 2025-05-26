@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
@@ -40,9 +41,8 @@ public interface TestComponent extends MainComponent {
     GameMembersRepository gameMembersRepository();
 
     GamesRepository gamesRepository();
-
+    GroupsRepository groupsRepository();
     MessagesRepository messagesRepository();
-
     FriendsRepository friendsRepository();
 
     // ---------------------------------------------------------------------------------------------
@@ -61,6 +61,8 @@ public interface TestComponent extends MainComponent {
     TokenProvider tokenProvider();
 
     WebSocketClient webSocketClient();
+    // Service for group operations (direct messaging)
+    de.uniks.stp25.settletp.services.REST.GroupsService groupsService();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------
