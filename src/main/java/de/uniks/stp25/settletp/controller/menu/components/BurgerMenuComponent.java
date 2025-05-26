@@ -287,7 +287,7 @@ public class BurgerMenuComponent extends VBox {
                     users.addAll(usersRes);
                 },
                 error -> {
-                    System.out.println("Error fetching users: " + error.getMessage());
+                    log.error("Error fetching users: {}", error.getMessage());
                 }
         ));
         subscriber.subscribe(
@@ -299,7 +299,7 @@ public class BurgerMenuComponent extends VBox {
                                     friends.addAll(friendsRes);
                                 },
                                 error -> {
-                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                    log.error("Error fetching friends: {}", error.getMessage());
                                 }
                         )
         );
@@ -312,7 +312,7 @@ public class BurgerMenuComponent extends VBox {
                                     friends.addAll(friendsRes);
                                 },
                                 error -> {
-                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                    log.error("Error fetching friends: {}", error.getMessage());
                                 }
                         )
         );
@@ -342,7 +342,7 @@ public class BurgerMenuComponent extends VBox {
                             }
                         },
                         error -> {
-                            error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
+                            log.error("Error in user update listener", String.valueOf(error));
                         }
                 ));
         subscriber.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class)
