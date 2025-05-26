@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 import javafx.application.Platform;
@@ -18,8 +19,11 @@ import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import retrofit2.Response;
 
-import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
+import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
 import de.uniks.stp25.settletp.model.Friend;
+
+import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
@@ -177,6 +181,58 @@ public class MainLobbyControllerTest extends ControllerTest {
         assertEquals(initial + 1, mainLobbyController.overlayPane.getChildren().size());
         Node comp = mainLobbyController.overlayPane.getChildren().get(initial);
         assertTrue(comp instanceof CreateGameComponent);
+    }
+    
+    @Test
+    public void testBurgerMenuToggle() throws Exception {
+        // locate burger menu component in overlayPane
+        BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof BurgerMenuComponent)
+            .map(c -> (BurgerMenuComponent) c)
+            .findAny().orElseThrow();
+        // toggles visibility and managed state on button clicks
+        boolean initialVis = burger.isVisible();
+        // toggle menu via button
+        Platform.runLater(burger.menuButton::fire);
+        waitForFxEvents();
+        assertEquals(!initialVis, burger.isVisible());
+    }
+
+    @Test
+    public void testBurgerMenuFriendListRendering() throws Exception {
+        // stub friend repos for requested and accepted
+        Friend accepted = new Friend(
+            "c1", "u1", "f1",
+            OWN_USER._id(), USER_2._id(), "accepted"
+        );
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of(accepted)))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        // locate burger menu component
+        BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof BurgerMenuComponent)
+            .map(c -> (BurgerMenuComponent) c)
+            .findAny().orElseThrow();
+        // render and prepare friend list, then show it
+        Platform.runLater(() -> {
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        // find FriendListComponent in overlayPane
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .findAny().orElseThrow();
+        // pending empty, accepted has one entry (USER_2)
+        assertEquals(0, flc.pendingRequests.getItems().size());
+        // friendsList should include the accepted friend
+        assertTrue(flc.friendsList.getItems().stream()
+            .anyMatch(u -> u.name().equals(USER_2.name())));
+        // addableListView should show other users (may be empty if none)
     }
     
     @Test
