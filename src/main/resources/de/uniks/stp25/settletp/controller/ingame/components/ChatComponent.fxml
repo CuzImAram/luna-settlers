@@ -11,7 +11,7 @@
 
 <fx:root fillWidth="true" spacing="10.0" stylesheets="@../../../style/general.css" type="VBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.ChatComponent">
     <children>
-        <ScrollPane fx:id="scrollPane" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
+        <ScrollPane fx:id="scrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <content>
                 <VBox fx:id="messageListPane" fillWidth="true" spacing="10.0">
                     <padding>
