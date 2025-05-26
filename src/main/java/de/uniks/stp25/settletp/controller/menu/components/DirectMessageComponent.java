@@ -148,7 +148,7 @@ public class DirectMessageComponent extends AnchorPane {
         } else {
             statusIcon.setImage(ONLINE_STATUS_ICON);
         }
-        Image avatarImage = AvatarCache.get(user.avatar(), 32, 32);
+        Image avatarImage = AvatarCache.get(chatPartner.avatar(), 32, 32);
         Platform.runLater(() -> profileImage.setImage(avatarImage));
     }
 
