@@ -6,6 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+
+import javafx.application.Platform;
+import javafx.scene.layout.HBox;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+
+import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import retrofit2.Response;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.model.Friend;
@@ -27,9 +38,9 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     protected MainLobbyController mainLobbyController;
 
-    public Subject<Event<List<Game>>> gamesSubject = BehaviorSubject.create();
-    public Subject<Event<List<User>>> usersSubject = BehaviorSubject.create();
-    public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
+    public Subject<Event<Game>> gamesSubject = BehaviorSubject.create();
+    public Subject<Event<User>> usersSubject = BehaviorSubject.create();
+    public Subject<Event<Friend>> friendsSubject = BehaviorSubject.create();
     public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
     public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
 
@@ -99,5 +110,118 @@ public class MainLobbyControllerTest extends ControllerTest {
     public void testInitialGames() {
         // with no games stubbed, games container should be empty
         assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+    }
+
+    @Test
+    public void testGameCreatedAndDeleted() throws Exception {
+        // simulate game created event
+        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+        Event<Game> createEvent = new Event<>("games.created", TestConstants.GAME_1);
+        Platform.runLater(() -> gamesSubject.onNext(createEvent));
+        waitForFxEvents();
+        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        // simulate game deleted event        
+        Event<Game> deleteEvent = new Event<>("games.deleted", TestConstants.GAME_1);
+        Platform.runLater(() -> gamesSubject.onNext(deleteEvent));
+        waitForFxEvents();
+        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+    }
+
+    @Test
+    public void testRenderPlayersRefresh() throws Exception {
+        // override users stub to one offline and one online
+        User offline = new User("4", "offlineUser", "offline", "0", "0", null);
+        User online = new User("3", "onlineUser", "online", "0", "0", null);
+        doReturn(Observable.just(List.of(offline, online)))
+            .when(testComponent.userRepository()).getUsers();
+        Platform.runLater(() -> mainLobbyController.renderPlayers());
+        waitForFxEvents();
+        assertEquals(4, mainLobbyController.playersContainer.getChildren().size());
+        HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
+        Label name = (Label) first.getChildren().get(0);
+        Label status = (Label) first.getChildren().get(3);
+        assertEquals("onlineUser", name.getText());
+        assertEquals("online", status.getText());
+    }
+
+    @Test
+    public void testToggleMute() throws Exception {
+        TokenProvider realTP = new TokenProvider();
+        Platform.runLater(() -> {
+            mainLobbyController.tokenProvider = realTP;
+            mainLobbyController.prepareMuteButton();
+            // simulate mouse click on mute button
+            mainLobbyController.toggleSoundButton.getOnMouseClicked().handle(null);
+        });
+        waitForFxEvents();
+        assertTrue(realTP.isMuted());
+        String url = mainLobbyController.soundIcon.getImage().getUrl();
+        assertTrue(url.endsWith("mute_sound.png"));
+    }
+
+    @Test
+    public void testHandleLogoutButton() throws Exception {
+        // stub logout via mock AuthRepository used by AuthService
+        doReturn(Observable.just(Response.success(null)))
+            .when(testComponent.authRepository()).logout();
+        Platform.runLater(() -> mainLobbyController.handleLogoutButton());
+        waitForFxEvents();
+        verify(app).show("/login/login");
+    }
+
+    @Test
+    public void testHandleCreateGameButton() throws Exception {
+        int initial = mainLobbyController.overlayPane.getChildren().size();
+        Platform.runLater(() -> mainLobbyController.handleCreateGameButton());
+        waitForFxEvents();
+        assertEquals(initial + 1, mainLobbyController.overlayPane.getChildren().size());
+        Node comp = mainLobbyController.overlayPane.getChildren().get(initial);
+        assertTrue(comp instanceof CreateGameComponent);
+    }
+    
+    @Test
+    public void testConnectPlayersToWS_UserCreated() throws Exception {
+        int initial = mainLobbyController.playersContainer.getChildren().size();
+        User newUser = new User("3", "new user", "online", "0", "0", null);
+        Event<User> evt = new Event<>("users.created", newUser);
+        Platform.runLater(() -> usersSubject.onNext(evt));
+        waitForFxEvents();
+        assertEquals(initial + 1, mainLobbyController.playersContainer.getChildren().size());
+        HBox added = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
+        Label name = (Label) added.getChildren().get(0);
+        assertEquals("new user", name.getText());
+    }
+
+    @Test
+    public void testConnectPlayersToWS_UserUpdated() throws Exception {
+        // simulate status change of USER_2 to online
+        User updated = new User(USER_2._id(), USER_2.name(), "online", USER_2.createdAt(), USER_2.updatedAt(), null);
+        Event<User> evt = new Event<>("users.updated", updated);
+        Platform.runLater(() -> usersSubject.onNext(evt));
+        waitForFxEvents();
+        // two players should remain, updated goes first
+        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+        HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
+        Label name = (Label) first.getChildren().get(0);
+        assertEquals(USER_2.name(), name.getText());
+    }
+
+    @Test
+    public void testConnectGamesToWS_GameUpdated() throws Exception {
+        // create then update event
+        Event<Game> createEvt = new Event<>("games.created", TestConstants.GAME_1);
+        Platform.runLater(() -> gamesSubject.onNext(createEvt));
+        waitForFxEvents();
+        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        Game updatedGame = new Game(
+            TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
+            TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(), TestConstants.GAME_1.members());
+        Event<Game> updateEvt = new Event<>("games.updated", updatedGame);
+        Platform.runLater(() -> gamesSubject.onNext(updateEvt));
+        waitForFxEvents();
+        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        HBox comp = (HBox) mainLobbyController.gamesContainer.getChildren().get(0);
+        Label label = (Label) comp.getChildren().get(0);
+        assertEquals("newgame", label.getText());
     }
 }
