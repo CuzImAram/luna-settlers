@@ -2,13 +2,25 @@ package de.uniks.stp25.settletp.controller;
 
 import dagger.Component;
 import de.uniks.stp25.settletp.controller.auth.LoginController;
+import de.uniks.stp25.settletp.controller.auth.RegisterController;
+import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.di.modules.MainModule;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
+import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
+import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
+import de.uniks.stp25.settletp.network.repositories.GamesRepository;
+import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
+import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.services.REST.GameService;
+import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.services.REST.UserService;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 @Component(modules = {
@@ -21,13 +33,34 @@ public interface TestComponent extends MainComponent {
     AuthRepository authRepository();
 
     UserRepository userRepository();
-    javax.inject.Provider<de.uniks.stp25.settletp.controller.auth.RegisterController> registerController();
+
+    GameMembersRepository gameMembersRepository();
+
+    GamesRepository gamesRepository();
+
+    MessagesRepository messagesRepository();
+
+    FriendsRepository friendsRepository();
+
+    javax.inject.Provider<RegisterController> registerController();
+
+    Provider<GameLobbyController> gameLobbyController();
 
     TokenProvider tokenProvider();
 
     AuthService authService();
 
     UserService userService();
+
+    GameMembersService gameMembersService();
+
+    GameService gamesService();
+
+    MessageService messagesService();
+
+    FriendsService friendsService();
+
+    WebSocketClient webSocketClient();
 
     void inject(LoginControllerTest loginControllerTest);
 

@@ -13,6 +13,7 @@ import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocket;
+import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -75,6 +76,12 @@ public class TestModule {
     @Singleton
     WebSocket webSocket() {
         return mock(WebSocket.class);
+    }
+
+    @Provides
+    @Singleton
+    WebSocketClient webSocketClient() {
+        return mock(WebSocketClient.class);
     }
 
     @Singleton
