@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.Message;
@@ -47,6 +50,7 @@ import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
+    private static final Logger logger = LogManager.getLogger(DirectMessageComponent.class);
 
     @Inject
     App app;
@@ -230,8 +234,7 @@ public class DirectMessageComponent extends AnchorPane {
                                     });
 
                                 } catch (IllegalArgumentException e) {
-                                    System.err.println(
-                                            "Tried to add duplicate message: " + msgEvt.data._id());
+                                    logger.error("Tried to add duplicate message: {}", msgEvt.data._id());
                                 }
                             });
                         }
@@ -245,7 +248,7 @@ public class DirectMessageComponent extends AnchorPane {
                     } else if (msgEvt.event.endsWith(".deleted")) {
                         messages.removeIf(m -> m._id().equals(msgEvt.data._id()));
                     } else {
-                        System.out.println("Unknown event: " + msgEvt.event);
+                        logger.warn("Unknown event: {}", msgEvt.event);
                     }
                 }, Throwable::printStackTrace));
     }
@@ -373,7 +376,7 @@ public class DirectMessageComponent extends AnchorPane {
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
                                 message -> {
-                                    System.out.println("Message sent: " + message);
+                                    logger.info("Message sent: {}", message);
                                 }
                         )
         );
