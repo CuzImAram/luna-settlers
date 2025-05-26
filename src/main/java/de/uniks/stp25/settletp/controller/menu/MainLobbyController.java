@@ -151,11 +151,7 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender(3)
     public void prepareWelcomeLabel() {
-        if (tokenProvider.getCurrentUser() != null) {
-            welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
-        } else {
-            welcomeLabel.setText("Welcome, Anon");
-        }
+        welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
     }
 
     @OnRender
