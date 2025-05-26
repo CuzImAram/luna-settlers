@@ -15,7 +15,7 @@
             <Font size="24.0" />
          </font></Label>
       <Region maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
-      <Button fx:id="joinGameButton" alignment="CENTER_RIGHT" mnemonicParsing="false" onAction="#handleJoinGameButton" styleClass="add-button" text="should be double click" visible="false" HBox.hgrow="ALWAYS">
+      <Button fx:id="joinGameButton" alignment="CENTER_RIGHT" mnemonicParsing="false" onAction="#handleJoinGameButton" styleClass="add-button" text="Join" visible="false" HBox.hgrow="ALWAYS">
          <HBox.margin>
             <Insets left="10.0" />
          </HBox.margin></Button>
