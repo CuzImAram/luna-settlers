@@ -32,7 +32,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
-@Title("SettleTP - Game Lobby")
+@Title("Luna Settlers - Lobby")
 @Controller
 public class GameLobbyController extends SimpleController {
 
@@ -62,9 +62,9 @@ public class GameLobbyController extends SimpleController {
     @FXML
     private VBox playerContainer;
     @FXML
-    private Button startGameButton;
+    Button startGameButton;
     @FXML
-    private Label readyErrorLabel;
+    Label readyErrorLabel;
     @FXML
     private Button leaveButton;
 
@@ -82,7 +82,7 @@ public class GameLobbyController extends SimpleController {
     /**
      * Cache that keeps the {@link #game} instance in sync with server-side changes.
      */
-    private GameCache gameCache;
+    public GameCache gameCache;
 
     @Inject
     public GameLobbyController() {
@@ -312,7 +312,7 @@ public class GameLobbyController extends SimpleController {
     /**
      * Enables start button only if all players ready.
      */
-    private void updateStartButton() {
+    void updateStartButton() {
         // Treat host as always ready
         String hostId = gameCache.get().owner();
         boolean allReady = playerList.stream()
@@ -340,8 +340,8 @@ public class GameLobbyController extends SimpleController {
     public void prepareBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
         app.initAndRender(burgerMenuComponent, Map.of(
-                "parent", overlayPane,
-                "button", burgerMenuButton
+            "parent", overlayPane,
+            "button", burgerMenuButton
         ));
         burgerMenuComponent.prepare();
     }
