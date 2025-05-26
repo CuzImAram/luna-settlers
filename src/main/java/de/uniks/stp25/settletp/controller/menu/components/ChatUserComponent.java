@@ -256,6 +256,8 @@ public class ChatUserComponent extends AnchorPane {
         newMessages.removeIf(user -> user._id().equals(this.user._id()));
 
         directMessageComponent.prepare(overlayPane);
+        // Ensure the new component gets keyboard focus
+        Platform.runLater(directMessageComponent.messageField::requestFocus);
     }
 
 

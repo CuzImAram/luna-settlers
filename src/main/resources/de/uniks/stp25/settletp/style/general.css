@@ -55,6 +55,10 @@
 .password-field > .text-field {
 }
 
+.message-field > .text-field {
+    -fx-border-color: rgba(30, 52, 70, 1);
+}
+
 .text-field {
     -fx-font-family: 'Orbitron';
 

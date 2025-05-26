@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -12,6 +13,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.stage.Popup;
 import org.apache.logging.log4j.LogManager;
@@ -37,6 +39,8 @@ public class MessageComponent extends HBox {
     private StackPane bubble;
     @FXML
     private Button deleteButton;
+    @FXML
+    private VBox messageBox;
 
     public static final AppLogger logger = AppLogger.of(MessageComponent.class);
 
@@ -63,6 +67,11 @@ public class MessageComponent extends HBox {
         messageText.setText(messageItem.body());
         timeStamp.setText(messageItem.createdAt());
 
+        // Wrap text to message box width minus 10px padding
+        messageText.wrappingWidthProperty().bind(
+                Bindings.subtract(messageBox.widthProperty(), 10)
+        );
+
         // Determine ownership
         String currentUserId = tokenProvider.getCurrentUser()._id();
         String senderId = messageItem.sender();
@@ -75,7 +84,14 @@ public class MessageComponent extends HBox {
         // Create popup with delete button
         Popup deletePopup = new Popup();
         Button deleteButton = new Button("Delete");
-        deleteButton.setStyle("-fx-background-color: red; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 6 12;");
+        deleteButton.setStyle("-fx-background-color: #831707;" +
+                "-fx-background-radius: 10;" +
+                " -fx-text-fill: white;" +
+                " -fx-border-radius: 10;" +
+                "-fx-border-width: 2;" +
+                " -fx-border-color: #4B282A;" +
+                " -fx-font-size: 24px;" +
+                " -fx-padding: 6 12;");
         deletePopup.getContent().add(deleteButton);
 
         // Right-click to show delete button
