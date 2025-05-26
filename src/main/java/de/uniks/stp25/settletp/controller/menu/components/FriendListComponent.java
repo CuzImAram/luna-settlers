@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
@@ -10,41 +10,32 @@ import javafx.animation.TranslateTransition;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
-import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
-import org.fulib.fx.constructs.listview.ComponentListCell;
 import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
-@Component(view = "Friendslist.fxml")
+@Component(view = "FriendListComponent.fxml")
 public class FriendListComponent extends AnchorPane {
 
     @FXML
@@ -82,7 +73,7 @@ public class FriendListComponent extends AnchorPane {
     private final StringProperty searchText = new SimpleStringProperty("");
 
     @Inject
-    public Provider<MenuUserComponent> menuUserComponentProvider;
+    public Provider<ChatUserComponent> menuUserComponentProvider;
     @Inject
     public WebSocketClient webSocketClient;
     @Inject
@@ -177,7 +168,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
                             Map.of("item", user,
                                     "overlayPane", parentRoot,
@@ -196,7 +187,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
                             Map.of("item", user,
                                     "overlayPane", parentRoot,
@@ -215,7 +206,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
                             Map.of("item", user,
                                     "overlayPane", parentRoot,
@@ -303,7 +294,6 @@ public class FriendListComponent extends AnchorPane {
         clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
         clickBlocker.setMouseTransparent(true);
         clickBlocker.setPickOnBounds(true);
-        clickBlocker.setManaged(false);
         clickBlocker.prefWidthProperty().bind(pane.widthProperty());
         clickBlocker.prefHeightProperty().bind(pane.heightProperty());
 

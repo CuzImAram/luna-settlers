@@ -9,7 +9,6 @@ import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import java.net.UnknownHostException;
-
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -26,7 +25,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import retrofit2.HttpException;
 
-@Title("Luna Settlers")
+@Title("Luna Settlers - Login")
 @Controller
 public class LoginController extends SimpleController {
 
@@ -64,7 +63,8 @@ public class LoginController extends SimpleController {
         Platform.runLater(() -> {
             app.stage().setResizable(false);
             app.stage().setWidth(900);
-            app.stage().setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
+            app.stage()
+                .setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
             app.stage().centerOnScreen();
         });
     }
@@ -124,7 +124,7 @@ public class LoginController extends SimpleController {
                     loginProgressIndicator.setVisible(false);
                 }
             );
-        disposables.add(disposable);
+        disposables.subscribe(disposable);
     }
 
     /**

@@ -1,6 +1,6 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
+import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.enums.Status;
@@ -27,7 +27,6 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -50,7 +49,7 @@ import org.fulib.fx.controller.Subscriber;
 import java.util.Map;
 import java.util.Objects;
 
-@Component(view = "BurgerMenu.fxml")
+@Component(view = "BurgerMenuComponent.fxml")
 public class BurgerMenuComponent extends VBox {
 
     private static final AppLogger log = AppLogger.of(BurgerMenuComponent.class);

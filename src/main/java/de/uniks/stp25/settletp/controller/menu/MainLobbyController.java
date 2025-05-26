@@ -1,29 +1,30 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.auth.AvatarPickerComponent;
+import de.uniks.stp25.settletp.controller.menu.components.*;
 import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.services.REST.GameService;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
-import de.uniks.stp25.settletp.util.AvatarCache;
-import de.uniks.stp25.settletp.util.SoundUtil;
-import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import de.uniks.stp25.settletp.services.REST.AuthService;
-import de.uniks.stp25.settletp.services.REST.GameService;
 import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -35,13 +36,10 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 
-import javafx.util.Duration;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.SubComponent;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
@@ -49,19 +47,7 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
-import java.util.*;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-
-import org.fulib.fx.constructs.forloop.FxFor;
-import org.fulib.fx.controller.Subscriber;
-
-import java.util.*;
-
-@Title("SettleTP - Main Lobby")
+@Title("Luna Settlers")
 @Controller
 public class MainLobbyController extends SimpleController {
 
@@ -146,7 +132,8 @@ public class MainLobbyController extends SimpleController {
         Platform.runLater(() -> {
             app.stage().setResizable(true);
             app.stage().setWidth(1536);
-            app.stage().setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
+            app.stage()
+                    .setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
             app.stage().centerOnScreen();
         });
     }
@@ -326,10 +313,12 @@ public class MainLobbyController extends SimpleController {
 
     private void ensureSoundIconsLoaded() {
         if (MUTED_ICON == null) {
-            MUTED_ICON = new Image(MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm());
+            MUTED_ICON = new Image(ChatUserComponent.class.getResource(
+                    "/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm());
         }
         if (UNMUTED_ICON == null) {
-            UNMUTED_ICON = new Image(MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm());
+            UNMUTED_ICON = new Image(ChatUserComponent.class.getResource(
+                    "/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm());
         }
     }
 
@@ -361,6 +350,8 @@ public class MainLobbyController extends SimpleController {
         createGameComponent = createGameComponentProvider.get();
         app.initAndRender(createGameComponent);
         overlayPane.getChildren().add(createGameComponent);
+        // Ensure the new component gets keyboard focus
+        Platform.runLater(createGameComponent.gameNameField::requestFocus);
     }
 
     @OnDestroy
