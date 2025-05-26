@@ -48,7 +48,7 @@ public class CreateGameComponent extends VBox {
     private ImageView settingsImageView;
 
     @FXML
-    private TextField gameNameField;
+    public TextField gameNameField;
 
     @FXML
     private PasswordField passwordField;

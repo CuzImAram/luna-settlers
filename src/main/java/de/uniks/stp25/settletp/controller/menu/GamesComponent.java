@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -70,5 +71,7 @@ public class GamesComponent extends HBox {
         JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
         app.initAndRender(joinGameComponent, Map.of("game", game));
         overlayPane.getChildren().add(joinGameComponent);
+        // Ensure the new component gets keyboard focus
+        Platform.runLater(joinGameComponent.passwordField::requestFocus);
     }
 }
