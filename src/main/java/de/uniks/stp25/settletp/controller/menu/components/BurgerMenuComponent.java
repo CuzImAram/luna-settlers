@@ -41,6 +41,7 @@ import javax.inject.Provider;
 import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
@@ -287,7 +288,7 @@ public class BurgerMenuComponent extends VBox {
                     users.addAll(usersRes);
                 },
                 error -> {
-                    System.out.println("Error fetching users: " + error.getMessage());
+                    log.error("Error fetching users: {}", error.getMessage());
                 }
         ));
         subscriber.subscribe(
@@ -299,7 +300,7 @@ public class BurgerMenuComponent extends VBox {
                                     friends.addAll(friendsRes);
                                 },
                                 error -> {
-                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                    log.error("Error fetching friends: {}", error.getMessage());
                                 }
                         )
         );
@@ -312,7 +313,7 @@ public class BurgerMenuComponent extends VBox {
                                     friends.addAll(friendsRes);
                                 },
                                 error -> {
-                                    System.out.println("Error fetching friends: " + error.getMessage());
+                                    log.error("Error fetching friends: {}", error.getMessage());
                                 }
                         )
         );
@@ -342,7 +343,7 @@ public class BurgerMenuComponent extends VBox {
                             }
                         },
                         error -> {
-                            error.printStackTrace(); // <-- This avoids OnErrorNotImplementedException
+                            log.error("Error in user update listener", String.valueOf(error));
                         }
                 ));
         subscriber.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class)
@@ -393,6 +394,7 @@ public class BurgerMenuComponent extends VBox {
                                 }
 
                                 Notifications.create()
+                                        .owner(parentPane.getScene().getWindow())
                                         .title(user != null ? user.name() : "New Message")
                                         .text("You have a new message.")
                                         .graphic(avatarImage != null ? avatarView : null)

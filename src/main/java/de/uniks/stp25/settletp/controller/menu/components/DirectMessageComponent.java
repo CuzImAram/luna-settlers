@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.Message;
@@ -13,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import de.uniks.stp25.settletp.util.AvatarCache;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -22,6 +26,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
@@ -45,6 +50,7 @@ import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
+    private static final Logger logger = LogManager.getLogger(DirectMessageComponent.class);
 
     @Inject
     App app;
@@ -59,17 +65,17 @@ public class DirectMessageComponent extends AnchorPane {
     @FXML
     private Button closeButton;
     @FXML
-    private ImageView sendFRButton;
+    private Button sendFRButton;
     @FXML
     private ScrollPane scrollPane;
     @FXML
     private VBox messageContainer;
     @FXML
-    private TextField messageField;
+    public TextField messageField;
     @FXML
-    private Button sendButton;
+    Button sendButton;
     @FXML
-    private ImageView sendIcon;
+    private Button burgerMenuButton;
 
     @Inject
     WebSocketClient webSocketClient;
@@ -84,6 +90,13 @@ public class DirectMessageComponent extends AnchorPane {
     public final Region clickBlocker = new Region();
     private StackPane parentRoot;
 
+    private static final Image OFFLINE_STATUS_ICON = new Image(
+            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/offline.png").toExternalForm()
+    );
+    private static final Image ONLINE_STATUS_ICON = new Image(
+            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png").toExternalForm()
+    );
+
     @Param("chatPartner")
     User chatPartner;
     @Param("newMessages")
@@ -91,7 +104,6 @@ public class DirectMessageComponent extends AnchorPane {
 
     @Inject
     public DirectMessageComponent() {
-        this.setStyle("-fx-background-color: #FFFFFF;");
     }
 
     @Inject
@@ -123,13 +135,25 @@ public class DirectMessageComponent extends AnchorPane {
 
     @OnRender
     public void render() {
+        User user = tokenProvider.getCurrentUser();
         chatPartnerName.setText(chatPartner.name());
         sendButton.setOnMouseClicked(this::writeMessage);
+        messageField.setOnAction(event -> writeMessage(null));
         sendFRButton.setOnMouseClicked(this::handleSendFriendRequest);
+        burgerMenuButton.setOnAction(this::handleCloseChat);
+        closeButton.setOnAction(this::handleCloseChat);
         scrollPane.setVvalue(1.0);
         scrollPane.setOnScroll(event -> {
             atBottom = scrollPane.getVvalue() != 0;
         });
+
+        if (user.status().equals("offline")) {
+            statusIcon.setImage(OFFLINE_STATUS_ICON);
+        } else {
+            statusIcon.setImage(ONLINE_STATUS_ICON);
+        }
+        Image avatarImage = AvatarCache.get(chatPartner.avatar(), 32, 32);
+        Platform.runLater(() -> profileImage.setImage(avatarImage));
     }
 
     private void handleSendFriendRequest(MouseEvent mouseEvent) {
@@ -143,7 +167,7 @@ public class DirectMessageComponent extends AnchorPane {
         setVisible(false);
         setManaged(false);
         root.getChildren().add(this);
-        closeButton.setOnAction(this::handleCloseChat);
+
         subscriber.subscribe(
                 fxFor.of(
                         messageContainer,
@@ -163,6 +187,7 @@ public class DirectMessageComponent extends AnchorPane {
                     Platform.runLater(() -> {
                         messages.clear();
                         messages.addAll(messagesRes);
+                        scrollPane.setVvalue(1.0);
                     });
                     subscribeToGroupMessages(group._id());
                 }, Throwable::printStackTrace));
@@ -202,9 +227,14 @@ public class DirectMessageComponent extends AnchorPane {
                             Platform.runLater(() -> {
                                 try {
                                     messages.add(msgEvt.data);
+                                    Platform.runLater(() -> {
+                                        scrollPane.applyCss();
+                                        scrollPane.layout();
+                                        scrollPane.setVvalue(1.0);
+                                    });
+
                                 } catch (IllegalArgumentException e) {
-                                    System.err.println(
-                                            "Tried to add duplicate message: " + msgEvt.data._id());
+                                    logger.error("Tried to add duplicate message: {}", msgEvt.data._id());
                                 }
                             });
                         }
@@ -218,7 +248,7 @@ public class DirectMessageComponent extends AnchorPane {
                     } else if (msgEvt.event.endsWith(".deleted")) {
                         messages.removeIf(m -> m._id().equals(msgEvt.data._id()));
                     } else {
-                        System.out.println("Unknown event: " + msgEvt.event);
+                        logger.warn("Unknown event: {}", msgEvt.event);
                     }
                 }, Throwable::printStackTrace));
     }
@@ -278,7 +308,12 @@ public class DirectMessageComponent extends AnchorPane {
 
         TranslateTransition slideIn = new TranslateTransition(Duration.millis(200), this);
         slideIn.setToX(0);
+        // After opening animation, scroll to bottom
+        slideIn.setOnFinished(evt -> scrollPane.setVvalue(1.0));
         slideIn.play();
+        // Ensure scroll position on initial show
+        Platform.runLater(() -> scrollPane.setVvalue(1.0));
+
         subscriber.subscribe(groupsService.getGroups()
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(groups -> {
@@ -305,19 +340,25 @@ public class DirectMessageComponent extends AnchorPane {
     private void closeMenu() {
         clickBlocker.setMouseTransparent(true);
 
+        // Use the actual rendered width for the slide-out
+        double width = this.getWidth();
         TranslateTransition slideOut = new TranslateTransition(Duration.millis(200), this);
-        this.setTranslateX(this.getPrefWidth());
+        slideOut.setToX(width);
         slideOut.setOnFinished(e -> {
+            // Hide and cleanup after animation
             this.setVisible(false);
             this.setManaged(false);
+            this.setTranslateX(0);  // reset for next open
+            // Remove blocker and component
+            this.parentRoot.getChildren().remove(clickBlocker);
+            this.parentRoot.getChildren().remove(this);
+            // Clear subscriptions
+            subscribedGroups.clear();
+            subscriber.dispose();
+            this.newMessages.removeIf(m -> m._id().equals(chatPartner._id()));
+            this.chatVisible = false;
         });
         slideOut.play();
-        subscribedGroups.clear();
-        subscriber.dispose();
-        this.parentRoot.getChildren().remove(clickBlocker);
-        this.parentRoot.getChildren().remove(this);
-        this.newMessages.removeIf(m -> m._id().equals(chatPartner._id()));
-        this.chatVisible = false;
     }
 
     private void writeMessage(MouseEvent mouseEvent) {
@@ -335,7 +376,7 @@ public class DirectMessageComponent extends AnchorPane {
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
                                 message -> {
-                                    System.out.println("Message sent: " + message);
+                                    logger.info("Message sent: {}", message);
                                 }
                         )
         );

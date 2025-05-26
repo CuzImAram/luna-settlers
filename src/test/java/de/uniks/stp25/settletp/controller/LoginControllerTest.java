@@ -18,7 +18,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.stage.Stage;
 import okhttp3.ResponseBody;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -26,7 +25,6 @@ import org.testfx.util.WaitForAsyncUtils;
 import retrofit2.HttpException;
 import retrofit2.Response;
 
-@Disabled("disabled during construction")
 @ExtendWith(MockitoExtension.class)
 public class LoginControllerTest extends ControllerTest {
 

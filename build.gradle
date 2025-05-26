@@ -19,9 +19,6 @@ repositories {
     mavenCentral()
     maven { url 'https://nexus.gluonhq.com/nexus/content/repositories/releases/' }
 }
-
-import org.gradle.api.tasks.compile.JavaCompile
-
 // Aktiviert das Schreiben von GraphViz-Dateien für alle Kompilierungen (Main & Test)
 tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += ["-Adagger.writeGraphVizFiles=ENABLED"]
@@ -148,22 +145,25 @@ jacocoTestReport {
 test {
     useJUnitPlatform()
 
-    // increase memory to avoid OOME when loading images in headless CI
+    // Nutze ausreichend großes Headless Display
+    def monocleProps = [
+            'java.awt.headless'    : 'true',
+            'testfx.robot'         : 'glass',
+            'testfx.headless'      : 'true',
+            'glass.platform'       : 'Monocle',
+            'monocle.platform'     : 'Headless',
+            'monocle.screen.width' : '3840',   // <--- erhöhe auf 1600x1200 für große Szenen
+            'monocle.screen.height': '2160',
+            'prism.order'          : 'sw',
+            'prism.text'           : 't2k'
+    ]
+    systemProperties.putAll(monocleProps)
+
+    // extra JVM args für mehr Heap
     jvmArgs = ['-Xshare:off', '-Xmx1g']
 
     testLogging {
         exceptionFormat = 'full'
         showStackTraces = true
     }
-
-    // always run TestFX in headless mode
-    systemProperties = [
-            'java.awt.headless': 'true',
-            'testfx.robot'     : 'glass',
-            'testfx.headless'  : 'true',
-            'glass.platform'   : 'Monocle',
-            'monocle.platform' : 'Headless',
-            'prism.order'      : 'sw',
-            'prism.text'       : 't2k'
-    ]
 }
