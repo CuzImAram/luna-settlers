@@ -7,6 +7,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
@@ -21,6 +23,8 @@ import retrofit2.Response;
 
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
+import javafx.scene.control.TextField;
+import javafx.scene.control.Button;
 import de.uniks.stp25.settletp.model.Friend;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -196,6 +200,114 @@ public class MainLobbyControllerTest extends ControllerTest {
         Platform.runLater(burger.menuButton::fire);
         waitForFxEvents();
         assertEquals(!initialVis, burger.isVisible());
+    }
+    
+    @Test
+    public void testFriendListCloseMenu() throws Exception {
+        // Open friend list menu first
+        Platform.runLater(() -> {
+            BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
+        Button close = (Button) flc.lookup("#backButton");
+        // Close action should be wired
+        assertNotNull(close.getOnAction());
+    }
+
+    @Test
+    public void testFriendListPendingToAccepted() throws Exception {
+        // Stub initial pending request only
+        Friend pending = new Friend(
+            "0", "0", "fid1",
+            USER_2._id(), OWN_USER._id(), "requested"
+        );
+        doReturn(Observable.just(List.of(pending)))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        Platform.runLater(() -> {
+            BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
+        // pending request present
+        assertTrue(flc.pendingRequests.getItems().stream()
+            .anyMatch(u -> u._id().equals(USER_2._id())));
+        // Simulate WS update event: accepted
+        Friend accepted = new Friend(
+            pending.createdAt(), pending.updatedAt(), pending._id(),
+            pending.from(), pending.to(), "accepted"
+        );
+        friendsSubject.onNext(new Event<>(
+            "users." + OWN_USER._id() + ".friends.updated", accepted
+        ));
+        waitForFxEvents();
+        // now no pending, but in friends list
+        assertFalse(flc.pendingRequests.getItems().stream()
+            .anyMatch(u -> u._id().equals(USER_2._id())));
+        assertTrue(flc.friendsList.getItems().stream()
+            .anyMatch(u -> u._id().equals(USER_2._id())));
+    }
+
+    @Test
+    public void testFriendListSearchFiltering() throws Exception {
+        // Stub no friends, so only non-friends present
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        Platform.runLater(() -> {
+            BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
+        // ensure at least one non-friend present
+        assertTrue(flc.addableListView.getItems().size() >= 1);
+        TextField search = (TextField) flc.lookup("#searchField");
+        Button searchBtn = (Button) flc.lookup("#searchButton");
+        interact(() -> search.setText("nomatch"));
+        interact(searchBtn::fire);
+        waitForFxEvents();
+        assertTrue(flc.addableListView.getItems().isEmpty());
+        interact(() -> search.setText(USER_2.name()));
+        interact(searchBtn::fire);
+        waitForFxEvents();
+        assertTrue(flc.addableListView.getItems().stream()
+            .anyMatch(u -> u.name().equals(USER_2.name())));
     }
 
     @Test
