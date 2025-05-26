@@ -228,7 +228,7 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         if (ready) {
             playerNameLabel.setStyle("-fx-text-fill: green;");
         } else {
-            playerNameLabel.setStyle("-fx-text-fill: red;");
+            playerNameLabel.setStyle("-fx-text-fill: #E94C4C");
         }
     }
 

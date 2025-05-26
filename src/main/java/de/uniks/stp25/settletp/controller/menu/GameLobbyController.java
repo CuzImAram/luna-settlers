@@ -329,9 +329,9 @@ public class GameLobbyController extends SimpleController {
             // Always enable the button; show red background if not all players ready
             startGameButton.setDisable(false);
             if (allReady) {
-                startGameButton.setStyle("");
+                startGameButton.setStyle("-fx-text-fill: white");
             } else {
-                startGameButton.setStyle("-fx-background-color: red;");
+                startGameButton.setStyle("-fx-text-fill: #E94C4C;");
             }
         }
         // hide error label on any state change

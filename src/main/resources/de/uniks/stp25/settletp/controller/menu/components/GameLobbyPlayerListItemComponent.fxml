@@ -8,47 +8,48 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
-<fx:root style="-fx-background-color: transparent;" type="StackPane"
-  xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListItemComponent">
+
+<fx:root style="-fx-background-color: transparent;" stylesheets="@../../../style/general.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListItemComponent">
 
   <children>
     <!-- Player avatar -->
-    <ImageView fx:id="avatarImage" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true"
-      preserveRatio="true" />
+    <ImageView fx:id="avatarImage" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
 
     <VBox alignment="BOTTOM_CENTER" style="-fx-background-color: transparent;">
       <children>
         <!-- Spacer-Regions -->
-        <Region VBox.vgrow="ALWAYS"/>
-        <Region VBox.vgrow="ALWAYS"/>
-        <Region VBox.vgrow="ALWAYS"/>
-        <Region VBox.vgrow="ALWAYS"/>
-        <Region VBox.vgrow="ALWAYS"/>
+        <Region VBox.vgrow="ALWAYS" />
+        <Region VBox.vgrow="ALWAYS" />
+        <Region VBox.vgrow="ALWAYS" />
+        <Region VBox.vgrow="ALWAYS" />
 
         <!-- Player Name -->
-        <Label fx:id="playerNameLabel" style="-fx-background-color: gray;" text="Label"
-          textFill="WHITE">
+        <Label fx:id="playerNameLabel" stylesheets="@../../../style/scrollpane_component.css" text="Label" textFill="WHITE">
           <font>
-            <Font size="20.0"/>
+            <Font size="24.0" />
           </font>
         </Label>
+        <Region VBox.vgrow="ALWAYS" />
 
-        <Region VBox.vgrow="ALWAYS"/>
+        <Region VBox.vgrow="ALWAYS" />
       </children>
     </VBox>
 
     <!-- Host icon oder Kick-Button oben rechts -->
-    <ImageView fx:id="hostIcon" fitHeight="48.0" fitWidth="48.0" visible="false"
-      StackPane.alignment="TOP_RIGHT">
+    <ImageView fx:id="hostIcon" fitHeight="48.0" fitWidth="48.0" visible="false" StackPane.alignment="TOP_RIGHT">
       <image>
-        <Image url="@../../../assets/icons/host_crown.png"/>
+        <Image url="@../../../assets/icons/host_crown.png" />
       </image>
     </ImageView>
-    <Button fx:id="kickButton" onAction="#handleKickButton" text="Kick" visible="false"
-      StackPane.alignment="TOP_RIGHT"/>
+    <Button fx:id="kickButton" onAction="#handleKickButton" style="-fx-background-color: transparent;" visible="false" StackPane.alignment="TOP_RIGHT">
+         <graphic>
+            <ImageView fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@../../../assets/icons/kick.png" />
+               </image>
+            </ImageView>
+         </graphic></Button>
     <!-- Ready/Unready toggle for current user -->
-    <Button fx:id="readyButton" onAction="#onReadyClicked" text="Ready"
-      StackPane.alignment="BOTTOM_CENTER"/>
+    <Button fx:id="readyButton" onAction="#onReadyClicked" style="-fx-font-size: 16;" styleClass="auth-button" text="Ready" StackPane.alignment="BOTTOM_CENTER" />
   </children>
 </fx:root>
