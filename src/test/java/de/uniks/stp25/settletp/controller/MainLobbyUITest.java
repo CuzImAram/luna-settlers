@@ -9,10 +9,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.*;
 import io.reactivex.rxjava3.core.Observable;
@@ -92,6 +89,9 @@ public class MainLobbyUITest extends ControllerTest  {
 
     @Mock
     GameMembersRepository mockGameMembersRepository;
+
+    @Mock
+    FriendsRepository friendsRepository;
 
     @Spy
     @InjectMocks
@@ -214,12 +214,14 @@ public class MainLobbyUITest extends ControllerTest  {
         when(mockWebSocketClient.listen("games.*.*", Game.class)).thenReturn(Observable.never());
         when(mockTokenProvider.getCurrentUser()).thenReturn(PLAYER);
         when(mockUserRepository.getUserById(any())).thenReturn(Observable.just(PLAYER));
+        when(mockFriendsService.getFriends(any())).thenReturn(Observable.empty());
 
         mainLobbyController.webSocketClient = mockWebSocketClient;
         mainLobbyController.userService = mockUserService;
         mainLobbyController.tokenProvider = mockTokenProvider;
         mainLobbyController.gameService = mockGameService;
         mainLobbyController.subscriber = new Subscriber();
+        mainLobbyController.friendsService = mockFriendsService;
 
         // Act
         Platform.runLater(() -> {
@@ -268,12 +270,14 @@ public class MainLobbyUITest extends ControllerTest  {
         when(mockUserRepository.getUserById(any())).thenReturn(Observable.just(PLAYER));
         when(mockGameMembersService.createGameMember("3", false, "hallo"))
                 .thenReturn(Observable.just(new Member("1", "1","3", "1", false)));
+        when(mockFriendsService.getFriends(any())).thenReturn(Observable.empty());
 
         mainLobbyController.webSocketClient = mockWebSocketClient;
         mainLobbyController.userService = mockUserService;
         mainLobbyController.tokenProvider = mockTokenProvider;
         mainLobbyController.gameService = mockGameService;
         mainLobbyController.subscriber = new Subscriber();
+        mainLobbyController.friendsService = mockFriendsService;
 
         // Act
         Platform.runLater(() -> {

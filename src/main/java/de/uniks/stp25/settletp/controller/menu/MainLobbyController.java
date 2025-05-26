@@ -106,7 +106,7 @@ public class MainLobbyController extends SimpleController {
     public UserService userService;
 
     @Inject
-    FriendsService friendsService;
+    public FriendsService friendsService;
 
     @Inject
     public WebSocketClient webSocketClient;
