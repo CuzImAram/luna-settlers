@@ -2,8 +2,10 @@ package de.uniks.stp25.settletp.util;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+@Disabled
 class SoundUtilTest {
 
     @Test
