@@ -142,7 +142,9 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void renderWelcomeLabel(){
-        welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
+        if(tokenProvider.getCurrentUser() != null) {
+            welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
+        }
     }
 
     @OnRender
@@ -380,16 +382,18 @@ public class MainLobbyController extends SimpleController {
         if(friendList == null){
             friendList = new ArrayList<>();
         }
-        disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id()).observeOn(fx_Scheduler).subscribe(
-                friends -> {
-                    for(Friend friend : friends){
-                        friendList.add(friend);
+        if(tokenProvider.getCurrentUser() != null) {
+            disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id()).observeOn(fx_Scheduler).subscribe(
+                    friends -> {
+                        for (Friend friend : friends) {
+                            friendList.add(friend);
+                        }
+                    },
+                    error -> {
+                        Dialog.error(error, "loading friends failed");
                     }
-                },
-                error -> {
-                    Dialog.error(error, "loading friends failed");
-                }
-        ));
+            ));
+        }
     }
 
     @OnRender(2)
