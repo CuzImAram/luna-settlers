@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
@@ -8,7 +8,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;

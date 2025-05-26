@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -12,7 +12,6 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.stage.Popup;
 import org.apache.logging.log4j.LogManager;
@@ -25,7 +24,7 @@ import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
 
-@Component(view = "MessageView.fxml")
+@Component(view = "MessageComponent.fxml")
 public class MessageComponent extends HBox {
     private static final Logger log = LogManager.getLogger(MessageComponent.class);
     @FXML
@@ -105,15 +104,15 @@ public class MessageComponent extends HBox {
 
     private void deleteMessage() {
         subscriber.subscribe(
-                this.messageService.deleteMessage("groups",groupId,this.messageItem._id())
+                this.messageService.deleteMessage("groups", groupId, this.messageItem._id())
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
                                 message -> {
-                                    logger.info("Message Component"," Message deleted successfully");
+                                    logger.info("Message Component", " Message deleted successfully");
                                 },
                                 throwable -> {
                                     // Handle error, e.g., show error message
-                                   logger.error("Message Component"," Error deleting message", throwable);
+                                    logger.error("Message Component", " Error deleting message", throwable);
                                 }
                         )
         );

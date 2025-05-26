@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
+import de.uniks.stp25.settletp.controller.menu.components.*;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
@@ -47,7 +47,7 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
-@Title("Luna Settlers - Main Lobby")
+@Title("Luna Settlers")
 @Controller
 public class MainLobbyController extends SimpleController {
 
@@ -313,11 +313,11 @@ public class MainLobbyController extends SimpleController {
 
     private void ensureSoundIconsLoaded() {
         if (MUTED_ICON == null) {
-            MUTED_ICON = new Image(MenuUserComponent.class.getResource(
+            MUTED_ICON = new Image(ChatUserComponent.class.getResource(
                     "/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm());
         }
         if (UNMUTED_ICON == null) {
-            UNMUTED_ICON = new Image(MenuUserComponent.class.getResource(
+            UNMUTED_ICON = new Image(ChatUserComponent.class.getResource(
                     "/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm());
         }
     }

@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
@@ -6,7 +6,6 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
-import de.uniks.stp25.settletp.util.AvatarUtil;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -19,8 +18,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -33,10 +30,10 @@ import javax.inject.Provider;
 import java.util.HashMap;
 import java.util.Map;
 
-@Component(view = "ChatUserView.fxml")
-public class MenuUserComponent extends AnchorPane {
+@Component(view = "ChatUserComponent.fxml")
+public class ChatUserComponent extends AnchorPane {
 
-    public static final AppLogger log = AppLogger.of(MenuUserComponent.class);
+    public static final AppLogger log = AppLogger.of(ChatUserComponent.class);
     @FXML
     private ImageView newMessageIcon;
     @FXML
@@ -84,14 +81,14 @@ public class MenuUserComponent extends AnchorPane {
 
 
     @Inject
-    public MenuUserComponent() {
+    public ChatUserComponent() {
     }
 
     private static final Image OFFLINE_STATUS_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/offline.png").toExternalForm()
+            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/offline.png").toExternalForm()
     );
     private static final Image ONLINE_STATUS_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png").toExternalForm()
+            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png").toExternalForm()
     );
 
     private final Map<String, DirectMessageComponent> directMessages = new HashMap<>();

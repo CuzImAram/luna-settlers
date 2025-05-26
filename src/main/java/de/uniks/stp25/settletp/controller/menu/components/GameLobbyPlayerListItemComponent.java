@@ -19,7 +19,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+
 import javax.inject.Inject;
+
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -31,7 +33,7 @@ import org.fulib.fx.controller.Subscriber;
  * This class represents a component for displaying a player's information in the game lobby. It
  * includes functionality for kicking a player and toggling their ready state.
  */
-@Component(view = "GameLobbyPlayerListItem.fxml")
+@Component(view = "GameLobbyPlayerListItemComponent.fxml")
 public class GameLobbyPlayerListItemComponent extends StackPane {
 
     public static final AppLogger log = AppLogger.of(GameLobbyPlayerListItemComponent.class);
@@ -89,7 +91,7 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
                 // update ready button: only visible for current user when not host
                 boolean isHostItem2 = member.userId().equals(newHostId);
                 boolean isCurrentUser2 = tokenProvider.getCurrentUser()._id()
-                    .equals(member.userId());
+                        .equals(member.userId());
                 readyButton.setVisible(isCurrentUser2 && !isHostItem2);
             }
         });
@@ -108,9 +110,9 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
             // initial display if cache already initialized
             if (userCache.initializedProperty().get()) {
                 User u0 = userCache.users.stream()
-                    .filter(u -> u._id().equals(member.userId()))
-                    .findFirst()
-                    .orElse(null);
+                        .filter(u -> u._id().equals(member.userId()))
+                        .findFirst()
+                        .orElse(null);
                 if (u0 != null) {
                     updateAvatarAndName(u0.name(), u0.avatar());
                 }
@@ -119,9 +121,9 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
             userCache.initializedProperty().addListener((obs, oldVal, newVal) -> {
                 if (newVal) {
                     User u1 = userCache.users.stream()
-                        .filter(u -> u._id().equals(member.userId()))
-                        .findFirst()
-                        .orElse(null);
+                            .filter(u -> u._id().equals(member.userId()))
+                            .findFirst()
+                            .orElse(null);
                     if (u1 != null) {
                         updateAvatarAndName(u1.name(), u1.avatar());
                     }
@@ -142,19 +144,19 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         } else {
             // fallback: load user via REST once
             Disposable dis = userService.getUserById(member.userId())
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    u -> {
-                        playerNameLabel.setText(u.name());
-                        if (u.avatar() != null) {
-                            avatarImage.setImage(AvatarUtil.loadAvatar(u.avatar(), 128, 128));
-                        }
-                    },
-                    err -> log.error(
-                        "GameLobby",
-                        "Error loading user {}", member.userId(), err
-                    )
-                );
+                    .observeOn(FulibFxApp.FX_SCHEDULER)
+                    .subscribe(
+                            u -> {
+                                playerNameLabel.setText(u.name());
+                                if (u.avatar() != null) {
+                                    avatarImage.setImage(AvatarUtil.loadAvatar(u.avatar(), 128, 128));
+                                }
+                            },
+                            err -> log.error(
+                                    "GameLobby",
+                                    "Error loading user {}", member.userId(), err
+                            )
+                    );
             subscriber.subscribe(dis);
         }
     }
@@ -165,20 +167,20 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @FXML
     public void handleKickButton() {
         subscriber.subscribe(
-            gameMembersService.deleteGameMember(gameCache.get()._id(), member.userId())
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    m -> log.info("GameLobby",
-                        "Kicked user {}", member.userId()),
-                    err -> {
-                        log.error("GameLobby",
-                            "Error kicking user {} {}", member.userId(), err);
-                        Dialog.showErrorAlert(
-                            "Server not reachable",
-                            "Unable to kick player due to server error. "
-                                + "Please try again.");
-                    }
-                )
+                gameMembersService.deleteGameMember(gameCache.get()._id(), member.userId())
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                m -> log.info("GameLobby",
+                                        "Kicked user {}", member.userId()),
+                                err -> {
+                                    log.error("GameLobby",
+                                            "Error kicking user {} {}", member.userId(), err);
+                                    Dialog.showErrorAlert(
+                                            "Server not reachable",
+                                            "Unable to kick player due to server error. "
+                                                    + "Please try again.");
+                                }
+                        )
         );
     }
 
@@ -189,32 +191,32 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     public void onReadyClicked() {
         boolean newReady = !member.ready();
         subscriber.subscribe(
-            gameMembersService.updateGameMember(
-                    gameCache.get()._id(), member.userId(), new UpdateMemberDto(newReady)
-                )
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    m -> {
-                        // update local member state and shared playerList
-                        this.member = m;
-                        // Reflect change in shared playerList so models stay in sync
-                        if (playerList != null) {
-                            for (int i = 0; i < playerList.size(); i++) {
-                                if (playerList.get(i).userId().equals(m.userId())) {
-                                    playerList.set(i, m);
-                                    break;
-                                }
-                            }
-                        }
-                        // update UI style and button label
-                        updateReadyStyle(m.ready());
-                        updateReadyButtonLabel(m.ready());
-                    },
-                    err -> log.error(
-                        "GameLobby",
-                        "Error updating ready state for {}", member.userId(), err
-                    )
-                )
+                gameMembersService.updateGameMember(
+                                gameCache.get()._id(), member.userId(), new UpdateMemberDto(newReady)
+                        )
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                m -> {
+                                    // update local member state and shared playerList
+                                    this.member = m;
+                                    // Reflect change in shared playerList so models stay in sync
+                                    if (playerList != null) {
+                                        for (int i = 0; i < playerList.size(); i++) {
+                                            if (playerList.get(i).userId().equals(m.userId())) {
+                                                playerList.set(i, m);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    // update UI style and button label
+                                    updateReadyStyle(m.ready());
+                                    updateReadyButtonLabel(m.ready());
+                                },
+                                err -> log.error(
+                                        "GameLobby",
+                                        "Error updating ready state for {}", member.userId(), err
+                                )
+                        )
         );
     }
 

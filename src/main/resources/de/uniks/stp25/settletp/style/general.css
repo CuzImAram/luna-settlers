@@ -83,7 +83,16 @@
 
 .text {
     -fx-font-family: 'Orbitron';
-    -fx-text-fill: white;
+    -fx-fill: white;
+}
+
+.message-box {
+    -fx-background-color: rgba(4, 35, 76, 1);
+    -fx-background-radius: 10;
+
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-radius: 10;
+    -fx-border-width: 2;
 }
 
 .auth-button {
@@ -173,3 +182,8 @@
     -fx-background-color: transparent;
 }
 
+
+Text {
+    -fx-font-family: 'Orbitron';
+    -fx-fill: white;
+}
