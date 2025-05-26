@@ -4,6 +4,7 @@ import dagger.Component;
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
+import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.di.modules.MainModule;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -30,6 +31,8 @@ import javax.inject.Singleton;
 @Singleton
 public interface TestComponent extends MainComponent {
 
+    // ---------------------------------------------------------------------------------------------
+    // Repositories
     AuthRepository authRepository();
 
     UserRepository userRepository();
@@ -42,12 +45,7 @@ public interface TestComponent extends MainComponent {
 
     FriendsRepository friendsRepository();
 
-    javax.inject.Provider<RegisterController> registerController();
-
-    Provider<GameLobbyController> gameLobbyController();
-
-    TokenProvider tokenProvider();
-
+    // ---------------------------------------------------------------------------------------------
     AuthService authService();
 
     UserService userService();
@@ -60,11 +58,26 @@ public interface TestComponent extends MainComponent {
 
     FriendsService friendsService();
 
-    WebSocketClient webSocketClient();
+    TokenProvider tokenProvider();
 
+    WebSocketClient webSocketClient();
+    // ---------------------------------------------------------------------------------------------
+
+    // ---------------------------------------------------------------------------------------------
+    // Controller
+    Provider<RegisterController> registerController();
+
+    Provider<GameLobbyController> gameLobbyController();
+
+    Provider<MainLobbyController> mainLobbyController();
+    // ---------------------------------------------------------------------------------------------
+
+    // ---------------------------------------------------------------------------------------------
+    // Factories
     void inject(LoginControllerTest loginControllerTest);
 
     void inject(LoginController loginController);
+    // ---------------------------------------------------------------------------------------------
 
 
     @Component.Builder

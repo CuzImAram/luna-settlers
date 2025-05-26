@@ -6,7 +6,12 @@ import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.model.Friend;
@@ -20,16 +25,11 @@ import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
-import javafx.stage.Stage;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 @ExtendWith(MockitoExtension.class)
 public class GameLobbyControllerTest extends ControllerTest {
@@ -103,9 +103,9 @@ public class GameLobbyControllerTest extends ControllerTest {
 
     @Test
     public void test() {
-        assertEquals("Luna Settlers - Lobby", stage.getTitle());
+        assertEquals("Luna Settlers", stage.getTitle());
     }
-    
+
     @Test
     public void testMemberCreatedEventAddsMemberAndUpdatesStartButton() {
         // initially no members
@@ -180,7 +180,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         verify(app).show("/login/mainLobby");
     }
-    
+
     @Test
     public void testHandleLeaveButton_HostAlone_DeletesGame() {
         // only host remains
@@ -204,7 +204,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         });
         waitForFxEvents();
         // stub updateGame to transfer ownership to USER_2
-        Game updated = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), GAME_1.name(), USER_2._id(), 2);
+        Game updated = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), GAME_1.name(),
+            USER_2._id(), 2);
         doReturn(Observable.just(updated))
             .when(testComponent.gamesRepository())
             .updateGame(any(String.class), any());
@@ -214,7 +215,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> gameLobbyController.handleLeaveButton());
         waitForFxEvents();
         verify(testComponent.gamesRepository()).updateGame(eq(GAME_1._id()), any());
-        verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(), OWN_USER._id());
+        verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(),
+            OWN_USER._id());
         verify(app).show("/login/mainLobby");
     }
 
@@ -239,10 +241,11 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertEquals(1, chatBox.getChildren().size());
         assertEquals(3, playerBox.getChildren().size());
     }
-    
+
     @Test
     public void testInitServerCommunication_AddsInitialMembers() {
-        List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_1, TestConstants.GAME_1_MEMBER_2);
+        List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_1,
+            TestConstants.GAME_1_MEMBER_2);
         // stub REST initial load
         doReturn(Observable.just(initial))
             .when(testComponent.gameMembersRepository())
@@ -253,7 +256,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> gameLobbyController.initServerCommunication());
         waitForFxEvents();
         assertEquals(2, gameLobbyController.playerList.size());
-        assertEquals(TestConstants.GAME_1_MEMBER_1.userId(), gameLobbyController.playerList.get(0).userId());
+        assertEquals(TestConstants.GAME_1_MEMBER_1.userId(),
+            gameLobbyController.playerList.get(0).userId());
     }
 
     @Test
