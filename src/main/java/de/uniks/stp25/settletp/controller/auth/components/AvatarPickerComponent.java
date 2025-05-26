@@ -1,11 +1,13 @@
-package de.uniks.stp25.settletp.controller.auth;
+package de.uniks.stp25.settletp.controller.auth.components;
 
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+
 import java.util.List;
 import java.util.Objects;
+
 import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -16,7 +18,9 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+
 import javax.inject.Inject;
+
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -25,7 +29,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * JavaFX component for selecting a predefined avatar.
  */
-@Component(view = "AvatarPicker.fxml")
+@Component(view = "AvatarPickerComponent.fxml")
 public class AvatarPickerComponent extends StackPane {
 
     @FXML
@@ -38,9 +42,9 @@ public class AvatarPickerComponent extends StackPane {
     private VBox container;
 
     public static final Image DEFAULT_AVATAR =
-        new Image(Objects.requireNonNull(AvatarPickerComponent.class.getResourceAsStream(
-            "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png"
-        )));
+            new Image(Objects.requireNonNull(AvatarPickerComponent.class.getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png"
+            )));
 
     private String selectedAvatarBase64;
 
@@ -81,8 +85,8 @@ public class AvatarPickerComponent extends StackPane {
             }
             // load image from path
             Image img = new Image(
-                Objects.requireNonNull(
-                    getClass().getResourceAsStream(path)), 60, 60, true, true
+                    Objects.requireNonNull(
+                            getClass().getResourceAsStream(path)), 60, 60, true, true
             );
             // create a new button for each avatar to choose them
             Button btn = createAvatarButton(path, img);
@@ -113,7 +117,6 @@ public class AvatarPickerComponent extends StackPane {
     /**
      * Prepares this component as an overlay on the given stack pane. Clicking the trigger button
      * opens/closes the picker and invokes the onSelect callback upon avatar selection.
-     *
      */
     public void prepare() {
 

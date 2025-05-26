@@ -1,116 +1,193 @@
 .pane {
-  -fx-background-color: rgba(27, 71, 132, 0.15);
-  -fx-background-radius: 15;
-  -fx-border-radius: 15;
+    -fx-background-color: rgba(27, 71, 132, 0.15);
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
 
-  -fx-border-color: rgba(30, 52, 70, 0.6);
-  -fx-border-width: 5;
-  -fx-border-style: solid;
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-style: solid;
 }
 
 .overlapping-pane {
-  -fx-background-color: rgba(27, 71, 132, 0.15);
-  -fx-border-color: rgba(30, 52, 70, 0.6);
-  -fx-border-width: 5;
-  -fx-border-radius: 15 15 0 0;
-  -fx-background-radius: 15 15 0 0;
+    -fx-background-color: rgba(27, 71, 132, 0.15);
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-radius: 15 15 0 0;
+    -fx-background-radius: 15 15 0 0;
 
-  -fx-background-insets: 0;
-  -fx-border-insets: -5; /* pull border outward */
-  -fx-padding: 0;
+    -fx-background-insets: 0;
+    -fx-border-insets: -5; /* pull border outward */
+    -fx-padding: 0;
 }
 
 .overlapping-pane-light {
-  -fx-background-color: rgba(27, 71, 132, 1);
-  -fx-border-color: rgba(30, 52, 70, 0.6);
-  -fx-border-width: 5;
-  -fx-border-radius: 15 15 0 0;
-  -fx-background-radius: 15 15 0 0;
+    -fx-background-color: rgba(27, 71, 132, 1);
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-radius: 15 15 0 0;
+    -fx-background-radius: 10 10 0 0;
 
-  -fx-background-insets: 0;
-  -fx-border-insets: -5; /* pull border outward */
-  -fx-padding: 0;
+    -fx-background-insets: 0;
+    -fx-border-insets: -5; /* pull border outward */
+    -fx-padding: 0;
 }
 
 .dark-pane {
-  -fx-background-color: rgba(0, 20, 48, 1);
-  -fx-background-radius: 15;
-  -fx-border-radius: 15;
+    -fx-background-color: rgba(0, 20, 48, 1);
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
 
-  -fx-border-color: rgba(30, 52, 70, 0.6);
-  -fx-border-width: 5;
-  -fx-border-style: solid;
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-style: solid;
 }
 
-.password-field {
-  -fx-font-family: 'Orbitron';
+.dark-pane-friendlist {
+    -fx-background-color: rgba(0, 20, 48, 1);
+    -fx-background-radius: 0 0 0 15;
+    -fx-border-radius: 0 0 0 15;
 
-  -fx-background-color: rgba(27, 71, 132, 0.3);
-  -fx-background-radius: 36;
-  -fx-border-radius: 36;
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-style: solid;
+}
 
-  -fx-border-color: rgba(0, 8, 24, 0.3);
-  -fx-border-width: 1;
-  -fx-border-style: solid;
+.password-field > .text-field {
+}
 
-  -fx-prompt-text-fill: rgba(255, 255, 255, 0.2);
-  -fx-text-fill: white;
-  -fx-padding: 0 0 0 16;
+.message-field > .text-field {
+    -fx-border-color: rgba(30, 52, 70, 1);
 }
 
 .text-field {
-  -fx-font-family: 'Orbitron';
+    -fx-font-family: 'Orbitron';
 
-  -fx-background-color: rgba(27, 71, 132, 0.3);
-  -fx-background-radius: 36;
-  -fx-border-radius: 36;
+    -fx-background-color: rgba(27, 71, 132, 0.3);
+    -fx-background-radius: 36;
+    -fx-border-radius: 36;
 
-  -fx-border-color: rgba(0, 8, 24, 0.3);
-  -fx-border-width: 1;
-  -fx-border-style: solid;
+    -fx-border-color: rgba(0, 8, 24, 0.3);
+    -fx-border-width: 1;
+    -fx-border-style: solid;
 
-  -fx-prompt-text-fill: rgba(255, 255, 255, 0.2);
-  -fx-text-fill: white;
-  -fx-padding: 0 0 0 16;
+    -fx-prompt-text-fill: rgba(255, 255, 255, 0.2);
+    -fx-text-fill: white;
+    -fx-padding: 0 0 0 16;
 }
 
 @font-face {
-  font-family: "Orbitron";
-  src: url("../assets/fonts/Orbitron-VariableFont_wght.ttf");
+    font-family: "Orbitron";
+    src: url("../assets/fonts/Orbitron-VariableFont_wght.ttf");
 }
 
 .label {
-  -fx-font-family: 'Orbitron';
-  -fx-text-fill: white;
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: white;
+}
+
+.text {
+    -fx-font-family: 'Orbitron';
+    -fx-fill: white;
+}
+
+.message-box {
+    -fx-background-color: rgba(4, 35, 76, 1);
+    -fx-background-radius: 10;
+
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-radius: 10;
+    -fx-border-width: 2;
 }
 
 .auth-button {
-  -fx-background-color: #000C42; /* deep space blue */
-  -fx-text-fill: white;
-  -fx-font-family: 'Orbitron';
-  -fx-font-size: 24px;
-  -fx-background-radius: 40;
-  -fx-border-radius: 40;
-  -fx-border-color: rgba(255, 255, 255, 0.1);
-  -fx-border-width: 2;
-  -fx-padding: 8 20;
+    -fx-background-color: #000C42; /* deep space blue */
+    -fx-background-radius: 40;
+
+    -fx-text-fill: white;
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 24px;
+
+    -fx-border-radius: 40;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-width: 2;
+    -fx-padding: 8 20;
 }
 
 .auth-button:hover {
-  -fx-border-color: rgba(255, 255, 255, 0.7);
-  -fx-cursor: hand;
+    -fx-border-color: rgba(255, 255, 255, 0.7);
+    -fx-cursor: hand;
+}
+
+.add-button {
+    -fx-background-color: #000C42; /* deep space blue */
+    -fx-background-radius: 40;
+
+    -fx-text-fill: white;
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 16px;
+
+
+    -fx-border-radius: 30;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-width: 2;
+
+}
+
+.add-button:hover {
+    -fx-border-color: rgba(255, 255, 255, 0.7);
+    -fx-cursor: hand;
+}
+
+.burger-menu-button {
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 16px;
+    -fx-text-fill: white;
+
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 1 2 1 2;
+
+    -fx-background-color: rgba(0, 20, 48, 0.95);
+}
+
+.burger-menu-bottom-button {
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 16px;
+    -fx-text-fill: white;
+
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 1 2 2 2;
+    -fx-border-radius: 0 0 0 15;
+
+    -fx-background-color: rgba(0, 20, 48, 0.95);
+    -fx-background-radius: 0 0 0 15;
+
+}
+
+.burger-menu-bottom-button:hover {
+    -fx-border-color: rgba(255, 255, 255, 0.7);
+    -fx-cursor: hand;
+}
+
+.burger-menu-button:hover {
+    -fx-border-color: rgba(255, 255, 255, 0.7);
+    -fx-cursor: hand;
 }
 
 .message-bar {
-  -fx-font-family: 'Orbitron';
-  -fx-text-fill: rgba(233, 76, 76, 1);
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: rgba(233, 76, 76, 1);
 }
 
 .scroll-pane {
-  -fx-background-color: transparent;
+    -fx-background-color: transparent;
 }
 
 .scroll-pane .viewport {
-  -fx-background-color: transparent;
+    -fx-background-color: transparent;
 }
 
+
+Text {
+    -fx-font-family: 'Orbitron';
+    -fx-fill: white;
+}

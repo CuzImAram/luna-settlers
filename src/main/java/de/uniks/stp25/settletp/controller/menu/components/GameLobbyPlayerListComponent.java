@@ -5,13 +5,17 @@ import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.util.AppLogger;
+
 import java.util.Map;
+
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.TilePane;
+
 import javax.inject.Inject;
 import javax.inject.Provider;
+
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
@@ -23,7 +27,7 @@ import org.fulib.fx.controller.Subscriber;
  * GameLobbyPlayerListComponent is responsible for rendering the player list in the game lobby. It
  * dynamically creates player list items based on the provided player list and game context.
  */
-@Component(view = "GameLobbyPlayerList.fxml")
+@Component(view = "GameLobbyPlayerListComponent.fxml")
 public class GameLobbyPlayerListComponent extends ScrollPane {
 
     public static final AppLogger log = AppLogger.of(GameLobbyPlayerListComponent.class);
@@ -66,19 +70,19 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
         try {
             // Pass the game to each item for host logic, plus services
             var disposable = fxFor.of(
-                    itemListPane,
-                    playerList,
-                    playerListItemComponentProvider,
-                    Map.of(
-                        "gameCache", gameCache,
-                        "playerList", playerList,
-                        "gameMembersService", gameMembersService,
-                        "subscriber", subscriber,
-                        "tokenProvider", tokenProvider
-                    ),
-                    (node, member) -> log.info("WS", "Adding player item for member: {}", member)
-                )
-                .disposable();
+                            itemListPane,
+                            playerList,
+                            playerListItemComponentProvider,
+                            Map.of(
+                                    "gameCache", gameCache,
+                                    "playerList", playerList,
+                                    "gameMembersService", gameMembersService,
+                                    "subscriber", subscriber,
+                                    "tokenProvider", tokenProvider
+                            ),
+                            (node, member) -> log.info("WS", "Adding player item for member: {}", member)
+                    )
+                    .disposable();
             subscriber.subscribe(disposable);
         } catch (Exception e) {
             log.error("GameLobby", "FxFor failed, falling back to manual player list render", e);

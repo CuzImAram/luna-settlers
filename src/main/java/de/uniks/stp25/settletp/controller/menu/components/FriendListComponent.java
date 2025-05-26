@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
@@ -10,72 +10,70 @@ import javafx.animation.TranslateTransition;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
-import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
-import org.fulib.fx.constructs.listview.ComponentListCell;
 import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
-@Component(view = "Friendslist.fxml")
+@Component(view = "FriendListComponent.fxml")
 public class FriendListComponent extends AnchorPane {
 
-    @FXML private Text pendingText;
-    @FXML private ListView<User> pendingRequests;
-    @FXML private ListView<User> addableListView;
-    @FXML private AnchorPane root;
-    @FXML private Button backButton;
-    @FXML private ImageView backIcon;
-    @FXML private TextField searchField;
-    @FXML private Button searchButton;
-    @FXML private ImageView searchIcon;
-    @FXML private ImageView menuIcon;
-    @FXML private ScrollPane friendsScrollPane;
-    @FXML public ListView<User> friendsList;
-    @FXML private ScrollPane addableScrollPane;
+    @FXML
+    private Label pendingText;
+    @FXML
+    private ListView<User> pendingRequests;
+    @FXML
+    private ListView<User> addableListView;
+    @FXML
+    private AnchorPane root;
+    @FXML
+    private Button backButton;
+    @FXML
+    private Button burgerMenuButton;
+    @FXML
+    private ImageView backIcon;
+    @FXML
+    private TextField searchField;
+    @FXML
+    private Button searchButton;
+    @FXML
+    private ImageView searchIcon;
+    @FXML
+    private ImageView menuIcon;
+    @FXML
+    private ScrollPane friendsScrollPane;
+    @FXML
+    public ListView<User> friendsList;
+    @FXML
+    private ScrollPane addableScrollPane;
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
-    private double menuWidth = 300;
 
     private final StringProperty searchText = new SimpleStringProperty("");
 
-    private static final Image BACK_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/back_button.png").toExternalForm()
-    );
-    private static final Image SEARCH_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/magnifying_glass.png").toExternalForm()
-    );
-
-
     @Inject
-    public Provider<MenuUserComponent> menuUserComponentProvider;
+    public Provider<ChatUserComponent> menuUserComponentProvider;
     @Inject
     public WebSocketClient webSocketClient;
     @Inject
@@ -111,25 +109,17 @@ public class FriendListComponent extends AnchorPane {
     SortedList<User> sortedPendingFriends;
 
 
-
     FilteredList<User> friends;
     FilteredList<User> nonFriends;
     FilteredList<User> pendingFriends;
 
     @Inject
     public FriendListComponent() {
-        this.setStyle("-fx-background-color: transparent;");
     }
 
     @OnRender
     public void initUsers() {
         String currentUserId = tokenProvider.getCurrentUser()._id();
-        this.backIcon.setImage(BACK_ICON);
-        this.backIcon.setStyle("-fx-background-color:  transparent;");
-        this.backButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
-        this.searchIcon.setImage(SEARCH_ICON);
-        this.searchButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0;");
-
 
         if (allUserList == null || userFriends == null) {
             System.out.println("User data not initialized");
@@ -171,7 +161,6 @@ public class FriendListComponent extends AnchorPane {
         pendingRequests.setItems(sortedPendingFriends);
 
 
-
         addableListView.setCellFactory(listView -> new ListCell<>() {
             @Override
             protected void updateItem(User user, boolean empty) {
@@ -179,7 +168,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
                             Map.of("item", user,
                                     "overlayPane", parentRoot,
@@ -198,7 +187,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
                             Map.of("item", user,
                                     "overlayPane", parentRoot,
@@ -217,7 +206,7 @@ public class FriendListComponent extends AnchorPane {
                 if (empty || user == null) {
                     setGraphic(null);
                 } else {
-                    MenuUserComponent component = app.initAndRender(
+                    ChatUserComponent component = app.initAndRender(
                             menuUserComponentProvider.get(),
                             Map.of("item", user,
                                     "overlayPane", parentRoot,
@@ -235,6 +224,7 @@ public class FriendListComponent extends AnchorPane {
         pendingText.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
         pendingText.managedProperty().bind(pendingText.visibleProperty());
     }
+
     private Predicate<User> isNonFriend(String currentUserId) {
         return user -> {
             if (user._id().equals(currentUserId)) {
@@ -276,7 +266,7 @@ public class FriendListComponent extends AnchorPane {
                 );
     }
 
-    private void handleSearch(MouseEvent mouseEvent) {
+    private void handleSearch(ActionEvent actionEvent) {
         String query = searchField.getText();
         searchText.set(query != null ? query.trim() : "");
 
@@ -284,19 +274,19 @@ public class FriendListComponent extends AnchorPane {
 
     public void prepare() {
         createClickBlocker(parentRoot);
-        setTranslateX(prefWidth(-1));
         setVisible(false);
         setManaged(false);
         parentRoot.getChildren().add(this);
         button.setOnAction(this::handleFriendListButton);
+        burgerMenuButton.setOnAction(this::handleCloseChat);
     }
 
     public void setButtons() {
-        backButton.setOnMouseClicked(this::handleCloseChat);
-        searchButton.setOnMouseClicked(this::handleSearch);
+        backButton.setOnAction(this::handleCloseChat);
+        searchButton.setOnAction(this::handleSearch);
     }
 
-    private void handleCloseChat(MouseEvent mouseEvent) {
+    private void handleCloseChat(ActionEvent actionEvent) {
         closeMenu();
     }
 
@@ -304,7 +294,6 @@ public class FriendListComponent extends AnchorPane {
         clickBlocker.setStyle("-fx-background-color: rgba(0, 0, 0, 0.0);");
         clickBlocker.setMouseTransparent(true);
         clickBlocker.setPickOnBounds(true);
-        clickBlocker.setManaged(false);
         clickBlocker.prefWidthProperty().bind(pane.widthProperty());
         clickBlocker.prefHeightProperty().bind(pane.heightProperty());
 
@@ -318,14 +307,12 @@ public class FriendListComponent extends AnchorPane {
     }
 
     private void openMenu() {
-        if (parentRoot != null) {
-            menuWidth = parentRoot.getWidth() / 2;
-        }
-
-        this.setPrefWidth(menuWidth);
-        this.setMaxWidth(menuWidth);
-        this.setMinWidth(menuWidth);
-        this.setTranslateX(menuWidth);
+        // Align this menu to the top-right corner
+        StackPane.setAlignment(this, Pos.TOP_RIGHT);
+        // Limit menu height to at most 65% of parent height
+        this.prefHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
+        this.maxHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
+        this.setTranslateX(this.getPrefWidth());
 
         clickBlocker.setMouseTransparent(false);
         clickBlocker.toFront();
@@ -345,7 +332,7 @@ public class FriendListComponent extends AnchorPane {
         clickBlocker.setMouseTransparent(true);
 
         TranslateTransition slideOut = new TranslateTransition(Duration.millis(200), this);
-        slideOut.setToX(menuWidth);
+        slideOut.setToX(this.getPrefWidth());
         slideOut.setOnFinished(e -> {
             this.setVisible(false);
             this.setManaged(false);

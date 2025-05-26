@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.services.REST.GameService;
@@ -7,17 +7,18 @@ import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.Disposable;
+
 import java.util.Map;
+
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+
 import javax.inject.Inject;
+
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -28,8 +29,8 @@ import retrofit2.HttpException;
 /**
  * JavaFX-Komponente für das Erstellen eines neuen Spiels.
  */
-@Component(view = "CreateGame.fxml")
-public class CreateGameComponent extends StackPane {
+@Component(view = "CreateGameComponent.fxml")
+public class CreateGameComponent extends VBox {
 
     @Inject
     GameService gameService;
@@ -39,16 +40,12 @@ public class CreateGameComponent extends StackPane {
     FulibFxApp app;
 
     @FXML
-    private Region blocker;
-    @FXML
-    private VBox container;
-    @FXML
     private Button settingsButton;
     @FXML
     private ImageView settingsImageView;
 
     @FXML
-    private TextField gameNameField;
+    public TextField gameNameField;
 
     @FXML
     private PasswordField passwordField;
@@ -104,17 +101,17 @@ public class CreateGameComponent extends StackPane {
         String gameName = gameNameField.getText();
         String password = passwordField.getText();
         Disposable disposable = gameService.createGame(gameName, password)
-            .observeOn(fx)
-            .subscribe(
-                this::handleSuccessCreateGame,
-                error -> {
-                    ErrorHandler.create()
-                        .on(400, this::handleErrorValidationFailed)
-                        .on(401, this::handleErrorUnauthorized)
-                        .on(429, this::handleErrorTooManyRequests)
-                        .handle(error);
-                }
-            );
+                .observeOn(fx)
+                .subscribe(
+                        this::handleSuccessCreateGame,
+                        error -> {
+                            ErrorHandler.create()
+                                    .on(400, this::handleErrorValidationFailed)
+                                    .on(401, this::handleErrorUnauthorized)
+                                    .on(429, this::handleErrorTooManyRequests)
+                                    .handle(error);
+                        }
+                );
         subscriber.subscribe(disposable);
     }
 
@@ -150,33 +147,5 @@ public class CreateGameComponent extends StackPane {
         this.setVisible(false);
         this.setManaged(false);
     }
-
-    /**
-     * Bereitet dieses Overlay vor: bindet Größe, zentriert das Panel und versteckt es.
-     *
-     * @param pane übergeordneter StackPane, in den das Overlay eingefügt wird
-     */
-    public void prepare(StackPane pane) {
-        if (!pane.getChildren().contains(this)) {
-            pane.getChildren().add(this);
-        }
-        // Root auf volle Pane-Größe binden
-        if (this.prefWidthProperty().isBound()) {
-            this.prefWidthProperty().unbind();
-        }
-        if (this.prefHeightProperty().isBound()) {
-            this.prefHeightProperty().unbind();
-        }
-        this.maxWidthProperty().bind(pane.widthProperty().multiply(0.5));
-        this.maxHeightProperty().bind(pane.heightProperty().multiply(0.5));
-        // Blocker deckt gesamte Pane ab
-        blocker.prefWidthProperty().bind(pane.widthProperty());
-        blocker.prefHeightProperty().bind(pane.heightProperty());
-        // Panel zentrieren
-        StackPane.setAlignment(container, Pos.CENTER);
-        // initial unsichtbar
-        close();
-    }
-
 
 }

@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.controller.menu;
+package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
@@ -6,20 +6,18 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
-import de.uniks.stp25.settletp.util.AvatarUtil;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -32,16 +30,16 @@ import javax.inject.Provider;
 import java.util.HashMap;
 import java.util.Map;
 
-@Component(view = "ChatUserView.fxml")
-public class MenuUserComponent extends AnchorPane {
+@Component(view = "ChatUserComponent.fxml")
+public class ChatUserComponent extends AnchorPane {
 
-    public static final AppLogger log = AppLogger.of(MenuUserComponent.class);
+    public static final AppLogger log = AppLogger.of(ChatUserComponent.class);
     @FXML
     private ImageView newMessageIcon;
     @FXML
     private ImageView profileImage;
     @FXML
-    private Text username;
+    private Label username;
     @FXML
     private HBox friendButtons;
     @FXML
@@ -56,7 +54,8 @@ public class MenuUserComponent extends AnchorPane {
     private ImageView chatIcon;
     @FXML
     private ImageView statusIcon;
-
+    @FXML
+    private HBox playerEntry;
 
     @Inject
     public ControllerManager controllerManager;
@@ -82,20 +81,14 @@ public class MenuUserComponent extends AnchorPane {
 
 
     @Inject
-    public MenuUserComponent() {
+    public ChatUserComponent() {
     }
 
-    private static final Image CHAT_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/buttons/chat.png").toExternalForm()
-    );
     private static final Image OFFLINE_STATUS_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/statics/offline.png").toExternalForm()
+            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/offline.png").toExternalForm()
     );
     private static final Image ONLINE_STATUS_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/statics/online.png").toExternalForm()
-    );
-    private static final Image NEW_MESSAGE_ICON = new Image(
-            MenuUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/red_message_bubble.png").toExternalForm()
+            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png").toExternalForm()
     );
 
     private final Map<String, DirectMessageComponent> directMessages = new HashMap<>();
@@ -106,8 +99,7 @@ public class MenuUserComponent extends AnchorPane {
         if (user == null) return;
 
         username.setText(user.name());
-        chatIcon.setImage(CHAT_ICON);
-        Image avatarImage = AvatarCache.get(user.avatar(), 64, 64);
+        Image avatarImage = AvatarCache.get(user.avatar(), 32, 32);
         Platform.runLater(() -> profileImage.setImage(avatarImage));
         newMessages.addListener((ListChangeListener<User>) change -> {
             while (change.next()) {
@@ -158,11 +150,24 @@ public class MenuUserComponent extends AnchorPane {
             friendButtons.setManaged(true);
         } else {
             // Not friends and no request -> show "Add Friend" (+)
-            singleAddButton.setVisible(true);
-            singleAddButton.setManaged(true);
+            // Hide by default; will be shown on hover
+            singleAddButton.setVisible(false);
+            singleAddButton.setManaged(false);
             friendButtons.setVisible(false);
             friendButtons.setManaged(false);
         }
+
+        // Show "Add Friend" button only when hovering over the player entry
+        playerEntry.setOnMouseEntered(e -> {
+            if (!isFriend && !requestSent && !gotRequest) {
+                singleAddButton.setVisible(true);
+                singleAddButton.setManaged(true);
+            }
+        });
+        playerEntry.setOnMouseExited(e -> {
+            singleAddButton.setVisible(false);
+            singleAddButton.setManaged(false);
+        });
 
         if (user.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
@@ -181,11 +186,9 @@ public class MenuUserComponent extends AnchorPane {
 
     private void updateNewMessageIcon(boolean hasNewMessage) {
         if (hasNewMessage) {
-            this.newMessageIcon.setImage(NEW_MESSAGE_ICON);
             this.newMessageIcon.setVisible(true);
             this.newMessageIcon.setManaged(true);
         } else {
-            this.newMessageIcon.setImage(null);
             this.newMessageIcon.setVisible(false);
             this.newMessageIcon.setManaged(false);
         }
@@ -253,6 +256,8 @@ public class MenuUserComponent extends AnchorPane {
         newMessages.removeIf(user -> user._id().equals(this.user._id()));
 
         directMessageComponent.prepare(overlayPane);
+        // Ensure the new component gets keyboard focus
+        Platform.runLater(directMessageComponent.messageField::requestFocus);
     }
 
 
