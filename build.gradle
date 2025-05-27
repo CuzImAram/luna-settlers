@@ -19,7 +19,7 @@ repositories {
     mavenCentral()
     maven { url 'https://nexus.gluonhq.com/nexus/content/repositories/releases/' }
 }
-// Aktiviert das Schreiben von GraphViz-Dateien für alle Kompilierungen (Main & Test)
+// activate the Dagger GraphViz feature
 tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += ["-Adagger.writeGraphVizFiles=ENABLED"]
 }
@@ -145,14 +145,14 @@ jacocoTestReport {
 test {
     useJUnitPlatform()
 
-    // Nutze ausreichend großes Headless Display
+    // use big headless screen for TestFX
     def monocleProps = [
             'java.awt.headless'    : 'true',
             'testfx.robot'         : 'glass',
             'testfx.headless'      : 'true',
             'glass.platform'       : 'Monocle',
             'monocle.platform'     : 'Headless',
-            'monocle.screen.width' : '3840',   // <--- erhöhe auf 1600x1200 für große Szenen
+            'monocle.screen.width' : '3840',
             'monocle.screen.height': '2160',
             'prism.order'          : 'sw',
             'prism.text'           : 't2k'

@@ -6,40 +6,37 @@ import static org.junit.jupiter.api.Assertions.fail;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
+import java.lang.reflect.Method;
 import org.junit.jupiter.api.Test;
 
 public class DaggerMainComponentTest {
 
     @Test
     void componentShouldProvideAllDependencies() {
-        // Arrange: Erzeuge eine App-Instanz (je nach Konstruktor ggf. ein Mock verwenden)
+        // Arrange
         App app = new App();
-
-        // Baue die Komponente wie im echten Code
         MainComponent component = DaggerMainComponent.builder()
             .mainApp(app)
             .build();
 
-        // Act & Assert: Rufe alle wichtigen Provider einmal auf und prüfe auf != null
-        assertNotNull(component.routing());
+        // Ein Beispiel-Provider
+        assertNotNull(component.routing(), "routing() sollte nicht null liefern");
 
-        // Optional: Wenn MainComponent weitere Methoden (z.B. Controller oder Services) hat, alle einmal aufrufen:
-        // assertNotNull(component.loginController());
-        // assertNotNull(component.mainLobbyController());
-        // usw...
+        // Jetzt alle no-arg-Methoden im Interface MainComponent testen
+        for (Method method : MainComponent.class.getMethods()) {
+            // nur diejenigen, die im Interface selbst deklariert sind,
+            // keine void-Methoden und keine Methoden aus Object
+            if (method.getDeclaringClass().equals(MainComponent.class)
+                && method.getParameterCount() == 0
+                && !method.getReturnType().equals(void.class)) {
 
-        // Du kannst sogar (reflection-basiert) alle Methoden aufrufen, die keine Parameter haben:
-        java.lang.reflect.Method[] methods = component.getClass().getMethods();
-        for (java.lang.reflect.Method method : methods) {
-            if (method.getParameterCount() == 0 && !method.getReturnType().equals(void.class)) {
-                Object result = null;
                 try {
-                    result = method.invoke(component);
+                    Object result = method.invoke(component);
+                    assertNotNull(result,
+                        "Provider-Methode " + method.getName() + " lieferte null");
                 } catch (Exception e) {
-                    // Damit der Test failt wenn es einen Fehler gibt
-                    fail("Invocation of method " + method.getName() + " failed: " + e.getMessage());
+                    fail("Aufruf von " + method.getName() + " schlug fehl: " + e.getMessage());
                 }
-                assertNotNull(result, "Provider " + method.getName() + " liefert null!");
             }
         }
     }
