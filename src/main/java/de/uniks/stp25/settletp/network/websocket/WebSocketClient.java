@@ -38,7 +38,6 @@ public class WebSocketClient {
         }
         return Observable.create(emitter -> {
             checkConnection();
-            log.debug("WS", "Listening to pattern {}", pattern);
             Consumer<String> handler = message -> {
                 try {
                     JsonNode node = objectMapper.get().readTree(message);
