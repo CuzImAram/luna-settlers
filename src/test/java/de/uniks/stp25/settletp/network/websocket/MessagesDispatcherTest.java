@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class MessageDispatcherTest {
+class MessagesDispatcherTest {
 
     private MessageDispatcher dispatcher;
 

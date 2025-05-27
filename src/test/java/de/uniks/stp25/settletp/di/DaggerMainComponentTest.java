@@ -1,9 +1,11 @@
-package de.uniks.stp25.settletp.di.components;
+package de.uniks.stp25.settletp.di;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
+import de.uniks.stp25.settletp.di.components.MainComponent;
 import org.junit.jupiter.api.Test;
 
 public class DaggerMainComponentTest {
