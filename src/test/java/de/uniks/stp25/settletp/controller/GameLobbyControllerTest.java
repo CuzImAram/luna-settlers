@@ -251,7 +251,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         VBox chatBox = lookup("#chatContainer").query();
         VBox playerBox = lookup("#playerContainer").query();
         assertEquals(1, chatBox.getChildren().size());
-        assertEquals(3, playerBox.getChildren().size());
+        assertEquals(1, playerBox.getChildren().size());
     }
 
     @Test
@@ -486,7 +486,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         });
         waitForFxEvents();
         TextField field = lookup("#messageField").query();
-        Button sendButton = lookup("#sendImageButton").query();
+        Button sendButton = lookup("#sendButton").query();
         interact(() -> field.setText("Test Msg"));
         interact(sendButton::fire);
         waitForFxEvents();
