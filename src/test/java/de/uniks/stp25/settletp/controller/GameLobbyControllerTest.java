@@ -5,6 +5,7 @@ import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -13,18 +14,25 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
+import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.services.GameCache;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
+import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
@@ -59,6 +67,10 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(Observable.just(OWN_USER))
             .when(testComponent.userRepository())
             .getUserById(OWN_USER._id());
+        // Stub second user lookup for chat message rendering
+        doReturn(Observable.just(USER_2))
+            .when(testComponent.userRepository())
+            .getUserById(USER_2._id());
         doReturn(Observable.never())
             .when(testComponent.messagesRepository()).getMessages(any(), any());
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
@@ -274,5 +286,212 @@ public class GameLobbyControllerTest extends ControllerTest {
         javafx.scene.control.Label label = lookup("#gameNameLabel").query();
         assertEquals("newGameName", label.getText());
         assertEquals(newGame, gameLobbyController.game);
+    }
+
+    @Test
+    public void testKickButton_CallsDeleteGameMember() {
+        List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_1,
+            TestConstants.GAME_1_MEMBER_2);
+        doReturn(Observable.just(initial))
+            .when(testComponent.gameMembersRepository()).getGameMembers(GAME_1._id());
+        // Stub deleteGameMember to avoid null Observable
+        doReturn(Observable.just(TestConstants.GAME_1_MEMBER_2))
+            .when(testComponent.gameMembersRepository())
+            .deleteGameMember(GAME_1._id(), USER_2._id());
+        interact(() -> {
+            gameLobbyController.playerList.clear();
+            gameLobbyController.initServerCommunication();
+        });
+        waitForFxEvents();
+        VBox playerBox = lookup("#playerContainer").query();
+        ScrollPane sp = (ScrollPane) playerBox.getChildren().get(0);
+        TilePane tp = (TilePane) sp.getContent();
+        javafx.scene.Node guestNode = tp.getChildren().get(1);
+        Button kickBtn = (Button) guestNode.lookup("#kickButton");
+        assertEquals(true, kickBtn.isVisible());
+        interact(kickBtn::fire);
+        waitForFxEvents();
+        verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(), USER_2._id());
+    }
+
+    @Test
+    public void testReadyButton_CallsUpdateGameMember() {
+        doReturn(USER_2).when(testComponent.tokenProvider()).getCurrentUser();
+        List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_1,
+            TestConstants.GAME_1_MEMBER_2);
+        doReturn(Observable.just(initial))
+            .when(testComponent.gameMembersRepository()).getGameMembers(GAME_1._id());
+        Member readyMember = new Member(
+            TestConstants.GAME_1_MEMBER_2.createdAt(),
+            TestConstants.GAME_1_MEMBER_2.updatedAt(),
+            GAME_1._id(),
+            USER_2._id(),
+            true
+        );
+        doReturn(Observable.just(readyMember))
+            .when(testComponent.gameMembersRepository())
+            .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
+        interact(() -> {
+            gameLobbyController.playerList.clear();
+            gameLobbyController.initServerCommunication();
+        });
+        waitForFxEvents();
+        VBox playerBox = lookup("#playerContainer").query();
+        ScrollPane sp = (ScrollPane) playerBox.getChildren().get(0);
+        TilePane tp = (TilePane) sp.getContent();
+        javafx.scene.Node guestNode = tp.getChildren().get(1);
+        Button readyBtn = (Button) guestNode.lookup("#readyButton");
+        assertEquals(true, readyBtn.isVisible());
+        interact(readyBtn::fire);
+        waitForFxEvents();
+        verify(testComponent.gameMembersRepository())
+            .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
+    }
+
+    @Test
+    public void testChatInitialLoadAndWsEvents() {
+        Message m1 = new Message(
+            "2021-01-01T12:00:00Z",
+            "2021-01-01T12:00:00Z",
+            "m1",
+            OWN_USER._id(),
+            "Hello"
+        );
+        Message m2 = new Message(
+            "2021-01-01T12:01:00Z",
+            "2021-01-01T12:01:00Z",
+            "m2",
+            USER_2._id(),
+            "World"
+        );
+        doReturn(Observable.just(List.of(m1, m2)))
+            .when(testComponent.messagesRepository())
+            .getMessages("games", GAME_1._id());
+        Subject<Event<Message>> chatSubject = BehaviorSubject.<Event<Message>>create();
+        doReturn(chatSubject)
+            .when(testComponent.webSocketClient())
+            .listen("games." + GAME_1._id() + ".messages.*.*", Message.class);
+        interact(() -> {
+            VBox chatBox = lookup("#chatContainer").query();
+            ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
+            // clear previous subscriptions and UI
+            chatComp.subscriber.dispose();
+            ScrollPane sp = (ScrollPane) chatComp.lookup("#scrollPane");
+            ((VBox) sp.getContent()).getChildren().clear();
+            chatComp.onRender();
+        });
+        waitForFxEvents();
+        // initial load should render at least two messages
+        int initialCount = lookup("#messageText").queryAll().size();
+        assertTrue(initialCount >= 2, "Expected at least 2 messages, but got " + initialCount);
+        Message m3 = new Message(
+            "2021-01-01T12:02:00Z",
+            "2021-01-01T12:02:00Z",
+            "m3",
+            OWN_USER._id(),
+            "Later"
+        );
+        chatSubject.onNext(new Event<>(
+            "games." + GAME_1._id() + ".messages.created",
+            m3
+        ));
+        waitForFxEvents();
+        // new message should increase count by one
+        int afterCount = lookup("#messageText").queryAll().size();
+        assertEquals(initialCount + 1, afterCount,
+            "Expected message count to increase by 1 after WS event");
+    }
+
+    @Test
+    public void testChatWsUpdateAndDelete() {
+        Message m1 = new Message(
+            "2021-01-01T12:00:00Z",
+            "2021-01-01T12:00:00Z",
+            "m1",
+            OWN_USER._id(),
+            "Hello"
+        );
+        Message m2 = new Message(
+            "2021-01-01T12:01:00Z",
+            "2021-01-01T12:01:00Z",
+            "m2",
+            USER_2._id(),
+            "World"
+        );
+        doReturn(Observable.just(List.of(m1, m2)))
+            .when(testComponent.messagesRepository())
+            .getMessages("games", GAME_1._id());
+        Subject<Event<Message>> chatSubject = BehaviorSubject.<Event<Message>>create();
+        doReturn(chatSubject)
+            .when(testComponent.webSocketClient())
+            .listen("games." + GAME_1._id() + ".messages.*.*", Message.class);
+        interact(() -> {
+            VBox chatBox = lookup("#chatContainer").query();
+            ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
+            // reset previous subscriptions and UI
+            chatComp.subscriber.dispose();
+            ScrollPane sp = (ScrollPane) chatComp.lookup("#scrollPane");
+            ((VBox) sp.getContent()).getChildren().clear();
+            chatComp.onRender();
+        });
+        waitForFxEvents();
+        // Update message m1
+        Message m1u = new Message(
+            "2021-01-01T12:00:00Z",
+            "2021-01-01T12:05:00Z",
+            "m1",
+            OWN_USER._id(),
+            "HelloUpdated"
+        );
+        chatSubject.onNext(new Event<>(
+            "games." + GAME_1._id() + ".messages.updated",
+            m1u
+        ));
+        waitForFxEvents();
+        assertEquals(true,
+            lookup("#messageText").queryAll().stream()
+                .anyMatch(n -> ((javafx.scene.text.Text) n).getText().equals("HelloUpdated"))
+        );
+        // Delete message m2
+        chatSubject.onNext(new Event<>(
+            "games." + GAME_1._id() + ".messages.deleted",
+            m2
+        ));
+        waitForFxEvents();
+        assertEquals(1, lookup("#messageText").queryAll().size());
+    }
+
+    @Test
+    public void testChatSendMessage_ClearsFieldAndCallsService() {
+        doReturn(Observable.just(new Message(
+            "2021-01-01T12:03:00Z",
+            "2021-01-01T12:03:00Z",
+            "m4",
+            OWN_USER._id(),
+            "Test Msg"
+        )))
+            .when(testComponent.messagesRepository())
+            .createMessage("games", GAME_1._id(), new CreateMessageDto("Test Msg"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.messagesRepository())
+            .getMessages("games", GAME_1._id());
+        Subject<Event<Message>> chatSubject2 = BehaviorSubject.<Event<Message>>create();
+        doReturn(chatSubject2)
+            .when(testComponent.webSocketClient())
+            .listen("games." + GAME_1._id() + ".messages.*.*", Message.class);
+        interact(() -> {
+            VBox chatBox = lookup("#chatContainer").query();
+            ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
+            chatComp.onRender();
+        });
+        waitForFxEvents();
+        TextField field = lookup("#messageField").query();
+        Button sendButton = lookup("#sendImageButton").query();
+        interact(() -> field.setText("Test Msg"));
+        interact(sendButton::fire);
+        waitForFxEvents();
+        verify(testComponent.messagesRepository())
+            .createMessage("games", GAME_1._id(), new CreateMessageDto("Test Msg"));
+        assertEquals("", field.getText());
     }
 }
