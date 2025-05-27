@@ -59,6 +59,7 @@ public class MainLobbyController extends SimpleController {
     private ArrayList<Game> games;
     private ArrayList<User> onlinePlayers;
     private ArrayList<User> offlinePlayers;
+    private static ArrayList<Friend> friendList;
 
     @FXML
     public StackPane overlayPane;
@@ -159,11 +160,7 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender(3)
     public void prepareWelcomeLabel() {
-        if (tokenProvider.getCurrentUser() != null) {
-            welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
-        } else {
-            welcomeLabel.setText("Welcome, Anon");
-        }
+        welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
     }
 
     @OnRender
@@ -377,5 +374,58 @@ public class MainLobbyController extends SimpleController {
                 }
             );
         disposables.add(dis);
+    }
+
+    @OnRender(0)
+    public void getFriends() {
+        if (friendList == null) {
+            friendList = new ArrayList<>();
+        }
+        disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted").observeOn(fx_Scheduler).subscribe(
+                friends -> {
+                    for (Friend friend : friends) {
+                        friendList.add(friend);
+                    }
+                },
+                error -> {
+                    Dialog.error(error, "loading friends failed");
+                }
+        ));
+    }
+
+    @OnRender(2)
+    public void connectFriendToWS() {
+        disposables.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class).observeOn(fx_Scheduler).subscribe(
+                evt -> {
+
+                    if (evt.event.contains("created")) {
+                        friendList.add(evt.data);
+                    } else if (evt.event.contains("updated")) {
+                        for (int i = 0; i < friendList.size(); i++) {
+                            if (evt.data._id().equals(friendList.get(i)._id())) {
+                                friendList.set(i, evt.data);
+                            }
+                        }
+                    } else if (evt.event.contains("deleted")) {
+                        for (int i = 0; i < friendList.size(); i++) {
+                            if (evt.data._id().equals(friendList.get(i)._id())) {
+                                friendList.remove(i);
+                            }
+                        }
+                    }
+                },
+                error -> {
+                    Dialog.error(error, "updating friends failed");
+                }
+        ));
+    }
+
+    public boolean isFriend(User user) {
+        for (Friend friend : friendList) {
+            if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
+                return true;
+            }
+        }
+        return false;
     }
 }

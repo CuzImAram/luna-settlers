@@ -7,7 +7,9 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
+
 import java.util.Map;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -17,8 +19,10 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+
 import javax.inject.Inject;
 import javax.inject.Provider;
+
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -50,7 +54,7 @@ public class ChatComponent extends VBox {
     @FXML
     private TextField messageField;
     @FXML
-    private Button sendImageButton;
+    private Button sendButton;
 
     @Param("game")
     public Game game;
@@ -69,38 +73,38 @@ public class ChatComponent extends VBox {
         scrollPane.setVvalue(1.0);
         // Listen for height changes (due to new messages) and scroll to bottom
         messageListPane.heightProperty().addListener((obs, oldHeight, newHeight) ->
-            Platform.runLater(() -> scrollPane.setVvalue(1.0))
+                Platform.runLater(() -> scrollPane.setVvalue(1.0))
         );
         // Dynamic rendering of messages
         subscriber.subscribe(
-            fxFor.of(
-                messageListPane,
-                messages,
-                messageComponentProvider,
-                Map.of(),
-                (node, item) -> log.debug("Chat", "Rendering message id={} content={}", item._id(),
-                    item.body())
-            ).disposable()
+                fxFor.of(
+                        messageListPane,
+                        messages,
+                        messageComponentProvider,
+                        Map.of(),
+                        (node, item) -> log.debug("Chat", "Rendering message id={} content={}", item._id(),
+                                item.body())
+                ).disposable()
         );
         // Initial load via REST
         messages.clear();
         subscriber.subscribe(
-            messageService.getMessages("games", game._id())
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    messages::addAll,
-                    err -> System.err.println("Error loading messages: " + err)
-                )
+                messageService.getMessages("games", game._id())
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                messages::addAll,
+                                err -> System.err.println("Error loading messages: " + err)
+                        )
         );
         // WebSocket synchronization
         subscriber.subscribe(
-            webSocketClient.listen("games." + game._id() + ".messages.*.*", Message.class)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(this::handleEvent, this::handleError)
+                webSocketClient.listen("games." + game._id() + ".messages.*.*", Message.class)
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(this::handleEvent, this::handleError)
         );
         // Send on Enter or button click
         messageField.setOnAction(e -> sendMessage());
-        sendImageButton.setOnAction(e -> sendMessage());
+        sendButton.setOnAction(e -> sendMessage());
     }
 
     @OnDestroy
@@ -144,12 +148,12 @@ public class ChatComponent extends VBox {
             return;
         }
         Disposable d = messageService.createMessage("games", game._id(), content)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(
-                sent -> {
-                },
-                err -> System.err.println("Error sending message: " + err)
-            );
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                        sent -> {
+                        },
+                        err -> System.err.println("Error sending message: " + err)
+                );
         subscriber.subscribe(d);
         messageField.clear();
     }

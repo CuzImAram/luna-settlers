@@ -191,3 +191,37 @@ Text {
     -fx-font-family: 'Orbitron';
     -fx-fill: white;
 }
+
+/* ControlsFX */
+
+/* Base background + border */
+.notification-bar > .pane {
+    -fx-background-color: rgba(0, 20, 48, 0.95); /* match your dark-pane */
+    -fx-background-radius: 15;
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-radius: 15;
+    -fx-padding: 10;
+}
+
+/* Title text */
+.notification-bar > .pane .title {
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 16px;
+    -fx-text-fill: white;
+}
+
+/* Body text */
+.notification-bar > .pane .label {
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: white; /* match your message-bar color */
+}
+
+/* Close button */
+.notification-bar > .pane .close-button {
+    -fx-background-color: transparent;
+}
+
+.notification-bar > .pane .close-button:hover {
+    -fx-background-color: white;
+}
