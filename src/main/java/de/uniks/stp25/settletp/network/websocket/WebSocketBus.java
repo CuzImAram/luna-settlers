@@ -29,7 +29,7 @@ public class WebSocketBus {
     private final Observable<Event<Group>> groupEvents;
     private final Observable<Event<Game>> gameEvents;
     private final Observable<Event<Member>> memberEvents;
-    private final Observable<Event<Message>> groupMessageEvents;
+    private final Observable<Event<Message>> gameMessageEvents;
 
 
 
@@ -75,11 +75,11 @@ public class WebSocketBus {
                 .refCount();
         APP_LOGGER.info("WS-Bus", "Listening to member events: {}", this.memberEvents);
 
-        this.groupMessageEvents = webSocketClient.listen("groups.*.messages.*.*", Message.class)
+        this.gameMessageEvents = webSocketClient.listen("games.*.messages.*.*", Message.class)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .publish()
                 .refCount();
-        APP_LOGGER.info("WS-Bus", "Listening to group message events: {}", this.groupMessageEvents);
+        APP_LOGGER.info("WS-Bus", "Listening to group message events: {}", this.gameMessageEvents);
     }
 
     public Observable<Event<User>> userEvents(Predicate<Event<User>> filter) {
@@ -106,8 +106,8 @@ public class WebSocketBus {
         return memberEvents.filter(filter::test);
     }
 
-    public Observable<Event<Message>> groupMessageEvents(Predicate<Event<Message>> filter) {
-        return groupMessageEvents.filter(filter::test);
+    public Observable<Event<Message>> gameMessageEvents(Predicate<Event<Message>> filter) {
+        return gameMessageEvents.filter(filter::test);
     }
 
     public void dispose() {

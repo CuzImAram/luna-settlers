@@ -92,8 +92,6 @@ public class BurgerMenuComponent extends VBox {
     @Inject
     AuthService authService;
     @Inject
-    WebSocketBus websocketBus;
-    @Inject
     public FulibFxApp app;
     @Inject
     WebSocketBus webSocketBus;
@@ -106,8 +104,6 @@ public class BurgerMenuComponent extends VBox {
     public Subscriber subscriber;
     @Inject
     public FriendsService friendsService;
-    @Inject
-    public WebSocketClient webSocketClient;
     @Inject
     public Scheduler fx_Scheduler;
 
@@ -250,17 +246,19 @@ public class BurgerMenuComponent extends VBox {
         if (tokenProvider.getCurrentUser() == null) {
             return; // Skip if no user is logged in (during testing)
         }
-        subscriber.subscribe(this.webSocketClient.listen("users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) return;
-                            // update the status label in the burger menu
-                            Platform.runLater(() ->
-                                    changeStatusButton.setText("Status: " + user.data.status())
-                            );
-                        }
-                )
+        subscriber.subscribe(
+                this.webSocketBus.userEvents(
+                        userEvent -> userEvent.event.endsWith("updated") && userEvent.data._id().equals(tokenProvider.getCurrentUser()._id()))
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                user -> {
+                                    if (user == null || user.data == null) return;
+                                    // update the status label in the burger menu
+                                    Platform.runLater(() ->
+                                            changeStatusButton.setText("Status: " + user.data.status())
+                                    );
+                                }
+                        )
         );
     }
 
@@ -382,6 +380,7 @@ public class BurgerMenuComponent extends VBox {
                                                     directMessageComponentProvider.get(),
                                                     Map.of("chatPartner", Objects.requireNonNull(user))
                                             );
+
                                             component.prepare(parentPane);
                                         })
                                         .show();

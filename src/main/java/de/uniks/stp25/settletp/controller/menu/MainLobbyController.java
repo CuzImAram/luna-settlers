@@ -110,9 +110,6 @@ public class MainLobbyController extends SimpleController {
     @Inject
     FriendsService friendsService;
     @Inject
-    public WebSocketClient webSocketClient;
-
-    @Inject
     GroupsService groupsService;
     @Inject
     WebSocketBus webSocketBus;
