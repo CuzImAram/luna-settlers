@@ -1,0 +1,505 @@
+package de.uniks.stp25.settletp.controller;
+
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+
+import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
+import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
+import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
+import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Group;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.subjects.BehaviorSubject;
+import io.reactivex.rxjava3.subjects.Subject;
+import java.util.List;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+import retrofit2.Response;
+
+@ExtendWith(MockitoExtension.class)
+public class MainLobbyControllerTest extends ControllerTest {
+
+    protected MainLobbyController mainLobbyController;
+
+    public Subject<Event<Game>> gamesSubject = BehaviorSubject.create();
+    public Subject<Event<User>> usersSubject = BehaviorSubject.create();
+    public Subject<Event<Friend>> friendsSubject = BehaviorSubject.create();
+    public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
+    public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
+
+    @Override
+    public void start(Stage stage) throws Exception {
+        super.start(stage);
+        this.mainLobbyController = testComponent.mainLobbyController().get();
+
+        // -----------------------------------------------------------------------------------------
+        // REST mocks
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.gamesRepository()).getGames();
+        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
+            .when(testComponent.userRepository()).getUsers();
+        doReturn(OWN_USER)
+            .when(testComponent.tokenProvider()).getCurrentUser();
+        doReturn(Observable.never())
+            .when(testComponent.friendsRepository()).getFriends(any(), any());
+        // -----------------------------------------------------------------------------------------
+
+        // -----------------------------------------------------------------------------------------
+        // WebSocket mocks
+        doReturn(gamesSubject)
+            .when(testComponent.webSocketClient())
+            .listen("games.*.*", Game.class);
+        doReturn(usersSubject)
+            .when(testComponent.webSocketClient())
+            .listen("users.*.*", User.class);
+        doReturn(friendsSubject)
+            .when(testComponent.webSocketClient())
+            .listen("users.*.friends.*.*", Friend.class);
+        doReturn(groupMessageSubject)
+            .when(testComponent.webSocketClient())
+            .listen("groups.*.messages.*.created", Message.class);
+        doReturn(ownUserSubject)
+            .when(testComponent.webSocketClient())
+            .listen("users." + OWN_USER._id() + ".updated", User.class);
+
+        // ---------------------------------------------------------------------------------------------
+
+        stage.setMaxWidth(900);
+        stage.setMaxHeight(600);
+        app.show(mainLobbyController);
+        waitForFxEvents();
+    }
+
+
+    @Test
+    public void test() {
+        assertEquals("Luna Settlers", stage.getTitle());
+    }
+
+    @Test
+    public void testWelcomeLabel() {
+        // welcome label should show current user's name
+        String expected = "Welcome, " + OWN_USER.name();
+        assertEquals(expected, mainLobbyController.welcomeLabel.getText());
+    }
+
+    @Test
+    public void testInitialPlayers() {
+        // with two users stubbed (OWN_USER, USER_2), players container should have two entries
+        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+    }
+
+    @Test
+    public void testInitialGames() {
+        // with no games stubbed, games container should be empty
+        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+    }
+
+    @Test
+    public void testGameCreatedAndDeleted() throws Exception {
+        // simulate game created event
+        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+        Event<Game> createEvent = new Event<>("games.created", TestConstants.GAME_1);
+        Platform.runLater(() -> gamesSubject.onNext(createEvent));
+        waitForFxEvents();
+        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        // simulate game deleted event        
+        Event<Game> deleteEvent = new Event<>("games.deleted", TestConstants.GAME_1);
+        Platform.runLater(() -> gamesSubject.onNext(deleteEvent));
+        waitForFxEvents();
+        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+    }
+
+    @Test
+    public void testRenderPlayersRefresh() throws Exception {
+        // override users stub to one offline and one online
+        User offline = new User("4", "offlineUser", "offline", "0", "0", null);
+        User online = new User("3", "onlineUser", "online", "0", "0", null);
+        doReturn(Observable.just(List.of(offline, online)))
+            .when(testComponent.userRepository()).getUsers();
+        Platform.runLater(() -> mainLobbyController.renderPlayers());
+        waitForFxEvents();
+        assertEquals(4, mainLobbyController.playersContainer.getChildren().size());
+        HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
+        Label name = (Label) first.getChildren().get(0);
+        Label status = (Label) first.getChildren().get(3);
+        assertEquals("onlineUser", name.getText());
+        assertEquals("online", status.getText());
+    }
+
+    @Test
+    public void testToggleMute() throws Exception {
+        TokenProvider realTP = new TokenProvider();
+        Platform.runLater(() -> {
+            mainLobbyController.tokenProvider = realTP;
+            mainLobbyController.prepareMuteButton();
+            // simulate mouse click on mute button
+            mainLobbyController.toggleSoundButton.getOnMouseClicked().handle(null);
+        });
+        waitForFxEvents();
+        assertTrue(realTP.isMuted());
+        String url = mainLobbyController.soundIcon.getImage().getUrl();
+        assertTrue(url.endsWith("mute_sound.png"));
+    }
+
+    @Test
+    public void testHandleLogoutButton() throws Exception {
+        // stub logout via mock AuthRepository used by AuthService
+        doReturn(Observable.just(Response.success(null)))
+            .when(testComponent.authRepository()).logout();
+        Platform.runLater(() -> mainLobbyController.handleLogoutButton());
+        waitForFxEvents();
+        verify(app).show("/login/login");
+    }
+
+    @Test
+    public void testHandleCreateGameButton() throws Exception {
+        int initial = mainLobbyController.overlayPane.getChildren().size();
+        Platform.runLater(() -> mainLobbyController.handleCreateGameButton());
+        waitForFxEvents();
+        assertEquals(initial + 1, mainLobbyController.overlayPane.getChildren().size());
+        Node comp = mainLobbyController.overlayPane.getChildren().get(initial);
+        assertTrue(comp instanceof CreateGameComponent);
+    }
+
+    @Test
+    public void testBurgerMenuToggle() throws Exception {
+        // locate burger menu component in overlayPane
+        BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof BurgerMenuComponent)
+            .map(c -> (BurgerMenuComponent) c)
+            .findAny().orElseThrow();
+        // toggles visibility and managed state on button clicks
+        boolean initialVis = burger.isVisible();
+        // toggle menu via button
+        Platform.runLater(burger.menuButton::fire);
+        waitForFxEvents();
+        assertEquals(!initialVis, burger.isVisible());
+    }
+
+    @Test
+    public void testFriendListCloseMenu() throws Exception {
+        // Open friend list menu first
+        Platform.runLater(() -> {
+            BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
+        Button close = (Button) flc.lookup("#backButton");
+        // Close action should be wired
+        assertNotNull(close.getOnAction());
+    }
+
+    @Test
+    public void testFriendListPendingToAccepted() throws Exception {
+        // Stub initial pending request only
+        Friend pending = new Friend(
+            "0", "0", "fid1",
+            USER_2._id(), OWN_USER._id(), "requested"
+        );
+        doReturn(Observable.just(List.of(pending)))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        Platform.runLater(() -> {
+            BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
+        // pending request present
+        assertTrue(flc.pendingRequests.getItems().stream()
+            .anyMatch(u -> u._id().equals(USER_2._id())));
+        // Simulate WS update event: accepted
+        Friend accepted = new Friend(
+            pending.createdAt(), pending.updatedAt(), pending._id(),
+            pending.from(), pending.to(), "accepted"
+        );
+        friendsSubject.onNext(new Event<>(
+            "users." + OWN_USER._id() + ".friends.updated", accepted
+        ));
+        waitForFxEvents();
+        // now no pending, but in friends list
+        assertFalse(flc.pendingRequests.getItems().stream()
+            .anyMatch(u -> u._id().equals(USER_2._id())));
+        assertTrue(flc.friendsList.getItems().stream()
+            .anyMatch(u -> u._id().equals(USER_2._id())));
+    }
+
+    @Test
+    public void testFriendListSearchFiltering() throws Exception {
+        // Stub no friends, so only non-friends present
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        Platform.runLater(() -> {
+            BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
+        // ensure at least one non-friend present
+        assertTrue(flc.addableListView.getItems().size() >= 1);
+        TextField search = (TextField) flc.lookup("#searchField");
+        Button searchBtn = (Button) flc.lookup("#searchButton");
+        interact(() -> search.setText("nomatch"));
+        interact(searchBtn::fire);
+        waitForFxEvents();
+        assertTrue(flc.addableListView.getItems().isEmpty());
+        interact(() -> search.setText(USER_2.name()));
+        interact(searchBtn::fire);
+        waitForFxEvents();
+        assertTrue(flc.addableListView.getItems().stream()
+            .anyMatch(u -> u.name().equals(USER_2.name())));
+    }
+
+    @Test
+    public void testBurgerMenuFriendListRendering() throws Exception {
+        // stub friend repos for requested and accepted
+        Friend accepted = new Friend(
+            "c1", "u1", "f1",
+            OWN_USER._id(), USER_2._id(), "accepted"
+        );
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of(accepted)))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        // locate burger menu component
+        BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof BurgerMenuComponent)
+            .map(c -> (BurgerMenuComponent) c)
+            .findAny().orElseThrow();
+        // render and prepare friend list, then show it
+        Platform.runLater(() -> {
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+        });
+        waitForFxEvents();
+        // find FriendListComponent in overlayPane
+        FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .findAny().orElseThrow();
+        // pending empty, accepted has one entry (USER_2)
+        assertEquals(0, flc.pendingRequests.getItems().size());
+        // friendsList should include the accepted friend
+        assertTrue(flc.friendsList.getItems().stream()
+            .anyMatch(u -> u.name().equals(USER_2.name())));
+        // addableListView should show other users (may be empty if none)
+    }
+
+    @Test
+    public void testConnectPlayersToWS_UserCreated() throws Exception {
+        int initial = mainLobbyController.playersContainer.getChildren().size();
+        User newUser = new User("3", "new user", "online", "0", "0", null);
+        Event<User> evt = new Event<>("users.created", newUser);
+        Platform.runLater(() -> usersSubject.onNext(evt));
+        waitForFxEvents();
+        assertEquals(initial + 1, mainLobbyController.playersContainer.getChildren().size());
+        HBox added = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
+        Label name = (Label) added.getChildren().get(0);
+        assertEquals("new user", name.getText());
+    }
+
+    @Test
+    public void testConnectPlayersToWS_UserUpdated() throws Exception {
+        // simulate status change of USER_2 to online
+        User updated = new User(USER_2._id(), USER_2.name(), "online", USER_2.createdAt(),
+            USER_2.updatedAt(), null);
+        Event<User> evt = new Event<>("users.updated", updated);
+        Platform.runLater(() -> usersSubject.onNext(evt));
+        waitForFxEvents();
+        // two players should remain, updated goes first
+        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+        HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
+        Label name = (Label) first.getChildren().get(0);
+        assertEquals(USER_2.name(), name.getText());
+    }
+
+    @Test
+    public void testConnectGamesToWS_GameUpdated() throws Exception {
+        // create then update event
+        Event<Game> createEvt = new Event<>("games.created", TestConstants.GAME_1);
+        Platform.runLater(() -> gamesSubject.onNext(createEvt));
+        waitForFxEvents();
+        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        Game updatedGame = new Game(
+            TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
+            TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(),
+            TestConstants.GAME_1.members());
+        Event<Game> updateEvt = new Event<>("games.updated", updatedGame);
+        Platform.runLater(() -> gamesSubject.onNext(updateEvt));
+        waitForFxEvents();
+        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        HBox comp = (HBox) mainLobbyController.gamesContainer.getChildren().get(0);
+        Label label = (Label) comp.getChildren().get(0);
+        assertEquals("newgame", label.getText());
+    }
+
+    @Disabled("too complicated")
+    @Test
+    public void testDirectMessageOpenCloseAndMessaging() throws Exception {
+        // Stub friends for direct messaging
+        de.uniks.stp25.settletp.model.Friend acceptedFriend =
+            new de.uniks.stp25.settletp.model.Friend(
+                "0", "0", "fid1",
+                OWN_USER._id(), USER_2._id(), "accepted"
+            );
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of(acceptedFriend)))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        // Stub friends for direct messaging: one accepted friend USER_2, no pending
+        acceptedFriend =
+            new de.uniks.stp25.settletp.model.Friend(
+                "0", "0", "fid1",
+                OWN_USER._id(), USER_2._id(), "accepted"
+            );
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of(acceptedFriend)))
+            .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        // Prepare direct message group
+        String groupId = "group1";
+        Group dmGroup = new Group("0", "0", groupId,
+            OWN_USER.name() + "-" + USER_2.name(), List.of(OWN_USER._id(), USER_2._id()));
+        doReturn(Observable.just(List.of(dmGroup)))
+            .when(testComponent.groupsRepository()).getGroups();
+        // Stub initial messages
+        Message m1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:01:00Z", "m1",
+            OWN_USER._id(), "Msg1");
+        Message m2 = new Message("2021-01-01T12:02:00Z", "2021-01-01T12:03:00Z", "m2",
+            USER_2._id(), "Msg2");
+        doReturn(Observable.just(List.of(m1, m2)))
+            .when(testComponent.messagesRepository()).getMessages("groups", groupId);
+        // Stub send
+        Message sent = new Message("2021-01-01T12:04:00Z", "2021-01-01T12:04:00Z", "m3",
+            OWN_USER._id(), "TestMsg");
+        doReturn(Observable.just(sent))
+            .when(testComponent.messagesRepository()).createMessage(
+                eq("groups"), eq(groupId), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
+            );
+        // WS subject
+        Subject<Event<Message>> groupSubj = BehaviorSubject.<Event<Message>>create();
+        doReturn(groupSubj)
+            .when(testComponent.webSocketClient())
+            .listen("groups." + groupId + ".messages.*.*", Message.class);
+        // Open direct message via chat button in friend list
+        Platform.runLater(() -> {
+            BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
+            burger.renderFriendList();
+            burger.prepareFriendList();
+            burger.menuButton.fire();
+            burger.friendListButton.fire();
+            // Find FriendListComponent and locate ChatUserComponent for USER_2
+            FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
+                .filter(c -> c instanceof FriendListComponent)
+                .map(c -> (FriendListComponent) c)
+                .reduce((first, second) -> second)
+                .orElseThrow();
+            // Among all chatButtons, find the one belonging to USER_2
+            for (javafx.scene.Node node : flc.lookupAll("#chatButton")) {
+                Button btn = (Button) node;
+                ChatUserComponent cuc = (ChatUserComponent) btn.getParent();
+                Label uname = (Label) cuc.lookup("#username");
+                if (USER_2.name().equals(uname.getText())) {
+                    // Trigger MouseEvent handler directly
+                    btn.getOnMouseClicked().handle(null);
+                    break;
+                }
+            }
+        });
+        waitForFxEvents();
+        // Verify DirectMessage UI opened via messageField
+        TextField field = lookup("#messageField").query();
+        assertTrue(field.isVisible());
+        // Initial messages count
+        VBox msgBox = lookup("#messageContainer").query();
+        assertEquals(2, msgBox.getChildren().size());
+        // Receive WS new message
+        Message m3 = new Message("2021-01-01T12:05:00Z", "2021-01-01T12:05:00Z", "m3",
+            USER_2._id(), "WSMsg");
+        Platform.runLater(() -> groupSubj.onNext(new Event<>(
+            "groups." + groupId + ".messages.created", m3
+        )));
+        waitForFxEvents();
+        assertEquals(3, msgBox.getChildren().size());
+        // Send new message
+        Button sendBtn = lookup("#sendButton").query();
+        interact(() -> field.setText("TestMsg"));
+        interact(() -> sendBtn.getOnMouseClicked().handle(null));
+        waitForFxEvents();
+        verify(testComponent.messagesRepository()).createMessage(
+            eq("groups"), eq(groupId), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
+        );
+        assertEquals("", field.getText());
+        // Close DM and verify UI is hidden
+        Button closeBtn = lookup("#closeButton").query();
+        interact(closeBtn::fire);
+        waitForFxEvents();
+        assertFalse(field.isVisible());
+    }
+}

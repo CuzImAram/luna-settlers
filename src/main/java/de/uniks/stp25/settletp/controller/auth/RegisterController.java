@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.auth;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.enums.Status;
@@ -12,6 +13,7 @@ import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.util.PasswordResponse;
 import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
+
 import java.io.IOException;
 import java.util.Map;
 
@@ -26,11 +28,11 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+
 import javax.inject.Inject;
 import javax.inject.Provider;
 
 import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.SubComponent;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
@@ -80,6 +82,9 @@ public class RegisterController extends SimpleController {
     public RegisterController() {
     }
 
+    /**
+     * Initialize the registration view and set the minimum window size.
+     */
     @OnInit
     public void init() {
         super.init();
@@ -87,17 +92,20 @@ public class RegisterController extends SimpleController {
         app.stage().setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
     }
 
+    /**
+     * Set up field bindings, listeners, and avatar picker overlay when view is rendered.
+     */
     @OnRender
     public void render() {
         passwordField1.textProperty().bindBidirectional(passwordVisibleField1.textProperty());
         passwordField2.textProperty().bindBidirectional(passwordVisibleField2.textProperty());
         passwordField1.textProperty().addListener(
-            (observable, oldValue, newValue) ->
-                updateSignUpButton()
+                (observable, oldValue, newValue) ->
+                        updateSignUpButton()
         );
         passwordField2.textProperty().addListener(
-            (observable, oldValue, newValue) ->
-                updateSignUpButton()
+                (observable, oldValue, newValue) ->
+                        updateSignUpButton()
         );
         updateSignUpButton();
 
@@ -112,6 +120,9 @@ public class RegisterController extends SimpleController {
     }
 
 
+    /**
+     * Dispose of any resources when the registration view is destroyed.
+     */
     @OnDestroy
     public void destroy() {
         super.dispose();
@@ -151,10 +162,10 @@ public class RegisterController extends SimpleController {
             return;
         }
 
-        // Ausgewählten Avatar (Base64) aus der Callback-Variable holen
+        // Retrieve selected avatar Base64 string from callback variable
         String avatar = this.selectedAvatarString.getValue().isEmpty()
-            ? null // default -> no avatar
-            : this.selectedAvatarString.getValue();
+                ? null // default -> no avatar
+                : this.selectedAvatarString.getValue();
         // Prevent generic/default avatar from being used
         if (avatar == null) {
             messageBar.setText("Please select a unique, non-generic avatar before proceeding");
@@ -163,20 +174,20 @@ public class RegisterController extends SimpleController {
             return;
         }
         Disposable disposable = userService.createUser(username, avatar, password1)
-            .observeOn(fx_Scheduler)
-            .subscribe(
-                user -> handleResponseUserCreated(user, username, password1),
-                error -> {
-                    ErrorHandler handler = new ErrorHandler()
-                        .on(400, this::handleErrorPasswordTooShort)
-                        .on(409, this::handleErrorUserAlreadyExists)
-                        .on(429, this::handleRateLimitReached)
-                        .onErrorType(IOException.class, this::handleErrorServerError);
-                    handler.handle(error);
-                    registerProgressIndicator.setVisible(false);
-                },
-                () -> registerProgressIndicator.setVisible(false)
-            );
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        user -> handleResponseUserCreated(user, username, password1),
+                        error -> {
+                            ErrorHandler handler = new ErrorHandler()
+                                    .on(400, this::handleErrorPasswordTooShort)
+                                    .on(409, this::handleErrorUserAlreadyExists)
+                                    .on(429, this::handleRateLimitReached)
+                                    .onErrorType(IOException.class, this::handleErrorServerError);
+                            handler.handle(error);
+                            registerProgressIndicator.setVisible(false);
+                        },
+                        () -> registerProgressIndicator.setVisible(false)
+                );
         disposables.subscribe(disposable);
     }
 
@@ -222,18 +233,18 @@ public class RegisterController extends SimpleController {
     private void handleResponseUserCreated(User user, String username, String password) {
         // user needs to be logged in
         Disposable dis = authService.login(username, password)
-            .observeOn(fx_Scheduler)
-            .subscribe(
-                this::handleResponseUserLoggedIn,
-                error -> {
-                    ErrorHandler handler = new ErrorHandler()
-                        .defaultHandler(throwable -> {
-                            Dialog.error(throwable, "Login failed");
-                        });
-                    handler.handle(error);
-                    registerProgressIndicator.setVisible(false);
-                }
-            );
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        this::handleResponseUserLoggedIn,
+                        error -> {
+                            ErrorHandler handler = new ErrorHandler()
+                                    .defaultHandler(throwable -> {
+                                        Dialog.error(throwable, "Login failed");
+                                    });
+                            handler.handle(error);
+                            registerProgressIndicator.setVisible(false);
+                        }
+                );
         disposables.subscribe(dis);
     }
 
@@ -245,10 +256,10 @@ public class RegisterController extends SimpleController {
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
         app.show("/login/mainLobby");
         disposables.subscribe(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe(
-            user -> {
-                // todo: check epic #59
-            },
-            error -> Dialog.error(error, "Error setting user status")
+                user -> {
+                    // todo: check epic #59
+                },
+                error -> Dialog.error(error, "Error setting user status")
         ));
     }
 
@@ -298,7 +309,7 @@ public class RegisterController extends SimpleController {
         boolean isPassword1Empty = passwordField1.getText().isEmpty();
         boolean isPassword2Empty = passwordField2.getText().isEmpty();
         boolean isSignUpButtonDisabled =
-            isUsernameEmpty || isPassword1Empty || isPassword2Empty;
+                isUsernameEmpty || isPassword1Empty || isPassword2Empty;
         signUpButton.setDisable(isSignUpButtonDisabled);
     }
 }
