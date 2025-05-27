@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
@@ -49,6 +50,7 @@ import org.fulib.fx.controller.Subscriber;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 @Component(view = "BurgerMenuComponent.fxml")
 public class BurgerMenuComponent extends VBox {
@@ -90,8 +92,11 @@ public class BurgerMenuComponent extends VBox {
     @Inject
     AuthService authService;
     @Inject
+    WebSocketBus websocketBus;
+    @Inject
     public FulibFxApp app;
-
+    @Inject
+    WebSocketBus webSocketBus;
     @Inject
     public FxFor fxFor;
 
@@ -281,74 +286,45 @@ public class BurgerMenuComponent extends VBox {
 
     // _______________ Friend List Logic _______________
 
-    @OnRender
-    public void renderFriendList() {
-        subscriber.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
-                usersRes -> {
-                    users.addAll(usersRes);
+    @OnInit
+    public void initWS(){
+        subscriber.subscribe(
+                this.webSocketBus.userEvents(
+                        userEvent -> userEvent.data != null
+                        )
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                user -> {
+                    if (user == null || user.data == null) {
+                        return;
+                    }
+                    if (user.event.contains("created")) {
+                        boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
+                        if (!exists) {
+                            users.add(user.data);
+                        }
+                    }
+                    if (user.event.contains("updated")) {
+                        for (int i = 0; i < users.size(); i++) {
+                            if (users.get(i)._id().equals(user.data._id())) {
+                                users.set(i, user.data);
+                                break;
+                            }
+                        }
+                    }
+                    if (user.event.contains("deleted")) {
+                        users.removeIf(u -> u._id().equals(user.data._id()));
+                    }
                 },
                 error -> {
-                    log.error("Error fetching users: {}", error.getMessage());
-                }
-        ));
+                    log.error("Error in user update listener", String.valueOf(error));
+                }));
+
         subscriber.subscribe(
-                this.friendsService
-                        .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
+                this.webSocketBus.friendEvents(
+                        friendEvent -> friendEvent.data != null)
                         .observeOn(fx_Scheduler)
                         .subscribe(
-                                friendsRes -> {
-                                    friends.addAll(friendsRes);
-                                },
-                                error -> {
-                                    log.error("Error fetching friends: {}", error.getMessage());
-                                }
-                        )
-        );
-        subscriber.subscribe(
-                this.friendsService
-                        .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                friendsRes -> {
-                                    friends.addAll(friendsRes);
-                                },
-                                error -> {
-                                    log.error("Error fetching friends: {}", error.getMessage());
-                                }
-                        )
-        );
-        subscriber.subscribe(this.webSocketClient.listen("users.*.*", User.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        user -> {
-                            if (user == null || user.data == null) {
-                                return;
-                            }
-                            if (user.event.contains("created")) {
-                                boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
-                                if (!exists) {
-                                    users.add(user.data);
-                                }
-                            }
-                            if (user.event.contains("updated")) {
-                                for (int i = 0; i < users.size(); i++) {
-                                    if (users.get(i)._id().equals(user.data._id())) {
-                                        users.set(i, user.data);
-                                        break;
-                                    }
-                                }
-                            }
-                            if (user.event.contains("deleted")) {
-                                users.removeIf(u -> u._id().equals(user.data._id()));
-                            }
-                        },
-                        error -> {
-                            log.error("Error in user update listener", String.valueOf(error));
-                        }
-                ));
-        subscriber.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class)
-                .observeOn(fx_Scheduler)
-                .subscribe(
                         friendEvent -> {
                             if (friendEvent == null || friendEvent.data == null) return;
 
@@ -370,11 +346,12 @@ public class BurgerMenuComponent extends VBox {
                                 friends.removeIf(f -> f._id().equals(friendEvent.data._id()));
                             }
                         }
-                ));
-
+                )
+        );
         subscriber.subscribe(
-                webSocketClient.listen("groups.*.messages.*.created", Message.class)
-                        .observeOn(fx_Scheduler) // Already puts you on JavaFX thread
+                this.webSocketBus.messageEvents(
+                        messageEvent -> messageEvent.event.endsWith("created"))
+                        .observeOn(fx_Scheduler)
                         .subscribe(messageEvent -> {
                             if (!tokenProvider.isMuted() && !(messageEvent.data.sender().equals(tokenProvider.getCurrentUser()._id())) && messageEvent.event.endsWith("created")) {
                                 SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
@@ -411,6 +388,47 @@ public class BurgerMenuComponent extends VBox {
                             }
                         })
         );
+
+
+        // _______________ Load initial data _______________
+        subscriber.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
+                usersRes -> {
+                    users.addAll(usersRes);
+                },
+                error -> {
+                    log.error("Error fetching users: {}", error.getMessage());
+                }
+        ));
+        subscriber.subscribe(
+                this.friendsService
+                        .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                friendsRes -> {
+                                    friends.addAll(friendsRes);
+                                },
+                                error -> {
+                                    log.error("Error fetching friends: {}", error.getMessage());
+                                }
+                        )
+        );
+        subscriber.subscribe(
+                this.friendsService
+                        .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                friendsRes -> {
+                                    friends.addAll(friendsRes);
+                                },
+                                error -> {
+                                    log.error("Error fetching friends: {}", error.getMessage());
+                                }
+                        )
+        );
+    }
+
+    @OnRender
+    public void renderFriendList() {
 
     }
 

@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListCom
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
@@ -55,6 +56,8 @@ public class GameLobbyController extends SimpleController {
     public GameService gameService;
     @Inject
     public WebSocketClient webSocketClient;
+    @Inject
+    public WebSocketBus webSocketBus;
     @Inject
     public TokenProvider tokenProvider;
 
@@ -113,10 +116,10 @@ public class GameLobbyController extends SimpleController {
                                 throwable -> ErrorHandler.create().handle(throwable)
                         )
         );
-        // WebSocket updates
         disposables.subscribe(
-                webSocketClient.listen("games." + game._id() + ".members.*.*", Member.class)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                this.webSocketBus.memberEvents(
+                        memberEvent -> memberEvent.event.contains(this.game._id()))
+                        .observeOn(fx_Scheduler)
                         .subscribe(
                                 evt -> {
                                     String evtName = evt.event;
