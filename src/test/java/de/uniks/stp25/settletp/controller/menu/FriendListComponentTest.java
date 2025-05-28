@@ -64,7 +64,6 @@ public class FriendListComponentTest {
         // instantiate component
         component = new FriendListComponent();
         // inject services and data
-        component.webSocketClient = webSocketClient;
         component.friendsService = friendsService;
         component.userService = userService;
         component.tokenProvider = tokenProvider;

@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.controller.ControllerTest;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
+import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -60,10 +61,11 @@ public class DirectMessageComponentTest extends ControllerTest {
             .when(testComponent.messagesRepository())
             .createMessage(eq("groups"), eq(GROUP_ID), any());
 
+        // Stub WebSocketBus for direct message events
         groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)
-            .when(testComponent.webSocketClient())
-            .listen("groups." + GROUP_ID + ".messages.*.*", de.uniks.stp25.settletp.model.Message.class);
+            .when(testComponent.webSocketBus())
+            .messageEvents(any());
 
         newMessages = FXCollections.observableArrayList();
         dmComponent = app.initAndRender(

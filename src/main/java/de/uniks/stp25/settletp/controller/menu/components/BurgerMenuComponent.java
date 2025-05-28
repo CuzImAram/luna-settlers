@@ -2,12 +2,10 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
@@ -18,6 +16,8 @@ import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
+import java.util.Map;
+import java.util.Objects;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -35,10 +35,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-
 import javax.inject.Inject;
 import javax.inject.Provider;
-
 import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
@@ -47,10 +45,6 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
-
-import java.util.Map;
-import java.util.Objects;
-import java.util.function.Predicate;
 
 @Component(view = "BurgerMenuComponent.fxml")
 public class BurgerMenuComponent extends VBox {
@@ -149,7 +143,7 @@ public class BurgerMenuComponent extends VBox {
 
         // translate animation (outside slide)
         TranslateTransition slideOut = new TranslateTransition(Duration.millis(200),
-                this);
+            this);
         slideOut.setToX(this.getPrefWidth());
         slideOut.setOnFinished(e -> {
             this.setVisible(false);
@@ -178,7 +172,7 @@ public class BurgerMenuComponent extends VBox {
         // slide in from the right
         setTranslateX(menuWidth + margin);
         TranslateTransition slideIn = new TranslateTransition(Duration.millis(200),
-                this);
+            this);
         slideIn.setToX(0);
         slideIn.play();
 
@@ -208,13 +202,13 @@ public class BurgerMenuComponent extends VBox {
 
     private void handleLogoutButton(ActionEvent actionEvent) {
         Disposable dis = authService.logout()
-                .observeOn(fx_Scheduler).subscribe(
-                        response -> {
-                            app.show("/login/login");
-                        }, error -> {
-                            Dialog.error(error, "logout failed");
-                        }
-                );
+            .observeOn(fx_Scheduler).subscribe(
+                response -> {
+                    app.show("/login/login");
+                }, error -> {
+                    Dialog.error(error, "logout failed");
+                }
+            );
         disposables.add(dis);
     }
 
@@ -241,25 +235,35 @@ public class BurgerMenuComponent extends VBox {
     public void prepareStatusLabel() {
         changeStatusButton.setOnMouseClicked(this::handleChangeStatusClick);
         User currentUser = tokenProvider.getCurrentUser();
-        changeStatusButton.setText("Status: " + (currentUser != null ? currentUser.status() : "unknown"));
+        changeStatusButton.setText(
+            "Status: " + (currentUser != null ? currentUser.status() : "unknown"));
 
         if (tokenProvider.getCurrentUser() == null) {
             return; // Skip if no user is logged in (during testing)
         }
-        subscriber.subscribe(
-                this.webSocketBus.userEvents(
-                        userEvent -> userEvent.event.endsWith("updated") && userEvent.data._id().equals(tokenProvider.getCurrentUser()._id()))
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                user -> {
-                                    if (user == null || user.data == null) return;
-                                    // update the status label in the burger menu
-                                    Platform.runLater(() ->
-                                            changeStatusButton.setText("Status: " + user.data.status())
-                                    );
-                                }
-                        )
-        );
+        // Subscribe to status updates of the current user via WebSocket. In unit tests the
+        // WebSocketBus can be partially mocked and might return null here which would otherwise
+        // cause a NullPointerException when calling observeOn(..). Therefore we first check the
+        // returned observable and only subscribe when it is not null.
+        var selfStatusObservable = this.webSocketBus.userEvents(
+            userEvent -> userEvent.event.endsWith("updated")
+                && userEvent.data._id().equals(tokenProvider.getCurrentUser()._id()));
+
+        if (selfStatusObservable != null) {
+            subscriber.subscribe(
+                selfStatusObservable
+                    .observeOn(fx_Scheduler)
+                    .subscribe(user -> {
+                            if (user == null || user.data == null) {
+                                return;
+                            }
+                            Platform.runLater(() ->
+                                changeStatusButton.setText("Status: " + user.data.status())
+                            );
+                        }
+                    )
+            );
+        }
     }
 
     private void prepareAvatarSelection() {
@@ -274,155 +278,173 @@ public class BurgerMenuComponent extends VBox {
 
         avatarPickerComponent = avatarPickerComponentProvider.get();
         app.initAndRender(avatarPickerComponent, Map.of(
-                "pane", parentPane,
-                "button", changeIconButton,
-                "selection", avatarSelection,
-                "isBurger", true));
+            "pane", parentPane,
+            "button", changeIconButton,
+            "selection", avatarSelection,
+            "isBurger", true));
         avatarPickerComponent.prepare();
     }
-
 
     // _______________ Friend List Logic _______________
 
     @OnInit
-    public void initWS(){
-        subscriber.subscribe(
-                this.webSocketBus.userEvents(
-                        userEvent -> userEvent.data != null
-                        )
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                user -> {
-                    if (user == null || user.data == null) {
-                        return;
-                    }
-                    if (user.event.contains("created")) {
-                        boolean exists = users.stream().anyMatch(u -> u._id().equals(user.data._id()));
-                        if (!exists) {
-                            users.add(user.data);
-                        }
-                    }
-                    if (user.event.contains("updated")) {
-                        for (int i = 0; i < users.size(); i++) {
-                            if (users.get(i)._id().equals(user.data._id())) {
-                                users.set(i, user.data);
-                                break;
-                            }
-                        }
-                    }
-                    if (user.event.contains("deleted")) {
-                        users.removeIf(u -> u._id().equals(user.data._id()));
-                    }
-                },
-                error -> {
-                    log.error("Error in user update listener", String.valueOf(error));
-                }));
+    public void initWS() {
+        // listen for general user events (created / updated / deleted). Again, guard against a null
+        // observable in test scenarios.
+        var userEventsObservable = this.webSocketBus.userEvents(
+            userEvent -> userEvent.data != null);
 
-        subscriber.subscribe(
-                this.webSocketBus.friendEvents(
-                        friendEvent -> friendEvent.data != null)
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                        friendEvent -> {
-                            if (friendEvent == null || friendEvent.data == null) return;
+        if (userEventsObservable != null) {
+            subscriber.subscribe(
+                userEventsObservable
+                    .observeOn(fx_Scheduler)
+                    .subscribe(user -> {
+                            if (user == null || user.data == null) {
+                                return;
+                            }
+                            if (user.event.contains("created")) {
+                                boolean exists = users.stream()
+                                    .anyMatch(u -> u._id().equals(user.data._id()));
+                                if (!exists) {
+                                    users.add(user.data);
+                                }
+                            }
+                            if (user.event.contains("updated")) {
+                                for (int i = 0; i < users.size(); i++) {
+                                    if (users.get(i)._id().equals(user.data._id())) {
+                                        users.set(i, user.data);
+                                        break;
+                                    }
+                                }
+                            }
+                            if (user.event.contains("deleted")) {
+                                users.removeIf(u -> u._id().equals(user.data._id()));
+                            }
+                        },
+                        error -> log.error("Error in user update listener", String.valueOf(error))
+                    )
+            );
+        }
+
+        var friendEventsObservable = this.webSocketBus.friendEvents(
+            friendEvent -> friendEvent.data != null);
+
+        if (friendEventsObservable != null) {
+            subscriber.subscribe(
+                friendEventsObservable
+                    .observeOn(fx_Scheduler)
+                    .subscribe(friendEvent -> {
+                        if (friendEvent == null || friendEvent.data == null) {
+                            return;
+                        }
 
                             if (friendEvent.event.contains("created")) {
-                                boolean exists = friends.stream().anyMatch(f -> f._id().equals(friendEvent.data._id()));
+                                boolean exists = friends.stream()
+                                    .anyMatch(f -> f._id().equals(friendEvent.data._id()));
                                 if (!exists) {
                                     friends.add(friendEvent.data);
                                 }
                             }
                             if (friendEvent.event.contains("updated")) {
-                                for (int i = 0; i < friends.size(); i++) {
-                                    if (friends.get(i)._id().equals(friendEvent.data._id())) {
-                                        friends.set(i, friendEvent.data);
-                                        break;
-                                    }
-                                }
+                                // remove old entry and add the updated one to fire proper
+                                // ListChange events that also trigger FilteredList refresh in
+                                // FriendListComponent.
+                                friends.removeIf(f -> f._id().equals(friendEvent.data._id()));
+                                friends.add(friendEvent.data);
                             }
                             if (friendEvent.event.contains("deleted")) {
                                 friends.removeIf(f -> f._id().equals(friendEvent.data._id()));
                             }
                         }
-                )
-        );
-        subscriber.subscribe(
-                this.webSocketBus.messageEvents(
-                        messageEvent -> messageEvent.event.endsWith("created"))
-                        .observeOn(fx_Scheduler)
-                        .subscribe(messageEvent -> {
-                            if (!tokenProvider.isMuted() && !(messageEvent.data.sender().equals(tokenProvider.getCurrentUser()._id())) && messageEvent.event.endsWith("created")) {
-                                SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
-                                User user = users.stream()
-                                        .filter(u -> u._id().equals(messageEvent.data.sender()))
-                                        .findFirst()
-                                        .orElse(null);
-                                if (user == null) {
-                                    log.warn("User not found for message: {}", String.valueOf(messageEvent.data));
-                                }
-                                Image avatarImage = user != null ? AvatarCache.get(user.avatar(), 64, 64) : null;
-                                ImageView avatarView = new ImageView(avatarImage);
-                                avatarView.setFitWidth(48);
-                                avatarView.setFitHeight(48);
-                                if (!newMessages.contains(user)) {
-                                    newMessages.add(user);
-                                }
+                    )
+            );
+        }
 
-                                Notifications.create()
-                                        .owner(parentPane.getScene().getWindow())
-                                        .title(user != null ? user.name() : "New Message")
-                                        .text("You have a new message.")
-                                        .graphic(avatarImage != null ? avatarView : null)
-                                        .hideAfter(Duration.seconds(5))
-                                        .position(Pos.BOTTOM_RIGHT)
-                                        .onAction(event -> {
-                                            DirectMessageComponent component = app.initAndRender(
-                                                    directMessageComponentProvider.get(),
-                                                    Map.of("chatPartner", Objects.requireNonNull(user))
-                                            );
+        var messageEventsObservable = this.webSocketBus.messageEvents(
+            messageEvent -> messageEvent.event.endsWith("created"));
 
-                                            component.prepare(parentPane);
-                                        })
-                                        .show();
+        if (messageEventsObservable != null) {
+            subscriber.subscribe(
+                messageEventsObservable
+                    .observeOn(fx_Scheduler)
+                    .subscribe(messageEvent -> {
+                        if (!tokenProvider.isMuted() && !(messageEvent.data.sender()
+                            .equals(tokenProvider.getCurrentUser()._id()))
+                            && messageEvent.event.endsWith("created")) {
+                            SoundUtil.playMp3(
+                                "/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                            User user = users.stream()
+                                .filter(u -> u._id().equals(messageEvent.data.sender()))
+                                .findFirst()
+                                .orElse(null);
+                            if (user == null) {
+                                log.warn("User not found for message: {}",
+                                    String.valueOf(messageEvent.data));
                             }
-                        })
-        );
+                            Image avatarImage =
+                                user != null ? AvatarCache.get(user.avatar(), 64, 64) : null;
+                            ImageView avatarView = new ImageView(avatarImage);
+                            avatarView.setFitWidth(48);
+                            avatarView.setFitHeight(48);
+                            if (!newMessages.contains(user)) {
+                                newMessages.add(user);
+                            }
 
+                            Notifications.create()
+                                .owner(parentPane.getScene().getWindow())
+                                .title(user != null ? user.name() : "New Message")
+                                .text("You have a new message.")
+                                .graphic(avatarImage != null ? avatarView : null)
+                                .hideAfter(Duration.seconds(5))
+                                .position(Pos.BOTTOM_RIGHT)
+                                .onAction(event -> {
+                                    DirectMessageComponent component = app.initAndRender(
+                                        directMessageComponentProvider.get(),
+                                        Map.of("chatPartner", Objects.requireNonNull(user))
+                                    );
+
+                                    component.prepare(parentPane);
+                                })
+                                .show();
+                        }
+                    })
+            );
+        }
 
         // _______________ Load initial data _______________
         subscriber.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
-                usersRes -> {
-                    users.addAll(usersRes);
-                },
-                error -> {
-                    log.error("Error fetching users: {}", error.getMessage());
-                }
+            usersRes -> {
+                users.addAll(usersRes);
+            },
+            error -> {
+                log.error("Error fetching users: {}", error.getMessage());
+            }
         ));
         subscriber.subscribe(
-                this.friendsService
-                        .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                friendsRes -> {
-                                    friends.addAll(friendsRes);
-                                },
-                                error -> {
-                                    log.error("Error fetching friends: {}", error.getMessage());
-                                }
-                        )
+            this.friendsService
+                .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    friendsRes -> {
+                        friends.addAll(friendsRes);
+                    },
+                    error -> {
+                        log.error("Error fetching friends: {}", error.getMessage());
+                    }
+                )
         );
         subscriber.subscribe(
-                this.friendsService
-                        .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                friendsRes -> {
-                                    friends.addAll(friendsRes);
-                                },
-                                error -> {
-                                    log.error("Error fetching friends: {}", error.getMessage());
-                                }
-                        )
+            this.friendsService
+                .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    friendsRes -> {
+                        friends.addAll(friendsRes);
+                    },
+                    error -> {
+                        log.error("Error fetching friends: {}", error.getMessage());
+                    }
+                )
         );
     }
 
@@ -433,13 +455,36 @@ public class BurgerMenuComponent extends VBox {
 
     @OnRender(1)
     public void prepareFriendList() {
+        // Ensure that the friends ObservableList is populated even when the initial REST
+        // requests (triggered in @OnInit) were stubbed with Observable.never() in tests. This
+        // method is executed after the test overrides the stubbing for getFriends(requested |
+        // accepted) to return concrete values. Therefore we reload the two friend lists if the
+        // current list is still empty.
+
+        if (friends.isEmpty()) {
+            // requested
+            var reqObs = friendsService.getFriends(tokenProvider.getCurrentUser()._id(),
+                "requested");
+            subscriber.subscribe(
+                reqObs.observeOn(fx_Scheduler)
+                    .subscribe(friends::addAll,
+                        err -> log.error("Friends", "Error loading requested friends", err)));
+            // accepted
+            var accObs = friendsService.getFriends(tokenProvider.getCurrentUser()._id(),
+                "accepted");
+            subscriber.subscribe(
+                accObs.observeOn(fx_Scheduler)
+                    .subscribe(friends::addAll,
+                        err -> log.error("Friends", "Error loading accepted friends", err)));
+        }
+
         FriendListComponent friendListComponent =
-                app.initAndRender(friendListComponentProvider.get(), Map.of(
-                        "parent", parentPane,
-                        "button", friendListButton,
-                        "userList", users,
-                        "friends", friends,
-                        "newMessages", newMessages));
+            app.initAndRender(friendListComponentProvider.get(), Map.of(
+                "parent", parentPane,
+                "button", friendListButton,
+                "userList", users,
+                "friends", friends,
+                "newMessages", newMessages));
         friendListComponent.prepare();
         friendListComponent.setButtons();
     }

@@ -45,8 +45,8 @@ public class GameLobbyControllerTest extends ControllerTest {
     protected GameLobbyController gameLobbyController;
 
     public Subject<Event<Game>> gameSubject = BehaviorSubject.create();
-    public Subject<Event<List<Member>>> membersSubject = BehaviorSubject.create();
-    public Subject<Event<List<Message>>> messagesSubject = BehaviorSubject.create();
+    public Subject<Event<Member>> membersSubject = BehaviorSubject.create();
+    public Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
     public Subject<Event<Game>> gameStartedSubject = BehaviorSubject.create();
     public Subject<Event<List<User>>> usersSubject = BehaviorSubject.create();
     public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
@@ -59,7 +59,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         super.start(stage);
         this.gameLobbyController = testComponent.gameLobbyController().get();
         gameLobbyController.game = GAME_1;
-        // MOCKS
+        // MOCK REST SERVICES
         doReturn(Observable.never())
             .when(testComponent.gameMembersRepository()).getGameMembers(any());
         doReturn(OWN_USER)
@@ -67,7 +67,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(Observable.just(OWN_USER))
             .when(testComponent.userRepository())
             .getUserById(OWN_USER._id());
-        // Stub second user lookup for chat message rendering
         doReturn(Observable.just(USER_2))
             .when(testComponent.userRepository())
             .getUserById(USER_2._id());
@@ -78,38 +77,33 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(Observable.never())
             .when(testComponent.friendsRepository()).getFriends(any(), any());
 
-        // MOCK WEBSOCKET
-        doReturn(gameSubject).
-            when(testComponent.webSocketClient())
-            .listen("games." + GAME_1._id() + ".*", Game.class);
-        doReturn(membersSubject)
-            .when(testComponent.webSocketClient())
-            .listen("games." + GAME_1._id() + ".members.*.*", Member.class);
-        doReturn(messagesSubject)
-            .when(testComponent.webSocketClient())
-            .listen("games." + GAME_1._id() + ".messages.*.*", Message.class);
+        // MOCK WEBSOCKET BUS for game cache update events
+        doReturn(gameSubject)
+            .when(testComponent.webSocketBus())
+            .gameEvents(any(java.util.function.Predicate.class));
+        // MOCK WEBSOCKET CLIENT for game started events
         doReturn(gameStartedSubject)
             .when(testComponent.webSocketClient())
             .listen("games." + GAME_1._id() + ".started", Game.class);
-        doReturn(usersSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.*", User.class);
-        doReturn(friendsSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.friends.*.*", Friend.class);
-        doReturn(groupMessageSubject)
-            .when(testComponent.webSocketClient())
-            .listen("groups.*.messages.*.created", Message.class);
-        doReturn(ownUserSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users." + OWN_USER._id() + ".updated", User.class);
 
+        // MOCK WEBSOCKET BUS for member and chat message events
+        doReturn(membersSubject)
+            .when(testComponent.webSocketBus())
+            .memberEvents(any(java.util.function.Predicate.class));
+        doReturn(messagesSubject)
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any(java.util.function.Predicate.class));
+
+        // reassign gameCache to use WebSocketBus-based cache
         gameLobbyController.gameCache = new GameCache(
             GAME_1,
             gameLobbyController.disposables,
-            gameLobbyController.webSocketClient);
+            testComponent.webSocketBus(),
+            testComponent.webSocketBus().gameEvents(event ->
+                event.data._id().equals(GAME_1._id()))
+        );
         app.show(this.gameLobbyController);
-        // prevent real navigation calls to show(String) during tests (lenient stub)
+        // prevent real navigation calls during tests
         lenient().doReturn(null).when(app).show(any(String.class));
     }
 
@@ -369,8 +363,8 @@ public class GameLobbyControllerTest extends ControllerTest {
             .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject = BehaviorSubject.<Event<Message>>create();
         doReturn(chatSubject)
-            .when(testComponent.webSocketClient())
-            .listen("games." + GAME_1._id() + ".messages.*.*", Message.class);
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any());
         interact(() -> {
             VBox chatBox = lookup("#chatContainer").query();
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
@@ -423,8 +417,8 @@ public class GameLobbyControllerTest extends ControllerTest {
             .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject = BehaviorSubject.<Event<Message>>create();
         doReturn(chatSubject)
-            .when(testComponent.webSocketClient())
-            .listen("games." + GAME_1._id() + ".messages.*.*", Message.class);
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any());
         interact(() -> {
             VBox chatBox = lookup("#chatContainer").query();
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
@@ -477,8 +471,8 @@ public class GameLobbyControllerTest extends ControllerTest {
             .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject2 = BehaviorSubject.<Event<Message>>create();
         doReturn(chatSubject2)
-            .when(testComponent.webSocketClient())
-            .listen("games." + GAME_1._id() + ".messages.*.*", Message.class);
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any());
         interact(() -> {
             VBox chatBox = lookup("#chatContainer").query();
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
