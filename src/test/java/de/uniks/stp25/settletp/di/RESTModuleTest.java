@@ -1,10 +1,11 @@
-package de.uniks.stp25.settletp.di.modules;
+package de.uniks.stp25.settletp.di;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
+import de.uniks.stp25.settletp.di.modules.RESTModule;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import org.junit.jupiter.api.Test;
 import retrofit2.Retrofit;

@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -45,7 +46,7 @@ public class ChatComponent extends VBox {
     @Inject
     public MessageService messageService;
     @Inject
-    public WebSocketClient webSocketClient;
+    WebSocketBus webSocketBus;
 
     @FXML
     private ScrollPane scrollPane;
@@ -97,10 +98,9 @@ public class ChatComponent extends VBox {
                         )
         );
         // WebSocket synchronization
-        subscriber.subscribe(
-                webSocketClient.listen("games." + game._id() + ".messages.*.*", Message.class)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(this::handleEvent, this::handleError)
+        subscriber.subscribe(this.webSocketBus.gameMessageEvents(
+                gameMsgEvent -> gameMsgEvent.event.contains(this.game._id()))
+                .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(this::handleEvent, this::handleError)
         );
         // Send on Enter or button click
         messageField.setOnAction(e -> sendMessage());

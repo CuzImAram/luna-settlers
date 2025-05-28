@@ -71,22 +71,19 @@ public class MainLobbyControllerTest extends ControllerTest {
         // -----------------------------------------------------------------------------------------
 
         // -----------------------------------------------------------------------------------------
-        // WebSocket mocks
+        // WebSocketBus mocks for event streams
         doReturn(gamesSubject)
-            .when(testComponent.webSocketClient())
-            .listen("games.*.*", Game.class);
+            .when(testComponent.webSocketBus())
+            .gameEvents(any());
         doReturn(usersSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.*", User.class);
+            .when(testComponent.webSocketBus())
+            .userEvents(any());
         doReturn(friendsSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.friends.*.*", Friend.class);
+            .when(testComponent.webSocketBus())
+            .friendEvents(any());
         doReturn(groupMessageSubject)
-            .when(testComponent.webSocketClient())
-            .listen("groups.*.messages.*.created", Message.class);
-        doReturn(ownUserSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users." + OWN_USER._id() + ".updated", User.class);
+            .when(testComponent.webSocketBus())
+            .messageEvents(any());
 
         // ---------------------------------------------------------------------------------------------
 
