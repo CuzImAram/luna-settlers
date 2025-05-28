@@ -36,6 +36,7 @@ public class WebSocketClient {
             log.debug("WS", "Headless mode, skipping WS listen for pattern {}", pattern);
             return Observable.never();
         }
+        log.info("WS", "Open WebSocket subscription for pattern: {}", pattern);
         return Observable.create(emitter -> {
             checkConnection();
             Consumer<String> handler = message -> {

@@ -66,6 +66,12 @@ public class TestModule {
 
     @Provides
     @Singleton
+    de.uniks.stp25.settletp.services.REST.UserService userService() {
+        return mock(de.uniks.stp25.settletp.services.REST.UserService.class);
+    }
+
+    @Provides
+    @Singleton
     UserRepository userRepository() {
         return mock(UserRepository.class);
     }

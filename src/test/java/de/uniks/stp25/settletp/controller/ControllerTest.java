@@ -4,14 +4,18 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import dagger.internal.Provider;
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import javafx.stage.Stage;
 import org.fulib.fx.controller.Subscriber;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.mockito.Mockito;
 import org.mockito.Spy;
+import org.mockito.Mockito;
+import static org.mockito.ArgumentMatchers.any;
 import org.testfx.api.FxToolkit;
 import org.testfx.framework.junit5.ApplicationTest;
+
+import io.reactivex.rxjava3.core.Observable;
 
 
 public class ControllerTest extends ApplicationTest {
@@ -43,6 +47,47 @@ public class ControllerTest extends ApplicationTest {
             .builder()
             .mainApp(app)
             .build();
+
+        // default stubs for WebSocketBus
+        WebSocketBus wsBus = testComponent.webSocketBus();
+        if (wsBus != null) {
+            Mockito.lenient().when(wsBus.gameEvents(any())).thenReturn(Observable.never());
+            Mockito.lenient().when(wsBus.userEvents(any())).thenReturn(Observable.never());
+            Mockito.lenient().when(wsBus.friendEvents(any())).thenReturn(Observable.never());
+            Mockito.lenient().when(wsBus.groupEvents(any())).thenReturn(Observable.never());
+            Mockito.lenient().when(wsBus.memberEvents(any())).thenReturn(Observable.never());
+            Mockito.lenient().when(wsBus.messageEvents(any())).thenReturn(Observable.never());
+            Mockito.lenient().when(wsBus.gameMessageEvents(any())).thenReturn(Observable.never());
+            // also ignore init/dispose calls
+            Mockito.lenient().doNothing().when(wsBus).initConnection();
+            Mockito.lenient().doNothing().when(wsBus).dispose();
+        }
+
+        // ---------------------------------------------------------------------
+        // Provide default stubs for TokenProvider so that access to the current
+        // user or mute state does not lead to NullPointerExceptions if a test
+        // forgets to mock them explicitly. Individual tests may still override
+        // these stubs via Mockito.doReturn when needed.
+        // ---------------------------------------------------------------------
+        try {
+            de.uniks.stp25.settletp.model.User dummyUser =
+                new de.uniks.stp25.settletp.model.User("u0", "dummy", "offline", "0", "0", null);
+            Mockito.lenient().when(testComponent.tokenProvider().getCurrentUser())
+                .thenReturn(dummyUser);
+            Mockito.lenient().when(testComponent.tokenProvider().isMuted())
+                .thenReturn(false);
+
+            // stub UserService.setStatus to prevent NPE during LoginController tests
+            if (testComponent.userService() != null) {
+                Mockito.lenient()
+                    .when(testComponent.userService().setStatus(
+                        Mockito.any(de.uniks.stp25.settletp.model.User.class),
+                        Mockito.any(de.uniks.stp25.settletp.model.enums.Status.class)))
+                    .thenReturn(io.reactivex.rxjava3.core.Observable.just(dummyUser));
+            }
+        } catch (Exception ignored) {
+            // In case tokenProvider() returns null (should not happen), ignore.
+        }
 
         app.setComponent(testComponent);
         app.start(stage);
