@@ -8,7 +8,6 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.GameService;
@@ -50,8 +49,6 @@ public class GameLobbyController extends SimpleController {
     public GameMembersService gameMembersService;
     @Inject
     public GameService gameService;
-    @Inject
-    public WebSocketClient webSocketClient;
     @Inject
     public WebSocketBus webSocketBus;
     @Inject
@@ -305,11 +302,10 @@ public class GameLobbyController extends SimpleController {
         );
         playerContainer.getChildren().addFirst(playerListNode);
         javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
-        // Subscribe to game start events to enter in-game view
+        // Subscribe to game start events via WebSocketBus (replace old WebSocketClient usage)
         disposables.subscribe(
-            webSocketClient.listen(
-                    "games." + game._id() + ".started", Game.class
-                )
+            webSocketBus.gameEvents(evt ->
+                    evt.event.equals("games." + game._id() + ".started"))
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     evt -> app.show("/login/mainLobby/gameLobby/inGame"),

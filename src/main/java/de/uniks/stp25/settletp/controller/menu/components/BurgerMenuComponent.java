@@ -6,7 +6,6 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
@@ -14,7 +13,6 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.SoundUtil;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -95,8 +93,6 @@ public class BurgerMenuComponent extends VBox {
     @Inject
     public FxFor fxFor;
 
-    @Inject
-    public WebSocketClient webSocketClient;
 
     @Inject
     public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
@@ -255,17 +251,9 @@ public class BurgerMenuComponent extends VBox {
             userEvent -> userEvent.event.endsWith("updated")
                 && userEvent.data._id().equals(tokenProvider.getCurrentUser()._id()));
 
-        Observable<de.uniks.stp25.settletp.model.network.Event<User>> statusObs = selfStatusObservable;
-
-        // Fallback for tests / older code: listen via WebSocketClient if bus returns null
-        if (statusObs == null) {
-            statusObs = webSocketClient.listen(
-                "users." + tokenProvider.getCurrentUser()._id() + ".updated", User.class);
-        }
-
-        if (statusObs != null) {
+        if (selfStatusObservable != null) {
             subscriber.subscribe(
-                statusObs.observeOn(fx_Scheduler)
+                selfStatusObservable.observeOn(fx_Scheduler)
                     .subscribe(user -> {
                         if (user == null || user.data == null) {
                             return;

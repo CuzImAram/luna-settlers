@@ -47,7 +47,6 @@ public class GameLobbyControllerTest extends ControllerTest {
     public Subject<Event<Game>> gameSubject = BehaviorSubject.create();
     public Subject<Event<Member>> membersSubject = BehaviorSubject.create();
     public Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
-    public Subject<Event<Game>> gameStartedSubject = BehaviorSubject.create();
     public Subject<Event<List<User>>> usersSubject = BehaviorSubject.create();
     public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
     public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
@@ -81,10 +80,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(gameSubject)
             .when(testComponent.webSocketBus())
             .gameEvents(any(java.util.function.Predicate.class));
-        // MOCK WEBSOCKET CLIENT for game started events
-        doReturn(gameStartedSubject)
-            .when(testComponent.webSocketClient())
-            .listen("games." + GAME_1._id() + ".started", Game.class);
 
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject)
@@ -169,7 +164,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testGameStartedEvent_NavigatesToInGame() {
-        gameStartedSubject.onNext(new Event<>(
+        ((Subject) gameSubject).onNext(new Event<>(
             "games." + GAME_1._id() + ".started",
             GAME_1
         ));
