@@ -1,14 +1,13 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
-import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.util.Dialog;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.Disposable;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -20,7 +19,6 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
-import java.util.List;
 
 @Component(view = "MainLobbyPlayersComponent.fxml")
 public class MainLobbyPlayersComponent extends HBox {
@@ -38,9 +36,6 @@ public class MainLobbyPlayersComponent extends HBox {
     @FXML
     Label nameLabel;
 
-    @Param("player")
-    public User player;
-
     @Inject
     MainLobbyController mainLobbyController;
 
@@ -49,18 +44,28 @@ public class MainLobbyPlayersComponent extends HBox {
 
     @Inject
     TokenProvider tokenProvider;
+
+    @Param("player")
+    public User player;
+
     @Inject
     public MainLobbyPlayersComponent() {
     }
 
     @OnRender
+    public void render() {
+        nameLabel.setText(player.name());
+        onlineStatusLabel.setText(player.status());
+        addFriendButton.setOnAction(this::handleAddFriendButton);
+    }
+
+    @OnRender
     public void buttonVisibility() {
         componentContainer.setOnMouseEntered(e -> {
-            if(!mainLobbyController.isFriend(player)) {
+            if (!mainLobbyController.isFriend(player)) {
                 addFriendButton.setDisable(false);
                 addFriendButton.setVisible(true);
-            }
-            else{
+            } else {
                 addFriendButton.setDisable(true);
                 addFriendButton.setVisible(false);
             }
@@ -68,14 +73,7 @@ public class MainLobbyPlayersComponent extends HBox {
         componentContainer.setOnMouseExited(e -> addFriendButton.setVisible(false));
     }
 
-    @OnRender
-    public void render() {
-        nameLabel.setText(player.name());
-        onlineStatusLabel.setText(player.status());
-    }
-
-    @FXML
-    public void handleAddFriendButton() {
+    public void handleAddFriendButton(ActionEvent actionEvent) {
         System.out.println("triggered 3");
         Disposable dis = friendsService.sendFriendRequest(tokenProvider.getCurrentUser()._id(), player._id())
                 .observeOn(fx_Scheduler).subscribe(

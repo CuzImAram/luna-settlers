@@ -25,7 +25,7 @@
       </Label>
 
     <!-- Zentraler Container -->
-    <VBox fx:id="registerPane" alignment="CENTER_LEFT" fillWidth="true" spacing="5.0" styleClass="pane" AnchorPane.bottomAnchor="40.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
+    <VBox fx:id="registerPane" alignment="CENTER_LEFT" fillWidth="true" spacing="5.0" styleClass="pane" AnchorPane.bottomAnchor="30.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
       <padding>
         <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
       </padding>
@@ -73,7 +73,7 @@
                      <StackPane.margin>
                         <Insets bottom="5.0" />
                      </StackPane.margin></TextField>
-            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+            <Button fx:id="togglePassword1Button" mnemonicParsing="false" onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
               <graphic>
                 <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                   <image>
@@ -88,7 +88,7 @@
           <children>
             <PasswordField fx:id="passwordField2" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Confirm Password" />
             <TextField fx:id="passwordVisibleField2" managed="false" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Confirm Password" visible="false" />
-            <Button mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+            <Button fx:id="togglePassword2Button" mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
               <graphic>
                 <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                   <image>
@@ -101,7 +101,10 @@
         </StackPane>
         <HBox alignment="CENTER">
           <children>
-            <Label fx:id="messageBar" />
+            <Label fx:id="messageBar" styleClass="message-bar">
+                     <HBox.margin>
+                        <Insets bottom="5.0" top="5.0" />
+                     </HBox.margin></Label>
           </children>
         </HBox>
       </VBox>
@@ -123,7 +126,7 @@
       <!-- Progress + Sign Up -->
       <HBox alignment="CENTER" spacing="10">
         <ProgressIndicator fx:id="registerProgressIndicator" prefHeight="24" prefWidth="24" visible="false" />
-        <Button fx:id="signUpButton" mnemonicParsing="false" onAction="#handleSignUp" styleClass="auth-button" text="Sign Up" />
+        <Button fx:id="signUpButton" defaultButton="true" mnemonicParsing="false" onAction="#handleSignUp" styleClass="auth-button" text="Sign Up" />
             <Region prefHeight="32.0" prefWidth="32.0" />
       </HBox>
 

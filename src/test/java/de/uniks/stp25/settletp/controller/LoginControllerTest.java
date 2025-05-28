@@ -1,254 +1,154 @@
-//// src/test/java/de/uniks/stp25/settletp/controller/LoginControllerTest.java
-//package de.uniks.stp25.settletp.controller;
-//
-//import static org.junit.jupiter.api.Assertions.assertEquals;
-//import static org.junit.jupiter.api.Assertions.assertTrue;
-//import static org.mockito.ArgumentMatchers.any;
-//import static org.mockito.Mockito.times;
-//import static org.mockito.Mockito.verify;
-//import static org.mockito.Mockito.when;
-//import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
-//
-//import de.uniks.stp25.settletp.controller.auth.LoginController;
-//import de.uniks.stp25.settletp.model.LoginResult;
-//import de.uniks.stp25.settletp.model.dto.LoginDto;
-//import de.uniks.stp25.settletp.model.token.TokenProvider;
-//import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-//import de.uniks.stp25.settletp.services.REST.AuthService;
-//import io.reactivex.rxjava3.core.Observable;
-//import java.io.IOException;
-//import java.net.UnknownHostException;
-//import java.util.List;
-//import javafx.stage.Stage;
-//import org.junit.jupiter.api.Test;
-//import org.junit.jupiter.api.extension.ExtendWith;
-//import org.mockito.InjectMocks;
-//import org.mockito.Mock;
-//import org.mockito.Spy;
-//import org.mockito.junit.jupiter.MockitoExtension;
-//import retrofit2.HttpException;
-//
-//@ExtendWith(MockitoExtension.class)
-//public class LoginControllerTest extends ControllerTest {
-//
-//    @Mock
-//    AuthRepository mockAuthRepository;
-//
-//    @Mock
-//    TokenProvider mockTokenProvider;
-//
-//    @Spy
-//    @InjectMocks
-//    AuthService authService;
-//
-//    @InjectMocks
-//    LoginController loginController;
-//
-//    @Override
-//    public void start(Stage stage) throws Exception {
-//        // create mocks
-//        super.start(stage);
-//
-//
-//        app.show(loginController);
-//
-//    }
-//
-//    @Test
-//    public void testSuccessfulLogin() {
-//        /*
-//        START
-//        Hans has launched Luna Settlers.
-//        He sees the Login screen.
-//        He already has an account named “Hans” with password “ValidPass1!”.
-//         */
-//        LoginResult fakeResult = new LoginResult(
-//            "00:00:00",
-//            "00:00:00",
-//            "1",
-//            "Hans",
-//            "online",
-//            "avatar.png",
-//            "accessToken",
-//            "refreshToken"
-//        );
-//        when(mockAuthRepository.login(any(LoginDto.class)))
-//            .thenReturn(Observable.just(fakeResult));
-//
-//        /*
-//        ACTION
-//        Hans enters his username “Hans” and his password “ValidPass1!”.
-//        He clicks “SIGN IN”.
-//         */
-//        clickOn("#usernameField").write("Hans");
-//        clickOn("#passwordField").write("ValidPass1!");
-//        clickOn("#signInButton");
-//
-//        /*
-//        RESULT
-//        Hans is now logged in.
-//        He sees the Lobby screen.
-//         */
-//        waitForFxEvents();
-//        verify(app, times(1)).show("/login/mainLobby/");
-//    }
-//
-//    @Test
-//    public void testWrongPassword() {
-//        /*
-//        START
-//        Hans has launched Luna Settlers.
-//        He sees the Login screen.
-//        He already has an account named “Hans” with password “ValidPass1!”.
-//         */
-//        HttpException unauthorized = new HttpException(
-//            retrofit2.Response.error(401, okhttp3.ResponseBody.create(null, "")));
-//        when(mockAuthRepository.login(any(LoginDto.class)))
-//            .thenReturn(Observable.error(unauthorized));
-//
-//        /*
-//        ACTION
-//        Hans enters his username “Hans” and his password “WrongPass!”.
-//        He clicks “SIGN IN”.
-//         */
-//        clickOn("#usernameField").write("Hans");
-//        clickOn("#passwordField").write("WrongPass!");
-//        clickOn("#signInButton");
-//
-//        // Wait for UI thread to process
-//        waitForFxEvents();
-//
-//        /*
-//        RESULT
-//        The Login screen shows an error message “Invalid password.
-//        Please try again.”
-//         */
-//        assertEquals("Invalid password. Please try again.",
-//            lookup("#messageBar").queryLabeled().getText());
-//    }
-//
-//    @Test
-//    public void testRateLimiting() {
-//        /*
-//        START
-//        Clara has launched Luna Settlers.
-//        She sees the Login screen.
-//        She does not have an account.
-//         */
-//
-//        HttpException rateLimit = new HttpException(
-//            retrofit2.Response.error(401, okhttp3.ResponseBody.create(null, "")));
-//        when(mockAuthRepository.login(any(LoginDto.class)))
-//            .thenReturn(Observable.error(rateLimit));
-//
-//        /*
-//        ACTION
-//        Clara enters username “ClaraX” and password “SomePass123!” and clicks “SIGN IN”.
-//         */
-//        clickOn("#usernameField").write("ClaraX");
-//        clickOn("#passwordField").write("SomePass123!");
-//        clickOn("#signInButton");
-//        // Wait for UI thread to process
-//        waitForFxEvents();
-//
-//        /*
-//        RESULT
-//        The Login screen shows an error message “User does not exist. Please try again.”
-//         */
-//        assertEquals("Invalid password. Please try again.",
-//            lookup("#messageBar").queryLabeled().getText());
-//    }
-//
-//    @Test
-//    public void testWrongUsername() {
-//        // TODO erstmal nicht testbar
-//    }
-//
-//    @Test
-//    public void testNoConnection() {
-//        /*
-//         * START
-//         * Hans has launched Luna Settlers.
-//         * He sees the Login screen.
-//         * His account "Hans" with password "ValidPass1!" exists.
-//         * The network is unstable.
-//         */
-//
-//        // Simulate a network connection failure (IOException wrapped as RuntimeException for simplicity)
-//        Throwable networkError = new UnknownHostException("Failed to connect to server");
-//        when(mockAuthRepository.login(any(LoginDto.class)))
-//            .thenReturn(Observable.error(networkError));
-//
-//        /*
-//         * ACTION
-//         * Hans enters his username "Hans" and password "ValidPass1!" and clicks "SIGN IN".
-//         */
-//        clickOn("#usernameField").write("Hans");
-//        clickOn("#passwordField").write("ValidPass1!");
-//        clickOn("#signInButton");
-//
-//        // Wait for UI thread to process
-//        waitForFxEvents();
-//
-//        /*
-//         * RESULT
-//         * A loading indicator appears briefly,
-//         * then an error message "Connection failed. Please check your internet connection and try again." appears on the Login screen.
-//         */
-//        assertEquals("Connection failed. Please check your internet connection and try again.",
-//            lookup("#messageBar").queryLabeled().getText(),
-//            "Login screen should display connection error after network failure");
-//    }
-//
-//    @Test
-//    public void testServerUnreachable() {
-//    /*
-//     START
-//     Hans has launched Luna Settlers.
-//     He sees the Login screen.
-//     His account “Hans” with password “ValidPass1!” exists.
-//     The game server is down or unreachable.
-//     */
-//
-//        // Arrange: simulate server unreachable error (e.g., IOException)
-//        IOException serverDownException = new IOException("Server unreachable");
-//        when(mockAuthRepository.login(any(LoginDto.class)))
-//            .thenReturn(Observable.error(serverDownException));
-//
-//    /*
-//     ACTION
-//     Hans enters his username “Hans” and password “ValidPass1!” and clicks “SIGN IN”.
-//     */
-//        clickOn("#usernameField").write("Hans");
-//        clickOn("#passwordField").write("ValidPass1!");
-//        clickOn("#signInButton");
-//
-//        // Wait for UI thread to process
-//        waitForFxEvents();
-//
-//    /*
-//     RESULT
-//     A loading indicator appears briefly, then an error message
-//     “Server unreachable. Please try again later.” appears on the Login screen.
-//     */
-//        assertEquals("Server unreachable. Please try again later.",
-//            lookup("#messageBar").queryLabeled().getText());
-//    }
-//
-//    @Test
-//    public void testNavigateToSignUpFromLogin() {
-//        // Ensure login pane is visible
-//        javafx.scene.layout.VBox loginPane = lookup("#loginPane").queryAs(
-//            javafx.scene.layout.VBox.class);
-//        assertTrue(loginPane.isVisible(), "Login pane should be visible at start");
-//
-//        // Click the "Sign up now" link
-//        clickOn("#registerButton");
-//        waitForFxEvents();
-//
-//        // Ensure register pane is visible
-//        javafx.scene.layout.VBox registerPane = lookup("#registerPane").queryAs(
-//            javafx.scene.layout.VBox.class);
-//        assertTrue(registerPane.isVisible(), "Register pane should be visible after navigation");
-//    }
-//}
+package de.uniks.stp25.settletp.controller;
+
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER_LOGIN_RESULT;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import de.uniks.stp25.settletp.model.dto.LoginDto;
+import io.reactivex.rxjava3.core.Observable;
+import java.io.IOException;
+import java.net.UnknownHostException;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.stage.Stage;
+import okhttp3.ResponseBody;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.testfx.util.WaitForAsyncUtils;
+import retrofit2.HttpException;
+import retrofit2.Response;
+
+@ExtendWith(MockitoExtension.class)
+public class LoginControllerTest extends ControllerTest {
+
+    @Override
+    public void start(Stage stage) throws Exception {
+        super.start(stage);
+        // show login screen via Dagger routing (uses TestComponent mocks)
+        app.show("/login/login");
+    }
+
+    @Test
+    public void testSuccessfulLogin() {
+        // stub successful login
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.just(OWN_USER_LOGIN_RESULT));
+        // prevent real navigation
+        doReturn(null).when(app).show(any(String.class));
+        // perform login
+        clickOn("#usernameField").write("testUser");
+        clickOn("#passwordField").write("TestPass1234!");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        // verify correct navigation call
+        verify(app).show("/login/mainLobby/");
+    }
+
+    @Test
+    public void testSignInButtonEnablement() {
+        // at start, sign-in disabled
+        assertTrue(lookup("#signInButton").queryButton().isDisabled());
+        clickOn("#usernameField").write("user");
+        assertTrue(lookup("#signInButton").queryButton().isDisabled());
+        clickOn("#passwordField").write("pass");
+        assertFalse(lookup("#signInButton").queryButton().isDisabled());
+    }
+
+    @Test
+    public void testTogglePasswordVisibility() {
+        Node pwField = lookup("#passwordField").query();
+        Node pwVisible = lookup("#passwordVisibleField").query();
+        assertTrue(pwField.isVisible());
+        assertFalse(pwVisible.isVisible());
+        clickOn("#toggleEye");
+        WaitForAsyncUtils.waitForFxEvents();
+        assertFalse(pwField.isVisible());
+        assertTrue(pwVisible.isVisible());
+        clickOn("#toggleEye");
+        WaitForAsyncUtils.waitForFxEvents();
+        assertTrue(pwField.isVisible());
+        assertFalse(pwVisible.isVisible());
+    }
+
+    @Test
+    public void testInvalidCredentialsShowsError() {
+        HttpException http401 = new HttpException(
+            Response.error(401, ResponseBody.create(null, "Unauthorized")));
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(http401));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("wrong");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Invalid password. Please try again.", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testPasswordTooShortShowsError() {
+        HttpException http400 = new HttpException(
+            Response.error(400, ResponseBody.create(null, "")));
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(http400));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("p");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Password too short", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testRateLimitShowsNoMessage() {
+        String json = "{\"statusCode\":429,\"error\":\"Too Many Requests\",\"message\":\"Rate limit reached\"}";
+        HttpException http429 = new HttpException(
+            Response.error(429, ResponseBody.create(null, json)));
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(http429));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("pass");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testUnknownHostShowsConnectionError() {
+        UnknownHostException uhe = new UnknownHostException();
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(uhe));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("pass");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Connection failed. Please check your internet connection and try again.",
+            msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+
+    @Test
+    public void testServerNotFoundShowsError() {
+        IOException ioEx = new IOException();
+        when(testComponent.authRepository().login(any(LoginDto.class)))
+            .thenReturn(Observable.error(ioEx));
+        clickOn("#usernameField").write("user");
+        clickOn("#passwordField").write("pass");
+        clickOn("#signInButton");
+        WaitForAsyncUtils.waitForFxEvents();
+        Label msg = lookup("#messageBar").queryAs(Label.class);
+        assertEquals("Server unreachable. Please try again later.", msg.getText());
+        assertFalse(lookup("#loginProgressIndicator").queryAs(ProgressIndicator.class).isVisible());
+    }
+}

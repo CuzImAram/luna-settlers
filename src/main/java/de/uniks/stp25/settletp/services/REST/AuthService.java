@@ -8,24 +8,23 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
-import retrofit2.Response;
-
 import javax.inject.Inject;
+import retrofit2.Response;
 
 
 public class AuthService {
 
     public static final AppLogger log = AppLogger.of(AuthService.class);
 
-    @Inject
-    AuthRepository authRepository;
+    final AuthRepository authRepository;
 
 
-    @Inject
-    TokenProvider tokenProvider;
+    final TokenProvider tokenProvider;
 
     @Inject
-    public AuthService() {
+    public AuthService(AuthRepository authRepository, TokenProvider tokenProvider) {
+        this.authRepository = authRepository;
+        this.tokenProvider = tokenProvider;
     }
 
     public Observable<LoginResult> login(String username, String password) {
@@ -34,6 +33,7 @@ public class AuthService {
             loginResult -> {
                 tokenProvider.setAccessToken(loginResult.accessToken());
                 tokenProvider.setCurrentUser(loginResult.toUser());
+                System.out.println(loginResult._id());
                 return loginResult;
             }
         );

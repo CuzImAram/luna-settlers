@@ -1,53 +1,36 @@
 package de.uniks.stp25.settletp.controller;
 
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+
+import dagger.internal.Provider;
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.dagger.DaggerTestComponent;
-import de.uniks.stp25.settletp.dagger.TestComponent;
 import javafx.stage.Stage;
-import javax.inject.Provider;
+import org.fulib.fx.controller.Subscriber;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
 import org.testfx.api.FxToolkit;
 import org.testfx.framework.junit5.ApplicationTest;
 
+
 public class ControllerTest extends ApplicationTest {
 
     @Spy
-    protected App app = new App();
-
+    public App app = new App();
+    @Spy
+    public Subscriber subscriber = new Subscriber();
 
     protected Stage stage;
-    public TestComponent testComponent;
+    protected TestComponent testComponent;
 
-    protected static <T> Provider<T> spyProvider(Provider<T> base) {
-        return new Provider<T>() {
-            @Override
-            public T get() {
-                return base.get();
-            }
-        };
+    protected static <T> Provider<T> spy(Provider<T> base) {
+        return base;
     }
 
     @Override
     public void init() throws Exception {
         FxToolkit.registerStage(Stage::new);
-    }
-
-    @BeforeAll
-    public static void configureTestFx() {
-        System.setProperty("testfx.robot.minWait", "0");     // keine minimale Pause
-        System.setProperty("testfx.robot.sleep", "0");       // kein extra Sleep
-        //System.setProperty("testfx.headless", "true");       // wenn Du Headless laufen willst
-        // und Animationen global ausschalten
-    }
-
-    @BeforeEach
-    public void initMocks() {
-        MockitoAnnotations.openMocks(this);
     }
 
     @Override
@@ -56,29 +39,33 @@ public class ControllerTest extends ApplicationTest {
         this.stage = stage;
         stage.setX(0);
         stage.setY(0);
-        testComponent = (TestComponent) DaggerTestComponent
+        this.testComponent = (TestComponent) DaggerTestComponent
             .builder()
             .mainApp(app)
             .build();
+
         app.setComponent(testComponent);
         app.start(stage);
         stage.requestFocus();
+    }
 
-
+    @BeforeEach
+    public void showStage() throws Exception {
+        FxToolkit.setupStage(Stage::show);
+        waitForFxEvents();
     }
 
     @Override
     public void stop() throws Exception {
         super.stop();
         app.stop();
-        app = null;
-        stage = null;
-        testComponent = null;
+        this.app = null;
+        this.stage = null;
+        this.testComponent = null;
     }
 
     @AfterAll
-    public static void cleanup() {
-        // cleanup mockito
+    public static void afterAll() {
         Mockito.framework().clearInlineMocks();
     }
 }

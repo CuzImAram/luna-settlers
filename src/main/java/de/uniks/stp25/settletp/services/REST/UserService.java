@@ -16,16 +16,16 @@ import javax.inject.Inject;
  */
 public class UserService {
 
-    @Inject
-    UserRepository userRepository;
-    @Inject
-    TokenProvider tokenProvider;
+    final UserRepository userRepository;
+    final TokenProvider tokenProvider;
 
     /**
      * Constructor for UserService.
      */
     @Inject
-    public UserService() {
+    public UserService(UserRepository userRepository, TokenProvider tokenProvider) {
+        this.userRepository = userRepository;
+        this.tokenProvider = tokenProvider;
     }
 
     /**
@@ -60,13 +60,14 @@ public class UserService {
      *
      * @return an Observable that emits the result
      */
-    public Observable<User> updateUser(String userId, String username, Status status, String avatar, String password) {
+    public Observable<User> updateUser(String userId, String username, Status status, String avatar,
+        String password) {
         return this.userRepository.patchUser(userId,
             new UpdateUserDto(username, status.getStatus(), avatar, password));
     }
 
     public Observable<User> setStatus(User user, Status status) {
-        return updateUser(user._id(), user.name(), status, user.avatar(),null);
+        return updateUser(user._id(), user.name(), status, user.avatar(), null);
     }
 
     public Observable<User> setAvatar(User user, String avatar) {
