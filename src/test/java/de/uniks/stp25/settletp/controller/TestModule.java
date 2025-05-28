@@ -1,8 +1,6 @@
 package de.uniks.stp25.settletp.controller;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import dagger.Module;
 import dagger.Provides;
@@ -17,7 +15,6 @@ import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocket;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
-import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -87,8 +84,6 @@ public class TestModule {
     WebSocketClient webSocketClient() {
         WebSocketClient client = mock(WebSocketClient.class);
         // default stub for any WebSocketClient.listen calls to avoid null in caches
-        when(client.listen(any(String.class), any(Class.class)))
-            .thenReturn(Observable.never());
         return client;
     }
 
