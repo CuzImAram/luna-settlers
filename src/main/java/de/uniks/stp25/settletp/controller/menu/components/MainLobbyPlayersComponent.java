@@ -74,7 +74,6 @@ public class MainLobbyPlayersComponent extends HBox {
     }
 
     public void handleAddFriendButton(ActionEvent actionEvent) {
-        System.out.println("triggered 3");
         Disposable dis = friendsService.sendFriendRequest(tokenProvider.getCurrentUser()._id(), player._id())
                 .observeOn(fx_Scheduler).subscribe(
                         response -> {

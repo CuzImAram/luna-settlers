@@ -54,7 +54,8 @@ public class GamesComponent extends HBox {
 
     @OnRender
     public void popup() {
-        String message = "game " + "open" + "\n with " + game.members() + " players";
+        String player = (game.members() == 1)? " player": " players";
+        String message = "game " + "open" + "\n with " + game.members() + player;
         Tooltip tt = new Tooltip(message);
         Tooltip.install(gameNameLabel, tt);
     }
@@ -67,6 +68,15 @@ public class GamesComponent extends HBox {
 
     @FXML
     public void handleJoinGameButton() {
+        joinGame();
+    }
+
+    @FXML
+    public void handleMouseClicked(){
+        joinGame();
+    }
+
+    private void joinGame(){
         JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
         app.initAndRender(joinGameComponent, Map.of("game", game));
         overlayPane.getChildren().add(joinGameComponent);

@@ -11,6 +11,7 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
@@ -368,6 +369,12 @@ public class MainLobbyController extends SimpleController {
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE).subscribe(
+                            response2 -> {},
+                            error2 -> {
+                                Dialog.error(error2, "set Offline failed");
+                            }
+                    );
                     app.show("/login/login");
                 }, error -> {
                     Dialog.error(error, "logout failed");
@@ -383,9 +390,15 @@ public class MainLobbyController extends SimpleController {
         }
         disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted").observeOn(fx_Scheduler).subscribe(
                 friends -> {
-                    for (Friend friend : friends) {
-                        friendList.add(friend);
-                    }
+                    friendList.addAll(friends);
+                },
+                error -> {
+                    Dialog.error(error, "loading friends failed");
+                }
+        ));
+        disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "requested").observeOn(fx_Scheduler).subscribe(
+                friends -> {
+                    friendList.addAll(friends);
                 },
                 error -> {
                     Dialog.error(error, "loading friends failed");
