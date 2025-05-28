@@ -52,6 +52,9 @@ public class MainLobbyPlayersComponent extends HBox {
     public MainLobbyPlayersComponent() {
     }
 
+    /**
+     * sets labels
+     */
     @OnRender
     public void render() {
         nameLabel.setText(player.name());
@@ -59,6 +62,9 @@ public class MainLobbyPlayersComponent extends HBox {
         addFriendButton.setOnAction(this::handleAddFriendButton);
     }
 
+    /**
+     * turns the add friend button visible, when the player is not already a friend
+     */
     @OnRender
     public void buttonVisibility() {
         componentContainer.setOnMouseEntered(e -> {
@@ -73,6 +79,9 @@ public class MainLobbyPlayersComponent extends HBox {
         componentContainer.setOnMouseExited(e -> addFriendButton.setVisible(false));
     }
 
+    /**
+     * sends a friendrequest to the player
+     */
     public void handleAddFriendButton(ActionEvent actionEvent) {
         Disposable dis = friendsService.sendFriendRequest(tokenProvider.getCurrentUser()._id(), player._id())
                 .observeOn(fx_Scheduler).subscribe(

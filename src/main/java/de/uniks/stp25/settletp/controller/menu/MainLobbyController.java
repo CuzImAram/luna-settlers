@@ -28,8 +28,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -115,9 +113,6 @@ public class MainLobbyController extends SimpleController {
     @Inject
     GroupsService groupsService;
 
-    ObservableList<User> users = FXCollections.observableArrayList();
-    ObservableList<Friend> friends = FXCollections.observableArrayList();
-
     @Inject
     AuthService authService;
     @Inject
@@ -159,30 +154,38 @@ public class MainLobbyController extends SimpleController {
     }
 
 
+    /**
+     * Sets the name at the top of the screen
+     */
     @OnRender(3)
     public void prepareWelcomeLabel() {
         welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
     }
 
+    /**
+     * get the games from the server and shows them in the list
+     */
     @OnRender
     public void renderGames() {
         Observable<List<Game>> obsGames = gameService.getGames();
         if (games == null) {
             games = new ArrayList<>();
         }
-        obsGames.observeOn(fx_Scheduler).subscribe(
+        Disposable dis = obsGames.observeOn(fx_Scheduler).subscribe(
             receivedGames -> {
-                for (Game game : receivedGames) {
-                    games.add(game);
-                }
+                games.addAll(receivedGames);
                 updateGames();
             },
             error -> {
                 Dialog.error(error, "render Games failed");
             }
         );
+        disposables.add(dis);
     }
 
+    /**
+     * updates the list of Games.
+     */
     @OnRender
     public void connectGamesToWS() {
         subscriber.subscribe(
@@ -211,6 +214,9 @@ public class MainLobbyController extends SimpleController {
             ));
     }
 
+    /**
+     * creates for each game a component in the gamelist.
+     */
     private void updateGames() {
         games.sort(Comparator.comparing(Game::createdAt).reversed());
         gamesContainer.getChildren().clear();
@@ -222,11 +228,14 @@ public class MainLobbyController extends SimpleController {
     }
 
 
+    /**
+     * get the player from the server, sorts them and shows them in the list
+     */
     @OnRender
     public void renderPlayers() {
         playersContainer.getChildren().clear();
         Observable<List<User>> obsUsers = userService.getUsers();
-        obsUsers.observeOn(fx_Scheduler).subscribe(
+        Disposable dis = obsUsers.observeOn(fx_Scheduler).subscribe(
             users -> {
                 if (onlinePlayers == null) {
                     onlinePlayers = new ArrayList<>();
@@ -236,12 +245,12 @@ public class MainLobbyController extends SimpleController {
                 }
 
                 for (User user : users) {
-                    if (user.status().equals("online")) {
+                    if (user.status().equals("online") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
                         onlinePlayers.add(user);
                     }
                 }
                 for (User user : users) {
-                    if (user.status().equals("offline")) {
+                    if (user.status().equals("offline") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
                         offlinePlayers.add(user);
                     }
                 }
@@ -251,44 +260,50 @@ public class MainLobbyController extends SimpleController {
                 Dialog.error(error, "render player failed");
             }
         );
+        disposables.add(dis);
     }
 
+    /**
+     * updates the list of players.
+     */
     @OnRender
     public void connectPlayersToWS() {
         subscriber.subscribe(
             this.webSocketClient.listen("users.*.*", User.class).observeOn(fx_Scheduler).subscribe(
                 userEvt -> {
-                    if (userEvt.event.contains("created")) {
-                        if (userEvt.data.status().equals("online")) {
-                            onlinePlayers.add(userEvt.data);
-                        } else {
-                            offlinePlayers.add(userEvt.data);
-                        }
-                    } else if (userEvt.event.contains("updated")) {
-                        for (int i = 0; i < onlinePlayers.size(); i++) {
-                            if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                onlinePlayers.remove(i);
+                    if(!userEvt.data._id().equals(tokenProvider.getCurrentUser()._id())) {
+                        if (userEvt.event.contains("created")) {
+                            if (userEvt.data.status().equals("online")) {
+                                onlinePlayers.add(userEvt.data);
+                            } else {
+                                offlinePlayers.add(userEvt.data);
                             }
-                        }
-                        for (int i = 0; i < offlinePlayers.size(); i++) {
-                            if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                offlinePlayers.remove(i);
+                        } else if (userEvt.event.contains("updated")) {
+                            for (int i = 0; i < onlinePlayers.size(); i++) {
+                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                    onlinePlayers.remove(i);
+                                }
                             }
-                        }
-                        if (userEvt.data.status().equals("online")) {
-                            onlinePlayers.add(userEvt.data);
-                        } else {
-                            offlinePlayers.add(userEvt.data);
-                        }
-                    } else if (userEvt.event.contains("deleted")) {
-                        for (int i = 0; i < onlinePlayers.size(); i++) {
-                            if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                onlinePlayers.remove(i);
+                            for (int i = 0; i < offlinePlayers.size(); i++) {
+                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                    offlinePlayers.remove(i);
+                                }
                             }
-                        }
-                        for (int i = 0; i < offlinePlayers.size(); i++) {
-                            if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                offlinePlayers.remove(i);
+                            if (userEvt.data.status().equals("online")) {
+                                onlinePlayers.add(userEvt.data);
+                            } else {
+                                offlinePlayers.add(userEvt.data);
+                            }
+                        } else if (userEvt.event.contains("deleted")) {
+                            for (int i = 0; i < onlinePlayers.size(); i++) {
+                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                    onlinePlayers.remove(i);
+                                }
+                            }
+                            for (int i = 0; i < offlinePlayers.size(); i++) {
+                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                    offlinePlayers.remove(i);
+                                }
                             }
                         }
                     }
@@ -300,6 +315,9 @@ public class MainLobbyController extends SimpleController {
             ));
     }
 
+    /**
+     * creates for each player a component in the playerlist.
+     */
     private void updatePlayers() {
         onlinePlayers.sort(Comparator.comparing(User::name, String.CASE_INSENSITIVE_ORDER));
         offlinePlayers.sort(Comparator.comparing(User::name, String.CASE_INSENSITIVE_ORDER));
@@ -364,6 +382,9 @@ public class MainLobbyController extends SimpleController {
         super.dispose();
     }
 
+    /**
+     * logs the player out, wenn the logout button is pressed.
+     */
     @FXML
     public void handleLogoutButton() {
         Disposable dis = authService.logout()
@@ -383,29 +404,37 @@ public class MainLobbyController extends SimpleController {
         disposables.add(dis);
     }
 
+    /**
+     * gets the players freinds from the server, sorts and puts them in the local frindlist variable
+     */
     @OnRender(0)
     public void getFriends() {
         if (friendList == null) {
             friendList = new ArrayList<>();
         }
-        disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted").observeOn(fx_Scheduler).subscribe(
+        Disposable dis1 =  friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted").observeOn(fx_Scheduler).subscribe(
                 friends -> {
                     friendList.addAll(friends);
                 },
                 error -> {
                     Dialog.error(error, "loading friends failed");
                 }
-        ));
-        disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "requested").observeOn(fx_Scheduler).subscribe(
+        );
+        disposables.add(dis1);
+        Disposable dis2 = friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "requested").observeOn(fx_Scheduler).subscribe(
                 friends -> {
                     friendList.addAll(friends);
                 },
                 error -> {
                     Dialog.error(error, "loading friends failed");
                 }
-        ));
+        );
+        disposables.add(dis2);
     }
 
+    /**
+     * updates the local variable friendlist.
+     */
     @OnRender(2)
     public void connectFriendToWS() {
         disposables.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class).observeOn(fx_Scheduler).subscribe(
@@ -433,6 +462,9 @@ public class MainLobbyController extends SimpleController {
         ));
     }
 
+    /**
+     * returns true, if the provided user has a requested or accepted friendrequest with the player.
+     */
     public boolean isFriend(User user) {
         for (Friend friend : friendList) {
             if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {

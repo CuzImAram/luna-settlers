@@ -52,6 +52,9 @@ public class GamesComponent extends HBox {
         gameNameLabel.setText(game.name());
     }
 
+    /**
+     * creates a popup, wenn hovering over the component
+     */
     @OnRender
     public void popup() {
         String player = (game.members() == 1)? " player": " players";
@@ -60,22 +63,34 @@ public class GamesComponent extends HBox {
         Tooltip.install(gameNameLabel, tt);
     }
 
+    /**
+     * makes the button visible, wenn the mouse is hovering over it
+     */
     @OnRender
     public void buttonVisibility() {
         componentContainer.setOnMouseEntered(e -> joinGameButton.setVisible(true));
         componentContainer.setOnMouseExited(e -> joinGameButton.setVisible(false));
     }
 
+    /**
+     * joins the game, when join button is clicked
+     */
     @FXML
     public void handleJoinGameButton() {
         joinGame();
     }
 
+    /**
+     * joins the game, when the component is double clicked
+     */
     @FXML
     public void handleMouseClicked(){
         joinGame();
     }
 
+    /**
+     * joins the game
+     */
     private void joinGame(){
         JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
         app.initAndRender(joinGameComponent, Map.of("game", game));
