@@ -25,6 +25,9 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Component(view = "MessageComponent.fxml")
 public class MessageComponent extends HBox {
@@ -66,7 +69,11 @@ public class MessageComponent extends HBox {
     public void renderMessage() {
         // Fill content
         messageText.setText(messageItem.body());
-        timeStamp.setText(messageItem.createdAt());
+        ZonedDateTime utcTime = ZonedDateTime.parse(messageItem.createdAt());
+        ZonedDateTime cestTime = utcTime.withZoneSameInstant(ZoneId.of("Europe/Berlin"));
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
+        timeStamp.setText(cestTime.format(formatter));
 
         // Wrap text to message box width minus 10px padding
         messageText.wrappingWidthProperty().bind(
