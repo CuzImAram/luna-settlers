@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
@@ -20,6 +21,9 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -38,6 +42,8 @@ import org.fulib.fx.annotation.param.Param;
 public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
+    private static Image MUTED_ICON;
+    private static Image UNMUTED_ICON;
 
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -53,6 +59,9 @@ public class GameLobbyController extends SimpleController {
     public WebSocketBus webSocketBus;
     @Inject
     public TokenProvider tokenProvider;
+
+    @FXML
+    public ImageView soundIcon;
 
     @FXML
     private Button toggleSoundButton;
@@ -151,6 +160,39 @@ public class GameLobbyController extends SimpleController {
                     }
                 )
         );
+    }
+    private void ensureSoundIconsLoaded() {
+        if (MUTED_ICON == null) {
+            MUTED_ICON = new Image(ChatUserComponent.class.getResource(
+                    "/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm());
+        }
+        if (UNMUTED_ICON == null) {
+            UNMUTED_ICON = new Image(ChatUserComponent.class.getResource(
+                    "/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm());
+        }
+    }
+
+    @OnRender
+    public void prepareMuteButton() {
+        ensureSoundIconsLoaded();
+        this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+        }
+        toggleSoundButton.setStyle("-fx-background-color: transparent;");
+    }
+
+    private void toggleMute(MouseEvent mouseEvent) {
+        tokenProvider.setMuted(!tokenProvider.isMuted());
+
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+        }
+        log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
     }
 
     @OnRender
