@@ -69,7 +69,7 @@ public class WebSocketBus {
                 .refCount();
         APP_LOGGER.info("WS-Bus", "Listening to game events: {}", this.gameEvents);
 
-        this.memberEvents = webSocketClient.listen("members.*.*", Member.class)
+        this.memberEvents = webSocketClient.listen("games.*.members.*.*", Member.class)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .publish()
                 .refCount();
