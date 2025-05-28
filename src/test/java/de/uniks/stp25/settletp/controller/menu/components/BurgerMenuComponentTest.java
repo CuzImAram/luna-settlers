@@ -67,24 +67,23 @@ public class BurgerMenuComponentTest extends ControllerTest {
         doReturn(Observable.just(Collections.<Friend>emptyList()))
             .when(testComponent.friendsRepository())
             .getFriends(eq(OWN_USER._id()), eq("accepted"));
-        // stub websocket for friend list updates and group messages
-        Subject<Event<User>> userWs = BehaviorSubject.create();
-        doReturn(userWs)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.*", User.class);
+        // stub websocket bus streams used by BurgerMenuComponent
+
+
         Subject<Event<Friend>> friendWs = BehaviorSubject.create();
         doReturn(friendWs)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.friends.*.*", Friend.class);
+            .when(testComponent.webSocketBus())
+            .friendEvents(any());
+
         Subject<Event<Message>> groupWs = BehaviorSubject.create();
         doReturn(groupWs)
-            .when(testComponent.webSocketClient())
-            .listen("groups.*.messages.*.created", Message.class);
-        // stub websocket for status updates
+            .when(testComponent.webSocketBus())
+            .messageEvents(any());
+        // stub websocket bus for status updates
         statusSubject = BehaviorSubject.create();
         doReturn(statusSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users." + OWN_USER._id() + ".updated", User.class);
+            .when(testComponent.webSocketBus())
+            .userEvents(any());
 
         // initialize and render burger menu component standalone
         javafx.scene.control.Button menuButton = new javafx.scene.control.Button();
