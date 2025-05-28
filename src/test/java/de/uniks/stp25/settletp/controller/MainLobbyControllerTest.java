@@ -111,8 +111,9 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testInitialPlayers() {
-        // with two users stubbed (OWN_USER, USER_2), players container should have two entries
-        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+        // with two users stubbed (OWN_USER, USER_2), players container should have one entry
+        // because, the OWN_USER is not shown
+        assertEquals(1, mainLobbyController.playersContainer.getChildren().size());
     }
 
     @Test
@@ -145,7 +146,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.userRepository()).getUsers();
         Platform.runLater(() -> mainLobbyController.renderPlayers());
         waitForFxEvents();
-        assertEquals(4, mainLobbyController.playersContainer.getChildren().size());
+        assertEquals(3, mainLobbyController.playersContainer.getChildren().size());
         HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
         Label name = (Label) first.getChildren().get(0);
         Label status = (Label) first.getChildren().get(3);
@@ -175,7 +176,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.authRepository()).logout();
         Platform.runLater(() -> mainLobbyController.handleLogoutButton());
         waitForFxEvents();
-        verify(app).show("/login/login");
+        verify(app).show("login/login");
     }
 
     @Test
@@ -369,8 +370,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         Event<User> evt = new Event<>("users.updated", updated);
         Platform.runLater(() -> usersSubject.onNext(evt));
         waitForFxEvents();
-        // two players should remain, updated goes first
-        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+        // one player should remain, updated goes first
+        assertEquals(1, mainLobbyController.playersContainer.getChildren().size());
         HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
         Label name = (Label) first.getChildren().get(0);
         assertEquals(USER_2.name(), name.getText());
