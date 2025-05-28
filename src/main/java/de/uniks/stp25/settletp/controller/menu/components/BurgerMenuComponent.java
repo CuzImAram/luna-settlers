@@ -27,6 +27,7 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -389,23 +390,32 @@ public class BurgerMenuComponent extends VBox {
                             if (!newMessages.contains(user)) {
                                 newMessages.add(user);
                             }
+                            boolean chatAlreadyOpen = parentPane.getChildren().stream().filter(
+                                    node -> node instanceof DirectMessageComponent
+                            ).map(node -> (DirectMessageComponent) node).anyMatch(component ->
+                            {
+                                assert user != null;
+                                return component.chatPartner._id().equals(user._id());
+                            });
+                            
+                            if (!chatAlreadyOpen) {
+                                Notifications.create()
+                                        .owner(parentPane.getScene().getWindow())
+                                        .title(user != null ? user.name() : "New Message")
+                                        .text("You have a new message.")
+                                        .graphic(avatarImage != null ? avatarView : null)
+                                        .hideAfter(Duration.seconds(5))
+                                        .position(Pos.BOTTOM_RIGHT)
+                                        .onAction(event -> {
+                                            DirectMessageComponent component = app.initAndRender(
+                                                    directMessageComponentProvider.get(),
+                                                    Map.of("chatPartner", Objects.requireNonNull(user))
+                                            );
 
-                            Notifications.create()
-                                .owner(parentPane.getScene().getWindow())
-                                .title(user != null ? user.name() : "New Message")
-                                .text("You have a new message.")
-                                .graphic(avatarImage != null ? avatarView : null)
-                                .hideAfter(Duration.seconds(5))
-                                .position(Pos.BOTTOM_RIGHT)
-                                .onAction(event -> {
-                                    DirectMessageComponent component = app.initAndRender(
-                                        directMessageComponentProvider.get(),
-                                        Map.of("chatPartner", Objects.requireNonNull(user))
-                                    );
-
-                                    component.prepare(parentPane);
-                                })
-                                .show();
+                                            component.prepare(parentPane);
+                                        })
+                                        .show();
+                            }
                         }
                     })
             );
