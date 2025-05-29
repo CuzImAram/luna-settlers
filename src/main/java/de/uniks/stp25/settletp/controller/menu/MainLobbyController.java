@@ -11,6 +11,7 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
@@ -157,17 +158,24 @@ public class MainLobbyController extends SimpleController {
     }
 
 
+    /**
+     * Sets the name at the top of the screen
+     */
     @OnRender(3)
     public void prepareWelcomeLabel() {
         welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
     }
 
+    /**
+     * get the games from the server and shows them in the list
+     */
     @OnRender
     public void renderGames() {
         Observable<List<Game>> obsGames = gameService.getGames();
         if (games == null) {
             games = new ArrayList<>();
         }
+
         subscriber.subscribe(obsGames.observeOn(fx_Scheduler).subscribe(
             receivedGames -> {
                 games.addAll(receivedGames);
@@ -176,9 +184,14 @@ public class MainLobbyController extends SimpleController {
             error -> {
                 Dialog.error(error, "render Games failed");
             }
+
         ));
+
     }
 
+    /**
+     * updates the list of Games.
+     */
     @OnRender
     public void connectGamesToWS() {
         subscriber.subscribe(
@@ -211,6 +224,9 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
+    /**
+     * creates for each game a component in the gamelist.
+     */
     private void updateGames() {
         games.sort(Comparator.comparing(Game::createdAt).reversed());
         gamesContainer.getChildren().clear();
@@ -222,11 +238,14 @@ public class MainLobbyController extends SimpleController {
     }
 
 
+    /**
+     * get the player from the server, sorts them and shows them in the list
+     */
     @OnRender
     public void renderPlayers() {
         playersContainer.getChildren().clear();
         Observable<List<User>> obsUsers = userService.getUsers();
-        obsUsers.observeOn(fx_Scheduler).subscribe(
+        Disposable dis = obsUsers.observeOn(fx_Scheduler).subscribe(
             users -> {
                 if (onlinePlayers == null) {
                     onlinePlayers = new ArrayList<>();
@@ -236,12 +255,12 @@ public class MainLobbyController extends SimpleController {
                 }
 
                 for (User user : users) {
-                    if (user.status().equals("online")) {
+                    if (user.status().equals("online") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
                         onlinePlayers.add(user);
                     }
                 }
                 for (User user : users) {
-                    if (user.status().equals("offline")) {
+                    if (user.status().equals("offline") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
                         offlinePlayers.add(user);
                     }
                 }
@@ -251,8 +270,12 @@ public class MainLobbyController extends SimpleController {
                 Dialog.error(error, "render player failed");
             }
         );
+        disposables.add(dis);
     }
 
+    /**
+     * updates the list of players.
+     */
     @OnRender
     public void connectPlayersToWS() {
         subscriber.subscribe(
@@ -303,6 +326,9 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
+    /**
+     * creates for each player a component in the playerlist.
+     */
     private void updatePlayers() {
         onlinePlayers.sort(Comparator.comparing(User::name, String.CASE_INSENSITIVE_ORDER));
         offlinePlayers.sort(Comparator.comparing(User::name, String.CASE_INSENSITIVE_ORDER));
@@ -369,11 +395,20 @@ public class MainLobbyController extends SimpleController {
         subscriber.dispose();
     }
 
+    /**
+     * logs the player out, wenn the logout button is pressed.
+     */
     @FXML
     public void handleLogoutButton() {
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE).subscribe(
+                            response2 -> {},
+                            error2 -> {
+                                Dialog.error(error2, "set Offline failed");
+                            }
+                    );
                     app.show("/login/login");
                 }, error -> {
                     Dialog.error(error, "logout failed");
@@ -382,6 +417,9 @@ public class MainLobbyController extends SimpleController {
         disposables.add(dis);
     }
 
+    /**
+     * gets the players freinds from the server, sorts and puts them in the local frindlist variable
+     */
     @OnRender(0)
     public void getFriends() {
         if (friendList == null) {
@@ -401,6 +439,9 @@ public class MainLobbyController extends SimpleController {
                 ));
     }
 
+    /**
+     * updates the local variable friendlist.
+     */
     @OnRender(2)
     public void connectFriendToWS() {
         disposables.subscribe(
@@ -433,6 +474,9 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
+    /**
+     * returns true, if the provided user has a requested or accepted friendrequest with the player.
+     */
     public boolean isFriend(User user) {
         for (Friend friend : friendList) {
             if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
