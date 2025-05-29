@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp.util;
 
 import javafx.scene.Node;
+import javafx.animation.PauseTransition;
+import javafx.util.Duration;
 
 /**
  * Utility class for JavaFX related operations.
@@ -19,6 +21,18 @@ public class JavaFxUtil {
         visibleNode.setManaged(visible);
         maskedNode.setVisible(!visible);
         maskedNode.setManaged(!visible);
+    }
+
+    /**
+     * Disables the given node for the specified duration.
+     * @param node the Node to disable
+     * @param duration the Duration to disable it for
+     */
+    public static void disableFor(Node node, Duration duration) {
+        node.setDisable(true);
+        PauseTransition pause = new PauseTransition(duration);
+        pause.setOnFinished(e -> node.setDisable(false));
+        pause.play();
     }
 
 }
