@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import dagger.Module;
@@ -42,6 +43,34 @@ public class TestModule {
 
     @Provides
     @Singleton
+    de.uniks.stp25.settletp.services.REST.FriendsService friendsService(FriendsRepository friendsRepository) {
+        // Most tests only need non-null Observables; provide a lightweight mock that delegates to
+        // the mocked repository where useful.
+        de.uniks.stp25.settletp.services.REST.FriendsService friendsService = mock(
+            de.uniks.stp25.settletp.services.REST.FriendsService.class);
+
+        // getFriends – propagate to repository so that existing stubs on repository remain valid.
+        when(friendsService.getFriends(anyString(), anyString())).thenAnswer(inv -> {
+            String uid = inv.getArgument(0);
+            String status = inv.getArgument(1);
+            Observable<java.util.List<de.uniks.stp25.settletp.model.Friend>> obs =
+                friendsRepository.getFriends(uid, status);
+            return obs != null ? obs : io.reactivex.rxjava3.core.Observable.just(java.util.List.of());
+        });
+
+        // sendFriendRequest / answerRequest / deleteFriend – never emitting observable by default
+        when(friendsService.sendFriendRequest(anyString(), anyString()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        when(friendsService.answerRequest(anyString(), anyString(), anyString()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        when(friendsService.deleteFriend(anyString(), anyString()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+
+        return friendsService;
+    }
+
+    @Provides
+    @Singleton
     GameMembersRepository gameMembersRepository() {
         return mock(GameMembersRepository.class);
     }
@@ -66,8 +95,35 @@ public class TestModule {
 
     @Provides
     @Singleton
-    de.uniks.stp25.settletp.services.REST.UserService userService() {
-        return mock(de.uniks.stp25.settletp.services.REST.UserService.class);
+    de.uniks.stp25.settletp.services.REST.UserService userService(
+        UserRepository userRepository) {
+        // Mockito mock with default behaviour adjusted so that tests can rely on the service
+        // without having to stub every single call individually.
+        de.uniks.stp25.settletp.services.REST.UserService userService = mock(
+            de.uniks.stp25.settletp.services.REST.UserService.class);
+
+        // 1) getUsers – return an empty list by default to avoid NPEs in components that subscribe
+        when(userService.getUsers())
+            .thenReturn(io.reactivex.rxjava3.core.Observable.just(java.util.List.of()));
+
+        // 2) createUser – delegate to the (also mocked) UserRepository. This allows individual
+        //    tests to keep stubbing the repository as before while still ensuring that the service
+        //    returns the same Observable.
+        when(userService.createUser(anyString(), any(), anyString())).thenAnswer(inv -> {
+            String username = inv.getArgument(0);
+            String avatar = inv.getArgument(1);
+            String password = inv.getArgument(2);
+            return userRepository.postUser(new de.uniks.stp25.settletp.model.dto.CreateUserDto(
+                username, avatar, password));
+        });
+
+        // 3) setStatus / setAvatar – simple never-emitting Observable is enough for side-effects
+        when(userService.setStatus(any(de.uniks.stp25.settletp.model.User.class), any()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        when(userService.setAvatar(any(de.uniks.stp25.settletp.model.User.class), any(String.class)))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+
+        return userService;
     }
 
     @Provides

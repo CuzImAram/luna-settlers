@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Spy;
 import org.mockito.Mockito;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.any;
 import org.testfx.api.FxToolkit;
 import org.testfx.framework.junit5.ApplicationTest;
@@ -84,6 +85,16 @@ public class ControllerTest extends ApplicationTest {
                         Mockito.any(de.uniks.stp25.settletp.model.User.class),
                         Mockito.any(de.uniks.stp25.settletp.model.enums.Status.class)))
                     .thenReturn(io.reactivex.rxjava3.core.Observable.just(dummyUser));
+            }
+
+            // Provide default stub for FriendsService.getFriends to avoid unfinished stubbing in
+            // BurgerMenuComponentTest when a specific stub is later applied. If the FriendsService
+            // instance is not a mock (should not happen after TestModule fix) this lenient call is
+            // ignored.
+            if (testComponent.friendsService() != null) {
+                Mockito.lenient()
+                    .when(testComponent.friendsService().getFriends(Mockito.anyString(), Mockito.anyString()))
+                    .thenReturn(io.reactivex.rxjava3.core.Observable.just(java.util.List.of()));
             }
         } catch (Exception ignored) {
             // In case tokenProvider() returns null (should not happen), ignore.

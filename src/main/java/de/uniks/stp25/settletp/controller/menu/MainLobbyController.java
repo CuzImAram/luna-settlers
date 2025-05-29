@@ -57,8 +57,8 @@ public class MainLobbyController extends SimpleController {
     private static Image UNMUTED_ICON;
     public ImageView soundIcon;
     private ArrayList<Game> games;
-    private ArrayList<User> onlinePlayers;
-    private ArrayList<User> offlinePlayers;
+    public ArrayList<User> onlinePlayers;
+    public ArrayList<User> offlinePlayers;
     private static ArrayList<Friend> friendList;
 
     @FXML
@@ -113,7 +113,7 @@ public class MainLobbyController extends SimpleController {
     @Inject
     WebSocketBus webSocketBus;
 
-    ObservableList<User> users = FXCollections.observableArrayList();
+    public ObservableList<User> users = FXCollections.observableArrayList();
     ObservableList<Friend> friends = FXCollections.observableArrayList();
 
     @Inject
