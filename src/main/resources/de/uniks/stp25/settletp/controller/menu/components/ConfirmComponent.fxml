@@ -10,11 +10,11 @@
 
 <!-- Confirmation dialog component. Root is a StackPane filling the parent overlay. -->
 
-<fx:root styleClass="confirm-popup" stylesheets="@../../../style/general.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.ConfirmComponent">
+<fx:root stylesheets="@../../../style/general.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.ConfirmComponent">
 
     <children>
         <!-- Dialog box -->
-        <VBox fx:id="dialogBox" alignment="CENTER" spacing="20">
+        <VBox fx:id="dialogBox" alignment="CENTER" spacing="20" styleClass="confirm-popup">
             <padding>
                 <Insets bottom="20" left="25" right="25" top="20" />
             </padding>
