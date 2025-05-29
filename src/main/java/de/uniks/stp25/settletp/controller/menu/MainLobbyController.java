@@ -30,9 +30,12 @@ import java.util.Map;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -65,13 +68,13 @@ public class MainLobbyController extends SimpleController {
     private static ArrayList<Friend> friendList;
 
     @FXML
+    public ListView<User> playersListView;
+    @FXML
     public StackPane overlayPane;
     @FXML
     public Label welcomeLabel;
     @FXML
     public Button toggleSoundButton;
-    @FXML
-    public VBox playersContainer;
     @FXML
     public VBox gamesContainer;
     @FXML
@@ -117,7 +120,7 @@ public class MainLobbyController extends SimpleController {
     WebSocketBus webSocketBus;
 
     public ObservableList<User> users = FXCollections.observableArrayList();
-    ObservableList<Friend> friends = FXCollections.observableArrayList();
+    private SortedList<User> sortedUsers;
 
     @Inject
     AuthService authService;
@@ -237,40 +240,43 @@ public class MainLobbyController extends SimpleController {
         }
     }
 
+    @OnInit
+    public void initUsers(){
+        subscriber.subscribe(
+                this.userService.getUsers()
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                usersRes -> {
+                                    this.users.addAll(usersRes);
+                                }
+                        )
+        );
+    }
 
     /**
      * get the player from the server, sorts them and shows them in the list
      */
     @OnRender
     public void renderPlayers() {
-        playersContainer.getChildren().clear();
-        Observable<List<User>> obsUsers = userService.getUsers();
-        Disposable dis = obsUsers.observeOn(fx_Scheduler).subscribe(
-            users -> {
-                if (onlinePlayers == null) {
-                    onlinePlayers = new ArrayList<>();
-                }
-                if (offlinePlayers == null) {
-                    offlinePlayers = new ArrayList<>();
-                }
-
-                for (User user : users) {
-                    if (user.status().equals("online") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
-                        onlinePlayers.add(user);
+        this.sortedUsers = new SortedList<>(users, Comparator.comparing(User::status));
+        this.playersListView.setItems(sortedUsers);
+        this.playersListView.setCellFactory(
+                listView -> new ListCell<>() {
+                    @Override
+                    protected void updateItem(User user, boolean empty) {
+                        super.updateItem(user, empty);
+                        if (empty || user == null) {
+                            setGraphic(null);
+                        } else {
+                            MainLobbyPlayersComponent playerComponent = app.initAndRender(
+                                    playersComponentProvider.get(),
+                                    Map.of("player", user)
+                            );
+                            setGraphic(playerComponent);
+                        }
                     }
                 }
-                for (User user : users) {
-                    if (user.status().equals("offline") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
-                        offlinePlayers.add(user);
-                    }
-                }
-                updatePlayers();
-            },
-            error -> {
-                Dialog.error(error, "render player failed");
-            }
         );
-        disposables.add(dis);
     }
 
     /**
@@ -284,40 +290,16 @@ public class MainLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler).subscribe(
                     userEvt -> {
                         if (userEvt.event.contains("created")) {
-                            if (userEvt.data.status().equals("online")) {
-                                onlinePlayers.add(userEvt.data);
-                            } else {
-                                offlinePlayers.add(userEvt.data);
-                            }
+                            users.add(userEvt.data);
                         } else if (userEvt.event.contains("updated")) {
-                            for (int i = 0; i < onlinePlayers.size(); i++) {
-                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    onlinePlayers.remove(i);
+                            for (int i = 0; i < users.size(); i++) {
+                                if (users.get(i)._id().equals(userEvt.data._id())) {
+                                   users.set(i, userEvt.data);
                                 }
-                            }
-                            for (int i = 0; i < offlinePlayers.size(); i++) {
-                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    offlinePlayers.remove(i);
-                                }
-                            }
-                            if (userEvt.data.status().equals("online")) {
-                                onlinePlayers.add(userEvt.data);
-                            } else {
-                                offlinePlayers.add(userEvt.data);
                             }
                         } else if (userEvt.event.contains("deleted")) {
-                            for (int i = 0; i < onlinePlayers.size(); i++) {
-                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    onlinePlayers.remove(i);
-                                }
-                            }
-                            for (int i = 0; i < offlinePlayers.size(); i++) {
-                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    offlinePlayers.remove(i);
-                                }
-                            }
+                            users.removeIf(user -> user._id().equals(userEvt.data._id()));
                         }
-                        updatePlayers();
                     },
                     error -> {
                         Dialog.error(error, "updating player failed");
@@ -326,24 +308,6 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
-    /**
-     * creates for each player a component in the playerlist.
-     */
-    private void updatePlayers() {
-        onlinePlayers.sort(Comparator.comparing(User::name, String.CASE_INSENSITIVE_ORDER));
-        offlinePlayers.sort(Comparator.comparing(User::name, String.CASE_INSENSITIVE_ORDER));
-        playersContainer.getChildren().clear();
-        for (User user : onlinePlayers) {
-            MainLobbyPlayersComponent playersComponent = playersComponentProvider.get();
-            app.initAndRender(playersComponent, Map.of("player", user));
-            playersContainer.getChildren().add(playersComponent);
-        }
-        for (User user : offlinePlayers) {
-            MainLobbyPlayersComponent playersComponent = playersComponentProvider.get();
-            app.initAndRender(playersComponent, Map.of("player", user));
-            playersContainer.getChildren().add(playersComponent);
-        }
-    }
 
     private void ensureSoundIconsLoaded() {
         if (MUTED_ICON == null) {

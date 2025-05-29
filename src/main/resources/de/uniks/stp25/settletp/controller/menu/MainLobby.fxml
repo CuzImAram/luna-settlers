@@ -13,6 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
+<?import javafx.scene.control.ListView?>
 <StackPane fx:id="overlayPane" prefHeight="840.0" prefWidth="1200.0" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MainLobbyController">
 
         <!-- Hauptinhalt -->
@@ -68,12 +69,11 @@
                         <Insets />
                      </opaqueInsets>
                   </HBox>
-                  <ScrollPane fx:id="playersScrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
-                    <VBox fx:id="playersContainer" alignment="CENTER" fillWidth="true" />
-                     <VBox.margin>
-                        <Insets bottom="10.0" />
-                     </VBox.margin>
-                  </ScrollPane>
+                    <ListView fx:id="playersListView"
+                              prefHeight="200.0"
+                              prefWidth="300.0"
+                              VBox.vgrow="ALWAYS">
+                    </ListView>
                 </VBox>
                <HBox alignment="CENTER">
                   <VBox.margin>
