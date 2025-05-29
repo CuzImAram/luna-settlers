@@ -15,6 +15,7 @@ import de.uniks.stp25.settletp.services.REST.GameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -222,6 +223,30 @@ public class GameLobbyController extends SimpleController {
                 this.game = newVal;
                 // Update UI (e.g. name label) on FX thread
                 gameNameLabel.setText(newVal.name());
+
+                // Ensure that a user who becomes the new host is always ready.
+                // If the owner of the game changed to the current user and this user is currently
+                // marked as not ready, update the ready status via the REST service.
+                String currentUserId = tokenProvider.getCurrentUser()._id();
+                if (newVal.owner().equals(currentUserId)) {
+                    // find the member representation of the current user
+                    playerList.stream()
+                        .filter(m -> m.userId().equals(currentUserId))
+                        .findFirst()
+                        .filter(m -> !m.ready())
+                        .ifPresent(m -> disposables.subscribe(
+                            gameMembersService.updateGameMember(
+                                newVal._id(),
+                                currentUserId,
+                                new UpdateMemberDto(true)
+                            )
+                            .subscribe(
+                                updated -> {/* noop – will be updated via WebSocket event */},
+                                ErrorHandler.create()::handle
+                            )
+                        ));
+                }
+
                 updateStartButton();
             } else {
                 // Game was deleted – leave lobby gracefully
