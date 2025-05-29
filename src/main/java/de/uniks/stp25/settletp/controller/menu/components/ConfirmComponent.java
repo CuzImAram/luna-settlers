@@ -16,15 +16,15 @@ import org.fulib.fx.annotation.param.Param;
  * arbitrary {@link StackPane}. The dialog texts as well as the behaviour of the confirm and
  * cancel buttons can be configured via runtime parameters, allowing this component to be reused
  * for various confirmation scenarios throughout the application.
- *
+ * <p>
  * Expected parameters (see {@link #render()}):
- *  parent       – the {@link StackPane} this dialog should be attached to
- *  title        – (optional) headline text
- *  message      – (optional) descriptive message
- *  confirmText  – (optional) label for the confirm button (default: "Confirm")
- *  cancelText   – (optional) label for the cancel button (default: "Cancel")
- *  onConfirm    – action executed after the confirm button is pressed
- *  onCancel     – action executed after the cancel button is pressed or the dialog is closed
+ * parent       – the {@link StackPane} this dialog should be attached to
+ * title        – (optional) headline text
+ * message      – (optional) descriptive message
+ * confirmText  – (optional) label for the confirm button (default: "Confirm")
+ * cancelText   – (optional) label for the cancel button (default: "Cancel")
+ * onConfirm    – action executed after the confirm button is pressed
+ * onCancel     – action executed after the cancel button is pressed or the dialog is closed
  */
 @Component(view = "ConfirmComponent.fxml")
 public class ConfirmComponent extends StackPane {
@@ -44,8 +44,6 @@ public class ConfirmComponent extends StackPane {
 
     @Param("parent")
     public StackPane parentPane;
-    @Param("title")
-    public String title;
     @Param("message")
     public String message;
     @Param("confirmText")
@@ -65,9 +63,6 @@ public class ConfirmComponent extends StackPane {
     @OnRender
     public void render() {
         // Apply provided texts (fallback to sensible defaults)
-        if (titleLabel != null) {
-            titleLabel.setText(title != null ? title : "Confirm action");
-        }
         if (messageLabel != null) {
             messageLabel.setText(message != null ? message : "Are you sure?");
         }
