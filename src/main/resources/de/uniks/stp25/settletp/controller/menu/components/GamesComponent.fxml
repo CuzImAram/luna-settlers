@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.text.Font?>
 
-<fx:root fx:id="componentContainer" maxWidth="1.7976931348623157E308" type="HBox" xmlns="http://javafx.com/javafx/21"
+<fx:root fx:id="componentContainer" onMouseClicked="#handleMouseClicked" maxWidth="1.7976931348623157E308" type="HBox" xmlns="http://javafx.com/javafx/21"
          xmlns:fx="http://javafx.com/fxml/1"
          fx:controller="de.uniks.stp25.settletp.controller.menu.components.GamesComponent">
     <children>

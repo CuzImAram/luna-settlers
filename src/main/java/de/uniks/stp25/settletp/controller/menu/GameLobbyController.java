@@ -227,7 +227,7 @@ public class GameLobbyController extends SimpleController {
     @OnDestroy
     public void onDestroy() {
         // dispose from events
-        disposables.dispose();
+        super.dispose();
     }
 
     /**

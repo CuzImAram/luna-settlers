@@ -1,14 +1,12 @@
 package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.User;
-import javafx.collections.ObservableList;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Inject;
-import org.fulib.fx.controller.Subscriber;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import javax.inject.Singleton;
+import org.fulib.fx.controller.Subscriber;
 
 /**
  * Caches and maintains a list of all users, syncing with server via REST and WebSocket.
@@ -16,7 +14,9 @@ import javax.inject.Singleton;
 @Singleton
 public class UserCache extends GenericCache<User> {
 
-    /** Alias to items from GenericCache */
+    /**
+     * Alias to items from GenericCache
+     */
     public final javafx.collections.ObservableList<User> users = items;
 
     @Inject
@@ -26,15 +26,15 @@ public class UserCache extends GenericCache<User> {
 
     /**
      * Constructs and initializes the UserCache.
+     *
      * @param userService REST service for users
      * @param subscriber  Rx subscriber manager
-     * @param webSocketClient WebSocket client for updates
      */
-    @Inject
-    public UserCache(UserService userService, Subscriber subscriber, WebSocketClient webSocketClient) {
+    public UserCache(UserService userService, Subscriber subscriber,
+        Observable<Event<User>> wsEvents) {
         this.userService = userService;
         // call GenericCache init
-        init(subscriber, webSocketClient);
+        init(subscriber, wsEvents);
     }
 
     @Override

@@ -11,11 +11,11 @@
 <fx:root fx:id="componentContainer" alignment="CENTER" type="HBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent">
    <children>
       <Label fx:id="nameLabel" text="Hans" />
-      <Region HBox.hgrow="ALWAYS" />
       <Button fx:id="addFriendButton" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" prefHeight="36.0" prefWidth="36.0" styleClass="add-button" text="+" visible="false">
          <font>
             <Font size="16.0" />
          </font></Button>
+      <Region HBox.hgrow="ALWAYS" />
       <Label fx:id="onlineStatusLabel" alignment="CENTER_RIGHT" text="Online" HBox.hgrow="ALWAYS">
          <HBox.margin>
             <Insets left="10.0" />
