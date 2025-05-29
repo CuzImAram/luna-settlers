@@ -272,7 +272,21 @@ public class BurgerMenuComponent extends VBox {
         avatarSelection.addListener((obs, oldVal, newVal) -> {
             if (newVal != null && !newVal.isEmpty()) {
                 User curr = tokenProvider.getCurrentUser();
-                userService.setAvatar(curr, newVal).subscribe();
+                userService.setAvatar(curr, newVal)
+                    .observeOn(fx_Scheduler)
+                    .subscribe(updatedUser -> {
+                        // update stored user and button graphic
+                        tokenProvider.setCurrentUser(updatedUser);
+                        Platform.runLater(() -> {
+                          assert updatedUser.avatar() != null;
+                          Image img = new Image(updatedUser.avatar(), 30, 30, true, true);
+                            ImageView iv = new ImageView(img);
+                            iv.setFitWidth(30);
+                            iv.setFitHeight(30);
+                            iv.setPreserveRatio(true);
+                            changeIconButton.setGraphic(iv);
+                        });
+                    }, error -> log.error("Failed to update avatar", String.valueOf(error)));
             }
         });
 
