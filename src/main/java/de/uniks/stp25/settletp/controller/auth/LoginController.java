@@ -164,17 +164,6 @@ public class LoginController extends SimpleController {
      * Handle successful login.
      */
     private void handleSuccessfulLogin() {
-        disposables.subscribe(
-            userService.setStatus(tokenProvider.getCurrentUser(), Status.ONLINE)
-                .subscribe(user -> log.info(
-                        "Login",
-                        "Set status to ONLINE for user: {}",
-                        user._id()),
-                    throwable -> log.error(
-                        "Login",
-                        "Failed to set status to ONLINE",
-                        throwable))
-        );
         webSocketBus.initConnection();
         app.show("/login/mainLobby/");
     }
