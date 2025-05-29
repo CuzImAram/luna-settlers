@@ -17,6 +17,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 
+import javafx.util.Duration;
 import javax.inject.Inject;
 
 import org.fulib.fx.FulibFxApp;
@@ -98,6 +99,7 @@ public class CreateGameComponent extends VBox {
 
     @FXML
     private void handleCreateButton() {
+        JavaFxUtil.disableFor(createButton, Duration.seconds(5));
         String gameName = gameNameField.getText();
         String password = passwordField.getText();
         Disposable disposable = gameService.createGame(gameName, password)

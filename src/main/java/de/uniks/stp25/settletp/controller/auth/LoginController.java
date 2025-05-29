@@ -22,6 +22,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
@@ -108,6 +109,7 @@ public class LoginController extends SimpleController {
      */
     @FXML
     private void handleSignInButton() {
+        JavaFxUtil.disableFor(signInButton, Duration.seconds(10));
         loginProgressIndicator.setVisible(true);
         String username = usernameField.getText();
         String password = passwordField.getText();
@@ -132,9 +134,11 @@ public class LoginController extends SimpleController {
                         .onErrorType(IOException.class, this::handleErrorServerNotFound);
                     handler.handle(error);
                     loginProgressIndicator.setVisible(false);
+                    signInButton.setDisable(false);
                 },
                 () -> {
                     loginProgressIndicator.setVisible(false);
+                    signInButton.setDisable(false);
                 }
             );
         disposables.subscribe(disposable);

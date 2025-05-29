@@ -21,6 +21,7 @@ import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
@@ -400,6 +402,7 @@ public class MainLobbyController extends SimpleController {
      */
     @FXML
     public void handleLogoutButton() {
+        JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {

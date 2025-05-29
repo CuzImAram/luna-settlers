@@ -13,6 +13,7 @@ import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.GameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
 import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -23,6 +24,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
@@ -216,6 +218,7 @@ public class GameLobbyController extends SimpleController {
      */
     @FXML
     public void handleLeaveButton() {
+        JavaFxUtil.disableFor(leaveButton, Duration.seconds(5));
         String currentUser = tokenProvider.getCurrentUser()._id();
         String gameId = gameCache.get()._id();
         boolean isHost = currentUser.equals(gameCache.get().owner());
