@@ -357,7 +357,8 @@ public class GameLobbyController extends SimpleController {
                 "playerList", playerList,
                 "gameMembersService", gameMembersService,
                 "subscriber", disposables,
-                "tokenProvider", tokenProvider
+                "tokenProvider", tokenProvider,
+                "overlayPane", overlayPane
             )
         );
         playerContainer.getChildren().addFirst(playerListNode);

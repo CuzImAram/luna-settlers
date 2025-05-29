@@ -43,6 +43,8 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
     public GameMembersService gameMembersService;
     @Param("tokenProvider")
     public TokenProvider tokenProvider;
+    @Param("overlayPane")
+    public javafx.scene.layout.StackPane overlayPane;
     @Param("gameCache")
     public GameCache gameCache;
     @Param("playerList")
@@ -76,7 +78,8 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
                         "playerList", playerList,
                         "gameMembersService", gameMembersService,
                         "subscriber", subscriber,
-                        "tokenProvider", tokenProvider
+                    "tokenProvider", tokenProvider,
+                    "overlayPane", overlayPane
                     ),
                     (node, member) -> log.info("WS", "Adding player item for member: {}", member)
                 )
@@ -93,6 +96,7 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
                 comp.gameMembersService = gameMembersService;
                 comp.subscriber = subscriber;
                 comp.tokenProvider = tokenProvider;
+                comp.overlayPane = overlayPane;
                 comp.renderPlayerInfos();
                 itemListPane.getChildren().add(comp);
             }
