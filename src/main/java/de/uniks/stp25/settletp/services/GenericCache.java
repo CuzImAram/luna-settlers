@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.beans.property.BooleanProperty;
@@ -37,7 +36,13 @@ public abstract class GenericCache<T> {
     /**
      * Initializes cache: loads REST list and subscribes WS.
      */
-    public void init(Subscriber subscriber, WebSocketClient webSocketClient) {
+    /**
+     * Initializes the cache with the given subscriptions.
+     *
+     * @param subscriber      Manages disposables
+     * @param webSocketEvents Observable emitting WS events for this cache (already filtered)
+     */
+    public void init(Subscriber subscriber, Observable<Event<T>> webSocketEvents) {
         // Initial REST load
         Disposable restDisp = getRestObservable()
             .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -48,7 +53,7 @@ public abstract class GenericCache<T> {
             );
         subscriber.subscribe(restDisp);
         // WebSocket updates
-        Disposable wsDisp = webSocketClient.listen(getWsPattern(), getType())
+        Disposable wsDisp = webSocketEvents
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(this::onWsEvent, err -> System.err.println("WS error: " + err));
         subscriber.subscribe(wsDisp);

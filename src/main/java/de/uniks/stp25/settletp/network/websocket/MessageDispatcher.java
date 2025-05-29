@@ -74,7 +74,6 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
             }
         } catch (Exception e) {
             log.error("WS", "Failed to parse WebSocket message: {}", e);
-            System.err.println("❌ Failed to dispatch WebSocket message: " + e.getMessage());
         }
     }
 }
