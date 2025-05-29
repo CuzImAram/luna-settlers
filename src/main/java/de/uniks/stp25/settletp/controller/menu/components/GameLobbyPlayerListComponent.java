@@ -1,21 +1,18 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.util.AppLogger;
-
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
-
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.TilePane;
-
 import javax.inject.Inject;
 import javax.inject.Provider;
-
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
@@ -58,7 +55,8 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
 
     @OnRender
     public void renderPlayerList() {
-        log.info("GameLobby", "GameLobbyPlayerListComponent.renderPlayerList: game = {}", gameCache.get());
+        log.info("GameLobby", "GameLobbyPlayerListComponent.renderPlayerList: game = {}",
+            gameCache.get());
         // Ensure TilePane fills the ScrollPane viewport
         itemListPane.prefWidthProperty().unbind();
         itemListPane.prefWidthProperty().bind(this.widthProperty());
@@ -69,20 +67,20 @@ public class GameLobbyPlayerListComponent extends ScrollPane {
         itemListPane.getChildren().clear();
         try {
             // Pass the game to each item for host logic, plus services
-            var disposable = fxFor.of(
-                            itemListPane,
-                            playerList,
-                            playerListItemComponentProvider,
-                            Map.of(
-                                    "gameCache", gameCache,
-                                    "playerList", playerList,
-                                    "gameMembersService", gameMembersService,
-                                    "subscriber", subscriber,
-                                    "tokenProvider", tokenProvider
-                            ),
-                            (node, member) -> log.info("WS", "Adding player item for member: {}", member)
-                    )
-                    .disposable();
+            Disposable disposable = fxFor.of(
+                    itemListPane,
+                    playerList,
+                    playerListItemComponentProvider,
+                    Map.of(
+                        "gameCache", gameCache,
+                        "playerList", playerList,
+                        "gameMembersService", gameMembersService,
+                        "subscriber", subscriber,
+                        "tokenProvider", tokenProvider
+                    ),
+                    (node, member) -> log.info("WS", "Adding player item for member: {}", member)
+                )
+                .disposable();
             subscriber.subscribe(disposable);
         } catch (Exception e) {
             log.error("GameLobby", "FxFor failed, falling back to manual player list render", e);

@@ -4,7 +4,7 @@ import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.UserService;
@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -23,6 +24,7 @@ import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
@@ -45,6 +47,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @Inject
     public Subscriber subscriber;
     @Inject
+    public WebSocketBus webSocketBus;
+
     public UserCache userCache;
 
     @FXML
@@ -63,12 +67,20 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @Param("gameCache")
     public GameCache gameCache;
     @Param("playerList")
-    public javafx.collections.ObservableList<Member> playerList;
+    public ObservableList<Member> playerList;
 
 
     @Inject
     public GameLobbyPlayerListItemComponent() {
 
+    }
+
+    @OnInit
+    public void initUserCache() {
+        this.userCache = new UserCache(
+            userService,
+            subscriber,
+            webSocketBus.userEvents(userEvent -> true));
     }
 
     @OnRender
@@ -105,24 +117,16 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         if (userCache != null) {
             // initial display if cache already initialized
             if (userCache.initializedProperty().get()) {
-                User u0 = userCache.users.stream()
+                userCache.users.stream()
                     .filter(u -> u._id().equals(member.userId()))
-                    .findFirst()
-                    .orElse(null);
-                if (u0 != null) {
-                    updateAvatarAndName(u0.name(), u0.avatar());
-                }
+                    .findFirst().ifPresent(u0 -> updateAvatarAndName(u0.name(), u0.avatar()));
             }
             // update when cache initialization completes
             userCache.initializedProperty().addListener((obs, oldVal, newVal) -> {
                 if (newVal) {
-                    User u1 = userCache.users.stream()
+                    userCache.users.stream()
                         .filter(u -> u._id().equals(member.userId()))
-                        .findFirst()
-                        .orElse(null);
-                    if (u1 != null) {
-                        updateAvatarAndName(u1.name(), u1.avatar());
-                    }
+                        .findFirst().ifPresent(u1 -> updateAvatarAndName(u1.name(), u1.avatar()));
                 }
             });
             // update when specific user in cache changes

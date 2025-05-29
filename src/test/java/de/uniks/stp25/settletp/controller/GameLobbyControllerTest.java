@@ -69,10 +69,23 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(Observable.just(USER_2))
             .when(testComponent.userRepository())
             .getUserById(USER_2._id());
+        // ensure ChatMessageComponent lookup of user names succeeds
+        doReturn(Observable.just(OWN_USER))
+            .when(testComponent.userService())
+            .getUserById(OWN_USER._id());
+        doReturn(Observable.just(USER_2))
+            .when(testComponent.userService())
+            .getUserById(USER_2._id());
         doReturn(Observable.never())
             .when(testComponent.messagesRepository()).getMessages(any(), any());
+        // The GameLobby related UI does not use the list directly, but underlying components such
+        // as the BurgerMenu might call the UserService as well. Stub both repository and service
+        // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
+        // subscriptions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
             .when(testComponent.userRepository()).getUsers();
+        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
+            .when(testComponent.userService()).getUsers();
         doReturn(Observable.never())
             .when(testComponent.friendsRepository()).getFriends(any(), any());
 
