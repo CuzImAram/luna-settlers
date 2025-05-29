@@ -154,6 +154,19 @@ public class MainLobbyController extends SimpleController {
                     .setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
             app.stage().centerOnScreen();
         });
+        disposables.subscribe(
+                this.userService.updateUser(
+                        tokenProvider.getCurrentUser()._id(),
+                        null,
+                        Status.ONLINE,
+                        null,
+                        null
+                ).observeOn(fx_Scheduler).subscribe(user -> {
+                            log.info("Login", "Set status to online for user: {}", user._id());
+                        },
+                        throwable -> {
+                            log.error("Login", "Failed to update user", throwable);
+                        }));
     }
 
     @OnRender(1)
