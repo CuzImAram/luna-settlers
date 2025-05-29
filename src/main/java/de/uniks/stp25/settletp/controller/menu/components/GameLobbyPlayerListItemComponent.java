@@ -41,8 +41,6 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     @Inject
     public TokenProvider tokenProvider;
     @Inject
-    public WebSocketClient webSocketClient;
-    @Inject
     public GameMembersService gameMembersService;
     @Inject
     public Subscriber subscriber;

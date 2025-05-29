@@ -13,6 +13,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
@@ -108,10 +109,9 @@ public class MainLobbyController extends SimpleController {
     @Inject
     FriendsService friendsService;
     @Inject
-    public WebSocketClient webSocketClient;
-
-    @Inject
     GroupsService groupsService;
+    @Inject
+    WebSocketBus webSocketBus;
 
     @Inject
     AuthService authService;
@@ -189,29 +189,33 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void connectGamesToWS() {
         subscriber.subscribe(
-            this.webSocketClient.listen("games.*.*", Game.class).observeOn(fx_Scheduler).subscribe(
-                gameEvt -> {
-                    if (gameEvt.event.contains("created")) {
-                        games.add(gameEvt.data);
-                    } else if (gameEvt.event.contains("updated")) {
-                        for (int i = 0; i < games.size(); i++) {
-                            if (games.get(i)._id().equals(gameEvt.data._id())) {
-                                games.set(i, gameEvt.data);
-                            }
-                        }
-                    } else if (gameEvt.event.contains("deleted")) {
-                        for (int i = 0; i < games.size(); i++) {
-                            if (games.get(i)._id().equals(gameEvt.data._id())) {
-                                games.remove(i);
-                            }
-                        }
-                    }
-                    updateGames();
-                },
-                error -> {
-                    Dialog.error(error, "updating Games failed");
-                }
-            ));
+                this.webSocketBus.gameEvents(
+                        gameEvent -> gameEvent.data != null)
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                gameEvt -> {
+                                    if (gameEvt.event.contains("created")) {
+                                        games.add(gameEvt.data);
+                                    } else if (gameEvt.event.contains("updated")) {
+                                        for (int i = 0; i < games.size(); i++) {
+                                            if (games.get(i)._id().equals(gameEvt.data._id())) {
+                                                games.set(i, gameEvt.data);
+                                            }
+                                        }
+                                    } else if (gameEvt.event.contains("deleted")) {
+                                        for (int i = 0; i < games.size(); i++) {
+                                            if (games.get(i)._id().equals(gameEvt.data._id())) {
+                                                games.remove(i);
+                                            }
+                                        }
+                                    }
+                                    updateGames();
+                                },
+                                error -> {
+                                    Dialog.error(error, "updating Games failed");
+                                }
+                        )
+        );
     }
 
     /**
@@ -269,50 +273,53 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void connectPlayersToWS() {
         subscriber.subscribe(
-            this.webSocketClient.listen("users.*.*", User.class).observeOn(fx_Scheduler).subscribe(
-                userEvt -> {
-                    if(!userEvt.data._id().equals(tokenProvider.getCurrentUser()._id())) {
-                        if (userEvt.event.contains("created")) {
-                            if (userEvt.data.status().equals("online")) {
-                                onlinePlayers.add(userEvt.data);
-                            } else {
-                                offlinePlayers.add(userEvt.data);
-                            }
-                        } else if (userEvt.event.contains("updated")) {
-                            for (int i = 0; i < onlinePlayers.size(); i++) {
-                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    onlinePlayers.remove(i);
+            this.webSocketBus.userEvents(
+                        userEvent -> userEvent.data != null)
+                        .observeOn(fx_Scheduler).subscribe(
+                                userEvt -> {
+                                    if(!userEvt.data._id().equals(tokenProvider.getCurrentUser()._id())) {
+                                        if (userEvt.event.contains("created")) {
+                                            if (userEvt.data.status().equals("online")) {
+                                                onlinePlayers.add(userEvt.data);
+                                            } else {
+                                                offlinePlayers.add(userEvt.data);
+                                            }
+                                        } else if (userEvt.event.contains("updated")) {
+                                            for (int i = 0; i < onlinePlayers.size(); i++) {
+                                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                                    onlinePlayers.remove(i);
+                                                }
+                                            }
+                                            for (int i = 0; i < offlinePlayers.size(); i++) {
+                                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                                    offlinePlayers.remove(i);
+                                                }
+                                            }
+                                            if (userEvt.data.status().equals("online")) {
+                                                onlinePlayers.add(userEvt.data);
+                                            } else {
+                                                offlinePlayers.add(userEvt.data);
+                                            }
+                                        } else if (userEvt.event.contains("deleted")) {
+                                            for (int i = 0; i < onlinePlayers.size(); i++) {
+                                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                                    onlinePlayers.remove(i);
+                                                }
+                                            }
+                                            for (int i = 0; i < offlinePlayers.size(); i++) {
+                                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
+                                                    offlinePlayers.remove(i);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    updatePlayers();
+                                },
+                                error -> {
+                                    Dialog.error(error, "updating player failed");
                                 }
-                            }
-                            for (int i = 0; i < offlinePlayers.size(); i++) {
-                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    offlinePlayers.remove(i);
-                                }
-                            }
-                            if (userEvt.data.status().equals("online")) {
-                                onlinePlayers.add(userEvt.data);
-                            } else {
-                                offlinePlayers.add(userEvt.data);
-                            }
-                        } else if (userEvt.event.contains("deleted")) {
-                            for (int i = 0; i < onlinePlayers.size(); i++) {
-                                if (onlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    onlinePlayers.remove(i);
-                                }
-                            }
-                            for (int i = 0; i < offlinePlayers.size(); i++) {
-                                if (offlinePlayers.get(i)._id().equals(userEvt.data._id())) {
-                                    offlinePlayers.remove(i);
-                                }
-                            }
-                        }
-                    }
-                    updatePlayers();
-                },
-                error -> {
-                    Dialog.error(error, "updating player failed");
-                }
-            ));
+                        )
+        );
     }
 
     /**
@@ -379,7 +386,9 @@ public class MainLobbyController extends SimpleController {
 
     @OnDestroy
     public void destroyController() {
+
         super.dispose();
+        subscriber.dispose();
     }
 
     /**
@@ -437,29 +446,34 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender(2)
     public void connectFriendToWS() {
-        disposables.subscribe(this.webSocketClient.listen("users.*.friends.*.*", Friend.class).observeOn(fx_Scheduler).subscribe(
-                evt -> {
+        disposables.subscribe(
+                this.webSocketBus.friendEvents(
+                        friendEvent -> friendEvent.data != null)
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                evt -> {
 
-                    if (evt.event.contains("created")) {
-                        friendList.add(evt.data);
-                    } else if (evt.event.contains("updated")) {
-                        for (int i = 0; i < friendList.size(); i++) {
-                            if (evt.data._id().equals(friendList.get(i)._id())) {
-                                friendList.set(i, evt.data);
-                            }
-                        }
-                    } else if (evt.event.contains("deleted")) {
-                        for (int i = 0; i < friendList.size(); i++) {
-                            if (evt.data._id().equals(friendList.get(i)._id())) {
-                                friendList.remove(i);
-                            }
-                        }
-                    }
-                },
-                error -> {
-                    Dialog.error(error, "updating friends failed");
-                }
-        ));
+                                    if (evt.event.contains("created")) {
+                                        friendList.add(evt.data);
+                                    } else if (evt.event.contains("updated")) {
+                                        for (int i = 0; i < friendList.size(); i++) {
+                                            if (evt.data._id().equals(friendList.get(i)._id())) {
+                                                friendList.set(i, evt.data);
+                                            }
+                                        }
+                                    } else if (evt.event.contains("deleted")) {
+                                        for (int i = 0; i < friendList.size(); i++) {
+                                            if (evt.data._id().equals(friendList.get(i)._id())) {
+                                                friendList.remove(i);
+                                            }
+                                        }
+                                    }
+                                },
+                                error -> {
+                                    Dialog.error(error, "updating friends failed");
+                                }
+                        )
+        );
     }
 
     /**

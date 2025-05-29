@@ -2,7 +2,8 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import io.reactivex.rxjava3.core.Observable;
 import org.fulib.fx.controller.Subscriber;
 
 /**
@@ -15,8 +16,9 @@ public class GameCache extends GenericValueCache<Game> {
     /**
      * Creates and initialises the cache with the already available game instance.
      */
-    public GameCache(Game initialGame, Subscriber subscriber, WebSocketClient webSocketClient) {
-        init(initialGame, subscriber, webSocketClient);
+    public GameCache(Game initialGame, Subscriber subscriber, WebSocketBus webSocketBus,
+        Observable<Event<Game>> webSocketEvents) {
+        init(initialGame, subscriber, webSocketBus, webSocketEvents);
     }
 
     @Override
