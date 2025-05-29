@@ -12,6 +12,8 @@ import de.uniks.stp25.settletp.services.UserCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.controller.menu.components.ConfirmComponent;
+import java.util.Map;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -20,6 +22,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javax.inject.Provider;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
@@ -44,10 +47,16 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     public TokenProvider tokenProvider;
     @Inject
     public GameMembersService gameMembersService;
+
+    @Inject
+    public Provider<ConfirmComponent> confirmComponentProvider;
     @Inject
     public Subscriber subscriber;
     @Inject
     public WebSocketBus webSocketBus;
+
+    @Inject
+    public FulibFxApp app;
 
     public UserCache userCache;
 
@@ -68,6 +77,9 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     public GameCache gameCache;
     @Param("playerList")
     public ObservableList<Member> playerList;
+
+    @Param("overlayPane")
+    public javafx.scene.layout.StackPane overlayPane;
 
 
     @Inject
@@ -166,22 +178,32 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
      */
     @FXML
     public void handleKickButton() {
-        subscriber.subscribe(
+        // Build and show confirmation dialog
+        Runnable kickAction = () -> subscriber.subscribe(
             gameMembersService.deleteGameMember(gameCache.get()._id(), member.userId())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    m -> log.info("GameLobby",
-                        "Kicked user {}", member.userId()),
+                    m -> log.info("GameLobby", "Kicked user {}", member.userId()),
                     err -> {
-                        log.error("GameLobby",
-                            "Error kicking user {} {}", member.userId(), err);
+                        log.error("GameLobby", "Error kicking user {} {}", member.userId(), err);
                         Dialog.showErrorAlert(
                             "Server not reachable",
-                            "Unable to kick player due to server error. "
-                                + "Please try again.");
+                            "Unable to kick player due to server error. Please try again.");
                     }
                 )
         );
+
+        Map<String, Object> params = Map.of(
+            "parent", overlayPane,
+            "title", "Kick player?",
+            "message", "Are you sure you want to kick this player?",
+            "confirmText", "Kick",
+            "cancelText", "Cancel",
+            "onConfirm", (Runnable) kickAction,
+            "onCancel", (Runnable) () -> {}
+        );
+
+        app.initAndRender(confirmComponentProvider.get(), params);
     }
 
     /**
