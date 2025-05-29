@@ -17,6 +17,7 @@ import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.GameMembersService;
@@ -67,6 +68,10 @@ public interface TestComponent extends MainComponent {
     TokenProvider tokenProvider();
 
     WebSocketClient webSocketClient();
+    /**
+     * Mocked WebSocketBus for event subscriptions in tests.
+     */
+    WebSocketBus webSocketBus();
 
     GroupsService groupsService();
     // ---------------------------------------------------------------------------------------------

@@ -81,8 +81,6 @@ public class FriendListComponent extends AnchorPane {
     @Inject
     public Provider<ChatUserComponent> menuUserComponentProvider;
     @Inject
-    public WebSocketClient webSocketClient;
-    @Inject
     public UserService userService;
     @Inject
     public FriendsService friendsService;

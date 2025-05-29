@@ -11,6 +11,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -24,6 +25,8 @@ import java.util.Map;
 @Component(view = "JoinGameComponent.fxml")
 public class JoinGameComponent extends VBox {
 
+    @FXML
+    Button joinGameButton;
     @FXML
     Label errorLabel;
     @FXML
@@ -57,6 +60,9 @@ public class JoinGameComponent extends VBox {
         passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
     }
 
+    /**
+     * toggles, whether you are able to read the password you tipped in
+     */
     @FXML
     public void togglePasswordVisibility() {
         boolean visible = passwordVisibleField.isVisible();
@@ -71,8 +77,12 @@ public class JoinGameComponent extends VBox {
         setVisible(false);
     }
 
+    /**
+     * joins the game, when join button is clicked
+     */
     @FXML
     public void handleJoinGameButton() {
+        JavaFxUtil.disableFor(joinGameButton, Duration.seconds(5));
         String password = passwordField.getText();
         Disposable dis = gameMembersService.createGameMember(game._id(), false, password)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -81,8 +91,12 @@ public class JoinGameComponent extends VBox {
 
     }
 
+    /**
+     * handles the error, if joining the game failed
+     */
     private void handleJoinGameError(Throwable throwable) {
         errorLabel.setVisible(true);
+        joinGameButton.setDisable(false);
         if (throwable instanceof HttpException httpException) {
             int statusCode = httpException.code();
             errorLabel.setVisible(true);
@@ -109,6 +123,9 @@ public class JoinGameComponent extends VBox {
         }
     }
 
+    /**
+     * joins the game, when entering the password was successful
+     */
     public void handleJoinGameSuccess(Member member) {
         app.show("gameLobby", Map.of("game", game));
         close();

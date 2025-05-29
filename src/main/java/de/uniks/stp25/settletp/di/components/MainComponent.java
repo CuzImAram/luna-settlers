@@ -13,6 +13,8 @@ import javax.inject.Singleton;
 @Singleton
 public interface MainComponent {
 
+    void inject(App app);
+
     Routes routing();
 
     TokenProvider tokenProvider();

@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.util.Dialog;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
@@ -47,6 +49,7 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.ControllerManager;
 import org.fulib.fx.controller.Subscriber;
+import retrofit2.HttpException;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
@@ -76,9 +79,8 @@ public class DirectMessageComponent extends AnchorPane {
     Button sendButton;
     @FXML
     private Button burgerMenuButton;
-
     @Inject
-    WebSocketClient webSocketClient;
+    WebSocketBus webSocketBus;
 
     @Inject
     GroupsService groupsService;
@@ -210,11 +212,11 @@ public class DirectMessageComponent extends AnchorPane {
             // Already subscribed
             return;
         }
-
-        subscriber.subscribe(webSocketClient
-                .listen("groups." + groupId + ".messages.*.*", Message.class)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(msgEvt -> {
+        subscriber.subscribe(
+                this.webSocketBus.messageEvents(
+                        messageEvent-> messageEvent.event.contains(this.groupID))
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(msgEvt -> {
                     if (msgEvt == null) {
                         return;
                     }
@@ -250,7 +252,8 @@ public class DirectMessageComponent extends AnchorPane {
                     } else {
                         logger.warn("Unknown event: {}", msgEvt.event);
                     }
-                }, Throwable::printStackTrace));
+                }, Throwable::printStackTrace)
+        );
     }
 
     private void handleCloseChat(ActionEvent actionEvent) {
@@ -377,6 +380,9 @@ public class DirectMessageComponent extends AnchorPane {
                         .subscribe(
                                 message -> {
                                     logger.info("Message sent: {}", message);
+                                },
+                                error -> {
+                                   Dialog.showErrorAlert("Error sending message", error.getMessage());
                                 }
                         )
         );

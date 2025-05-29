@@ -4,16 +4,15 @@ import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.REST.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.Dialog;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.scene.text.Text;
 import javafx.stage.Popup;
 import org.apache.logging.log4j.LogManager;
@@ -25,6 +24,10 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 
 @Component(view = "MessageComponent.fxml")
 public class MessageComponent extends HBox {
@@ -66,7 +69,11 @@ public class MessageComponent extends HBox {
     public void renderMessage() {
         // Fill content
         messageText.setText(messageItem.body());
-        timeStamp.setText(messageItem.createdAt());
+        ZonedDateTime utcTime = ZonedDateTime.parse(messageItem.createdAt());
+        ZonedDateTime cestTime = utcTime.withZoneSameInstant(ZoneId.of("Europe/Berlin"));
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
+        timeStamp.setText(cestTime.format(formatter));
 
         // Wrap text to message box width minus 10px padding
         messageText.wrappingWidthProperty().bind(
@@ -98,13 +105,23 @@ public class MessageComponent extends HBox {
         // === Confirmation Popup ===
         Popup confirmPopup = new Popup();
         VBox confirmBox = new VBox(10);
-        confirmBox.setStyle("-fx-background-color: white; -fx-padding: 10; -fx-border-color: black; -fx-border-width: 1;");
-        Label confirmLabel = new Label("Are you sure you want to delete this message?");
-        Button yesButton = new Button("Yes");
+        confirmBox.getStylesheets().add(Objects.requireNonNull(Dialog.class.getResource(
+                        "/de/uniks/stp25/settletp/style/general.css"
+                )).toExternalForm()
+        );
+        confirmBox.getStyleClass().add("confirm-popup");
+        Label confirmLabel = new Label("Are you sure?");
+        confirmLabel.setAlignment(Pos.CENTER);
+        confirmLabel.setMaxWidth(Double.MAX_VALUE);
+        VBox.setMargin(confirmLabel, new Insets(0, 0, 15, 0));
+        Button yesButton = new Button("Delete");
+        yesButton.getStyleClass().add("auth-button-red");
         Button cancelButton = new Button("Cancel");
-        yesButton.setStyle("-fx-background-color: red; -fx-text-fill: white;");
-        cancelButton.setStyle("-fx-background-color: gray; -fx-text-fill: white;");
-        HBox confirmButtons = new HBox(10, yesButton, cancelButton);
+        cancelButton.getStyleClass().add("auth-button");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox confirmButtons = new HBox(10, yesButton, spacer, cancelButton);
+        HBox.setMargin(confirmButtons, new Insets(0, 15, 0, 15));
         confirmBox.getChildren().addAll(confirmLabel, confirmButtons);
         confirmPopup.getContent().add(confirmBox);
 

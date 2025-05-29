@@ -1,7 +1,8 @@
 package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -56,8 +57,8 @@ public abstract class GenericValueCache<T> {
 
     /**
      * Allows external code to observe when the cache finished its initialisation. For this cache
-     * the value switches to {@code true} immediately after {@link #init(Object, Subscriber, WebSocketClient)}
-     * has been called.
+     * the value switches to {@code true} immediately after
+     * {@link #init(Object, Subscriber, WebSocketClient)} has been called.
      */
     public ReadOnlyBooleanProperty initializedProperty() {
         return initialized;
@@ -82,13 +83,27 @@ public abstract class GenericValueCache<T> {
      * synchronisation. Needs to be called exactly once by subclasses – preferably from the
      * constructor after all dependencies have been injected.
      */
-    protected void init(T initialValue, Subscriber subscriber, WebSocketClient webSocketClient) {
+    /**
+     * Initializes this cache with the already available entity and wires up WebSocket
+     * synchronization via the WebSocketBus. Should be called once by subclasses.
+     *
+     * @param initialValue initial cached value
+     * @param subscriber   subscriber manages RxJava disposables
+     * @param webSocketBus bus providing event streams
+     */
+    protected void init(T initialValue, Subscriber subscriber, WebSocketBus webSocketBus,
+        Observable<Event<T>> webSocketEvents) {
         // store given value
         set(initialValue);
         initialized.set(true);
 
-        // subscribe to updates over WebSocket
-        Disposable wsDisp = webSocketClient.listen(getWsPattern(), getType())
+        // derive prefix from pattern (strip trailing wildcard)
+        String pattern = getWsPattern();
+        String prefix = pattern.endsWith(".*")
+            ? pattern.substring(0, pattern.length() - 2)
+            : pattern;
+        // subscribe to updates via WebSocketBus for this entity
+        Disposable wsDisp = webSocketEvents
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(this::onWsEvent, err -> System.err.println("WS error: " + err));
         subscriber.subscribe(wsDisp);

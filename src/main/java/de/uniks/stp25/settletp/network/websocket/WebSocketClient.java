@@ -36,9 +36,9 @@ public class WebSocketClient {
             log.debug("WS", "Headless mode, skipping WS listen for pattern {}", pattern);
             return Observable.never();
         }
+        log.info("WS", "Open WebSocket subscription for pattern: {}", pattern);
         return Observable.create(emitter -> {
             checkConnection();
-            log.debug("WS", "Listening to pattern {}", pattern);
             Consumer<String> handler = message -> {
                 try {
                     JsonNode node = objectMapper.get().readTree(message);

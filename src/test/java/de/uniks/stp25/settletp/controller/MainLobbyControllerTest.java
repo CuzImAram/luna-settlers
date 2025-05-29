@@ -62,8 +62,12 @@ public class MainLobbyControllerTest extends ControllerTest {
         // REST mocks
         doReturn(Observable.just(List.of()))
             .when(testComponent.gamesRepository()).getGames();
+        // Both the repository and the service are used inside the production code. Stub both to
+        // avoid null-returns and keep the expected 2-player setup in sync with the assertions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
             .when(testComponent.userRepository()).getUsers();
+        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
+            .when(testComponent.userService()).getUsers();
         doReturn(OWN_USER)
             .when(testComponent.tokenProvider()).getCurrentUser();
         doReturn(Observable.never())
@@ -71,22 +75,19 @@ public class MainLobbyControllerTest extends ControllerTest {
         // -----------------------------------------------------------------------------------------
 
         // -----------------------------------------------------------------------------------------
-        // WebSocket mocks
+        // WebSocketBus mocks for event streams
         doReturn(gamesSubject)
-            .when(testComponent.webSocketClient())
-            .listen("games.*.*", Game.class);
+            .when(testComponent.webSocketBus())
+            .gameEvents(any());
         doReturn(usersSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.*", User.class);
+            .when(testComponent.webSocketBus())
+            .userEvents(any());
         doReturn(friendsSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users.*.friends.*.*", Friend.class);
+            .when(testComponent.webSocketBus())
+            .friendEvents(any());
         doReturn(groupMessageSubject)
-            .when(testComponent.webSocketClient())
-            .listen("groups.*.messages.*.created", Message.class);
-        doReturn(ownUserSubject)
-            .when(testComponent.webSocketClient())
-            .listen("users." + OWN_USER._id() + ".updated", User.class);
+            .when(testComponent.webSocketBus())
+            .messageEvents(any());
 
         // ---------------------------------------------------------------------------------------------
 
@@ -111,8 +112,9 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testInitialPlayers() {
-        // with two users stubbed (OWN_USER, USER_2), players container should have two entries
-        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+        // with two users stubbed (OWN_USER, USER_2), players container should have one entry
+        // because, the OWN_USER is not shown
+        assertEquals(1, mainLobbyController.playersContainer.getChildren().size());
     }
 
     @Test
@@ -141,11 +143,14 @@ public class MainLobbyControllerTest extends ControllerTest {
         // override users stub to one offline and one online
         User offline = new User("4", "offlineUser", "offline", "0", "0", null);
         User online = new User("3", "onlineUser", "online", "0", "0", null);
+        // keep repository and service in sync
         doReturn(Observable.just(List.of(offline, online)))
             .when(testComponent.userRepository()).getUsers();
+        doReturn(Observable.just(List.of(offline, online)))
+            .when(testComponent.userService()).getUsers();
         Platform.runLater(() -> mainLobbyController.renderPlayers());
         waitForFxEvents();
-        assertEquals(4, mainLobbyController.playersContainer.getChildren().size());
+        assertEquals(3, mainLobbyController.playersContainer.getChildren().size());
         HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
         Label name = (Label) first.getChildren().get(0);
         Label status = (Label) first.getChildren().get(3);
@@ -156,6 +161,18 @@ public class MainLobbyControllerTest extends ControllerTest {
     @Test
     public void testToggleMute() throws Exception {
         TokenProvider realTP = new TokenProvider();
+        // make sure users list populated
+        // ensure users list contains potential search target
+        Platform.runLater(() -> {
+            mainLobbyController.users.clear();
+            mainLobbyController.users.addAll(List.of(OWN_USER, USER_2));
+        });
+        waitForFxEvents();
+        Platform.runLater(() -> {
+            mainLobbyController.users.clear();
+            mainLobbyController.users.addAll(List.of(OWN_USER, USER_2));
+        });
+        waitForFxEvents();
         Platform.runLater(() -> {
             mainLobbyController.tokenProvider = realTP;
             mainLobbyController.prepareMuteButton();
@@ -175,7 +192,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.authRepository()).logout();
         Platform.runLater(() -> mainLobbyController.handleLogoutButton());
         waitForFxEvents();
-        verify(app).show("/login/login");
+        verify(app).show("login/login");
     }
 
     @Test
@@ -238,6 +255,17 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
         doReturn(Observable.just(List.of()))
             .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        doReturn(Observable.just(List.of(pending)))
+            .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
+
+        // ensure users list has these users for friend list component
+        Platform.runLater(() -> {
+            mainLobbyController.users.clear();
+            mainLobbyController.users.addAll(List.of(OWN_USER, USER_2));
+        });
+        waitForFxEvents();
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                 .filter(c -> c instanceof BurgerMenuComponent)
@@ -280,6 +308,10 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
         doReturn(Observable.just(List.of()))
             .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                 .filter(c -> c instanceof BurgerMenuComponent)
@@ -322,11 +354,22 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
         doReturn(Observable.just(List.of(accepted)))
             .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
+        // keep service in sync with repository
+        doReturn(Observable.just(List.of()))
+            .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
+        doReturn(Observable.just(List.of(accepted)))
+            .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
         // locate burger menu component
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
             .filter(c -> c instanceof BurgerMenuComponent)
             .map(c -> (BurgerMenuComponent) c)
             .findAny().orElseThrow();
+        // ensure MainLobby shared users list contains the relevant users
+        Platform.runLater(() -> {
+            mainLobbyController.users.clear();
+            mainLobbyController.users.addAll(List.of(OWN_USER, USER_2));
+        });
+        waitForFxEvents();
         // render and prepare friend list, then show it
         Platform.runLater(() -> {
             burger.renderFriendList();
@@ -369,8 +412,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         Event<User> evt = new Event<>("users.updated", updated);
         Platform.runLater(() -> usersSubject.onNext(evt));
         waitForFxEvents();
-        // two players should remain, updated goes first
-        assertEquals(2, mainLobbyController.playersContainer.getChildren().size());
+        // one player should remain, updated goes first
+        assertEquals(1, mainLobbyController.playersContainer.getChildren().size());
         HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
         Label name = (Label) first.getChildren().get(0);
         assertEquals(USER_2.name(), name.getText());
