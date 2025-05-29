@@ -40,6 +40,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
+
+import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
@@ -166,9 +168,7 @@ public class MainLobbyController extends SimpleController {
         welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
     }
 
-    /**
-     * get the games from the server and shows them in the list
-     */
+
     @OnRender
     public void renderGames() {
         Observable<List<Game>> obsGames = gameService.getGames();

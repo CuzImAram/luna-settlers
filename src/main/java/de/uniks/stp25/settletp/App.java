@@ -11,6 +11,10 @@ import de.uniks.stp25.settletp.services.REST.GameManagementService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.logging.Level;
+
+import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.util.SoundUtil;
+import javafx.scene.Scene;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import javax.inject.Inject;

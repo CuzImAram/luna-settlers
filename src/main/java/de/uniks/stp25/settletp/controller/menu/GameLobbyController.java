@@ -19,6 +19,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -27,6 +28,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.controlsfx.control.Notifications;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
@@ -147,6 +150,16 @@ public class GameLobbyController extends SimpleController {
                             playerList.removeIf(x -> x.userId().equals(m.userId()));
                             // If the current player was removed (kicked / left), leave lobby
                             if (m.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                                Label icon = new Label("ℹ️"); // Unicode info symbol
+                                icon.setStyle("-fx-font-size: 18;");
+                                Notifications.create()
+                                        .title("You got kicked")
+                                        .owner(overlayPane.getScene().getWindow())
+                                        .hideAfter(Duration.seconds(5))
+                                        .text("The owner of the game: " + this.game.name()+" : kicked you")
+                                        .position(Pos.BOTTOM_RIGHT)
+                                        .graphic(icon)
+                                        .show();
                                 app.show("/login/mainLobby");
                             }
                         }
@@ -171,6 +184,8 @@ public class GameLobbyController extends SimpleController {
                     "/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm());
         }
     }
+
+
 
     @OnRender
     public void prepareMuteButton() {
