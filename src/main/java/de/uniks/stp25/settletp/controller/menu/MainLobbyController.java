@@ -11,7 +11,6 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
@@ -255,12 +254,14 @@ public class MainLobbyController extends SimpleController {
                 }
 
                 for (User user : users) {
-                    if (user.status().equals("online") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
+                    if (user.status().equals("online") && !user._id()
+                        .equals(tokenProvider.getCurrentUser()._id())) {
                         onlinePlayers.add(user);
                     }
                 }
                 for (User user : users) {
-                    if (user.status().equals("offline") && !user._id().equals(tokenProvider.getCurrentUser()._id())) {
+                    if (user.status().equals("offline") && !user._id()
+                        .equals(tokenProvider.getCurrentUser()._id())) {
                         offlinePlayers.add(user);
                     }
                 }
@@ -403,11 +404,13 @@ public class MainLobbyController extends SimpleController {
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
-                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE).subscribe(
-                            response2 -> {},
-                            error2 -> {
-                                Dialog.error(error2, "set Offline failed");
-                            }
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(),
+                        "offline").subscribe(
+                        response2 -> {
+                        },
+                        error2 -> {
+                            Dialog.error(error2, "set Offline failed");
+                        }
                     );
                     app.show("/login/login");
                 }, error -> {
@@ -418,7 +421,8 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * gets the players freinds from the server, sorts and puts them in the local frindlist variable
+     * gets the players freinds from the server, sorts and puts them in the local frindlist
+     * variable
      */
     @OnRender(0)
     public void getFriends() {
@@ -475,7 +479,8 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * returns true, if the provided user has a requested or accepted friendrequest with the player.
+     * returns true, if the provided user has a requested or accepted friendrequest with the
+     * player.
      */
     public boolean isFriend(User user) {
         for (Friend friend : friendList) {

@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
@@ -27,7 +26,6 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -109,6 +107,14 @@ public class BurgerMenuComponent extends VBox {
     public Button menuButton;
 
     public AvatarPickerComponent avatarPickerComponent;
+
+    /**
+     * Cached instance of the FriendListComponent. Creating this component – especially rendering
+     * the list cells for every user – can take noticeable time.  Therefore we create it only once
+     * and reuse the instance every time the burger menu is shown instead of instantiating a fresh
+     * one for every render cycle.
+     */
+    private FriendListComponent friendListComponent;
 
     @Inject
     public BurgerMenuComponent() {
@@ -228,7 +234,7 @@ public class BurgerMenuComponent extends VBox {
     public void handleChangeStatusClick(MouseEvent event) {
         // Read current status directly from the label text
         String current = changeStatusButton.getText().replace("Status: ", "").trim();
-        Status newStatus = "online".equalsIgnoreCase(current) ? Status.OFFLINE : Status.ONLINE;
+        String newStatus = "online".equalsIgnoreCase(current) ? "offline" : "online";
 
         // Send REST toggle
         userService.setStatus(tokenProvider.getCurrentUser(), newStatus).subscribe();
@@ -272,7 +278,21 @@ public class BurgerMenuComponent extends VBox {
         avatarSelection.addListener((obs, oldVal, newVal) -> {
             if (newVal != null && !newVal.isEmpty()) {
                 User curr = tokenProvider.getCurrentUser();
-                userService.setAvatar(curr, newVal).subscribe();
+                userService.setAvatar(curr, newVal)
+                    .observeOn(fx_Scheduler)
+                    .subscribe(updatedUser -> {
+                        // update stored user and button graphic
+                        tokenProvider.setCurrentUser(updatedUser);
+                        Platform.runLater(() -> {
+                            assert updatedUser.avatar() != null;
+                            Image img = AvatarCache.get(updatedUser.avatar(), 30, 30);
+                            ImageView iv = new ImageView(img);
+                            iv.setFitWidth(30);
+                            iv.setFitHeight(30);
+                            iv.setPreserveRatio(true);
+                            changeIconButton.setGraphic(iv);
+                        });
+                    }, error -> log.error("Failed to update avatar", String.valueOf(error)));
             }
         });
 
@@ -390,30 +410,30 @@ public class BurgerMenuComponent extends VBox {
                                 newMessages.add(user);
                             }
                             boolean chatAlreadyOpen = parentPane.getChildren().stream().filter(
-                                    node -> node instanceof DirectMessageComponent
+                                node -> node instanceof DirectMessageComponent
                             ).map(node -> (DirectMessageComponent) node).anyMatch(component ->
                             {
                                 assert user != null;
                                 return component.chatPartner._id().equals(user._id());
                             });
-                            
+
                             if (!chatAlreadyOpen) {
                                 Notifications.create()
-                                        .owner(parentPane.getScene().getWindow())
-                                        .title(user != null ? user.name() : "New Message")
-                                        .text("You have a new message.")
-                                        .graphic(avatarImage != null ? avatarView : null)
-                                        .hideAfter(Duration.seconds(5))
-                                        .position(Pos.BOTTOM_RIGHT)
-                                        .onAction(event -> {
-                                            DirectMessageComponent component = app.initAndRender(
-                                                    directMessageComponentProvider.get(),
-                                                    Map.of("chatPartner", Objects.requireNonNull(user))
-                                            );
+                                    .owner(parentPane.getScene().getWindow())
+                                    .title(user != null ? user.name() : "New Message")
+                                    .text("You have a new message.")
+                                    .graphic(avatarImage != null ? avatarView : null)
+                                    .hideAfter(Duration.seconds(5))
+                                    .position(Pos.BOTTOM_RIGHT)
+                                    .onAction(event -> {
+                                        DirectMessageComponent component = app.initAndRender(
+                                            directMessageComponentProvider.get(),
+                                            Map.of("chatPartner", Objects.requireNonNull(user))
+                                        );
 
-                                            component.prepare(parentPane);
-                                        })
-                                        .show();
+                                        component.prepare(parentPane);
+                                    })
+                                    .show();
                             }
                         }
                     })
@@ -487,15 +507,18 @@ public class BurgerMenuComponent extends VBox {
                         err -> log.error("Friends", "Error loading accepted friends", err)));
         }
 
-        FriendListComponent friendListComponent =
-            app.initAndRender(friendListComponentProvider.get(), Map.of(
+        if (friendListComponent == null) {
+            // First time creation – this is the expensive part. Initialise once and cache.
+            friendListComponent = app.initAndRender(friendListComponentProvider.get(), Map.of(
                 "parent", parentPane,
                 "button", friendListButton,
                 "userList", users,
                 "friends", friends,
                 "newMessages", newMessages));
-        friendListComponent.prepare();
-        friendListComponent.setButtons();
+
+            friendListComponent.prepare();
+            friendListComponent.setButtons();
+        }
     }
 
 }
