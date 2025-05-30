@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.controller.auth;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
@@ -168,6 +167,17 @@ public class LoginController extends SimpleController {
      * Handle successful login.
      */
     private void handleSuccessfulLogin() {
+        disposables.subscribe(
+            userService.setStatus(tokenProvider.getCurrentUser(), "online")
+                .subscribe(user -> log.info(
+                        "Login",
+                        "Set status to ONLINE for user: {}",
+                        user._id()),
+                    throwable -> log.error(
+                        "Login",
+                        "Failed to set status to ONLINE",
+                        throwable))
+        );
         webSocketBus.initConnection();
         app.show("/login/mainLobby/");
     }

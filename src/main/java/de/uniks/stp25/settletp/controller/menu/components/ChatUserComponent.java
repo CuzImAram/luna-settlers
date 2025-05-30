@@ -20,6 +20,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.ControllerManager;
@@ -93,6 +94,17 @@ public class ChatUserComponent extends AnchorPane {
 
     private final Map<String, DirectMessageComponent> directMessages = new HashMap<>();
 
+    @OnInit
+    public void init() {
+        newMessages.addListener((ListChangeListener<User>) change -> {
+            while (change.next()) {
+                if (change.wasAdded() || change.wasRemoved()) {
+                    updateNewMessageIcon(newMessages.contains(user));
+                }
+            }
+        });
+    }
+
     @OnRender
     public void render() {
         String currentUserId = tokenProvider.getCurrentUser()._id();
@@ -101,13 +113,6 @@ public class ChatUserComponent extends AnchorPane {
         username.setText(user.name());
         Image avatarImage = AvatarCache.get(user.avatar(), 32, 32);
         Platform.runLater(() -> profileImage.setImage(avatarImage));
-        newMessages.addListener((ListChangeListener<User>) change -> {
-            while (change.next()) {
-                if (change.wasAdded() || change.wasRemoved()) {
-                    updateNewMessageIcon(newMessages.contains(user));
-                }
-            }
-        });
 
         chatButton.setOnMouseClicked(this::handleOpenChatWithUser);
         singleAddButton.setOnMouseClicked(this::sendFriendRequest);
@@ -180,8 +185,17 @@ public class ChatUserComponent extends AnchorPane {
         if (!directMessages.containsKey(user._id())) {
             directMessages.put(user._id(), app.initAndRender(directMessageControllerProvider.get(),
                     Map.of("chatPartner", user,
-                            "newMessages", newMessages)));
+                            "newMessages", newMessages,
+                            "friends", friends)));
         }
+    }
+
+    /**
+     * Cleanup when component is destroyed.
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
     }
 
     private void updateNewMessageIcon(boolean hasNewMessage) {
@@ -259,14 +273,4 @@ public class ChatUserComponent extends AnchorPane {
         // Ensure the new component gets keyboard focus
         Platform.runLater(directMessageComponent.messageField::requestFocus);
     }
-
-
-    private void handleDeclineRequest() {
-
-    }
-
-    private void handleSendRequest() {
-
-    }
-
 }

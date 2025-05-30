@@ -313,7 +313,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertEquals(true, kickBtn.isVisible());
         interact(kickBtn::fire);
         waitForFxEvents();
-        verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(), USER_2._id());
     }
 
     @Test

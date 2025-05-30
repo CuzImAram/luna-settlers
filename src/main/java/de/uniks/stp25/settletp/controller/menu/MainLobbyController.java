@@ -11,7 +11,6 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
@@ -22,7 +21,6 @@ import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 
 import java.util.ArrayList;
@@ -33,6 +31,7 @@ import java.util.Map;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -44,7 +43,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -160,7 +158,7 @@ public class MainLobbyController extends SimpleController {
                 this.userService.updateUser(
                         tokenProvider.getCurrentUser()._id(),
                         null,
-                        Status.ONLINE,
+                        "online",
                         null,
                         null
                 ).observeOn(fx_Scheduler).subscribe(user -> {
@@ -289,8 +287,14 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void renderPlayers() {
+        User currentUser = tokenProvider.getCurrentUser();
+
+        FilteredList<User> filteredUsers = new FilteredList<>(users, user ->
+                !user._id().equals(currentUser._id())
+        );
+
         this.sortedUsers = new SortedList<>(
-                users,
+                filteredUsers,
                 Comparator
                         // "online" before "offline"
                         .comparing((User u) -> {
@@ -409,13 +413,14 @@ public class MainLobbyController extends SimpleController {
         Disposable dis = authService.logout()
                 .observeOn(fx_Scheduler).subscribe(
                         response -> {
-                            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE).subscribe(
+                            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline").subscribe(
                                     response2 -> {
                                     },
                                     error2 -> {
                                         Dialog.error(error2, "set Offline failed");
                                     }
                             );
+                            subscriber.subscribe(dis2);
                             app.show("/login/login");
                         }, error -> {
                             Dialog.error(error, "logout failed");
@@ -425,7 +430,8 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * gets the players freinds from the server, sorts and puts them in the local frindlist variable
+     * gets the players freinds from the server, sorts and puts them in the local frindlist
+     * variable
      */
     @OnRender(0)
     public void getFriends() {
@@ -473,7 +479,8 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * returns true, if the provided user has a requested or accepted friendrequest with the player.
+     * returns true, if the provided user has a requested or accepted friendrequest with the
+     * player.
      */
     public boolean isFriend(User user) {
         for (Friend friend : friendList) {

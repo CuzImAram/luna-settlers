@@ -42,9 +42,7 @@ public class WebSocket extends Endpoint {
 
     public synchronized void connect() {
         if (session != null && session.isOpen()) {
-            return; // already connected
-        }
-        if (session != null && session.isOpen()) {
+            // Already connected – nothing to do.
             return;
         }
 
@@ -97,13 +95,24 @@ public class WebSocket extends Endpoint {
         }
     }
 
+    /**
+     * Subscribe to a server side WebSocket event pattern. Every call will only send the subscribe
+     * message once for a given pattern – duplicate invocations are ignored.
+     *
+     * @param pattern The (pioneers-style) subscribe pattern, e.g. {@code "users.*.*"}
+     */
     public void subscribeTo(String pattern) {
-        String message = String.format("{\"event\":\"%s\",\"data\":\"%s\"}", "subscribe", pattern);
-        log.debug("WS", "Subscribing to: " + message);
-//        if (!subscribedPatterns.add(pattern)) {
-//            System.out.println("⚠️ Already subscribed to: " + pattern);
-//            return;
-//        }
+        // Guard against duplicate subscribe calls so that we do not overload the server with
+        // unnecessary subscribe messages. The {@link #subscribedPatterns} set keeps track of all
+        // patterns that have already been announced to the server.
+        if (!subscribedPatterns.add(pattern)) {
+            log.warn("WS", "Already subscribed to pattern '{}', skipping", pattern);
+            return;
+        }
+
+        String message = String.format(
+            "{\"event\":\"subscribe\",\"data\":\"%s\"}", pattern);
+        log.debug("WS", "Subscribing to: {}", message);
         sendMessage(message);
     }
 
