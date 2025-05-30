@@ -147,7 +147,7 @@ public class DirectMessageComponent extends AnchorPane {
         scrollPane.setVvalue(1.0);
         scrollPane.setOnScroll(event -> atBottom = scrollPane.getVvalue() != 0);
         updateSendFriendRequestVisibility(); // 👈 use the new method
-        
+
 
         if (chatPartner.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
