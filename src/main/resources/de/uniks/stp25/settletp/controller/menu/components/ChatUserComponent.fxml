@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+
+<fx:root prefWidth="376.0" stylesheets="@../../../style/general.css" type="AnchorPane"
+         xmlns="http://javafx.com/javafx/21"
+         xmlns:fx="http://javafx.com/fxml/1"
+         fx:controller="de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent">
+
+    <children>
+        <HBox fx:id="playerEntry" alignment="CENTER_LEFT" spacing="3.0"
+              style="-fx-border-color: #1b478426; -fx-border-width: 0 0 2 0;" AnchorPane.bottomAnchor="3.0"
+              AnchorPane.leftAnchor="3.0" AnchorPane.rightAnchor="3.0" AnchorPane.topAnchor="3.0">
+
+            <!-- Profile Picture -->
+            <ImageView fx:id="profileImage" fitHeight="40.0" fitWidth="40.0" preserveRatio="true"/>
+            <Label fx:id="username" maxWidth="180.0" style="-fx-font-size: 20;" text="Thomas">
+                <HBox.margin>
+                    <Insets right="5.0"/>
+                </HBox.margin>
+            </Label>
+
+            <!-- Centered Button Container -->
+            <StackPane alignment="CENTER_RIGHT">
+                <!-- Single Add Button -->
+                <Button fx:id="singleAddButton" managed="false" styleClass="add-button" text="+" visible="false"/>
+
+                <!-- VBox with Accept/Decline -->
+                <HBox fx:id="friendButtons" alignment="CENTER_RIGHT" managed="false" spacing="5.0" visible="false">
+                    <Button fx:id="addButton" styleClass="add-button" text="+"/>
+                    <Button fx:id="declineButton" styleClass="add-button" text="−"/>
+                </HBox>
+            </StackPane>
+
+            <!-- Right Spacer -->
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <!-- Chat Button with New Message Icon Overlay -->
+            <StackPane alignment="CENTER">
+                <Button fx:id="chatButton" style="-fx-background-color: transparent;">
+                    <graphic>
+                        <ImageView fx:id="chatIcon" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+                            <image>
+                                <Image url="@../../../assets/icons/chat.png"/>
+                            </image>
+                        </ImageView>
+                    </graphic>
+                </Button>
+
+                <!-- New Message Indicator (top-right) -->
+                <ImageView fx:id="newMessageIcon" fitHeight="12.0" fitWidth="12.0" managed="false" pickOnBounds="false"
+                           visible="false" StackPane.alignment="TOP_RIGHT">
+                    <image>
+                        <Image url="@../../../assets/icons/red_message_bubble.png"/>
+                    </image>
+                </ImageView>
+            </StackPane>
+
+            <!-- Status Icon -->
+            <ImageView fx:id="statusIcon" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+                <image>
+                    <Image url="@../../../assets/icons/offline.png"/>
+                </image>
+            </ImageView>
+        </HBox>
+    </children>
+</fx:root>

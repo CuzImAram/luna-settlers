@@ -5,14 +5,23 @@ plugins {
 
     // https://plugins.gradle.org/plugin/org.openjfx.javafxplugin
     id 'org.openjfx.javafxplugin' version '0.1.0'
+
+    id 'com.gradleup.shadow' version '9.0.0-beta13'
 }
 
 group 'de.uniks.stp25'
 version '1.0.0'
 
+build.dependsOn shadowJar
+
 repositories {
     mavenLocal()
     mavenCentral()
+
+}
+// activate the Dagger GraphViz feature
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ["-Adagger.writeGraphVizFiles=ENABLED"]
 }
 
 
@@ -30,7 +39,11 @@ dependencies {
     testImplementation group: 'org.testfx', name: 'openjfx-monocle', version: '21.0.2'
 
     // https://mvnrepository.com/artifact/org.mockito/mockito-core
-    testImplementation group: 'org.mockito', name: 'mockito-core', version: '5.15.2'
+    testImplementation "org.mockito:mockito-inline:4.+"
+    testImplementation "org.mockito:mockito-junit-jupiter:5.5.0"
+
+    testImplementation "com.google.dagger:dagger:2.51"
+    testAnnotationProcessor "com.google.dagger:dagger-compiler:2.51"
 
     // https://mvnrepository.com/artifact/org.hamcrest/hamcrest
     implementation group: 'org.hamcrest', name: 'hamcrest', version: '3.0'
@@ -41,6 +54,7 @@ dependencies {
     github: https://github.com/ReactiveX/RxJava
  */
     implementation 'io.reactivex.rxjava3:rxjava:3.1.8'
+    //implementation('org.pdfsam.rxjava3:rxjavafx:3.0.3')
 
 /*
     ControlsFx
@@ -72,6 +86,25 @@ dependencies {
  */
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-moshi:2.9.0'
+/*
+    Tyrus WebSocket Client
+    link: https://tyrus-project.github.io/
+    github:https://github.com/tyrus-project/tyrus
+ */
+    implementation 'org.glassfish.tyrus.bundles:tyrus-standalone-client:2.1.3'
+    // RxJava 3 CallAdapter
+    implementation "com.squareup.okhttp3:logging-interceptor:4.10.0"
+    implementation 'com.squareup.retrofit2:adapter-rxjava3:2.11.0'
+/*
+    Jackson fasterxml
+    https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-core
+ */
+
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.0'
+
+    implementation 'org.apache.logging.log4j:log4j-api:2.20.0'
+    implementation 'org.apache.logging.log4j:log4j-core:2.20.0'
 }
 
 compileJava {
@@ -86,11 +119,18 @@ java {
 
 javafx {
     version = '21'
-    modules = ['javafx.base', 'javafx.controls', 'javafx.graphics', 'javafx.fxml']
+    modules = ['javafx.base', 'javafx.controls', 'javafx.graphics', 'javafx.fxml', 'javafx.media', 'javafx.swing']
 }
 
 application {
-    mainClass = "de.uniks.stp25.Main"
+    mainClass = "de.uniks.stp25.settletp.Main"
+}
+
+shadowJar {
+    archiveFileName = "Luna-Settlers-${version}.jar"
+    manifest {
+        attributes 'Main-Class': 'de.uniks.stp25.settletp.Main'
+    }
 }
 
 jacoco {
@@ -104,20 +144,25 @@ jacocoTestReport {
 test {
     useJUnitPlatform()
 
+    // use big headless screen for TestFX
+    def monocleProps = [
+            'java.awt.headless'    : 'true',
+            'testfx.robot'         : 'glass',
+            'testfx.headless'      : 'true',
+            'glass.platform'       : 'Monocle',
+            'monocle.platform'     : 'Headless',
+            'monocle.screen.width' : '3840',
+            'monocle.screen.height': '2160',
+            'prism.order'          : 'sw',
+            'prism.text'           : 't2k'
+    ]
+    systemProperties.putAll(monocleProps)
+
+    // extra JVM args für mehr Heap
+    jvmArgs = ['-Xshare:off', '-Xmx1g']
+
     testLogging {
         exceptionFormat = 'full'
         showStackTraces = true
-    }
-
-    if (hasProperty('headless') || System.getenv('CI')) {
-        systemProperties = [
-                'java.awt.headless': 'true',
-                'testfx.robot'     : 'glass',
-                'testfx.headless'  : 'true',
-                'glass.platform'   : 'Monocle',
-                'monocle.platform' : 'Headless',
-                'prism.order'      : 'sw',
-                'prism.text'       : 't2k',
-        ]
     }
 }

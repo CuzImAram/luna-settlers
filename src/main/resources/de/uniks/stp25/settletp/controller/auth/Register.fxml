@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<StackPane fx:id="overlayPane" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="600.0" prefWidth="900.0" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.RegisterController">
+  <AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0">
+      <Label alignment="CENTER" text="LUNA SETTLERS" AnchorPane.bottomAnchor="500.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="50.0">
+         <font>
+            <Font size="48.0" />
+         </font>
+      </Label>
+
+    <!-- Zentraler Container -->
+    <VBox fx:id="registerPane" alignment="CENTER_LEFT" fillWidth="true" spacing="5.0" styleClass="pane" AnchorPane.bottomAnchor="30.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
+      <padding>
+        <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
+      </padding>
+
+      <!-- Titel und Separator -->
+      <Label text="Sign Up">
+            <font>
+               <Font size="24.0" />
+            </font>
+            <VBox.margin>
+               <Insets bottom="20.0" />
+            </VBox.margin></Label>
+
+      <!-- Username -->
+      <VBox alignment="CENTER_LEFT" fillWidth="true">
+        <Label text="User Name:">
+               <font>
+                  <Font size="16.0" />
+               </font>
+               <VBox.margin>
+                  <Insets bottom="10.0" />
+               </VBox.margin></Label>
+        <TextField fx:id="usernameField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Username">
+               <VBox.margin>
+                  <Insets />
+               </VBox.margin></TextField>
+      </VBox>
+
+      <!-- Passwort -->
+      <VBox alignment="CENTER_LEFT" fillWidth="true">
+        <Label text="Password:">
+               <font>
+                  <Font size="16.0" />
+               </font>
+               <VBox.margin>
+                  <Insets bottom="10.0" />
+               </VBox.margin></Label>
+        <StackPane>
+          <children>
+            <PasswordField fx:id="passwordField1" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Password">
+                     <StackPane.margin>
+                        <Insets bottom="5.0" />
+                     </StackPane.margin></PasswordField>
+            <TextField fx:id="passwordVisibleField1" managed="false" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Password" visible="false">
+                     <StackPane.margin>
+                        <Insets bottom="5.0" />
+                     </StackPane.margin></TextField>
+            <Button fx:id="togglePassword1Button" mnemonicParsing="false" onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+              <graphic>
+                <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                  <image>
+                    <Image url="@../../assets/icons/password_eye.png" />
+                  </image>
+                </ImageView>
+              </graphic>
+            </Button>
+          </children>
+        </StackPane>
+        <StackPane>
+          <children>
+            <PasswordField fx:id="passwordField2" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Confirm Password" />
+            <TextField fx:id="passwordVisibleField2" managed="false" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Confirm Password" visible="false" />
+            <Button fx:id="togglePassword2Button" mnemonicParsing="false" onAction="#handleTogglePasswordVisibility2" style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+              <graphic>
+                <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                  <image>
+                    <Image url="@../../assets/icons/password_eye.png" />
+                  </image>
+                </ImageView>
+              </graphic>
+            </Button>
+          </children>
+        </StackPane>
+        <HBox alignment="CENTER">
+          <children>
+            <Label fx:id="messageBar" styleClass="message-bar">
+                     <HBox.margin>
+                        <Insets bottom="5.0" top="5.0" />
+                     </HBox.margin></Label>
+          </children>
+        </HBox>
+      </VBox>
+
+      <!-- Icon auswählen -->
+      <HBox alignment="CENTER" spacing="10">
+        <Label text="Choose Icon:" />
+        <Button fx:id="chooseIconButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
+          <graphic>
+            <ImageView fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true">
+              <image>
+                <Image url="@../../assets/avatars/default_avatar.png" />
+              </image>
+            </ImageView>
+          </graphic>
+        </Button>
+      </HBox>
+
+      <!-- Progress + Sign Up -->
+      <HBox alignment="CENTER" spacing="10">
+            <ProgressIndicator fx:id="registerProgressIndicator" visible="false">
+               <padding>
+                  <Insets right="5.0" />
+               </padding></ProgressIndicator>
+        <Button fx:id="signUpButton" defaultButton="true" mnemonicParsing="false" onAction="#handleSignUp" styleClass="auth-button" text="Sign Up" />
+            <Region prefHeight="32.0" prefWidth="32.0" />
+      </HBox>
+
+      <!-- Footer-Link -->
+      <HBox alignment="CENTER">
+        <Button fx:id="loginButton" mnemonicParsing="false" onAction="#handleLogin" style="-fx-background-color: transparent;">
+          <graphic>
+            <Label fx:id="loginLabel" style="-fx-font-size: 10px; -fx-text-alignment: center;" text="Already have an account? Log in to continue your adventure." textFill="#39A7DF" wrapText="true" />
+          </graphic>
+        </Button>
+      </HBox>
+
+    </VBox>
+  </AnchorPane>
+   <stylesheets>
+      <URL value="@../../style/auth.css" />
+      <URL value="@../../style/general.css" />
+   </stylesheets>
+</StackPane>
