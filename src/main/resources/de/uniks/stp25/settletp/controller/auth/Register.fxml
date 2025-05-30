@@ -104,7 +104,10 @@
             <Label fx:id="messageBar" styleClass="message-bar">
                      <HBox.margin>
                         <Insets bottom="5.0" top="5.0" />
-                     </HBox.margin></Label>
+                     </HBox.margin>
+                     <font>
+                        <Font size="10.0" />
+                     </font></Label>
           </children>
         </HBox>
       </VBox>
