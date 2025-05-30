@@ -278,3 +278,29 @@ Text {
     -fx-border-style: solid;
 }
 
+.game-lobby-player-label-ready {
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: white;
+
+    -fx-background-color: rgba(1, 45, 48, 0.8); /* deep space green */
+    -fx-background-radius: 40;
+
+    -fx-border-radius: 40;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-width: 10;
+    -fx-padding: 8 20;
+}
+
+.game-lobby-player-label-unready {
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: white;
+
+    -fx-background-color: rgba(1, 30, 48, 0.65); /* deep space grey */
+    -fx-background-radius: 40;
+
+    -fx-border-radius: 40;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-width: 10;
+    -fx-padding: 8 20;
+}
+

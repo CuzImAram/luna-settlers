@@ -78,11 +78,15 @@
                   </VBox>
                   <VBox alignment="CENTER">
                      <children>
-                  <Button fx:id="startGameButton" mnemonicParsing="false" onAction="#handleStartGameButton" style="-fx-font-size: 28;" styleClass="auth-button" text="Start Game">
+                        <StackPane>
                            <VBox.margin>
                               <Insets bottom="10.0" />
                            </VBox.margin>
-                  </Button>
+                           <children>
+                        <Button fx:id="startGameButton" mnemonicParsing="false" onAction="#handleStartGameButton" style="-fx-font-size: 28;" styleClass="auth-button" text="Start Game" visible="false" />
+                              <Button fx:id="readyButton" onAction="#onReadyClicked" style="-fx-font-size: 28;" styleClass="auth-button" text="Ready" visible="false" />
+                           </children>
+                        </StackPane>
                   <Label fx:id="readyErrorLabel" styleClass="message-bar" text="Not everyone is ready" />
                      </children>
                      <padding>

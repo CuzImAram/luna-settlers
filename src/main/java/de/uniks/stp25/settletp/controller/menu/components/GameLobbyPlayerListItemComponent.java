@@ -72,8 +72,7 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
     private ImageView hostIcon;
     @FXML
     private Button kickButton;
-    @FXML
-    private Button readyButton;
+
 
     @Param("item")
     public Member member;
@@ -112,22 +111,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
                 String newHostId = newVal.owner();
                 // update host crown and kick button
                 updateHostViews(newHostId);
-                // update ready button: only visible for current user when not host
-                boolean isHostItem2 = member.userId().equals(newHostId);
-                boolean isCurrentUser2 = tokenProvider.getCurrentUser()._id()
-                        .equals(member.userId());
-                readyButton.setVisible(isCurrentUser2 && !isHostItem2);
             }
         });
-        // Determine host and self for ready behavior
-        String hostId = gameCache.get().owner();
-        boolean isHostItem = member.userId().equals(hostId);
-        boolean isCurrentUser = tokenProvider.getCurrentUser()._id().equals(member.userId());
-        // Host is always ready and cannot toggle; only non-host current user may toggle
-        readyButton.setVisible(isCurrentUser && !isHostItem);
-        boolean readyState = isHostItem || member.ready();
-        updateReadyStyle(readyState);
-        updateReadyButtonLabel(readyState);
 
         // Load user info and update avatar and name, react to changes
         if (userCache != null) {
@@ -175,6 +160,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
                     );
             subscriber.subscribe(dis);
         }
+        // Update ready style based on current member state
+        updateReadyLabelStyle(member.ready());
     }
 
     /**
@@ -210,65 +197,10 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         app.initAndRender(confirmComponentProvider.get(), params);
     }
 
-    /**
-     * Toggles ready state when the ready button is clicked.
-     */
-    @FXML
-    public void onReadyClicked() {
-        boolean newReady = !member.ready();
-        subscriber.subscribe(
-                gameMembersService.updateGameMember(
-                                gameCache.get()._id(), member.userId(), new UpdateMemberDto(newReady)
-                        )
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                                m -> {
-                                    // update local member state and shared playerList
-                                    this.member = m;
-                                    // Reflect change in shared playerList so models stay in sync
-                                    if (playerList != null) {
-                                        for (int i = 0; i < playerList.size(); i++) {
-                                            if (playerList.get(i).userId().equals(m.userId())) {
-                                                playerList.set(i, m);
-                                                break;
-                                            }
-                                        }
-                                    }
-                                    // update UI style and button label
-                                    updateReadyStyle(m.ready());
-                                    updateReadyButtonLabel(m.ready());
-                                },
-                                err -> log.error(
-                                        "GameLobby",
-                                        "Error updating ready state for {}", member.userId(), err
-                                )
-                        )
-        );
-    }
-
-    /**
-     * Updates the text color based on ready status.
-     */
-    void updateReadyStyle(boolean ready) {
-        // Update text color immediately
-        if (ready) {
-            playerNameLabel.setStyle("-fx-text-fill: green;");
-        } else {
-            playerNameLabel.setStyle("-fx-text-fill: #E94C4C");
-        }
-    }
 
     void updateAvatarAndName(String name, String avatar) {
         playerNameLabel.setText(name);
         avatarImage.setImage(AvatarUtil.loadAvatar(avatar, 128, 128));
-    }
-
-    /**
-     * Updates the ready button label based on ready status.
-     */
-    void updateReadyButtonLabel(boolean ready) {
-        // Update button label immediately
-        readyButton.setText(ready ? "Unready" : "Ready");
     }
 
     /**
@@ -281,6 +213,21 @@ public class GameLobbyPlayerListItemComponent extends StackPane {
         hostIcon.setVisible(isHostItem);
         // Host cannot kick self, only others
         kickButton.setVisible(!isHostItem && currentIsHost);
+    }
+
+    /**
+     * Toggles the playerNameLabel style class based on ready state.
+     */
+    private void updateReadyLabelStyle(boolean ready) {
+        // Remove existing ready/unready classes
+        playerNameLabel.getStyleClass().removeAll(
+                "game-lobby-player-label-ready",
+                "game-lobby-player-label-unready"
+        );
+        // Add the appropriate class
+        playerNameLabel.getStyleClass().add(
+                ready ? "game-lobby-player-label-ready" : "game-lobby-player-label-unready"
+        );
     }
 
     /**
