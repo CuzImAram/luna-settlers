@@ -3,13 +3,8 @@ package de.uniks.stp25.settletp.di.modules;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
+
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -45,7 +40,7 @@ public abstract class RESTModule {
     @Provides
     public static Retrofit provideRetrofit(OkHttpClient client) {
         return new Retrofit.Builder()
-            .baseUrl("https://pioneers.uniks.de/api/v1/")
+            .baseUrl("https://pioneers.uniks.de/api/v2/")
             .client(client)
             .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
             .addConverterFactory(GsonConverterFactory.create())
@@ -93,6 +88,11 @@ public abstract class RESTModule {
     @Provides
     public static FriendsRepository provideFriendsRepository(Retrofit retrofit) {
         return retrofit.create(FriendsRepository.class);
+    }
+    @Singleton
+    @Provides
+    public static PioneersRepository providePioneersRepository(Retrofit retrofit) {
+        return retrofit.create(PioneersRepository.class);
     }
     // Repo Providers END
 

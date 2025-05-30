@@ -1,11 +1,6 @@
 package de.uniks.stp25.settletp.network.websocket;
 
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Group;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
@@ -33,7 +28,11 @@ public class WebSocketBus {
     private Observable<Event<Game>> gameEvents;
     private Observable<Event<Member>> memberEvents;
     private Observable<Event<Message>> gameMessageEvents;
-
+    private Observable<Event<Move>> moveEvents;
+    private Observable<Event<Map>> mapEvents;
+    private Observable<Event<State>> stateEvents;
+    private Observable<Event<Player>> playerEvents;
+    private Observable<Event<Building>> buildingEvents;
     boolean initialized = false;
 
 
@@ -49,6 +48,8 @@ public class WebSocketBus {
                 "WebSocketBus is already initialized, skipping connection setup.");
             return;
         }
+
+        //_______________ API V1 _______________
 
         APP_LOGGER.info("WS-Bus", "Initializing WebSocket connection...");
         this.userEvents = webSocketClient.listen("users.*.*", User.class)
@@ -94,6 +95,37 @@ public class WebSocketBus {
             .refCount();
         APP_LOGGER.info("WS-Bus", "Listening to group message events: {}", this.gameMessageEvents);
 
+        //_______________ API V2 _______________
+        this.moveEvents = webSocketClient.listen("games.*.moves.*.created", Move.class)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .publish()
+                .refCount();
+        APP_LOGGER.info("WS-Bus", "Listening to move events: {}", this.moveEvents);
+
+        this.mapEvents = webSocketClient.listen("games.*.map.*", Map.class)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .publish()
+                .refCount();
+        APP_LOGGER.info("WS-Bus", "Listening to map events: {}", this.mapEvents);
+
+        this.stateEvents = webSocketClient.listen("games.*.state.*", State.class)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .publish()
+                .refCount();
+        APP_LOGGER.info("WS-Bus", "Listening to state events: {}", this.stateEvents);
+        this.playerEvents = webSocketClient.listen("games.*.players.*.*", Player.class)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .publish()
+                .refCount();
+        APP_LOGGER.info("WS-Bus", "Listening to map events: {}", this.playerEvents);
+
+        this.buildingEvents = webSocketClient.listen("games.*.buildings.*.*", Building.class)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .publish()
+                .refCount();
+        APP_LOGGER.info("WS-Bus", "Listening to map events: {}", this.buildingEvents);
+
+
         subscriber.subscribe(userEvents);
         subscriber.subscribe(messageEvents);
         subscriber.subscribe(friendEvents);
@@ -101,6 +133,11 @@ public class WebSocketBus {
         subscriber.subscribe(gameEvents);
         subscriber.subscribe(memberEvents);
         subscriber.subscribe(gameMessageEvents);
+        subscriber.subscribe(moveEvents);
+        subscriber.subscribe(mapEvents);
+        subscriber.subscribe(stateEvents);
+        subscriber.subscribe(playerEvents);
+        subscriber.subscribe(buildingEvents);
 
         // set initialized to true after all events are set up
         this.initialized = true;
@@ -118,6 +155,25 @@ public class WebSocketBus {
         return friendEvents.filter(filter::test);
     }
 
+    public Observable<Event<Player>> playerEvents(Predicate<Event<Player>> filter) {
+        return playerEvents.filter(filter::test);
+    }
+
+    public Observable<Event<Building>> buildingEvents(Predicate<Event<Building>> filter) {
+        return buildingEvents.filter(filter::test);
+    }
+
+    public Observable<Event<State>> stateEvents(Predicate<Event<State>> filter) {
+        return stateEvents.filter(filter::test);
+    }
+
+    public Observable<Event<Move>> moveEvents(Predicate<Event<Move>> filter) {
+        return moveEvents.filter(filter::test);
+    }
+
+    public Observable<Event<Map>> mapEvents(Predicate<Event<Map>> filter) {
+        return mapEvents.filter(filter::test);
+    }
     public Observable<Event<Group>> groupEvents(Predicate<Event<Group>> filter) {
         return groupEvents.filter(filter::test);
     }
