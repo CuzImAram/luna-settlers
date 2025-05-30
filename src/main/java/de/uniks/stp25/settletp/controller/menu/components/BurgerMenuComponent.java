@@ -206,11 +206,19 @@ public class BurgerMenuComponent extends VBox {
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
+                    this.userService.updateUser(
+                            tokenProvider.getCurrentUser()._id(),
+                            null,
+                            Status.OFFLINE,
+                            null,
+                            null
+                    );
                     app.show("/login/login");
                 }, error -> {
                     Dialog.error(error, "logout failed");
                 }
             );
+
         disposables.add(dis);
     }
 

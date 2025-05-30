@@ -180,7 +180,8 @@ public class ChatUserComponent extends AnchorPane {
         if (!directMessages.containsKey(user._id())) {
             directMessages.put(user._id(), app.initAndRender(directMessageControllerProvider.get(),
                     Map.of("chatPartner", user,
-                            "newMessages", newMessages)));
+                            "newMessages", newMessages,
+                            "friends", friends)));
         }
     }
 
@@ -259,14 +260,4 @@ public class ChatUserComponent extends AnchorPane {
         // Ensure the new component gets keyboard focus
         Platform.runLater(directMessageComponent.messageField::requestFocus);
     }
-
-
-    private void handleDeclineRequest() {
-
-    }
-
-    private void handleSendRequest() {
-
-    }
-
 }

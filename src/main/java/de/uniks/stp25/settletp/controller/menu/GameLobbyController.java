@@ -32,6 +32,8 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
+
+import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
