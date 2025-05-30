@@ -94,6 +94,7 @@ public class ConfirmComponent extends StackPane {
 
         // Register button actions
         if (confirmButton != null) {
+            confirmButton.setDefaultButton(true);
             confirmButton.setOnAction(evt -> {
                 removeFromParent();
                 if (onConfirm != null) {

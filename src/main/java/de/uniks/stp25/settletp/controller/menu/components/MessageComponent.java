@@ -120,6 +120,7 @@ public class MessageComponent extends HBox {
         cancelButton.getStyleClass().add("auth-button");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
+        yesButton.setDefaultButton(true);
         HBox confirmButtons = new HBox(10, yesButton, spacer, cancelButton);
         HBox.setMargin(confirmButtons, new Insets(0, 15, 0, 15));
         confirmBox.getChildren().addAll(confirmLabel, confirmButtons);
