@@ -9,8 +9,11 @@ import de.uniks.stp25.settletp.routing.Routes;
 import de.uniks.stp25.settletp.services.REST.GameManagementService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.Objects;
 import java.io.IOException;
 import java.util.logging.Level;
+
+import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import javax.inject.Inject;
@@ -62,8 +65,15 @@ public class App extends FulibFxApp {
             .toExternalForm(), 12);
 
         try {
+            //set the icon on the computer taskbar (window) and dock (macOs)
+            primaryStage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
+
             // set first scene
             super.start(primaryStage);
+
+            //set the icon on the computer taskbar (window) and dock (macOs)
+            System.out.println(getClass().getResource("/de/uniks/stp25/settletp/assets/icons/app_icon.png"));
+            primaryStage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
 
             // stage formatting
             primaryStage.setWidth(900);
