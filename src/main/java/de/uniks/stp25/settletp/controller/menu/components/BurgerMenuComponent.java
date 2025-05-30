@@ -223,11 +223,19 @@ public class BurgerMenuComponent extends VBox {
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
+                    this.userService.updateUser(
+                            tokenProvider.getCurrentUser()._id(),
+                            null,
+                            "offline",
+                            null,
+                            null
+                    );
                     app.show("/login/login");
                 }, error -> {
                     Dialog.error(error, "logout failed");
                 }
             );
+
         disposables.add(dis);
     }
 
@@ -430,17 +438,19 @@ public class BurgerMenuComponent extends VBox {
 
                             if (!chatAlreadyOpen) {
                                 Notifications.create()
-                                    .owner(parentPane.getScene().getWindow())
-                                    .title(user != null ? user.name() : "New Message")
-                                    .text("You have a new message.")
-                                    .graphic(avatarImage != null ? avatarView : null)
-                                    .hideAfter(Duration.seconds(5))
-                                    .position(Pos.BOTTOM_RIGHT)
-                                    .onAction(event -> {
-                                        DirectMessageComponent component = app.initAndRender(
-                                            directMessageComponentProvider.get(),
-                                            Map.of("chatPartner", Objects.requireNonNull(user))
-                                        );
+                                        .owner(parentPane.getScene().getWindow())
+                                        .title(user != null ? user.name() : "New Message")
+                                        .text("You have a new message.")
+                                        .graphic(avatarImage != null ? avatarView : null)
+                                        .hideAfter(Duration.seconds(5))
+                                        .position(Pos.BOTTOM_RIGHT)
+                                        .onAction(event -> {
+                                            assert user != null;
+                                            DirectMessageComponent component = app.initAndRender(
+                                                    directMessageComponentProvider.get(),
+                                                    Map.of("chatPartner", user,
+                                                            "newMessages", newMessages,
+                                                            "friends", friends));
 
                                         component.prepare(parentPane);
                                     })
