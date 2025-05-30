@@ -382,6 +382,11 @@ public class DirectMessageComponent extends AnchorPane {
         slideOut.play();
     }
     private void setupFriendListListener() {
+        if (friends == null) {
+            // Fallback: initialize to empty list to avoid NPEs in tests or when not provided.
+            this.friends = FXCollections.observableArrayList();
+            return; // No need to add a listener – list is internal and won’t change.
+        }
         friends.addListener((ListChangeListener<Friend>) change -> updateSendFriendRequestVisibility());
     }
 
