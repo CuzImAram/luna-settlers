@@ -4,25 +4,19 @@ import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.util.Dialog;
-import javafx.beans.binding.Bindings;
-import javafx.beans.binding.BooleanBinding;
 import javafx.collections.ListChangeListener;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
-
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.GroupsService;
 import de.uniks.stp25.settletp.services.REST.MessageService;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
 import de.uniks.stp25.settletp.util.AvatarCache;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
@@ -43,10 +37,8 @@ import javafx.scene.layout.VBox;
 import javafx.geometry.Pos;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
-
 import javax.inject.Inject;
 import javax.inject.Provider;
-
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -54,7 +46,6 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.ControllerManager;
 import org.fulib.fx.controller.Subscriber;
-import retrofit2.HttpException;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
@@ -155,10 +146,10 @@ public class DirectMessageComponent extends AnchorPane {
         closeButton.setOnAction(this::handleCloseChat);
         scrollPane.setVvalue(1.0);
         scrollPane.setOnScroll(event -> atBottom = scrollPane.getVvalue() != 0);
-
         updateSendFriendRequestVisibility(); // 👈 use the new method
+        
 
-        if (user.status().equals("offline")) {
+        if (chatPartner.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
         } else {
             statusIcon.setImage(ONLINE_STATUS_ICON);

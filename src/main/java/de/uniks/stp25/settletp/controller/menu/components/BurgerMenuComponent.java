@@ -226,7 +226,7 @@ public class BurgerMenuComponent extends VBox {
                     this.userService.updateUser(
                             tokenProvider.getCurrentUser()._id(),
                             null,
-                            Status.OFFLINE,
+                            "offline",
                             null,
                             null
                     );
