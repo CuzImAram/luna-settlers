@@ -1,8 +1,8 @@
 package de.uniks.stp25.settletp.controller;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dagger.Module;
@@ -18,10 +18,12 @@ import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocket;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.REST.FriendsService;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
+import okhttp3.logging.HttpLoggingInterceptor.Level;
 import retrofit2.Retrofit;
 import retrofit2.adapter.rxjava3.RxJava3CallAdapterFactory;
 import retrofit2.converter.gson.GsonConverterFactory;
@@ -43,11 +45,11 @@ public class TestModule {
 
     @Provides
     @Singleton
-    de.uniks.stp25.settletp.services.REST.FriendsService friendsService(FriendsRepository friendsRepository) {
+    FriendsService friendsService(FriendsRepository friendsRepository) {
         // Most tests only need non-null Observables; provide a lightweight mock that delegates to
         // the mocked repository where useful.
-        de.uniks.stp25.settletp.services.REST.FriendsService friendsService = mock(
-            de.uniks.stp25.settletp.services.REST.FriendsService.class);
+        FriendsService friendsService = mock(
+            FriendsService.class);
 
         // getFriends – propagate to repository so that existing stubs on repository remain valid.
         when(friendsService.getFriends(anyString(), anyString())).thenAnswer(inv -> {
@@ -55,7 +57,8 @@ public class TestModule {
             String status = inv.getArgument(1);
             Observable<java.util.List<de.uniks.stp25.settletp.model.Friend>> obs =
                 friendsRepository.getFriends(uid, status);
-            return obs != null ? obs : io.reactivex.rxjava3.core.Observable.just(java.util.List.of());
+            return obs != null ? obs
+                : io.reactivex.rxjava3.core.Observable.just(java.util.List.of());
         });
 
         // sendFriendRequest / answerRequest / deleteFriend – never emitting observable by default
@@ -120,7 +123,8 @@ public class TestModule {
         // 3) setStatus / setAvatar – simple never-emitting Observable is enough for side-effects
         when(userService.setStatus(any(de.uniks.stp25.settletp.model.User.class), any()))
             .thenReturn(io.reactivex.rxjava3.core.Observable.never());
-        when(userService.setAvatar(any(de.uniks.stp25.settletp.model.User.class), any(String.class)))
+        when(
+            userService.setAvatar(any(de.uniks.stp25.settletp.model.User.class), any(String.class)))
             .thenReturn(io.reactivex.rxjava3.core.Observable.never());
 
         return userService;
@@ -196,4 +200,25 @@ public class TestModule {
             .addConverterFactory(GsonConverterFactory.create())
             .build();
     }
+
+    @Singleton
+    @Provides
+    public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
+        HttpLoggingInterceptor log = new HttpLoggingInterceptor();
+        log.setLevel(Level.NONE);
+
+        return new OkHttpClient.Builder()
+            .addInterceptor(chain -> {
+                String token = tokenProvider.getAccessToken();
+                return chain.proceed(
+                    chain.request().newBuilder()
+                        .addHeader("Authorization", "Bearer " + token)
+                        .build()
+                );
+            })
+            .addInterceptor(log)
+            .build();
+    }
+
+
 }

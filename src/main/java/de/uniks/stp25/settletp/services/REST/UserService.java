@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.services.REST;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateUserDto;
 import de.uniks.stp25.settletp.model.dto.UpdateUserDto;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import io.reactivex.rxjava3.core.Observable;
@@ -60,20 +59,18 @@ public class UserService {
      *
      * @return an Observable that emits the result
      */
-    public Observable<User> updateUser(String userId, String username, Status status, String avatar,
+    public Observable<User> updateUser(String userId, String username, String status, String avatar,
         String password) {
         return this.userRepository.patchUser(userId,
-            new UpdateUserDto(username, status.getStatus(), avatar, password));
+            new UpdateUserDto(username, status, avatar, password));
     }
 
-    public Observable<User> setStatus(User user, Status status) {
-        return updateUser(user._id(), user.name(), status, user.avatar(), null);
+    public Observable<User> setStatus(User user, String status) {
+        return updateUser(user._id(), null, status, null, null);
     }
 
     public Observable<User> setAvatar(User user, String avatar) {
-        // Convert user's status string to Status enum
-        Status statusEnum = Status.valueOf(user.status().toUpperCase());
-        return updateUser(user._id(), user.name(), statusEnum, avatar, null);
+        return updateUser(user._id(), null, null, avatar, null);
     }
 
     /**

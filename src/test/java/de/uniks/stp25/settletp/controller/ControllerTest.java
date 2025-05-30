@@ -1,22 +1,20 @@
 package de.uniks.stp25.settletp.controller;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import dagger.internal.Provider;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import io.reactivex.rxjava3.core.Observable;
 import javafx.stage.Stage;
 import org.fulib.fx.controller.Subscriber;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.mockito.Spy;
 import org.mockito.Mockito;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.any;
+import org.mockito.Spy;
 import org.testfx.api.FxToolkit;
 import org.testfx.framework.junit5.ApplicationTest;
-
-import io.reactivex.rxjava3.core.Observable;
 
 
 public class ControllerTest extends ApplicationTest {
@@ -83,7 +81,7 @@ public class ControllerTest extends ApplicationTest {
                 Mockito.lenient()
                     .when(testComponent.userService().setStatus(
                         Mockito.any(de.uniks.stp25.settletp.model.User.class),
-                        Mockito.any(de.uniks.stp25.settletp.model.enums.Status.class)))
+                        Mockito.any(String.class)))
                     .thenReturn(io.reactivex.rxjava3.core.Observable.just(dummyUser));
             }
 
@@ -93,7 +91,8 @@ public class ControllerTest extends ApplicationTest {
             // ignored.
             if (testComponent.friendsService() != null) {
                 Mockito.lenient()
-                    .when(testComponent.friendsService().getFriends(Mockito.anyString(), Mockito.anyString()))
+                    .when(testComponent.friendsService()
+                        .getFriends(Mockito.anyString(), Mockito.anyString()))
                     .thenReturn(io.reactivex.rxjava3.core.Observable.just(java.util.List.of()));
             }
         } catch (Exception ignored) {

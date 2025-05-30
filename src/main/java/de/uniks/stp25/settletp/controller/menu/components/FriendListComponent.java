@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import java.util.Comparator;
@@ -228,6 +227,14 @@ public class FriendListComponent extends AnchorPane {
 
         pendingText.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
         pendingText.managedProperty().bind(pendingText.visibleProperty());
+    }
+
+    /**
+     * Dispose all subscriptions when the friend list component is destroyed.
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
     }
 
     private Predicate<User> isNonFriend(String currentUserId) {

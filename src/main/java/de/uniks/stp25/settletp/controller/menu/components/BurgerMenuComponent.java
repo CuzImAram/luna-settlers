@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
@@ -27,7 +26,6 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -110,6 +108,14 @@ public class BurgerMenuComponent extends VBox {
 
     public AvatarPickerComponent avatarPickerComponent;
 
+    /**
+     * Cached instance of the FriendListComponent. Creating this component – especially rendering
+     * the list cells for every user – can take noticeable time.  Therefore we create it only once
+     * and reuse the instance every time the burger menu is shown instead of instantiating a fresh
+     * one for every render cycle.
+     */
+    private FriendListComponent friendListComponent;
+
     @Inject
     public BurgerMenuComponent() {
     }
@@ -134,6 +140,17 @@ public class BurgerMenuComponent extends VBox {
         prepareStatusLabel();
         prepareAvatarSelection();
 
+    }
+
+    /**
+     * Dispose all subscriptions when this component is destroyed to avoid memory leaks / hanging
+     * threads that would otherwise prevent the JavaFX application from terminating.
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        // Dispose RxJava subscriptions tracked via Subscriber and CompositeDisposable
+        subscriber.dispose();
+        disposables.dispose();
     }
 
     /**
@@ -236,7 +253,7 @@ public class BurgerMenuComponent extends VBox {
     public void handleChangeStatusClick(MouseEvent event) {
         // Read current status directly from the label text
         String current = changeStatusButton.getText().replace("Status: ", "").trim();
-        Status newStatus = "online".equalsIgnoreCase(current) ? Status.OFFLINE : Status.ONLINE;
+        String newStatus = "online".equalsIgnoreCase(current) ? "offline" : "online";
 
         // Send REST toggle
         userService.setStatus(tokenProvider.getCurrentUser(), newStatus).subscribe();
@@ -286,8 +303,8 @@ public class BurgerMenuComponent extends VBox {
                         // update stored user and button graphic
                         tokenProvider.setCurrentUser(updatedUser);
                         Platform.runLater(() -> {
-                          assert updatedUser.avatar() != null;
-                          Image img = new Image(updatedUser.avatar(), 30, 30, true, true);
+                            assert updatedUser.avatar() != null;
+                            Image img = AvatarCache.get(updatedUser.avatar(), 30, 30);
                             ImageView iv = new ImageView(img);
                             iv.setFitWidth(30);
                             iv.setFitHeight(30);
@@ -412,7 +429,7 @@ public class BurgerMenuComponent extends VBox {
                                 newMessages.add(user);
                             }
                             boolean chatAlreadyOpen = parentPane.getChildren().stream().filter(
-                                    node -> node instanceof DirectMessageComponent
+                                node -> node instanceof DirectMessageComponent
                             ).map(node -> (DirectMessageComponent) node).anyMatch(component ->
                             {
                                 assert user != null;
@@ -435,9 +452,9 @@ public class BurgerMenuComponent extends VBox {
                                                             "newMessages", newMessages,
                                                             "friends", friends));
 
-                                            component.prepare(parentPane);
-                                        })
-                                        .show();
+                                        component.prepare(parentPane);
+                                    })
+                                    .show();
                             }
                         }
                     })
@@ -511,15 +528,18 @@ public class BurgerMenuComponent extends VBox {
                         err -> log.error("Friends", "Error loading accepted friends", err)));
         }
 
-        FriendListComponent friendListComponent =
-            app.initAndRender(friendListComponentProvider.get(), Map.of(
+        if (friendListComponent == null) {
+            // First time creation – this is the expensive part. Initialise once and cache.
+            friendListComponent = app.initAndRender(friendListComponentProvider.get(), Map.of(
                 "parent", parentPane,
                 "button", friendListButton,
                 "userList", users,
                 "friends", friends,
                 "newMessages", newMessages));
-        friendListComponent.prepare();
-        friendListComponent.setButtons();
+
+            friendListComponent.prepare();
+            friendListComponent.setButtons();
+        }
     }
 
 }
