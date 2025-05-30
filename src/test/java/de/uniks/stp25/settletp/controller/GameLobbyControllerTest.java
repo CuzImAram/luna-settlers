@@ -134,6 +134,9 @@ public class GameLobbyControllerTest extends ControllerTest {
                 TestConstants.GAME_1_MEMBER_2
         ));
         waitForFxEvents();
+        // re-render ready button visibility for the new member
+        interact(() -> gameLobbyController.renderPlayerInfos());
+        waitForFxEvents();
         // list should contain the new member
         assertEquals(1, gameLobbyController.playerList.size());
         assertEquals(USER_2._id(), gameLobbyController.playerList.get(0).userId());
