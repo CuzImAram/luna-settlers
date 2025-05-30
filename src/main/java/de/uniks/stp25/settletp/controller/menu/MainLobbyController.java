@@ -33,6 +33,7 @@ import java.util.Map;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -288,8 +289,14 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void renderPlayers() {
+        User currentUser = tokenProvider.getCurrentUser();
+
+        FilteredList<User> filteredUsers = new FilteredList<>(users, user ->
+                !user._id().equals(currentUser._id())
+        );
+
         this.sortedUsers = new SortedList<>(
-                users,
+                filteredUsers,
                 Comparator
                         // "online" before "offline"
                         .comparing((User u) -> {
