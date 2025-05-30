@@ -156,32 +156,51 @@ public class AvatarUtil {
     }
 
     public static Image loadAvatar(String src, double width, double height) {
+        String key = (src == null ? "" : src) + "#" + (int) width + "x" + (int) height;
         try {
-            // fallback avatar
-            if (src == null || src.isBlank()) {
-                return new Image(Constants.DEFAULT_AVATAR_BASE64, width, height, true, true);
+            // Re-use already loaded images to avoid flash/flicker when components are re-rendered.
+            Image cached = AvatarCacheHolder.CACHE.get(key);
+            if (cached != null) {
+                return cached;
             }
 
-            // 1) Base64-Data-URI
-            if (src.startsWith(DATA_URI_PREFIX)) {
+            Image image;
+
+            // fallback avatar when src is empty
+            if (src == null || src.isBlank()) {
+                image = new Image(Constants.DEFAULT_AVATAR_BASE64, width, height, true, true);
+            } else if (src.startsWith(DATA_URI_PREFIX)) { // Base64-encoded data URI
                 int comma = src.indexOf(',');
                 if (comma > 0) {
                     String b64 = src.substring(comma + 1);
                     byte[] bytes = Base64.getDecoder().decode(b64.getBytes(StandardCharsets.UTF_8));
-                    return new Image(new ByteArrayInputStream(bytes), width, height, true, true);
+                    image = new Image(new ByteArrayInputStream(bytes), width, height, true, true);
+                } else {
+                    // Malformed data URI – fall back to default
+                    image = new Image(Constants.DEFAULT_AVATAR_BASE64, width, height, true, true);
+                }
+            } else { // File path or URL
+                image = new Image(src, width, height, true, true);
+                if (image.isError()) {
+                    throw new IllegalArgumentException("Image load failed: " + src);
                 }
             }
 
-            // 2) File path or URL — fallback safe
-            Image img = new Image(src, width, height, true, true);
-            if (img.isError()) {
-                throw new IllegalArgumentException("Image load failed: " + src);
-            }
-            return img;
+            // store in cache (even fallback), then return
+            AvatarCacheHolder.CACHE.put(key, image);
+            return image;
+
         } catch (Exception e) {
             System.err.println("Failed to load avatar image: " + e.getMessage());
             return new Image(Constants.DEFAULT_AVATAR_BASE64, width, height, true, true);
         }
+    }
+
+    /**
+     * Lazy-initialised holder for the avatar cache to avoid class-loading cycles.
+     */
+    private static class AvatarCacheHolder {
+        private static final java.util.Map<String, Image> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     }
 
 }
