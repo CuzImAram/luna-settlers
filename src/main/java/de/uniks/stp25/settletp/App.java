@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp;
 
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.routing.Routes;
@@ -88,7 +87,7 @@ public class App extends FulibFxApp {
         }
         if (tokenProvider.getCurrentUser() != null) {
             // set logout state
-            userService.setStatus(tokenProvider.getCurrentUser(), Status.OFFLINE)
+            userService.setStatus(tokenProvider.getCurrentUser(), "offline")
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe();
             log.info("Logout", "Logout successful for user");

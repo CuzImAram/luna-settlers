@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.eq;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
@@ -18,6 +19,7 @@ import de.uniks.stp25.settletp.model.network.Event;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import java.util.Collections;
 import javafx.application.Platform;
 import javafx.stage.Stage;
@@ -119,6 +121,12 @@ public class BurgerMenuComponentTest extends ControllerTest {
                 "button", menuButton
             )
         );
+        // RxJava-Scheduler in DI kann bei Mock-Injektion null sein. Ein Null-Scheduler führt bei
+        // jedem "observeOn"-Aufruf in der Produktionslogik zu einer NullPointerException und
+        // lässt den Test fehlschlagen (z. B. in prepareAvatarSelection).  Wir setzen deshalb
+        // explizit einen einfachen Trampoline-Scheduler, der sofort im aktuellen Thread
+        // ausführt.
+        burger.fx_Scheduler = Schedulers.trampoline();
         // prepare component (setup visuals, listeners)
         Platform.runLater(burger::prepare);
         waitForFxEvents();
@@ -210,6 +218,12 @@ public class BurgerMenuComponentTest extends ControllerTest {
         waitForFxEvents();
         // simulate selecting an avatar via the onSelect property
         String avatarData = "avatarBase64";
+        // Provide stub so that returned user contains the avatar to satisfy assertion in component
+        User updatedWithAvatar = new User(OWN_USER._id(), OWN_USER.name(), OWN_USER.status(),
+                OWN_USER.createdAt(), OWN_USER.updatedAt(), avatarData);
+        doReturn(Observable.just(updatedWithAvatar))
+            .when(testComponent.userService())
+            .setAvatar(eq(OWN_USER), eq(avatarData));
         Platform.runLater(() -> burger.avatarPickerComponent.onSelect.set(avatarData));
         waitForFxEvents();
         // verify service call for avatar update

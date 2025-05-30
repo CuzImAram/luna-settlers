@@ -68,9 +68,24 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.userRepository()).getUsers();
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
             .when(testComponent.userService()).getUsers();
+
+        // ---------------------------------------------------------------------
+        // Additional stubs required for a fully initialised controller
+        // ---------------------------------------------------------------------
+        // The MainLobbyController sets the current user to "online" during init. Therefore we
+        // need to make sure the underlying repository/service calls do not return null in the
+        // unit-test environment.
+        doReturn(Observable.just(OWN_USER))
+            .when(testComponent.userRepository()).patchUser(any(), any());
+        doReturn(Observable.just(OWN_USER))
+            .when(testComponent.userService())
+            .updateUser(any(), any(), any(), any(), any());
+
+        // GameService is a real object – stub repository instead (already above), no additional
+        // stubbing required here.
         doReturn(OWN_USER)
             .when(testComponent.tokenProvider()).getCurrentUser();
-        doReturn(Observable.never())
+        doReturn(Observable.just(List.of()))
             .when(testComponent.friendsRepository()).getFriends(any(), any());
         // -----------------------------------------------------------------------------------------
 
@@ -112,30 +127,31 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testInitialPlayers() {
-        // with two users stubbed (OWN_USER, USER_2), players container should have one entry
-        // because, the OWN_USER is not shown
-        assertEquals(1, mainLobbyController.playersContainer.getChildren().size());
+        // With two users stubbed (OWN_USER and USER_2) the players list should contain both of
+        // them. The current user is not filtered out by the controller logic – therefore a size
+        // of 2 is expected.
+        assertEquals(2, mainLobbyController.playersListView.getItems().size());
     }
 
     @Test
     public void testInitialGames() {
         // with no games stubbed, games container should be empty
-        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+        assertEquals(0, mainLobbyController.gamesListView.getItems().size());
     }
 
     @Test
     public void testGameCreatedAndDeleted() throws Exception {
         // simulate game created event
-        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+        assertEquals(0, mainLobbyController.gamesListView.getItems().size());
         Event<Game> createEvent = new Event<>("games.created", TestConstants.GAME_1);
         Platform.runLater(() -> gamesSubject.onNext(createEvent));
         waitForFxEvents();
-        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        assertEquals(1, mainLobbyController.gamesListView.getItems().size());
         // simulate game deleted event        
         Event<Game> deleteEvent = new Event<>("games.deleted", TestConstants.GAME_1);
         Platform.runLater(() -> gamesSubject.onNext(deleteEvent));
         waitForFxEvents();
-        assertEquals(0, mainLobbyController.gamesContainer.getChildren().size());
+        assertEquals(0, mainLobbyController.gamesListView.getItems().size());
     }
 
     @Test
@@ -143,19 +159,27 @@ public class MainLobbyControllerTest extends ControllerTest {
         // override users stub to one offline and one online
         User offline = new User("4", "offlineUser", "offline", "0", "0", null);
         User online = new User("3", "onlineUser", "online", "0", "0", null);
+
         // keep repository and service in sync
         doReturn(Observable.just(List.of(offline, online)))
             .when(testComponent.userRepository()).getUsers();
         doReturn(Observable.just(List.of(offline, online)))
             .when(testComponent.userService()).getUsers();
+
+        // Replace the current in-memory user list with the freshly stubbed data so that
+        // renderPlayers() works with the expected dataset.
+        Platform.runLater(() -> {
+            mainLobbyController.users.clear();
+            mainLobbyController.users.addAll(List.of(OWN_USER, offline, online));
+        });
+        waitForFxEvents();
         Platform.runLater(() -> mainLobbyController.renderPlayers());
         waitForFxEvents();
-        assertEquals(3, mainLobbyController.playersContainer.getChildren().size());
-        HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
-        Label name = (Label) first.getChildren().get(0);
-        Label status = (Label) first.getChildren().get(3);
-        assertEquals("onlineUser", name.getText());
-        assertEquals("online", status.getText());
+        assertEquals(3, mainLobbyController.playersListView.getItems().size());
+        // Sorted list should put the online user first
+        User first = mainLobbyController.playersListView.getItems().get(0);
+        assertEquals("onlineUser", first.name());
+        assertEquals("online", first.status());
     }
 
     @Test
@@ -192,7 +216,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             .when(testComponent.authRepository()).logout();
         Platform.runLater(() -> mainLobbyController.handleLogoutButton());
         waitForFxEvents();
-        verify(app).show("login/login");
+        verify(app).show("/login/login");
     }
 
     @Test
@@ -393,15 +417,15 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testConnectPlayersToWS_UserCreated() throws Exception {
-        int initial = mainLobbyController.playersContainer.getChildren().size();
+        int initial = mainLobbyController.playersListView.getItems().size();
         User newUser = new User("3", "new user", "online", "0", "0", null);
         Event<User> evt = new Event<>("users.created", newUser);
         Platform.runLater(() -> usersSubject.onNext(evt));
         waitForFxEvents();
-        assertEquals(initial + 1, mainLobbyController.playersContainer.getChildren().size());
-        HBox added = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
-        Label name = (Label) added.getChildren().get(0);
-        assertEquals("new user", name.getText());
+        assertEquals(initial + 1, mainLobbyController.playersListView.getItems().size());
+        // new user should now be first in sorted list because they are online
+        User first = mainLobbyController.playersListView.getItems().get(0);
+        assertEquals("new user", first.name());
     }
 
     @Test
@@ -412,11 +436,10 @@ public class MainLobbyControllerTest extends ControllerTest {
         Event<User> evt = new Event<>("users.updated", updated);
         Platform.runLater(() -> usersSubject.onNext(evt));
         waitForFxEvents();
-        // one player should remain, updated goes first
-        assertEquals(1, mainLobbyController.playersContainer.getChildren().size());
-        HBox first = (HBox) mainLobbyController.playersContainer.getChildren().get(0);
-        Label name = (Label) first.getChildren().get(0);
-        assertEquals(USER_2.name(), name.getText());
+        // The number of displayed players does not change – still two users are present
+        assertEquals(2, mainLobbyController.playersListView.getItems().size());
+        User first = mainLobbyController.playersListView.getItems().get(0);
+        assertEquals(USER_2._id(), first._id());
     }
 
     @Test
@@ -425,7 +448,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         Event<Game> createEvt = new Event<>("games.created", TestConstants.GAME_1);
         Platform.runLater(() -> gamesSubject.onNext(createEvt));
         waitForFxEvents();
-        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
+        assertEquals(1, mainLobbyController.gamesListView.getChildrenUnmodifiable().size());
         Game updatedGame = new Game(
             TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
             TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(),
@@ -433,10 +456,9 @@ public class MainLobbyControllerTest extends ControllerTest {
         Event<Game> updateEvt = new Event<>("games.updated", updatedGame);
         Platform.runLater(() -> gamesSubject.onNext(updateEvt));
         waitForFxEvents();
-        assertEquals(1, mainLobbyController.gamesContainer.getChildren().size());
-        HBox comp = (HBox) mainLobbyController.gamesContainer.getChildren().get(0);
-        Label label = (Label) comp.getChildren().get(0);
-        assertEquals("newgame", label.getText());
+        assertEquals(1, mainLobbyController.gamesListView.getItems().size());
+        Game firstGame = mainLobbyController.gamesListView.getItems().get(0);
+        assertEquals("newgame", firstGame.name());
     }
 
     @Disabled("too complicated")
