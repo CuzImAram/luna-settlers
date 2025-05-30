@@ -169,7 +169,7 @@ public class DirectMessageComponent extends AnchorPane {
     }
     private void updateSendFriendRequestVisibility() {
         if (chatPartner == null) return;
-
+        if (friends == null) return;
         boolean requestSent = friends.stream().anyMatch(
                 friend -> friend.to().equals(chatPartner._id()) ||
                         friend.from().equals(chatPartner._id())

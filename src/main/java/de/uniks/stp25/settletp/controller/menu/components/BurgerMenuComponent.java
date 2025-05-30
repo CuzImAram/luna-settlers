@@ -418,7 +418,7 @@ public class BurgerMenuComponent extends VBox {
                                 assert user != null;
                                 return component.chatPartner._id().equals(user._id());
                             });
-                            
+
                             if (!chatAlreadyOpen) {
                                 Notifications.create()
                                         .owner(parentPane.getScene().getWindow())
@@ -428,10 +428,12 @@ public class BurgerMenuComponent extends VBox {
                                         .hideAfter(Duration.seconds(5))
                                         .position(Pos.BOTTOM_RIGHT)
                                         .onAction(event -> {
+                                            assert user != null;
                                             DirectMessageComponent component = app.initAndRender(
                                                     directMessageComponentProvider.get(),
-                                                    Map.of("chatPartner", Objects.requireNonNull(user))
-                                            );
+                                                    Map.of("chatPartner", user,
+                                                            "newMessages", newMessages,
+                                                            "friends", friends));
 
                                             component.prepare(parentPane);
                                         })
