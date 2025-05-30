@@ -137,6 +137,10 @@ public class WebSocketBus {
     public void dispose() {
         APP_LOGGER.info("WS-Bus", "Disposing WebSocketBus and unsubscribing from all events");
         subscriber.dispose();
+        // Close underlying WebSocket connection to stop any further server messages
+        if (webSocketClient != null) {
+            webSocketClient.close();
+        }
         this.initialized = false;
     }
 

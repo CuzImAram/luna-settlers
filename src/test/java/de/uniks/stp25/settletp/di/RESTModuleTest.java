@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.di.modules.RESTModule;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import org.junit.jupiter.api.Test;
+import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
 
 class RESTModuleTest {
@@ -24,8 +25,11 @@ class RESTModuleTest {
         TokenProvider tokenProvider = component.tokenProvider();
         assertNotNull(tokenProvider);
 
+        // Erzeuge einen OkHttp-Client unter Verwendung des TokenProviders
+        okhttp3.OkHttpClient client = RESTModule.provideOkHttpClient(tokenProvider);
+
         // Die Retrofit-Instanz
-        Retrofit retrofit = RESTModule.provideRetrofit(tokenProvider);
+        Retrofit retrofit = RESTModule.provideRetrofit(client);
         assertNotNull(retrofit);
 
         // Repositories (Test deckt alle @Provides-Methoden ab)

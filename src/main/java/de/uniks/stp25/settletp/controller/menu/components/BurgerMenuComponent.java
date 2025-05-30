@@ -143,6 +143,17 @@ public class BurgerMenuComponent extends VBox {
     }
 
     /**
+     * Dispose all subscriptions when this component is destroyed to avoid memory leaks / hanging
+     * threads that would otherwise prevent the JavaFX application from terminating.
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        // Dispose RxJava subscriptions tracked via Subscriber and CompositeDisposable
+        subscriber.dispose();
+        disposables.dispose();
+    }
+
+    /**
      * Closes the menu and sets the visibility to false.
      */
     private void closeMenu() {

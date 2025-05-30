@@ -65,4 +65,20 @@ public class WebSocketClient {
             emitter.setCancellable(() -> webSocket.unsubscribeFrom(pattern, handler));
         });
     }
+
+    /**
+     * Closes the underlying websocket connection. After calling this method no further messages
+     * will be received and the client can be garbage-collected. It is safe to call this multiple
+     * times.
+     */
+    public void close() {
+        try {
+            if (webSocket != null && webSocket.getSession() != null && webSocket.getSession().isOpen()) {
+                log.info("WS", "Closing WebSocket session…");
+                webSocket.getSession().close();
+            }
+        } catch (Exception e) {
+            log.error("WS", "Error while closing WebSocket session", e);
+        }
+    }
 }

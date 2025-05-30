@@ -387,4 +387,13 @@ public class DirectMessageComponent extends AnchorPane {
                         )
         );
     }
+
+    /**
+     * Dispose all active subscriptions when the component is destroyed (fallback if closeMenu is
+     * not triggered).
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
+    }
 }

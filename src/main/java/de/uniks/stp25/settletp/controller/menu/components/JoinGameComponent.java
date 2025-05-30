@@ -140,4 +140,12 @@ public class JoinGameComponent extends VBox {
         close();
     }
 
+    /**
+     * Dispose all active subscriptions when the component is destroyed.
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
+    }
+
 }

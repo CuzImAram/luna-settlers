@@ -9,14 +9,13 @@ import de.uniks.stp25.settletp.routing.Routes;
 import de.uniks.stp25.settletp.services.REST.GameManagementService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import java.io.IOException;
 import java.util.logging.Level;
-
-import de.uniks.stp25.settletp.services.REST.UserService;
-import de.uniks.stp25.settletp.util.SoundUtil;
-import javafx.scene.Scene;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import javax.inject.Inject;
+import okhttp3.OkHttpClient;
+import org.apache.logging.log4j.LogManager;
 import org.fulib.fx.FulibFxApp;
 
 public class App extends FulibFxApp {
@@ -35,6 +34,8 @@ public class App extends FulibFxApp {
     GameManagementService gameManagementService;
     @Inject
     Routes routes;
+    @Inject
+    OkHttpClient client;
 
 
     @Inject
@@ -81,28 +82,57 @@ public class App extends FulibFxApp {
 
     @Override
     public void stop() {
+        super.stop();
         // test
         if (tokenProvider == null) {
             return;
         }
         if (tokenProvider.getCurrentUser() != null) {
-            // set logout state
-            userService.setStatus(tokenProvider.getCurrentUser(), "offline")
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe();
-            log.info("Logout", "Logout successful for user");
+            try {
+                // 1. Update user status to OFFLINE (wait until server confirms)
+                userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                    .blockingSubscribe();
+                log.info("Logout", "Logout successful for user");
+            } catch (Exception e) {
+                log.warn("Logout", "Could not set status to OFFLINE: {}", e.getMessage());
+            }
 
-            // delete/leave all games from user
-            gameManagementService.leaveAllCurrentUserGames().subscribe();
-            log.info("Logout", "User left all games");
+            try {
+                // 2. Leave / delete all games synchronously
+                gameManagementService.leaveAllCurrentUserGames()
+                    .blockingSubscribe(
+                        next -> {
+                        },
+                        err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                    );
+                log.info("Logout", "User left all games");
+            } catch (Exception e) {
+                log.warn("Logout", "Could not leave games: {}", e.getMessage());
+            }
         }
 
-        // disppose from websocket bus
+        // 3. Close WebSocket connection (also waits for close handshake)
         webSocketBus.dispose();
         log.info("Logout", "WebSocket bus disposed");
+
+        LogManager.shutdown();
+
+        shutdownOkHttp(client);
     }
 
     public void setComponent(MainComponent component) {
         this.component = component;
+    }
+
+    private void shutdownOkHttp(OkHttpClient client) {
+        client.dispatcher().executorService().shutdown();
+        client.connectionPool().evictAll();
+        if (client.cache() != null) {
+            try {
+                client.cache().close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
     }
 }
