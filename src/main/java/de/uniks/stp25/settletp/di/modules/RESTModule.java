@@ -3,8 +3,13 @@ package de.uniks.stp25.settletp.di.modules;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.*;
-
+import de.uniks.stp25.settletp.network.repositories.AuthRepository;
+import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
+import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
+import de.uniks.stp25.settletp.network.repositories.GamesRepository;
+import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
+import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
+import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -19,11 +24,11 @@ public abstract class RESTModule {
     // Repo Providers START
     @Singleton
     @Provides
-    public static Retrofit provideRetrofit(TokenProvider tokenProvider) {
+    public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
         HttpLoggingInterceptor log = new HttpLoggingInterceptor();
         log.setLevel(Level.NONE);
 
-        OkHttpClient client = new OkHttpClient.Builder()
+        return new OkHttpClient.Builder()
             .addInterceptor(chain -> {
                 String token = tokenProvider.getAccessToken();
                 return chain.proceed(
@@ -31,9 +36,14 @@ public abstract class RESTModule {
                         .addHeader("Authorization", "Bearer " + token)
                         .build()
                 );
-            }).addInterceptor(log)
+            })
+            .addInterceptor(log)
             .build();
+    }
 
+    @Singleton
+    @Provides
+    public static Retrofit provideRetrofit(OkHttpClient client) {
         return new Retrofit.Builder()
             .baseUrl("https://pioneers.uniks.de/api/v1/")
             .client(client)

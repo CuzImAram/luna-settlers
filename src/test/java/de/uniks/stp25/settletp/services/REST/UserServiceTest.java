@@ -90,7 +90,7 @@ class UserServiceTest {
         User user = mock(User.class);
         when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
             .thenReturn(Observable.just(user));
-        User result = userService.updateUser("id", "user", Status.ONLINE, "avatar", "pass")
+        User result = userService.updateUser("id", "user", "online", "avatar", "pass")
             .blockingFirst();
         assertEquals(user, result);
         verify(userRepository).patchUser(eq("id"), argThat(dto ->
@@ -105,7 +105,7 @@ class UserServiceTest {
     void updateUser_error() {
         when(userRepository.patchUser(anyString(), any(UpdateUserDto.class)))
             .thenReturn(Observable.error(new RuntimeException("fail")));
-        userService.updateUser("id", "user", Status.ONLINE, "avatar", "pass").test()
+        userService.updateUser("id", "user", "online", "avatar", "pass").test()
             .assertError(RuntimeException.class);
     }
 
@@ -117,7 +117,7 @@ class UserServiceTest {
         when(user.avatar()).thenReturn("avatar");
         when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
             .thenReturn(Observable.just(user));
-        User result = userService.setStatus(user, Status.ONLINE).blockingFirst();
+        User result = userService.setStatus(user, "online").blockingFirst();
         assertEquals(user, result);
     }
 

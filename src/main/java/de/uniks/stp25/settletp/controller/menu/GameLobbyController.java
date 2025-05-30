@@ -3,9 +3,11 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.GameCache;
@@ -13,18 +15,26 @@ import de.uniks.stp25.settletp.services.REST.GameMembersService;
 import de.uniks.stp25.settletp.services.REST.GameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
 import java.util.Map;
+import java.util.Objects;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
+import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
@@ -38,6 +48,8 @@ import org.fulib.fx.annotation.param.Param;
 public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
+    private static Image MUTED_ICON;
+    private static Image UNMUTED_ICON;
 
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -53,6 +65,9 @@ public class GameLobbyController extends SimpleController {
     public WebSocketBus webSocketBus;
     @Inject
     public TokenProvider tokenProvider;
+
+    @FXML
+    public ImageView soundIcon;
 
     @FXML
     private Button toggleSoundButton;
@@ -138,6 +153,17 @@ public class GameLobbyController extends SimpleController {
                             playerList.removeIf(x -> x.userId().equals(m.userId()));
                             // If the current player was removed (kicked / left), leave lobby
                             if (m.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                                Label icon = new Label("ℹ️"); // Unicode info symbol
+                                icon.setStyle("-fx-font-size: 18;");
+                                Notifications.create()
+                                    .title("You got kicked")
+                                    .owner(overlayPane.getScene().getWindow())
+                                    .hideAfter(Duration.seconds(5))
+                                    .text("The owner of the game: " + this.game.name()
+                                        + " : kicked you")
+                                    .position(Pos.BOTTOM_RIGHT)
+                                    .graphic(icon)
+                                    .show();
                                 app.show("/login/mainLobby");
                             }
                         }
@@ -153,6 +179,41 @@ public class GameLobbyController extends SimpleController {
         );
     }
 
+    private void ensureSoundIconsLoaded() {
+        if (MUTED_ICON == null) {
+            MUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
+                "/de/uniks/stp25/settletp/assets/icons/mute_sound.png")).toExternalForm());
+        }
+        if (UNMUTED_ICON == null) {
+            UNMUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
+                "/de/uniks/stp25/settletp/assets/icons/sound.png")).toExternalForm());
+        }
+    }
+
+
+    @OnRender
+    public void prepareMuteButton() {
+        ensureSoundIconsLoaded();
+        this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+        }
+        toggleSoundButton.setStyle("-fx-background-color: transparent;");
+    }
+
+    private void toggleMute(MouseEvent mouseEvent) {
+        tokenProvider.setMuted(!tokenProvider.isMuted());
+
+        if (tokenProvider.isMuted()) {
+            soundIcon.setImage(MUTED_ICON);
+        } else {
+            soundIcon.setImage(UNMUTED_ICON);
+        }
+        log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
+    }
+
     @OnRender
     public void manageMemberList() {
         // -----------------------------------------
@@ -163,6 +224,30 @@ public class GameLobbyController extends SimpleController {
                 this.game = newVal;
                 // Update UI (e.g. name label) on FX thread
                 gameNameLabel.setText(newVal.name());
+
+                // Ensure that a user who becomes the new host is always ready.
+                // If the owner of the game changed to the current user and this user is currently
+                // marked as not ready, update the ready status via the REST service.
+                String currentUserId = tokenProvider.getCurrentUser()._id();
+                if (newVal.owner().equals(currentUserId)) {
+                    // find the member representation of the current user
+                    playerList.stream()
+                        .filter(m -> m.userId().equals(currentUserId))
+                        .findFirst()
+                        .filter(m -> !m.ready())
+                        .ifPresent(m -> disposables.subscribe(
+                            gameMembersService.updateGameMember(
+                                    newVal._id(),
+                                    currentUserId,
+                                    new UpdateMemberDto(true)
+                                )
+                                .subscribe(
+                                    updated -> {/* noop – will be updated via WebSocket event */},
+                                    ErrorHandler.create()::handle
+                                )
+                        ));
+                }
+
                 updateStartButton();
             } else {
                 // Game was deleted – leave lobby gracefully
@@ -216,6 +301,7 @@ public class GameLobbyController extends SimpleController {
      */
     @FXML
     public void handleLeaveButton() {
+        JavaFxUtil.disableFor(leaveButton, Duration.seconds(5));
         String currentUser = tokenProvider.getCurrentUser()._id();
         String gameId = gameCache.get()._id();
         boolean isHost = currentUser.equals(gameCache.get().owner());
@@ -297,7 +383,8 @@ public class GameLobbyController extends SimpleController {
                 "playerList", playerList,
                 "gameMembersService", gameMembersService,
                 "subscriber", disposables,
-                "tokenProvider", tokenProvider
+                "tokenProvider", tokenProvider,
+                "overlayPane", overlayPane
             )
         );
         playerContainer.getChildren().addFirst(playerListNode);

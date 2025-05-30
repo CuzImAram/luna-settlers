@@ -17,6 +17,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 
+import javafx.util.Duration;
 import javax.inject.Inject;
 
 import org.fulib.fx.FulibFxApp;
@@ -75,7 +76,21 @@ public class CreateGameComponent extends VBox {
         passwordVisibleField.setManaged(false);
 
         passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
+
+        updateCreateButton();
+        gameNameField.textProperty().addListener((observable, oldValue, newValue) -> updateCreateButton());
+        passwordField.textProperty().addListener((observable, oldValue, newValue) -> updateCreateButton());
         // Container hat feste Größe (aus FXML) und wird in prepare() zentriert
+    }
+
+    /**
+     * Updates the enabled/disabled state of the create button depending on whether
+     * both the game name and password fields are filled.
+     */
+    private void updateCreateButton() {
+        boolean isGameNameEmpty = gameNameField.getText() == null || gameNameField.getText().isEmpty();
+        boolean isPasswordEmpty = passwordField.getText() == null || passwordField.getText().isEmpty();
+        createButton.setDisable(isGameNameEmpty || isPasswordEmpty);
     }
 
     @OnDestroy
@@ -98,6 +113,7 @@ public class CreateGameComponent extends VBox {
 
     @FXML
     private void handleCreateButton() {
+        JavaFxUtil.disableFor(createButton, Duration.seconds(5));
         String gameName = gameNameField.getText();
         String password = passwordField.getText();
         Disposable disposable = gameService.createGame(gameName, password)

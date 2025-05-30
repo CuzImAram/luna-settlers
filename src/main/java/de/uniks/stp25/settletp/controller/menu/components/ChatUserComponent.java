@@ -184,6 +184,14 @@ public class ChatUserComponent extends AnchorPane {
         }
     }
 
+    /**
+     * Cleanup when component is destroyed.
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
+    }
+
     private void updateNewMessageIcon(boolean hasNewMessage) {
         if (hasNewMessage) {
             this.newMessageIcon.setVisible(true);

@@ -127,6 +127,7 @@ application {
 }
 
 shadowJar {
+    archiveFileName = "Luna-Settlers-${version}.jar"
     manifest {
         attributes 'Main-Class': 'de.uniks.stp25.settletp.Main'
     }

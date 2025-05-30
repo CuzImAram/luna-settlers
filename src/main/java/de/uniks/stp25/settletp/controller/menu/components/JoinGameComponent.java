@@ -11,6 +11,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -24,6 +25,8 @@ import java.util.Map;
 @Component(view = "JoinGameComponent.fxml")
 public class JoinGameComponent extends VBox {
 
+    @FXML
+    Button joinGameButton;
     @FXML
     Label errorLabel;
     @FXML
@@ -79,6 +82,7 @@ public class JoinGameComponent extends VBox {
      */
     @FXML
     public void handleJoinGameButton() {
+        JavaFxUtil.disableFor(joinGameButton, Duration.seconds(5));
         String password = passwordField.getText();
         Disposable dis = gameMembersService.createGameMember(game._id(), false, password)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -92,6 +96,7 @@ public class JoinGameComponent extends VBox {
      */
     private void handleJoinGameError(Throwable throwable) {
         errorLabel.setVisible(true);
+        joinGameButton.setDisable(false);
         if (throwable instanceof HttpException httpException) {
             int statusCode = httpException.code();
             errorLabel.setVisible(true);
@@ -133,6 +138,14 @@ public class JoinGameComponent extends VBox {
     @FXML
     public void handleCancelButton() {
         close();
+    }
+
+    /**
+     * Dispose all active subscriptions when the component is destroyed.
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
     }
 
 }
