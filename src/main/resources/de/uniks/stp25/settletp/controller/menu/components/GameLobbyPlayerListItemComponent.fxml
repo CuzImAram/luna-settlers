@@ -12,8 +12,13 @@
 <fx:root style="-fx-background-color: transparent;" stylesheets="@../../../style/general.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListItemComponent">
 
   <children>
+      <ImageView fitHeight="150.0" fitWidth="150.0" pickOnBounds="true" preserveRatio="true">
+         <image>
+            <Image url="@../../../assets/texture/texture_button.png" />
+         </image>
+      </ImageView>
     <!-- Player avatar -->
-    <ImageView fx:id="avatarImage" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+    <ImageView fx:id="avatarImage" fitHeight="150.0" fitWidth="150.0" pickOnBounds="true" preserveRatio="true" />
 
     <VBox alignment="BOTTOM_CENTER" style="-fx-background-color: transparent;">
       <children>
