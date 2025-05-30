@@ -113,7 +113,27 @@
     -fx-padding: 8 20;
 }
 
+.auth-button-red {
+    -fx-background-color: #000C42; /* deep space blue */
+    -fx-background-radius: 40;
+
+    -fx-text-fill: rgba(233, 76, 76, 1) !important;
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 24px;
+
+    -fx-border-radius: 40;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-width: 2;
+    -fx-padding: 8 20;
+}
+
+
 .auth-button:hover {
+    -fx-border-color: rgba(255, 255, 255, 0.7);
+    -fx-cursor: hand;
+}
+
+.auth-button-red:hover {
     -fx-border-color: rgba(255, 255, 255, 0.7);
     -fx-cursor: hand;
 }
@@ -173,9 +193,9 @@
     -fx-cursor: hand;
 }
 
-.message-bar {
+.message-bar .text {
     -fx-font-family: 'Orbitron';
-    -fx-text-fill: rgba(233, 76, 76, 1);
+    -fx-fill: rgba(233, 76, 76, 1);
 }
 
 .scroll-pane {
@@ -225,3 +245,36 @@ Text {
 .notification-bar > .pane .close-button:hover {
     -fx-background-color: white;
 }
+
+.header-panel {
+    -fx-background-color: rgba(0, 20, 48, 1);
+    -fx-border-color: transparent transparent rgba(30, 52, 70, 0.6) transparent;
+    -fx-border-width: 0 0 3px 0;
+}
+
+.dialog-pane {
+    -fx-background-color: rgba(0, 20, 48, 1);
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-padding: 0;
+}
+
+.dialog-pane > * {
+    -fx-background-color: transparent;
+}
+
+.dialog-pane .content {
+    -fx-background-color: transparent;
+}
+
+.confirm-popup {
+    -fx-background-color: rgba(0, 20, 48, 1);
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-padding: 15;
+    -fx-border-style: solid;
+}
+

@@ -17,7 +17,7 @@ build.dependsOn shadowJar
 repositories {
     mavenLocal()
     mavenCentral()
-    maven { url 'https://nexus.gluonhq.com/nexus/content/repositories/releases/' }
+
 }
 // activate the Dagger GraphViz feature
 tasks.withType(JavaCompile).configureEach {
@@ -96,8 +96,6 @@ dependencies {
     // RxJava 3 CallAdapter
     implementation "com.squareup.okhttp3:logging-interceptor:4.10.0"
     implementation 'com.squareup.retrofit2:adapter-rxjava3:2.11.0'
-
-    implementation 'com.gluonhq:charm-glisten:6.2.3'
 /*
     Jackson fasterxml
     https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-core

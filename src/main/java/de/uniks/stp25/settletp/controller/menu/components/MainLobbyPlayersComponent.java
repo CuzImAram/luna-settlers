@@ -12,19 +12,19 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
-import javax.inject.Inject;
-
 @Component(view = "MainLobbyPlayersComponent.fxml")
 public class MainLobbyPlayersComponent extends HBox {
 
     public Scheduler fx_Scheduler = FulibFxApp.FX_SCHEDULER;
-    public Subscriber disposables = new Subscriber();
+    @Inject
+    public Subscriber subscriber;
 
     @FXML
     public HBox componentContainer;
@@ -83,15 +83,21 @@ public class MainLobbyPlayersComponent extends HBox {
      * sends a friendrequest to the player
      */
     public void handleAddFriendButton(ActionEvent actionEvent) {
-        Disposable dis = friendsService.sendFriendRequest(tokenProvider.getCurrentUser()._id(), player._id())
-                .observeOn(fx_Scheduler).subscribe(
-                        response -> {
-                            addFriendButton.setDisable(true);
-                            addFriendButton.setVisible(false);
-                        }, error -> {
-                            Dialog.error(error, "friendrequest failed");
-                        }
-                );
-        disposables.add(dis);
+        Disposable disposable = friendsService.sendFriendRequest(
+                tokenProvider.getCurrentUser()._id(), player._id())
+            .observeOn(fx_Scheduler).subscribe(
+                response -> {
+                    addFriendButton.setDisable(true);
+                    addFriendButton.setVisible(false);
+                }, error -> {
+                    Dialog.error(error, "friendrequest failed");
+                }
+            );
+        subscriber.subscribe(disposable);
+    }
+
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
     }
 }

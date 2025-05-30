@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.util.Dialog;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
@@ -48,6 +49,7 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.ControllerManager;
 import org.fulib.fx.controller.Subscriber;
+import retrofit2.HttpException;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
@@ -378,8 +380,20 @@ public class DirectMessageComponent extends AnchorPane {
                         .subscribe(
                                 message -> {
                                     logger.info("Message sent: {}", message);
+                                },
+                                error -> {
+                                   Dialog.showErrorAlert("Error sending message", error.getMessage());
                                 }
                         )
         );
+    }
+
+    /**
+     * Dispose all active subscriptions when the component is destroyed (fallback if closeMenu is
+     * not triggered).
+     */
+    @org.fulib.fx.annotation.event.OnDestroy
+    public void destroy() {
+        subscriber.dispose();
     }
 }

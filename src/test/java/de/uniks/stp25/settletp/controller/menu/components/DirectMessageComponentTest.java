@@ -2,8 +2,11 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
@@ -12,7 +15,6 @@ import de.uniks.stp25.settletp.controller.ControllerTest;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
-import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -21,8 +23,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
 import javafx.scene.text.Text;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 
 public class DirectMessageComponentTest extends ControllerTest {
@@ -50,13 +52,16 @@ public class DirectMessageComponentTest extends ControllerTest {
             .when(testComponent.groupsRepository()).getGroups();
 
         // initial messages
-        this.m1 = new de.uniks.stp25.settletp.model.Message("t1", "t1", "m1", OWN_USER._id(), "Hi");
-        this.m2 = new de.uniks.stp25.settletp.model.Message("t2", "t2", "m2", USER_2._id(), "Hello");
+        this.m1 = new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
+            "2025-05-30T07:58:26.751Z", "m1", OWN_USER._id(), "Hi");
+        this.m2 = new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
+            "2025-05-30T07:58:26.751Z", "m2", USER_2._id(), "Hello");
         doReturn(Observable.just(java.util.List.of(this.m1, this.m2)))
             .when(testComponent.messagesRepository()).getMessages(eq("groups"), eq(GROUP_ID));
 
         de.uniks.stp25.settletp.model.Message sent =
-            new de.uniks.stp25.settletp.model.Message("t3", "t3", "m3", OWN_USER._id(), "TestMsg");
+            new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
+                "2025-05-30T07:58:26.751Z", "m3", OWN_USER._id(), "TestMsg");
         doReturn(Observable.just(sent))
             .when(testComponent.messagesRepository())
             .createMessage(eq("groups"), eq(GROUP_ID), any());
@@ -87,7 +92,8 @@ public class DirectMessageComponentTest extends ControllerTest {
         assertEquals(2, msgBox.getChildren().size());
 
         de.uniks.stp25.settletp.model.Message m3 =
-            new de.uniks.stp25.settletp.model.Message("t4", "t4", "m4", USER_2._id(), "WSMsg");
+            new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
+                "2025-05-30T07:58:26.751Z", "m4", USER_2._id(), "WSMsg");
         Platform.runLater(() ->
             groupSubj.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
                 "groups." + GROUP_ID + ".messages.created", m3
@@ -105,7 +111,7 @@ public class DirectMessageComponentTest extends ControllerTest {
             .createMessage(eq("groups"), eq(GROUP_ID), any());
         assertEquals("", field.getText());
     }
-    
+
     @Test
     public void testUpdateAndDeleteFlow() {
         // Update existing message m1
@@ -132,7 +138,7 @@ public class DirectMessageComponentTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(1, msgBox.getChildren().size());
     }
-    
+
     @Test
     public void testCloseMenuHidesComponent() throws Exception {
         // Ensure component initially visible

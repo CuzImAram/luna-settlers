@@ -4,7 +4,6 @@ import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.Status;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.UserService;
@@ -17,6 +16,7 @@ import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import java.util.Map;
+import javafx.animation.PauseTransition;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
@@ -28,6 +28,7 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
@@ -175,6 +176,8 @@ public class RegisterController extends SimpleController {
             registerProgressIndicator.setVisible(false);
             return;
         }
+
+        JavaFxUtil.disableFor(signUpButton, Duration.seconds(10));
         Disposable disposable = userService.createUser(username, avatar, password1)
             .observeOn(fx_Scheduler)
             .subscribe(
@@ -187,8 +190,12 @@ public class RegisterController extends SimpleController {
                         .onErrorType(IOException.class, this::handleErrorServerError);
                     handler.handle(error);
                     registerProgressIndicator.setVisible(false);
+                    signUpButton.setDisable(false);
                 },
-                () -> registerProgressIndicator.setVisible(false)
+                () -> {
+                    registerProgressIndicator.setVisible(false);
+                    signUpButton.setDisable(false);
+                }
             );
         disposables.subscribe(disposable);
     }
@@ -258,7 +265,7 @@ public class RegisterController extends SimpleController {
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
         webSocketBus.initConnection();
         app.show("/login/mainLobby");
-        disposables.subscribe(userService.setStatus(loginResult.toUser(), Status.ONLINE).subscribe(
+        disposables.subscribe(userService.setStatus(loginResult.toUser(), "online").subscribe(
             user -> {
                 log.info("Register", "Set status to ONLINE for user: {}", user._id());
             },
