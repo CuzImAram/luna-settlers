@@ -67,13 +67,14 @@ public class WebSocketClient {
     }
 
     /**
-     * Closes the underlying websocket connection. After calling this method no further messages
+     * Closes the underlying websocket connection. After calling this method, no further messages
      * will be received and the client can be garbage-collected. It is safe to call this multiple
      * times.
      */
     public void close() {
         try {
-            if (webSocket != null && webSocket.getSession() != null && webSocket.getSession().isOpen()) {
+            if (webSocket != null && webSocket.getSession() != null && webSocket.getSession()
+                .isOpen()) {
                 log.info("WS", "Closing WebSocket session…");
                 webSocket.getSession().close();
             }

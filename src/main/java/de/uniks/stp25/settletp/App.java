@@ -6,13 +6,12 @@ import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.routing.Routes;
-import de.uniks.stp25.settletp.services.REST.GameManagementService;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.GameManagementService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import java.util.Objects;
 import java.io.IOException;
+import java.util.Objects;
 import java.util.logging.Level;
-
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
@@ -50,7 +49,7 @@ public class App extends FulibFxApp {
     @Override
     public void start(Stage primaryStage) {
 
-        // inject dependencies if not already set (e.g. by tests)
+        // inject dependencies if not already set (e.g., by tests)
         if (this.component == null) {
             this.component = DaggerMainComponent
                 .builder()
@@ -60,20 +59,25 @@ public class App extends FulibFxApp {
         }
 
         // Load custom font
-        Font.loadFont(getClass().getResource(
-                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf")
+        Font.loadFont(Objects.requireNonNull(getClass().getResource(
+                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"))
             .toExternalForm(), 12);
 
         try {
-            //set the icon on the computer taskbar (window) and dock (macOs)
-            primaryStage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
+            //set the icon on the computer taskbar (window) and dock (macOS)
+            primaryStage.getIcons().add(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
 
-            // set first scene
+            // set the first scene
             super.start(primaryStage);
 
-            //set the icon on the computer taskbar (window) and dock (macOs)
-            System.out.println(getClass().getResource("/de/uniks/stp25/settletp/assets/icons/app_icon.png"));
-            primaryStage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
+            //set the icon on the computer taskbar (window) and dock (macOS)
+            System.out.println(
+                getClass().getResource("/de/uniks/stp25/settletp/assets/icons/app_icon.png"));
+            primaryStage.getIcons().add(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
 
             // stage formatting
             primaryStage.setWidth(900);
@@ -141,7 +145,7 @@ public class App extends FulibFxApp {
             try {
                 client.cache().close();
             } catch (IOException e) {
-                e.printStackTrace();
+                log.error("Logout", "error while shutdown HttpClient", e);
             }
         }
     }

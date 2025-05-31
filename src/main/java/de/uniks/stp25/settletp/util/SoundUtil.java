@@ -1,14 +1,13 @@
 package de.uniks.stp25.settletp.util;
 
+import java.net.URL;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 
-import javax.sound.sampled.*;
-import java.io.File;
-import java.io.IOException;
-import java.net.URL;
-
 public class SoundUtil {
+
+    public static final AppLogger log = AppLogger.of(SoundUtil.class);
+
     static {
         new javafx.embed.swing.JFXPanel(); // initialize JavaFX toolkit
     }
@@ -19,6 +18,7 @@ public class SoundUtil {
         try {
             URL soundUrl = SoundUtil.class.getResource(resourcePath);
             if (soundUrl == null) {
+                log.error("Sound", "Sound resource not found: {}", resourcePath);
                 System.err.println("Sound not found: " + resourcePath);
                 return;
             }
@@ -32,17 +32,15 @@ public class SoundUtil {
             mediaPlayer.setVolume(1.0);
             mediaPlayer.setMute(false);
 
-            mediaPlayer.setOnReady(() -> {
-                System.out.println("Media is ready");
-                mediaPlayer.play();
-            });
+            mediaPlayer.setOnReady(() -> mediaPlayer.play());
 
-
-            mediaPlayer.statusProperty().addListener((obs, oldStatus, newStatus) ->
-                    System.out.println("MediaPlayer status changed: " + newStatus));
+            mediaPlayer.statusProperty()
+                .addListener(
+                    (obs, oldStatus, newStatus) ->
+                        log.error("Sound", "MediaPlayer status changed: {}", newStatus));
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Sound", "error while playing sound", e);
         }
     }
 }

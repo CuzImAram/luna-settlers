@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.REST.MessageService;
+import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import javafx.beans.binding.Bindings;
@@ -31,6 +31,7 @@ import java.util.Objects;
 
 @Component(view = "MessageComponent.fxml")
 public class MessageComponent extends HBox {
+
     private static final Logger log = LogManager.getLogger(MessageComponent.class);
 
     @FXML
@@ -75,9 +76,9 @@ public class MessageComponent extends HBox {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
         timeStamp.setText(cestTime.format(formatter));
 
-        // Wrap text to message box width minus 10px padding
+        // Wrap text to message box width minus 10 px padding
         messageText.wrappingWidthProperty().bind(
-                Bindings.subtract(messageBox.widthProperty(), 10)
+            Bindings.subtract(messageBox.widthProperty(), 10)
         );
 
         // Determine ownership
@@ -93,21 +94,21 @@ public class MessageComponent extends HBox {
         Popup deletePopup = new Popup();
         Button deleteButton = new Button("Delete");
         deleteButton.setStyle("-fx-background-color: #831707;" +
-                "-fx-background-radius: 10;" +
-                " -fx-text-fill: white;" +
-                " -fx-border-radius: 10;" +
-                "-fx-border-width: 2;" +
-                " -fx-border-color: #4B282A;" +
-                " -fx-font-size: 24px;" +
-                " -fx-padding: 6 12;");
+            "-fx-background-radius: 10;" +
+            " -fx-text-fill: white;" +
+            " -fx-border-radius: 10;" +
+            "-fx-border-width: 2;" +
+            " -fx-border-color: #4B282A;" +
+            " -fx-font-size: 24px;" +
+            " -fx-padding: 6 12;");
         deletePopup.getContent().add(deleteButton);
 
         // === Confirmation Popup ===
         Popup confirmPopup = new Popup();
         VBox confirmBox = new VBox(10);
         confirmBox.getStylesheets().add(Objects.requireNonNull(Dialog.class.getResource(
-                        "/de/uniks/stp25/settletp/style/general.css"
-                )).toExternalForm()
+                "/de/uniks/stp25/settletp/style/general.css"
+            )).toExternalForm()
         );
         confirmBox.getStyleClass().add("confirm-popup");
         Label confirmLabel = new Label("Are you sure?");
@@ -128,7 +129,7 @@ public class MessageComponent extends HBox {
 
         // === Event handlers ===
 
-        // Show delete popup on right-click
+        // Show the delete popup on right-click
         bubble.setOnMousePressed(event -> {
             if (event.getButton() == MouseButton.SECONDARY && isOwn) {
                 deletePopup.show(bubble, event.getScreenX(), event.getScreenY());
@@ -137,7 +138,7 @@ public class MessageComponent extends HBox {
             }
         });
 
-        // Hide delete popup on other clicks
+        // Hide the delete popup on other clicks
         this.setOnMousePressed(event -> {
             if (event.getButton() != MouseButton.SECONDARY) {
                 deletePopup.hide();
@@ -145,7 +146,7 @@ public class MessageComponent extends HBox {
             }
         });
 
-        // Show confirmation popup when delete is clicked
+        // Show a confirmation popup when delete is clicked
         deleteButton.setOnAction(e -> {
             deletePopup.hide();
             confirmPopup.show(bubble, deletePopup.getX(), deletePopup.getY());
@@ -163,12 +164,13 @@ public class MessageComponent extends HBox {
 
     private void deleteMessage() {
         subscriber.subscribe(
-                this.messageService.deleteMessage("groups", groupId, this.messageItem._id())
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                                message -> logger.info("Message Component", "Message deleted successfully"),
-                                throwable -> logger.error("Message Component", "Error deleting message", throwable)
-                        )
+            this.messageService.deleteMessage("groups", groupId, this.messageItem._id())
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    message -> logger.info("Message Component", "Message deleted successfully"),
+                    throwable -> logger.error("Message Component", "Error deleting message",
+                        throwable)
+                )
         );
     }
 }

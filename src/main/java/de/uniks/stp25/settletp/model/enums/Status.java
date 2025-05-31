@@ -5,7 +5,7 @@ public enum Status {
     ONLINE("online"),
     OFFLINE("offline");
 
-    String status;
+    final String status;
 
     Status(String status) {
         this.status = status;

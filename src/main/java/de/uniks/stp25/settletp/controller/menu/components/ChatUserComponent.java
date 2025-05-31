@@ -3,9 +3,10 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import java.util.Objects;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -86,10 +87,12 @@ public class ChatUserComponent extends AnchorPane {
     }
 
     private static final Image OFFLINE_STATUS_ICON = new Image(
-            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/offline.png").toExternalForm()
+        Objects.requireNonNull(ChatUserComponent.class.getResource(
+            "/de/uniks/stp25/settletp/assets/icons/offline.png")).toExternalForm()
     );
     private static final Image ONLINE_STATUS_ICON = new Image(
-            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png").toExternalForm()
+        Objects.requireNonNull(ChatUserComponent.class.getResource(
+            "/de/uniks/stp25/settletp/assets/icons/online.png")).toExternalForm()
     );
 
     private final Map<String, DirectMessageComponent> directMessages = new HashMap<>();
@@ -108,7 +111,9 @@ public class ChatUserComponent extends AnchorPane {
     @OnRender
     public void render() {
         String currentUserId = tokenProvider.getCurrentUser()._id();
-        if (user == null) return;
+        if (user == null) {
+            return;
+        }
 
         username.setText(user.name());
         Image avatarImage = AvatarCache.get(user.avatar(), 32, 32);
@@ -120,25 +125,24 @@ public class ChatUserComponent extends AnchorPane {
         declineButton.setOnMouseClicked(this::handleDeclineRequest);
 
         boolean isFriend = friends.stream().anyMatch(friend ->
-                "accepted".equals(friend.status()) &&
-                        (
-                                friend.from().equals(currentUserId) && friend.to().equals(user._id()) ||
-                                        friend.from().equals(user._id()) && friend.to().equals(currentUserId)
-                        )
+            "accepted".equals(friend.status()) &&
+                (
+                    friend.from().equals(currentUserId) && friend.to().equals(user._id()) ||
+                        friend.from().equals(user._id()) && friend.to().equals(currentUserId)
+                )
         );
 
         boolean requestSent = friends.stream().anyMatch(friend ->
-                "requested".equals(friend.status()) &&
-                        friend.from().equals(currentUserId) &&
-                        friend.to().equals(user._id())
+            "requested".equals(friend.status()) &&
+                friend.from().equals(currentUserId) &&
+                friend.to().equals(user._id())
         );
 
         boolean gotRequest = friends.stream().anyMatch(friend ->
-                "requested".equals(friend.status()) &&
-                        friend.from().equals(user._id()) &&
-                        friend.to().equals(currentUserId)
+            "requested".equals(friend.status()) &&
+                friend.from().equals(user._id()) &&
+                friend.to().equals(currentUserId)
         );
-
 
 // ✅ Show correct UI button(s)
         if (isFriend || requestSent) {
@@ -162,7 +166,7 @@ public class ChatUserComponent extends AnchorPane {
             friendButtons.setManaged(false);
         }
 
-        // Show "Add Friend" button only when hovering over the player entry
+        // Show the "Add Friend" button only when hovering over the player entry
         playerEntry.setOnMouseEntered(e -> {
             if (!isFriend && !requestSent && !gotRequest) {
                 singleAddButton.setVisible(true);
@@ -180,18 +184,17 @@ public class ChatUserComponent extends AnchorPane {
             statusIcon.setImage(ONLINE_STATUS_ICON);
         }
 
-
-        // Preload chat component for this user
+        // Preload the chat component for this user
         if (!directMessages.containsKey(user._id())) {
             directMessages.put(user._id(), app.initAndRender(directMessageControllerProvider.get(),
-                    Map.of("chatPartner", user,
-                            "newMessages", newMessages,
-                            "friends", friends)));
+                Map.of("chatPartner", user,
+                    "newMessages", newMessages,
+                    "friends", friends)));
         }
     }
 
     /**
-     * Cleanup when component is destroyed.
+     * Cleanup when a component is destroyed.
      */
     @org.fulib.fx.annotation.event.OnDestroy
     public void destroy() {
@@ -210,63 +213,64 @@ public class ChatUserComponent extends AnchorPane {
 
 
     private void handleDeclineRequest(MouseEvent mouseEvent) {
-        this.friendsService.deleteFriend(tokenProvider.getCurrentUser()._id(), user._id())
+        subscriber.subscribe(
+            this.friendsService.deleteFriend(tokenProvider.getCurrentUser()._id(), user._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                        response -> {
-                            log.info(
-                                    "Friend Service",
-                                    "Friend request declined successfully"
-                            );
-                        },
-                        error -> {
-                            log.error(
-                                    "Friend Service",
-                                    "Error declining friend request: " + error.getMessage()
-                            );
-                        }
-                );
+                    response -> log.info(
+                        "Friend Service",
+                        "Friend request declined successfully"
+                    ),
+                    error -> log.error(
+                        "Friend Service",
+                        "Error declining friend request: " + error.getMessage()
+                    )
+                )
+        );
     }
 
     private void handleAcceptRequest(MouseEvent mouseEvent) {
-        this.friendsService.answerRequest(user._id(), tokenProvider.getCurrentUser()._id(), "accepted")
+        subscriber.subscribe(
+            this.friendsService.answerRequest(
+                    user._id(),
+                    tokenProvider.getCurrentUser()._id(),
+                    "accepted")
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                        response -> {
-                            log.info(
-                                    "Friend Service",
-                                    "Friend request accepted successfully"
-                            );
-                        },
-                        error -> {
-                            log.error(
-                                    "Friend Service",
-                                    "Error accepting friend request: " + error.getMessage()
-                            );
-                        }
-                );
-
+                    response -> log.info(
+                        "Friend Service",
+                        "Friend request accepted successfully"
+                    ),
+                    error -> log.error(
+                        "Friend Service",
+                        "Error accepting friend request: " + error.getMessage()
+                    ))
+        );
     }
 
 
     private void sendFriendRequest(MouseEvent mouseEvent) {
-        this.friendsService.sendFriendRequest(tokenProvider.getCurrentUser()._id(), user._id())
+        subscriber.subscribe(
+            this.friendsService.sendFriendRequest(tokenProvider.getCurrentUser()._id(), user._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                        response -> {
-                            // Handle successful friend request
-                            System.out.println("Friend request sent successfully");
-                        },
-                        error -> {
-                            // Handle error
-                            System.err.println("Error sending friend request: " + error.getMessage());
-                        }
-                );
+                    response -> {
+                        // Handle a successful friend request
+                        System.out.println("Friend request sent successfully");
+                    },
+                    error -> {
+                        // Handle error
+                        System.err.println("Error sending friend request: " + error.getMessage());
+                    }
+                )
+        );
     }
 
     private void handleOpenChatWithUser(MouseEvent mouseEvent) {
         DirectMessageComponent directMessageComponent = directMessages.get(user._id());
-        if (directMessageComponent == null) return;
+        if (directMessageComponent == null) {
+            return;
+        }
         newMessages.removeIf(user -> user._id().equals(this.user._id()));
 
         directMessageComponent.prepare(overlayPane);

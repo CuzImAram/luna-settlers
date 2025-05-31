@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -57,7 +57,7 @@ public class GamesComponent extends HBox {
      */
     @OnRender
     public void popup() {
-        String player = (game.members() == 1)? " player": " players";
+        String player = (game.members() == 1) ? " player" : " players";
         String message = "game " + "open" + "\n with " + game.members() + player;
         Tooltip tt = new Tooltip(message);
         Tooltip.install(gameNameLabel, tt);
@@ -73,7 +73,7 @@ public class GamesComponent extends HBox {
     }
 
     /**
-     * joins the game, when join button is clicked
+     * joins the game when the join button is clicked
      */
     @FXML
     public void handleJoinGameButton() {
@@ -81,17 +81,17 @@ public class GamesComponent extends HBox {
     }
 
     /**
-     * joins the game, when the component is double clicked
+     * joins the game when the component is double clicked
      */
     @FXML
-    public void handleMouseClicked(){
+    public void handleMouseClicked() {
         joinGame();
     }
 
     /**
      * joins the game
      */
-    private void joinGame(){
+    private void joinGame() {
         JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
         app.initAndRender(joinGameComponent, Map.of("game", game));
         overlayPane.getChildren().add(joinGameComponent);

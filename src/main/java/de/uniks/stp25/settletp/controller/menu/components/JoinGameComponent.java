@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.fxml.FXML;
@@ -56,7 +56,7 @@ public class JoinGameComponent extends VBox {
     public void initialize() {
         setVisible(true);
         handleFillGameName();
-        // synchronise password field with visible password field
+        // synchronize password field with visible password field
         passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
     }
 
@@ -78,21 +78,21 @@ public class JoinGameComponent extends VBox {
     }
 
     /**
-     * joins the game, when join button is clicked
+     * joins the game when the join button is clicked
      */
     @FXML
     public void handleJoinGameButton() {
         JavaFxUtil.disableFor(joinGameButton, Duration.seconds(5));
         String password = passwordField.getText();
         Disposable dis = gameMembersService.createGameMember(game._id(), false, password)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
         subscriber.subscribe(dis);
 
     }
 
     /**
-     * handles the error, if joining the game failed
+     * handles the error if joining the game failed
      */
     private void handleJoinGameError(Throwable throwable) {
         errorLabel.setVisible(true);
@@ -124,7 +124,7 @@ public class JoinGameComponent extends VBox {
     }
 
     /**
-     * joins the game, when entering the password was successful
+     * joins the game when entering the password was successful
      */
     public void handleJoinGameSuccess(Member member) {
         app.show("gameLobby", Map.of("game", game));

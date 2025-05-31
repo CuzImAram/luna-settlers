@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -100,7 +100,7 @@ public class ChatMessageComponent extends HBox {
     }
 
     /**
-     * Bind this component's width and its message box relative to parent container width.
+     * Bind this component's width and its message box relative to the parent container width.
      */
     private void bindToParent() {
         Parent p = getParent();

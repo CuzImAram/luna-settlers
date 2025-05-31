@@ -16,8 +16,8 @@ public enum PasswordResponse {
     NO_SPACE("Password must not contain spaces.", string -> string.contains(" "));
 
 
-    String message;
-    Predicate<String> validator;
+    final String message;
+    final Predicate<String> validator;
 
     PasswordResponse(String message, Predicate<String> validator) {
         this.message = message;

@@ -13,7 +13,6 @@ import java.util.function.Predicate;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
@@ -137,7 +136,7 @@ public class WebSocketBus {
     public void dispose() {
         APP_LOGGER.info("WS-Bus", "Disposing WebSocketBus and unsubscribing from all events");
         subscriber.dispose();
-        // Close underlying WebSocket connection to stop any further server messages
+        // Close the underlying WebSocket connection to stop any further server messages
         if (webSocketClient != null) {
             webSocketClient.close();
         }

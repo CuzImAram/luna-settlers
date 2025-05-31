@@ -6,9 +6,9 @@ import java.util.function.Consumer;
 import retrofit2.HttpException;
 
 /**
- * ErrorHandler is a utility class that provides a way to handle errors in a flexible manner. It
- * allows you to define custom error handlers for specific HTTP status codes and error types. If no
- * specific handler is defined, it will use a default handler.
+ * ErrorHandler is a utility class that provides a way to handle errors flexibly. It allows you to
+ * define custom error handlers for specific HTTP status codes and error types. If no specific
+ * handler is defined, it will use a default handler.
  */
 public class ErrorHandler {
 
@@ -46,6 +46,7 @@ public class ErrorHandler {
      * @param <T>     The type of the error.
      * @return The current instance of ErrorHandler for method chaining.
      */
+    @SuppressWarnings("unchecked") // warning unnecessary, as we ensure type safety
     public <T extends Throwable> ErrorHandler onErrorType(Class<T> type, Consumer<T> handler) {
         errorTypeHandlers.put(type, (Consumer<Throwable>) handler);
         return this;

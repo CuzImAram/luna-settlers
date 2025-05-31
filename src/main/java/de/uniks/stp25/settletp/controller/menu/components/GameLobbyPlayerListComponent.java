@@ -3,7 +3,7 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.GameCache;
-import de.uniks.stp25.settletp.services.REST.GameMembersService;
+import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;

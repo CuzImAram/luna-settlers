@@ -18,6 +18,7 @@ public class MainModule {
         return app;
     }
 
+    @SuppressWarnings("SameReturnValue") // no other value is needed
     @Provides
     @Singleton
     Scheduler fx_scheduler() {

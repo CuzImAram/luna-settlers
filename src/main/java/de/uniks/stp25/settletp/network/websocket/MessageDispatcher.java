@@ -14,23 +14,15 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
 
     public static final AppLogger log = AppLogger.of(MessageDispatcher.class);
 
-    private static class PatternHandler {
-
-        Pattern pattern;
-        Consumer<String> handler;
-
-        PatternHandler(Pattern pattern, Consumer<String> handler) {
-            this.pattern = pattern;
-            this.handler = handler;
-        }
+    private record PatternHandler(Pattern pattern, Consumer<String> handler) {
 
         @Override
         public boolean equals(Object obj) {
-            if (!(obj instanceof PatternHandler other)) {
+            if (!(obj instanceof PatternHandler(Pattern pattern1, Consumer<String> handler1))) {
                 return false;
             }
-            return pattern.pattern().equals(other.pattern.pattern()) && handler.equals(
-                other.handler);
+            return pattern.pattern().equals(pattern1.pattern()) && handler.equals(
+                handler1);
         }
 
         @Override

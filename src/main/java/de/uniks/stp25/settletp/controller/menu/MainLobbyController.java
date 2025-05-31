@@ -11,23 +11,21 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.REST.AuthService;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
-import de.uniks.stp25.settletp.services.REST.GameService;
-import de.uniks.stp25.settletp.services.REST.GroupsService;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.AuthService;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
+import de.uniks.stp25.settletp.services.rest.GameService;
+import de.uniks.stp25.settletp.services.rest.GroupsService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
-
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
-
+import java.util.Objects;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -42,13 +40,9 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-
 import javax.inject.Inject;
 import javax.inject.Provider;
-
-import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
@@ -57,6 +51,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
+import org.jetbrains.annotations.NotNull;
 
 @Title("Luna Settlers")
 @Controller
@@ -119,13 +114,12 @@ public class MainLobbyController extends SimpleController {
     @Inject
     WebSocketBus webSocketBus;
 
-    public ObservableList<User> users = FXCollections.observableArrayList();
-    private SortedList<User> sortedUsers;
+    public final ObservableList<User> users = FXCollections.observableArrayList();
 
-    public ObservableList<Game> gamesList = FXCollections.observableArrayList();
+    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
     public SortedList<Game> sortedGames;
 
-    public ObservableList<Friend> friendList = FXCollections.observableArrayList();
+    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
 
     @Inject
     AuthService authService;
@@ -150,35 +144,33 @@ public class MainLobbyController extends SimpleController {
         // stage formatting
         Platform.runLater(() -> {
             app.stage().setResizable(true);
-            // Prevent window from being resized below 900x600
+            // Prevent a window from being resized below 900x600
             app.stage().setMinWidth(900);
             app.stage().setMinHeight(600);
             app.stage().setWidth(1536);
             app.stage()
-                    .setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
+                .setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
             app.stage().centerOnScreen();
         });
         disposables.subscribe(
-                this.userService.updateUser(
-                        tokenProvider.getCurrentUser()._id(),
-                        null,
-                        "online",
-                        null,
-                        null
-                ).observeOn(fx_Scheduler).subscribe(user -> {
-                            log.info("Login", "Set status to online for user: {}", user._id());
-                        },
-                        throwable -> {
-                            log.error("Login", "Failed to update user", throwable);
-                        }));
+            this.userService.updateUser(
+                tokenProvider.getCurrentUser()._id(),
+                null,
+                "online",
+                null,
+                null
+            ).observeOn(fx_Scheduler).subscribe(user ->
+                    log.info("Login", "Set status to online for user: {}", user._id()),
+                throwable ->
+                    log.error("Login", "Failed to update user", throwable)));
     }
 
     @OnRender(1)
     public void prepareBurgerMenu() {
         burgerMenuComponent = burgerMenuComponentProvider.get();
         app.initAndRender(burgerMenuComponent, Map.of(
-                "parent", overlayPane,
-                "button", burgerMenuButton
+            "parent", overlayPane,
+            "button", burgerMenuButton
         ));
         burgerMenuComponent.prepare();
     }
@@ -199,27 +191,25 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void connectGamesToWS() {
         subscriber.subscribe(
-                this.webSocketBus.gameEvents(
-                                gameEvent -> gameEvent.data != null)
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                gameEvt -> {
-                                    if (gameEvt.event.contains("created")) {
-                                        gamesList.add(gameEvt.data);
-                                    } else if (gameEvt.event.contains("updated")) {
-                                        for (int i = 0; i < gamesList.size(); i++) {
-                                            if (gamesList.get(i)._id().equals(gameEvt.data._id())) {
-                                                gamesList.set(i, gameEvt.data);
-                                            }
-                                        }
-                                    } else if (gameEvt.event.contains("deleted")) {
-                                        gamesList.removeIf(game -> game._id().equals(gameEvt.data._id()));
-                                    }
-                                },
-                                error -> {
-                                    Dialog.error(error, "updating Games failed");
+            this.webSocketBus.gameEvents(
+                    gameEvent -> gameEvent.data() != null)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    gameEvt -> {
+                        if (gameEvt.event().contains("created")) {
+                            gamesList.add(gameEvt.data());
+                        } else if (gameEvt.event().contains("updated")) {
+                            for (int i = 0; i < gamesList.size(); i++) {
+                                if (gamesList.get(i)._id().equals(gameEvt.data()._id())) {
+                                    gamesList.set(i, gameEvt.data());
                                 }
-                        )
+                            }
+                        } else if (gameEvt.event().contains("deleted")) {
+                            gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                        }
+                    },
+                    error -> Dialog.error(error, "updating Games failed")
+                )
         );
     }
 
@@ -227,61 +217,57 @@ public class MainLobbyController extends SimpleController {
     @OnInit
     public void initGames() {
         subscriber.subscribe(
-                this.gameService.getGames()
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                gamesRes -> {
-                                    this.gamesList.addAll(gamesRes);
-                                    log.info("Lobby", "Loaded Games");
-                                },
-                                error -> {
-                                    log.error("Lobby", error.getMessage());
-                                }
+            this.gameService.getGames()
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    gamesRes -> {
+                        this.gamesList.addAll(gamesRes);
+                        log.info("Lobby", "Loaded Games");
+                    },
+                    error -> log.error("Lobby", error.getMessage())
 
-                        )
+                )
         );
     }
 
     @OnInit
     public void initUsers() {
         subscriber.subscribe(
-                this.userService.getUsers()
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                usersRes -> {
-                                    this.users.addAll(usersRes);
-                                    log.info("Lobby", "Loaded Users");
-                                },
-                                error -> {
-                                    log.error("Lobby", error.getMessage());
-                                }
-                        )
+            this.userService.getUsers()
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    usersRes -> {
+                        this.users.addAll(usersRes);
+                        log.info("Lobby", "Loaded Users");
+                    },
+                    error -> log.error("Lobby", error.getMessage())
+                )
         );
     }
 
     @OnRender
     public void renderGames() {
         this.sortedGames = new SortedList<>(
-                gamesList,
-                Comparator.comparing(Game::createdAt).reversed()
+            gamesList,
+            Comparator.comparing(Game::createdAt).reversed()
         );
         this.gamesListView.setItems(sortedGames);
         this.gamesListView.setCellFactory(
-                listView -> new ListCell<>() {
-                    @Override
-                    protected void updateItem(Game game, boolean empty) {
-                        super.updateItem(game, empty);
-                        if (empty || game == null) {
-                            setGraphic(null);
-                        } else {
-                            GamesComponent gamesComponent = app.initAndRender(
-                                    gamesComponentProvider.get(),
-                                    Map.of("item", game, "overlayPane", overlayPane)
-                            );
-                            setGraphic(gamesComponent);
-                        }
+            listView -> new ListCell<>() {
+                @Override
+                protected void updateItem(Game game, boolean empty) {
+                    super.updateItem(game, empty);
+                    if (empty || game == null) {
+                        setGraphic(null);
+                    } else {
+                        GamesComponent gamesComponent = app.initAndRender(
+                            gamesComponentProvider.get(),
+                            Map.of("item", game, "overlayPane", overlayPane)
+                        );
+                        setGraphic(gamesComponent);
                     }
                 }
+            }
         );
     }
 
@@ -290,40 +276,51 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void renderPlayers() {
+        SortedList<User> sortedUsers = getUserSortedList();
+        this.playersListView.setItems(sortedUsers);
+        this.playersListView.setCellFactory(
+            listView -> new ListCell<>() {
+                @Override
+                protected void updateItem(User user, boolean empty) {
+                    super.updateItem(user, empty);
+                    if (empty || user == null) {
+                        setGraphic(null);
+                    } else {
+                        MainLobbyPlayersComponent playerComponent = app.initAndRender(
+                            playersComponentProvider.get(),
+                            Map.of("player", user)
+                        );
+                        setGraphic(playerComponent);
+                    }
+                }
+            }
+        );
+    }
+
+    @NotNull
+    private SortedList<User> getUserSortedList() {
         User currentUser = tokenProvider.getCurrentUser();
 
         FilteredList<User> filteredUsers = new FilteredList<>(users, user ->
-                !user._id().equals(currentUser._id())
+            !user._id().equals(currentUser._id())
         );
 
-        this.sortedUsers = new SortedList<>(
-                filteredUsers,
-                Comparator
-                        // "online" before "offline"
-                        .comparing((User u) -> {
-                            String status = u.status().toLowerCase();
-                            return status.equals("online") ? 0 : 1; // online = 0, offline = 1
-                        })
-                        // Then by name
-                        .thenComparing(User::name, String.CASE_INSENSITIVE_ORDER)
-        );
-        this.playersListView.setItems(sortedUsers);
-        this.playersListView.setCellFactory(
-                listView -> new ListCell<>() {
-                    @Override
-                    protected void updateItem(User user, boolean empty) {
-                        super.updateItem(user, empty);
-                        if (empty || user == null) {
-                            setGraphic(null);
-                        } else {
-                            MainLobbyPlayersComponent playerComponent = app.initAndRender(
-                                    playersComponentProvider.get(),
-                                    Map.of("player", user)
-                            );
-                            setGraphic(playerComponent);
-                        }
-                    }
-                }
+        // "online" before "offline"
+        // online = 0, offline = 1
+        // Then by name
+        // "online" before "offline"
+        // online = 0, offline = 1
+        // Then by name
+        return new SortedList<>(
+            filteredUsers,
+            Comparator
+                // "online" before "offline"
+                .comparing((User u) -> {
+                    String status = u.status().toLowerCase();
+                    return status.equals("online") ? 0 : 1; // online = 0, offline = 1
+                })
+                // Then by name
+                .thenComparing(User::name, String.CASE_INSENSITIVE_ORDER)
         );
     }
 
@@ -333,38 +330,24 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void connectPlayersToWS() {
         subscriber.subscribe(
-                this.webSocketBus.userEvents(
-                                userEvent -> userEvent.data != null)
-                        .observeOn(fx_Scheduler).subscribe(
-                                userEvt -> {
-                                    if (userEvt.event.contains("created")) {
-                                        users.add(userEvt.data);
-                                    } else if (userEvt.event.contains("updated")) {
-                                        for (int i = 0; i < users.size(); i++) {
-                                            if (users.get(i)._id().equals(userEvt.data._id())) {
-                                                users.set(i, userEvt.data);
-                                            }
-                                        }
-                                    } else if (userEvt.event.contains("deleted")) {
-                                        users.removeIf(user -> user._id().equals(userEvt.data._id()));
-                                    }
-                                },
-                                error -> {
-                                    Dialog.error(error, "updating player failed");
-                                }
-                        )
+            this.webSocketBus.userEvents(
+                    userEvent -> userEvent.data() != null)
+                .observeOn(fx_Scheduler).subscribe(
+                    this::updateUserList,
+                    error -> Dialog.error(error, "updating player failed")
+                )
         );
     }
 
 
     private void ensureSoundIconsLoaded() {
         if (MUTED_ICON == null) {
-            MUTED_ICON = new Image(ChatUserComponent.class.getResource(
-                    "/de/uniks/stp25/settletp/assets/icons/mute_sound.png").toExternalForm());
+            MUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
+                "/de/uniks/stp25/settletp/assets/icons/mute_sound.png")).toExternalForm());
         }
         if (UNMUTED_ICON == null) {
-            UNMUTED_ICON = new Image(ChatUserComponent.class.getResource(
-                    "/de/uniks/stp25/settletp/assets/icons/sound.png").toExternalForm());
+            UNMUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
+                "/de/uniks/stp25/settletp/assets/icons/sound.png")).toExternalForm());
         }
     }
 
@@ -414,40 +397,33 @@ public class MainLobbyController extends SimpleController {
     public void handleLogoutButton() {
         JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
         Disposable dis = authService.logout()
-                .observeOn(fx_Scheduler).subscribe(
-                        response -> {
-                            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline").subscribe(
-                                    response2 -> {
-                                    },
-                                    error2 -> {
-                                        Dialog.error(error2, "set Offline failed");
-                                    }
-                            );
-                            subscriber.subscribe(dis2);
-                            app.show("/login/login");
-                        }, error -> {
-                            Dialog.error(error, "logout failed");
-                        }
-                );
-        disposables.add(dis);
+            .observeOn(fx_Scheduler).subscribe(
+                response -> {
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(),
+                        "offline").subscribe(
+                        response2 -> {
+                        },
+                        error2 -> Dialog.error(error2, "set Offline failed")
+                    );
+                    subscriber.subscribe(dis2);
+                    app.show("/login/login");
+                }, error -> Dialog.error(error, "logout failed")
+            );
+        disposables.subscribe(dis);
     }
 
     /**
-     * gets the players freinds from the server, sorts and puts them in the local frindlist
+     * gets the players friends from the server, sorts and puts them in the local frindlist
      * variable
      */
-    @OnRender(0)
+    @OnRender
     public void getFriends() {
         disposables.subscribe(
-                friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
-                        .observeOn(fx_Scheduler).subscribe(
-                                friends -> {
-                                    friendList.addAll(friends);
-                                },
-                                error -> {
-                                    Dialog.error(error, "loading friends failed");
-                                }
-                        ));
+            friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
+                .observeOn(fx_Scheduler).subscribe(
+                    friendList::addAll,
+                    error -> Dialog.error(error, "loading friends failed")
+                ));
     }
 
     /**
@@ -456,34 +432,31 @@ public class MainLobbyController extends SimpleController {
     @OnRender(2)
     public void connectFriendToWS() {
         disposables.subscribe(
-                this.webSocketBus.friendEvents(
-                                friendEvent -> friendEvent.data != null)
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                                evt -> {
+            this.webSocketBus.friendEvents(
+                    friendEvent -> friendEvent.data() != null)
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    evt -> {
 
-                                    if (evt.event.contains("created")) {
-                                        friendList.add(evt.data);
-                                    } else if (evt.event.contains("updated")) {
-                                        for (int i = 0; i < friendList.size(); i++) {
-                                            if (evt.data._id().equals(friendList.get(i)._id())) {
-                                                friendList.set(i, evt.data);
-                                            }
-                                        }
-                                    } else if (evt.event.contains("deleted")) {
-                                        friendList.removeIf(friend -> evt.data._id().equals(friend._id()));
-                                    }
-                                },
-                                error -> {
-                                    Dialog.error(error, "updating friends failed");
+                        if (evt.event().contains("created")) {
+                            friendList.add(evt.data());
+                        } else if (evt.event().contains("updated")) {
+                            for (int i = 0; i < friendList.size(); i++) {
+                                if (evt.data()._id().equals(friendList.get(i)._id())) {
+                                    friendList.set(i, evt.data());
                                 }
-                        )
+                            }
+                        } else if (evt.event().contains("deleted")) {
+                            friendList.removeIf(friend -> evt.data()._id().equals(friend._id()));
+                        }
+                    },
+                    error -> Dialog.error(error, "updating friends failed")
+                )
         );
     }
 
     /**
-     * returns true, if the provided user has a requested or accepted friendrequest with the
-     * player.
+     * returns true if the provided user has a requested or accepted friendrequest with the player.
      */
     public boolean isFriend(User user) {
         for (Friend friend : friendList) {
@@ -492,5 +465,19 @@ public class MainLobbyController extends SimpleController {
             }
         }
         return false;
+    }
+
+    private void updateUserList(Event<User> userEvt) {
+        if (userEvt.event().contains("created")) {
+            users.add(userEvt.data());
+        } else if (userEvt.event().contains("updated")) {
+            for (int i = 0; i < users.size(); i++) {
+                if (users.get(i)._id().equals(userEvt.data()._id())) {
+                    users.set(i, userEvt.data());
+                }
+            }
+        } else if (userEvt.event().contains("deleted")) {
+            users.removeIf(user -> user._id().equals(userEvt.data()._id()));
+        }
     }
 }

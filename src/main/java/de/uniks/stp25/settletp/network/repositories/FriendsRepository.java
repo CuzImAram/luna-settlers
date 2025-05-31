@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.network.repositories;
 
 import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.UpdateFriendDto;
 import io.reactivex.rxjava3.core.Observable;
 import retrofit2.http.*;
@@ -17,7 +16,8 @@ public interface FriendsRepository {
     Observable<Friend> requestFriend(@Path("from") String from, @Path("to") String to);
 
     @PATCH("users/{from}/friends/{to}")
-    Observable<Friend> updateFriendStatus(@Path("from") String from, @Path("to") String to, @Body UpdateFriendDto updateFriendDto);
+    Observable<Friend> updateFriendStatus(@Path("from") String from, @Path("to") String to,
+        @Body UpdateFriendDto updateFriendDto);
 
     @DELETE("users/{from}/friends/{to}")
     Observable<Friend> deleteFriend(@Path("from") String from, @Path("to") String to);

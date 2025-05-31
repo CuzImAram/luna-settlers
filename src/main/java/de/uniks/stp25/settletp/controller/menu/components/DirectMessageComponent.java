@@ -1,29 +1,29 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
-import de.uniks.stp25.settletp.util.Dialog;
-import javafx.collections.ListChangeListener;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.LogManager;
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.REST.GroupsService;
-import de.uniks.stp25.settletp.services.REST.MessageService;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
+import de.uniks.stp25.settletp.services.rest.GroupsService;
+import de.uniks.stp25.settletp.services.rest.MessageService;
+import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.Dialog;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
-import de.uniks.stp25.settletp.util.AvatarCache;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -34,11 +34,12 @@ import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.geometry.Pos;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -49,12 +50,11 @@ import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
+
     private static final Logger logger = LogManager.getLogger(DirectMessageComponent.class);
 
     @Inject
     App app;
-    @FXML
-    private AnchorPane root;
     @FXML
     private ImageView profileImage;
     @FXML
@@ -89,10 +89,14 @@ public class DirectMessageComponent extends AnchorPane {
     private StackPane parentRoot;
 
     private static final Image OFFLINE_STATUS_ICON = new Image(
-            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/offline.png").toExternalForm()
+        Objects.requireNonNull(ChatUserComponent.class.getResource(
+                "/de/uniks/stp25/settletp/assets/icons/offline.png"))
+            .toExternalForm()
     );
     private static final Image ONLINE_STATUS_ICON = new Image(
-            ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png").toExternalForm()
+        Objects.requireNonNull(
+                ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png"))
+            .toExternalForm()
     );
 
     @Param("chatPartner")
@@ -130,14 +134,13 @@ public class DirectMessageComponent extends AnchorPane {
 
     private String groupID = null;
 
-    ObservableList<Message> messages = FXCollections.observableArrayList();
+    final ObservableList<Message> messages = FXCollections.observableArrayList();
 
     private final Set<String> subscribedGroups = new HashSet<>();
 
 
     @OnRender
     public void render() {
-        User user = tokenProvider.getCurrentUser();
         chatPartnerName.setText(chatPartner.name());
         sendButton.setOnMouseClicked(this::writeMessage);
         messageField.setOnAction(event -> writeMessage(null));
@@ -148,7 +151,6 @@ public class DirectMessageComponent extends AnchorPane {
         scrollPane.setOnScroll(event -> atBottom = scrollPane.getVvalue() != 0);
         updateSendFriendRequestVisibility(); // 👈 use the new method
 
-
         if (chatPartner.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
         } else {
@@ -158,12 +160,17 @@ public class DirectMessageComponent extends AnchorPane {
         Image avatarImage = AvatarCache.get(chatPartner.avatar(), 32, 32);
         Platform.runLater(() -> profileImage.setImage(avatarImage));
     }
+
     private void updateSendFriendRequestVisibility() {
-        if (chatPartner == null) return;
-        if (friends == null) return;
+        if (chatPartner == null) {
+            return;
+        }
+        if (friends == null) {
+            return;
+        }
         boolean requestSent = friends.stream().anyMatch(
-                friend -> friend.to().equals(chatPartner._id()) ||
-                        friend.from().equals(chatPartner._id())
+            friend -> friend.to().equals(chatPartner._id()) ||
+                friend.from().equals(chatPartner._id())
         );
 
         sendFRButton.setVisible(!requestSent);
@@ -171,10 +178,10 @@ public class DirectMessageComponent extends AnchorPane {
 
     private void handleSendFriendRequest(MouseEvent mouseEvent) {
         subscriber.subscribe(
-                this.friendsService.sendFriendRequest(
-                        tokenProvider.getCurrentUser()._id(),
-                        chatPartner._id()
-                )
+            this.friendsService.sendFriendRequest(
+                tokenProvider.getCurrentUser()._id(),
+                chatPartner._id()
+            )
         );
     }
 
@@ -187,12 +194,12 @@ public class DirectMessageComponent extends AnchorPane {
         root.getChildren().add(this);
 
         subscriber.subscribe(
-                fxFor.of(
-                        messageContainer,
-                        messages,
-                        messageComponentProvider,
-                        (messageComponent, message) -> messageComponent.groupId = this.groupID
-                ).disposable()
+            fxFor.of(
+                messageContainer,
+                messages,
+                messageComponentProvider,
+                (messageComponent, message) -> messageComponent.groupId = this.groupID
+            ).disposable()
         );
 
         setupFriendListListener(); // 👈 Add this line here
@@ -202,15 +209,15 @@ public class DirectMessageComponent extends AnchorPane {
 
     private void loadMessagesForGroup(Group group) {
         subscriber.subscribe(messageService.getMessages("groups", group._id())
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(messagesRes -> {
-                    Platform.runLater(() -> {
-                        messages.clear();
-                        messages.addAll(messagesRes);
-                        scrollPane.setVvalue(1.0);
-                    });
-                    subscribeToGroupMessages(group._id());
-                }, Throwable::printStackTrace));
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(messagesRes -> {
+                Platform.runLater(() -> {
+                    messages.clear();
+                    messages.addAll(messagesRes);
+                    scrollPane.setVvalue(1.0);
+                });
+                subscribeToGroupMessages(group._id());
+            }, Throwable::printStackTrace));
     }
 
     private void createDirectMessageGroup() {
@@ -218,11 +225,11 @@ public class DirectMessageComponent extends AnchorPane {
         String name = tokenProvider.getCurrentUser().name() + "-" + chatPartner.name();
 
         subscriber.subscribe(groupsService.createGroup(name, members)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(grp -> {
-                    groupID = grp._id();
-                    subscribeToGroupMessages(grp._id());
-                }, Throwable::printStackTrace));
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(grp -> {
+                groupID = grp._id();
+                subscribeToGroupMessages(grp._id());
+            }, Throwable::printStackTrace));
     }
 
     private void subscribeToGroupMessages(String groupId) {
@@ -231,22 +238,22 @@ public class DirectMessageComponent extends AnchorPane {
             return;
         }
         subscriber.subscribe(
-                this.webSocketBus.messageEvents(
-                        messageEvent-> messageEvent.event.contains(this.groupID))
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(msgEvt -> {
+            this.webSocketBus.messageEvents(
+                    messageEvent -> messageEvent.event().contains(this.groupID))
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(msgEvt -> {
                     if (msgEvt == null) {
                         return;
                     }
 
-                    if (msgEvt.event.endsWith(".created")) {
+                    if (msgEvt.event().endsWith(".created")) {
                         boolean alreadyPresent = messages.stream()
-                                .anyMatch(m -> m._id().equals(msgEvt.data._id()));
+                            .anyMatch(m -> m._id().equals(msgEvt.data()._id()));
 
                         if (!alreadyPresent) {
                             Platform.runLater(() -> {
                                 try {
-                                    messages.add(msgEvt.data);
+                                    messages.add(msgEvt.data());
                                     Platform.runLater(() -> {
                                         scrollPane.applyCss();
                                         scrollPane.layout();
@@ -254,21 +261,22 @@ public class DirectMessageComponent extends AnchorPane {
                                     });
 
                                 } catch (IllegalArgumentException e) {
-                                    logger.error("Tried to add duplicate message: {}", msgEvt.data._id());
+                                    logger.error("Tried to add duplicate message: {}",
+                                        msgEvt.data()._id());
                                 }
                             });
                         }
-                    } else if (msgEvt.event.endsWith(".updated")) {
+                    } else if (msgEvt.event().endsWith(".updated")) {
                         for (int i = 0; i < messages.size(); i++) {
-                            if (messages.get(i)._id().equals(msgEvt.data._id())) {
-                                messages.set(i, msgEvt.data);
+                            if (messages.get(i)._id().equals(msgEvt.data()._id())) {
+                                messages.set(i, msgEvt.data());
                                 break;
                             }
                         }
-                    } else if (msgEvt.event.endsWith(".deleted")) {
-                        messages.removeIf(m -> m._id().equals(msgEvt.data._id()));
+                    } else if (msgEvt.event().endsWith(".deleted")) {
+                        messages.removeIf(m -> m._id().equals(msgEvt.data()._id()));
                     } else {
-                        logger.warn("Unknown event: {}", msgEvt.event);
+                        logger.warn("Unknown event: {}", msgEvt.event());
                     }
                 }, Throwable::printStackTrace)
         );
@@ -301,7 +309,7 @@ public class DirectMessageComponent extends AnchorPane {
 
     private void openMenu() {
 
-        // Fill full height of parent
+        // Fill the full height of parent
         this.prefHeightProperty().bind(parentRoot.heightProperty());
         this.maxHeightProperty().bind(parentRoot.heightProperty());
         this.minHeightProperty().bind(parentRoot.heightProperty());
@@ -325,35 +333,35 @@ public class DirectMessageComponent extends AnchorPane {
         this.setVisible(true);
         this.setManaged(true);
         // Position off-screen by its width
-        this.setTranslateX((double) this.getPrefWidth());
+        this.setTranslateX(this.getPrefWidth());
 
         TranslateTransition slideIn = new TranslateTransition(Duration.millis(200), this);
         slideIn.setToX(0);
-        // After opening animation, scroll to bottom
+        // After opening animation, scroll to the bottom
         slideIn.setOnFinished(evt -> scrollPane.setVvalue(1.0));
         slideIn.play();
-        // Ensure scroll position on initial show
+        // Ensure scroll position on the initial show
         Platform.runLater(() -> scrollPane.setVvalue(1.0));
 
         subscriber.subscribe(groupsService.getGroups()
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(groups -> {
-                    boolean found = false;
-                    for (Group group : groups) {
-                        List<String> members = group.members();
-                        if (members.size() == 2
-                                && members.contains(chatPartner._id())
-                                && members.contains(tokenProvider.getCurrentUser()._id())) {
-                            found = true;
-                            groupID = group._id();
-                            loadMessagesForGroup(group);
-                            break;
-                        }
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(groups -> {
+                boolean found = false;
+                for (Group group : groups) {
+                    List<String> members = group.members();
+                    if (members.size() == 2
+                        && members.contains(chatPartner._id())
+                        && members.contains(tokenProvider.getCurrentUser()._id())) {
+                        found = true;
+                        groupID = group._id();
+                        loadMessagesForGroup(group);
+                        break;
                     }
-                    if (!found) {
-                        createDirectMessageGroup();
-                    }
-                }, Throwable::printStackTrace)
+                }
+                if (!found) {
+                    createDirectMessageGroup();
+                }
+            }, Throwable::printStackTrace)
         );
         this.chatVisible = true;
     }
@@ -381,13 +389,15 @@ public class DirectMessageComponent extends AnchorPane {
         });
         slideOut.play();
     }
+
     private void setupFriendListListener() {
         if (friends == null) {
-            // Fallback: initialize to empty list to avoid NPEs in tests or when not provided.
+            // Fallback: initialize to an empty list to avoid NPEs in tests or when not provided.
             this.friends = FXCollections.observableArrayList();
-            return; // No need to add a listener – list is internal and won’t change.
+            return; // No need to add a listener – the list is internal and won’t change.
         }
-        friends.addListener((ListChangeListener<Friend>) change -> updateSendFriendRequestVisibility());
+        friends.addListener(
+            (ListChangeListener<Friend>) change -> updateSendFriendRequestVisibility());
     }
 
     private void writeMessage(MouseEvent mouseEvent) {
@@ -401,16 +411,13 @@ public class DirectMessageComponent extends AnchorPane {
 
     public void postMessage(String content) {
         subscriber.subscribe(
-                this.messageService.createMessage("groups", groupID, content)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                                message -> {
-                                    logger.info("Message sent: {}", message);
-                                },
-                                error -> {
-                                   Dialog.showErrorAlert("Error sending message", error.getMessage());
-                                }
-                        )
+            this.messageService.createMessage("groups", groupID, content)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    message -> logger.info("Message sent: {}", message),
+                    error ->
+                        Dialog.showErrorAlert("Error sending message", error.getMessage())
+                )
         );
     }
 

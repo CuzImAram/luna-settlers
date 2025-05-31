@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -43,19 +43,9 @@ public class UserCache extends GenericCache<User> {
     }
 
     @Override
-    protected String getWsPattern() {
-        return "users.*.*";
-    }
-
-    @Override
-    protected Class<User> getType() {
-        return User.class;
-    }
-
-    @Override
     protected void onWsEvent(Event<User> evt) {
-        String evtName = evt.event;
-        User u = evt.data;
+        String evtName = evt.event();
+        User u = evt.data();
         if (evtName.endsWith(".created")) {
             items.add(u);
         } else if (evtName.endsWith(".updated")) {

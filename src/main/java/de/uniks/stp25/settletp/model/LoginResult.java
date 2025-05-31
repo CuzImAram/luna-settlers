@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.model;
 
-import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 public record LoginResult(
@@ -14,7 +13,7 @@ public record LoginResult(
     String refreshToken) {
 
     public User toUser() {
-        return new User(_id, name, status,  createdAt, updatedAt, avatar);
+        return new User(_id, name, status, createdAt, updatedAt, avatar);
     }
 
 }

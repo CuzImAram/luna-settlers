@@ -55,10 +55,11 @@ public abstract class GenericValueCache<T> {
 
     private final BooleanProperty initialized = new SimpleBooleanProperty(false);
 
+
     /**
-     * Allows external code to observe when the cache finished its initialisation. For this cache
-     * the value switches to {@code true} immediately after
-     * {@link #init(Object, Subscriber, WebSocketClient)} has been called.
+     * Returns whether this cache has been initialized with an entity and is ready to use.
+     *
+     * @return true if the cache is initialized, false otherwise
      */
     public ReadOnlyBooleanProperty initializedProperty() {
         return initialized;
@@ -79,15 +80,10 @@ public abstract class GenericValueCache<T> {
     }
 
     /**
-     * Initialises this cache with the already available entity and wires up WebSocket
-     * synchronisation. Needs to be called exactly once by subclasses – preferably from the
-     * constructor after all dependencies have been injected.
-     */
-    /**
      * Initializes this cache with the already available entity and wires up WebSocket
      * synchronization via the WebSocketBus. Should be called once by subclasses.
      *
-     * @param initialValue initial cached value
+     * @param initialValue initially cached value
      * @param subscriber   subscriber manages RxJava disposables
      * @param webSocketBus bus providing event streams
      */
@@ -97,7 +93,7 @@ public abstract class GenericValueCache<T> {
         set(initialValue);
         initialized.set(true);
 
-        // derive prefix from pattern (strip trailing wildcard)
+        // derive prefix from a pattern (strip trailing wildcard)
         String pattern = getWsPattern();
         String prefix = pattern.endsWith(".*")
             ? pattern.substring(0, pattern.length() - 2)
@@ -116,14 +112,9 @@ public abstract class GenericValueCache<T> {
     protected abstract String getWsPattern();
 
     /**
-     * The class of the maintained type (for JSON deserialisation).
-     */
-    protected abstract Class<T> getType();
-
-    /**
      * Callback that is invoked for every WebSocket event received for the subscribed pattern.
      * Implementations decide how the incoming data is merged into the local state – the default
-     * behaviour is often just {@code set(evt.data)}.
+     * behavior is often just {@code set(evt.data)}.
      */
     protected abstract void onWsEvent(Event<T> evt);
 }
