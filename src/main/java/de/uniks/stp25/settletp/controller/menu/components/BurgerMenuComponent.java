@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.services.REST.GameManagementService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
@@ -100,6 +101,8 @@ public class BurgerMenuComponent extends VBox {
     public FriendsService friendsService;
     @Inject
     public Scheduler fx_Scheduler;
+    @Inject
+    public GameManagementService gameManagementService;
 
     @Param("parent")
     public StackPane parentPane;
@@ -220,6 +223,18 @@ public class BurgerMenuComponent extends VBox {
     }
 
     private void handleLogoutButton(ActionEvent actionEvent) {
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            log.info("Logout", "User left all games");
+        } catch (Exception e) {
+            log.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
+
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
@@ -240,6 +255,17 @@ public class BurgerMenuComponent extends VBox {
     }
 
     private void handleCloseGameButton(ActionEvent actionEvent) {
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            log.info("Logout", "User left all games");
+        } catch (Exception e) {
+            log.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
         Platform.exit();
         System.exit(0);
     }
