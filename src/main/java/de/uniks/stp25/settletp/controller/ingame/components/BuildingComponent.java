@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import javafx.scene.Node;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
@@ -9,7 +10,8 @@ import javafx.scene.shape.StrokeType;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
- * Always clickable via visible hitbox. Subclasses can preset the type, or callers set it explicitly.
+ * Always clickable via visible hitbox. Subclasses can preset the type, or callers set it
+ * explicitly.
  */
 @org.fulib.fx.annotation.controller.Component
 public class BuildingComponent extends BoardElementComponent {
@@ -20,7 +22,8 @@ public class BuildingComponent extends BoardElementComponent {
 
     private Node shape; // current visual node (circle or rectangle)
 
-    public BuildingComponent() {}
+    public BuildingComponent() {
+    }
 
     public void setBuildingType(BuildingType t) {
         this.type = t;
@@ -94,5 +97,10 @@ public class BuildingComponent extends BoardElementComponent {
             w = h = baseSize * 2;
         }
         setPrefSize(w, h);
+
+        this.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            // Handle click events if needed
+            System.out.println("Building clicked at: " + event.getX() + ", " + event.getY());
+        });
     }
 }

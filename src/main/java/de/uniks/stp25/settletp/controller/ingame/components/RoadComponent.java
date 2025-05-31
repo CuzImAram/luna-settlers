@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 
@@ -52,5 +53,10 @@ public class RoadComponent extends BoardElementComponent {
 
         // Minimal footprint – origin at edge midpoint
         setPrefSize(1, 1);
+
+        this.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            // Handle click events if needed
+            System.out.println("Road clicked at: " + event.getX() + ", " + event.getY());
+        });
     }
 }
