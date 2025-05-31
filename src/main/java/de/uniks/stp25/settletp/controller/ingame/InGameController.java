@@ -13,7 +13,7 @@ import org.fulib.fx.annotation.controller.Title;
 public class InGameController extends SimpleController {
 
 
-    @Inject
-    public InGameController() {
-    }
+  @Inject
+  public InGameController() {
+  }
 }
