@@ -223,6 +223,19 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
+    @OnInit
+    public void initFriends() {
+        subscriber.subscribe(
+                this.friendsService.getFriends(
+                        tokenProvider.getCurrentUser()._id(),
+                        "requested"
+                ).observeOn(fx_Scheduler).subscribe(
+                        friendsRes ->
+                                friendList.addAll(friendsRes)
+                )
+        );
+    }
+
 
     @OnInit
     public void initGames() {
@@ -318,7 +331,8 @@ public class MainLobbyController extends SimpleController {
                         } else {
                             MainLobbyPlayersComponent playerComponent = app.initAndRender(
                                     playersComponentProvider.get(),
-                                    Map.of("player", user)
+                                    Map.of("player", user,
+                                            "friends", friendList)
                             );
                             setGraphic(playerComponent);
                         }
@@ -479,18 +493,5 @@ public class MainLobbyController extends SimpleController {
                                 }
                         )
         );
-    }
-
-    /**
-     * returns true, if the provided user has a requested or accepted friendrequest with the
-     * player.
-     */
-    public boolean isFriend(User user) {
-        for (Friend friend : friendList) {
-            if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
-                return true;
-            }
-        }
-        return false;
     }
 }
