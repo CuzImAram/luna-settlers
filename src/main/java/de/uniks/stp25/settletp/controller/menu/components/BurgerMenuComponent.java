@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -235,22 +236,42 @@ public class BurgerMenuComponent extends VBox {
             log.warn("Logout", "Could not leave games: {}", e.getMessage());
         }
 
+//        Disposable dis = authService.logout()
+//            .observeOn(fx_Scheduler).subscribe(
+//                response -> {
+//                    this.userService.updateUser(
+//                            tokenProvider.getCurrentUser()._id(),
+//                            null,
+//                            "offline",
+//                            null,
+//                            null
+//                    );
+//                    app.show("/login/login");
+//                }, error -> {
+//                    Dialog.error(error, "logout failed");
+//                }
+//            );
+//
+//        disposables.add(dis);
+
+        //will be done in future UserManagementService
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
-                    this.userService.updateUser(
-                            tokenProvider.getCurrentUser()._id(),
-                            null,
-                            "offline",
-                            null,
-                            null
-                    );
-                    app.show("/login/login");
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                            response2 -> app.show("/login/login"),
+                            error2 -> {
+                                Dialog.error(error2, "set Offline failed");
+                                app.show("/login/login");
+                            }
+                        );
+                    disposables.add(dis2);
                 }, error -> {
                     Dialog.error(error, "logout failed");
                 }
             );
-
         disposables.add(dis);
     }
 
@@ -266,8 +287,23 @@ public class BurgerMenuComponent extends VBox {
         } catch (Exception e) {
             log.warn("Logout", "Could not leave games: {}", e.getMessage());
         }
-        Platform.exit();
-        System.exit(0);
+
+        Disposable dis = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        response -> {
+                            app.show("/login/login");
+                            Platform.exit();
+                            System.exit(0);
+                        },
+                        error -> {
+                            Dialog.error(error, "set Offline failed");
+                            app.show("/login/login");
+                            Platform.exit();
+                            System.exit(0);
+                        }
+                );
+        disposables.add(dis);
     }
 
     /**
