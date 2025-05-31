@@ -96,7 +96,10 @@
                <Label fx:id="messageBar" alignment="CENTER" contentDisplay="CENTER" styleClass="message-bar">
                   <HBox.margin>
                      <Insets bottom="5.0" top="5.0" />
-                  </HBox.margin></Label>
+                  </HBox.margin>
+                  <font>
+                     <Font size="10.0" />
+                  </font></Label>
             </children>
          </HBox>
     </VBox>
@@ -123,6 +126,16 @@
          </Button>
     </HBox>
   </VBox>
+   <ImageView fitHeight="128.0" fitWidth="128.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="780.0">
+      <image>
+         <Image url="@../../assets/icons/logo_luna_lindworms.png" />
+      </image>
+   </ImageView>
+   <ImageView fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true" AnchorPane.bottomAnchor="20.0" AnchorPane.leftAnchor="780.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="480.0">
+      <image>
+         <Image url="@../../assets/icons/logo_angry_birds.png" />
+      </image>
+   </ImageView>
    <stylesheets>
       <URL value="@../../style/auth.css" />
       <URL value="@../../style/general.css" />
