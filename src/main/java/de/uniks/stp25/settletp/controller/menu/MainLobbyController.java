@@ -119,6 +119,7 @@ public class MainLobbyController extends SimpleController {
     @Inject
     WebSocketBus webSocketBus;
 
+
     public ObservableList<User> users = FXCollections.observableArrayList();
     private SortedList<User> sortedUsers;
 
@@ -412,23 +413,25 @@ public class MainLobbyController extends SimpleController {
      */
     @FXML
     public void handleLogoutButton() {
+        //will be done in future UserManagementService
         JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
         Disposable dis = authService.logout()
-                .observeOn(fx_Scheduler).subscribe(
-                        response -> {
-                            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline").subscribe(
-                                    response2 -> {
-                                    },
-                                    error2 -> {
-                                        Dialog.error(error2, "set Offline failed");
-                                    }
-                            );
-                            subscriber.subscribe(dis2);
-                            app.show("/login/login");
-                        }, error -> {
-                            Dialog.error(error, "logout failed");
-                        }
-                );
+            .observeOn(fx_Scheduler).subscribe(
+                response -> {
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                            response2 -> app.show("/login/login"),
+                            error2 -> {
+                                Dialog.error(error2, "set Offline failed");
+                                app.show("/login/login");
+                            }
+                        );
+                    disposables.add(dis2);
+                }, error -> {
+                    Dialog.error(error, "logout failed");
+                }
+            );
         disposables.add(dis);
     }
 

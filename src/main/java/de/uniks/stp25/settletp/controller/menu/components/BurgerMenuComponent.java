@@ -7,10 +7,12 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.REST.AuthService;
 import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.services.REST.GameManagementService;
 import de.uniks.stp25.settletp.services.REST.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -100,6 +102,8 @@ public class BurgerMenuComponent extends VBox {
     public FriendsService friendsService;
     @Inject
     public Scheduler fx_Scheduler;
+    @Inject
+    public GameManagementService gameManagementService;
 
     @Param("parent")
     public StackPane parentPane;
@@ -220,28 +224,86 @@ public class BurgerMenuComponent extends VBox {
     }
 
     private void handleLogoutButton(ActionEvent actionEvent) {
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            log.info("Logout", "User left all games");
+        } catch (Exception e) {
+            log.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
+
+//        Disposable dis = authService.logout()
+//            .observeOn(fx_Scheduler).subscribe(
+//                response -> {
+//                    this.userService.updateUser(
+//                            tokenProvider.getCurrentUser()._id(),
+//                            null,
+//                            "offline",
+//                            null,
+//                            null
+//                    );
+//                    app.show("/login/login");
+//                }, error -> {
+//                    Dialog.error(error, "logout failed");
+//                }
+//            );
+//
+//        disposables.add(dis);
+
+        //will be done in future UserManagementService
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
-                    this.userService.updateUser(
-                            tokenProvider.getCurrentUser()._id(),
-                            null,
-                            "offline",
-                            null,
-                            null
-                    );
-                    app.show("/login/login");
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                            response2 -> app.show("/login/login"),
+                            error2 -> {
+                                Dialog.error(error2, "set Offline failed");
+                                app.show("/login/login");
+                            }
+                        );
+                    disposables.add(dis2);
                 }, error -> {
                     Dialog.error(error, "logout failed");
                 }
             );
-
         disposables.add(dis);
     }
 
     private void handleCloseGameButton(ActionEvent actionEvent) {
-        Platform.exit();
-        System.exit(0);
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            log.info("Logout", "User left all games");
+        } catch (Exception e) {
+            log.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
+
+        Disposable dis = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        response -> {
+                            app.show("/login/login");
+                            Platform.exit();
+                            System.exit(0);
+                        },
+                        error -> {
+                            Dialog.error(error, "set Offline failed");
+                            app.show("/login/login");
+                            Platform.exit();
+                            System.exit(0);
+                        }
+                );
+        disposables.add(dis);
     }
 
     /**
