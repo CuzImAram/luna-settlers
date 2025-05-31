@@ -33,7 +33,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Disabled;
@@ -501,7 +500,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             eq("groups"), eq(groupId), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
         );
     // WS subject
-    Subject<Event<Message>> groupSubj = BehaviorSubject.<Event<Message>>create();
+    Subject<Event<Message>> groupSubj = BehaviorSubject.create();
     doReturn(groupSubj)
         .when(testComponent.webSocketClient())
         .listen("groups." + groupId + ".messages.*.*", Message.class);

@@ -14,51 +14,51 @@ import org.fulib.fx.controller.Subscriber;
 @Singleton
 public class UserCache extends GenericCache<User> {
 
-    /**
-     * Alias to items from GenericCache
-     */
-    public final javafx.collections.ObservableList<User> users = items;
+  /**
+   * Alias to items from GenericCache
+   */
+  public final javafx.collections.ObservableList<User> users = items;
 
-    @Inject
-    public UserService userService;
+  @Inject
+  public UserService userService;
 
-    // subscriber and WebSocketClient are injected by GenericCache.init
+  // subscriber and WebSocketClient are injected by GenericCache.init
 
-    /**
-     * Constructs and initializes the UserCache.
-     *
-     * @param userService REST service for users
-     * @param subscriber  Rx subscriber manager
-     */
-    public UserCache(UserService userService, Subscriber subscriber,
-        Observable<Event<User>> wsEvents) {
-        this.userService = userService;
-        // call GenericCache init
-        init(subscriber, wsEvents);
-    }
+  /**
+   * Constructs and initializes the UserCache.
+   *
+   * @param userService REST service for users
+   * @param subscriber  Rx subscriber manager
+   */
+  public UserCache(UserService userService, Subscriber subscriber,
+      Observable<Event<User>> wsEvents) {
+    this.userService = userService;
+    // call GenericCache init
+    init(subscriber, wsEvents);
+  }
 
-    @Override
-    protected Observable<java.util.List<User>> getRestObservable() {
-        return userService.getUsers();
-    }
+  @Override
+  protected Observable<java.util.List<User>> getRestObservable() {
+    return userService.getUsers();
+  }
 
-    @Override
-    protected void onWsEvent(Event<User> evt) {
-        String evtName = evt.event();
-        User u = evt.data();
-        if (evtName.endsWith(".created")) {
-            items.add(u);
-        } else if (evtName.endsWith(".updated")) {
-            for (int i = 0; i < items.size(); i++) {
-                if (items.get(i)._id().equals(u._id())) {
-                    items.set(i, u);
-                    return;
-                }
-            }
-        } else if (evtName.endsWith(".deleted")) {
-            items.removeIf(x -> x._id().equals(u._id()));
+  @Override
+  protected void onWsEvent(Event<User> evt) {
+    String evtName = evt.event();
+    User u = evt.data();
+    if (evtName.endsWith(".created")) {
+      items.add(u);
+    } else if (evtName.endsWith(".updated")) {
+      for (int i = 0; i < items.size(); i++) {
+        if (items.get(i)._id().equals(u._id())) {
+          items.set(i, u);
+          return;
         }
+      }
+    } else if (evtName.endsWith(".deleted")) {
+      items.removeIf(x -> x._id().equals(u._id()));
     }
+  }
 
-    // Uses onWsEvent from GenericCache
+  // Uses onWsEvent from GenericCache
 }

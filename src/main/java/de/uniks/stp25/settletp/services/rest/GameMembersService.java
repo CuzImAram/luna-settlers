@@ -13,34 +13,35 @@ import javax.inject.Inject;
  * GameMembersRepository.
  */
 public class GameMembersService {
-    @Inject
-    GameMembersRepository gameMembersRepository;
 
-    @Inject
-    public GameMembersService() {
+  @Inject
+  GameMembersRepository gameMembersRepository;
 
-    }
+  @Inject
+  public GameMembersService() {
 
-    public Observable<List<Member>> getGameMembers(String gameId) {
-        return this.gameMembersRepository.getGameMembers(gameId);
-    }
+  }
 
-    public Observable<Member> createGameMember(String gameId, Boolean ready, String password) {
-        CreateMemberDto createMemberDto = new CreateMemberDto(ready, password);
-        return this.gameMembersRepository.createGameMember(gameId, createMemberDto);
-    }
+  public Observable<List<Member>> getGameMembers(String gameId) {
+    return this.gameMembersRepository.getGameMembers(gameId);
+  }
 
-    public Observable<Member> getGameMemberById(String gameId, String userId) {
-        return this.gameMembersRepository.getGameMemberById(gameId, userId);
-    }
+  public Observable<Member> createGameMember(String gameId, Boolean ready, String password) {
+    CreateMemberDto createMemberDto = new CreateMemberDto(ready, password);
+    return this.gameMembersRepository.createGameMember(gameId, createMemberDto);
+  }
 
-    public Observable<Member> updateGameMember(String gameId, String userId,
-        UpdateMemberDto updateMemberDto) {
-        return this.gameMembersRepository.updateGameMember(gameId, userId, updateMemberDto);
-    }
+  public Observable<Member> getGameMemberById(String gameId, String userId) {
+    return this.gameMembersRepository.getGameMemberById(gameId, userId);
+  }
 
-    public Observable<Member> deleteGameMember(String gameId, String userId) {
-        return this.gameMembersRepository.deleteGameMember(gameId, userId);
-    }
+  public Observable<Member> updateGameMember(String gameId, String userId,
+      UpdateMemberDto updateMemberDto) {
+    return this.gameMembersRepository.updateGameMember(gameId, userId, updateMemberDto);
+  }
+
+  public Observable<Member> deleteGameMember(String gameId, String userId) {
+    return this.gameMembersRepository.deleteGameMember(gameId, userId);
+  }
 
 }

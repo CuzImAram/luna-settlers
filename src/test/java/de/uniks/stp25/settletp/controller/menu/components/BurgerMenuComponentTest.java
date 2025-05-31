@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.eq;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
@@ -17,9 +16,9 @@ import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
-import io.reactivex.rxjava3.schedulers.Schedulers;
 import java.util.Collections;
 import javafx.application.Platform;
 import javafx.stage.Stage;
@@ -160,7 +159,7 @@ public class BurgerMenuComponentTest extends ControllerTest {
     // open first
     Platform.runLater(() -> burger.menuButton.fire());
     waitForFxEvents();
-    assertTrue(burger.clickBlocker.isDisable() == false);
+    assertFalse(burger.clickBlocker.isDisable());
     // simulate click outside (slide-out animation applies)
     Platform.runLater(() -> burger.clickBlocker.getOnMouseClicked().handle(null));
     waitForFxEvents();

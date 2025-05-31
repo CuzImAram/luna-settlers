@@ -11,19 +11,19 @@ import org.fulib.fx.FulibFxApp;
 @Module
 public class MainModule {
 
-    Routes routes;
+  Routes routes;
 
-    @Provides
-    FulibFxApp app(App app) {
-        return app;
-    }
+  @Provides
+  FulibFxApp app(App app) {
+    return app;
+  }
 
-    @SuppressWarnings("SameReturnValue") // no other value is needed
-    @Provides
-    @Singleton
-    Scheduler fx_scheduler() {
-        return FulibFxApp.FX_SCHEDULER;
-    }
+  @SuppressWarnings("SameReturnValue") // no other value is needed
+  @Provides
+  @Singleton
+  Scheduler fx_scheduler() {
+    return FulibFxApp.FX_SCHEDULER;
+  }
 
 
 }

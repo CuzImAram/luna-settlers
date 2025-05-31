@@ -15,71 +15,71 @@ import javax.inject.Inject;
  */
 public class UserService {
 
-    final UserRepository userRepository;
-    final TokenProvider tokenProvider;
+  final UserRepository userRepository;
+  final TokenProvider tokenProvider;
 
-    /**
-     * Constructor for UserService.
-     */
-    @Inject
-    public UserService(UserRepository userRepository, TokenProvider tokenProvider) {
-        this.userRepository = userRepository;
-        this.tokenProvider = tokenProvider;
-    }
+  /**
+   * Constructor for UserService.
+   */
+  @Inject
+  public UserService(UserRepository userRepository, TokenProvider tokenProvider) {
+    this.userRepository = userRepository;
+    this.tokenProvider = tokenProvider;
+  }
 
-    /**
-     * Get a list of all users from the UserRepository.
-     *
-     * @return an Observable that emits the result
-     */
-    public Observable<List<User>> getUsers() {
-        return this.userRepository.getUsers();
-    }
+  /**
+   * Get a list of all users from the UserRepository.
+   *
+   * @return an Observable that emits the result
+   */
+  public Observable<List<User>> getUsers() {
+    return this.userRepository.getUsers();
+  }
 
-    /**
-     * Create a new user using the UserRepository.
-     *
-     * @return an Observable that emits the result
-     */
-    public Observable<User> createUser(String username, String avatar, String password) {
-        return this.userRepository.postUser(new CreateUserDto(username, avatar, password));
-    }
+  /**
+   * Create a new user using the UserRepository.
+   *
+   * @return an Observable that emits the result
+   */
+  public Observable<User> createUser(String username, String avatar, String password) {
+    return this.userRepository.postUser(new CreateUserDto(username, avatar, password));
+  }
 
-    /**
-     * Get a user by ID from the UserRepository.
-     *
-     * @return an Observable that emits the result
-     */
-    public Observable<User> getUserById(String userId) {
-        return this.userRepository.getUserById(userId);
-    }
+  /**
+   * Get a user by ID from the UserRepository.
+   *
+   * @return an Observable that emits the result
+   */
+  public Observable<User> getUserById(String userId) {
+    return this.userRepository.getUserById(userId);
+  }
 
-    /**
-     * Update a user using the UserRepository.
-     *
-     * @return an Observable that emits the result
-     */
-    public Observable<User> updateUser(String userId, String username, String status, String avatar,
-        String password) {
-        return this.userRepository.patchUser(userId,
-            new UpdateUserDto(username, status, avatar, password));
-    }
+  /**
+   * Update a user using the UserRepository.
+   *
+   * @return an Observable that emits the result
+   */
+  public Observable<User> updateUser(String userId, String username, String status, String avatar,
+      String password) {
+    return this.userRepository.patchUser(userId,
+        new UpdateUserDto(username, status, avatar, password));
+  }
 
-    public Observable<User> setStatus(User user, String status) {
-        return updateUser(user._id(), null, status, null, null);
-    }
+  public Observable<User> setStatus(User user, String status) {
+    return updateUser(user._id(), null, status, null, null);
+  }
 
-    public Observable<User> setAvatar(User user, String avatar) {
-        return updateUser(user._id(), null, null, avatar, null);
-    }
+  public Observable<User> setAvatar(User user, String avatar) {
+    return updateUser(user._id(), null, null, avatar, null);
+  }
 
-    /**
-     * Delete a user using the UserRepository.
-     *
-     * @return an Observable that emits the result
-     */
-    public Observable<User> deleteUser(String userId) {
-        return this.userRepository.deleteUser(userId);
-    }
+  /**
+   * Delete a user using the UserRepository.
+   *
+   * @return an Observable that emits the result
+   */
+  public Observable<User> deleteUser(String userId) {
+    return this.userRepository.deleteUser(userId);
+  }
 
 }

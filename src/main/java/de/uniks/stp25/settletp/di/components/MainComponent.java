@@ -13,18 +13,18 @@ import javax.inject.Singleton;
 @Singleton
 public interface MainComponent {
 
-    void inject(App app);
+  void inject(App app);
 
-    Routes routing();
+  Routes routing();
 
-    TokenProvider tokenProvider();
+  TokenProvider tokenProvider();
 
-    @Component.Builder
-    interface Builder {
+  @Component.Builder
+  interface Builder {
 
-        @BindsInstance
-        Builder mainApp(App app);
+    @BindsInstance
+    Builder mainApp(App app);
 
-        MainComponent build();
-    }
+    MainComponent build();
+  }
 }
