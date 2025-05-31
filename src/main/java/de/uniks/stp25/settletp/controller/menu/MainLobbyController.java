@@ -44,6 +44,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+
 import javax.inject.Inject;
 import javax.inject.Provider;
 
@@ -149,6 +150,9 @@ public class MainLobbyController extends SimpleController {
         // stage formatting
         Platform.runLater(() -> {
             app.stage().setResizable(true);
+            // Prevent window from being resized below 900x600
+            app.stage().setMinWidth(900);
+            app.stage().setMinHeight(600);
             app.stage().setWidth(1536);
             app.stage()
                     .setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
@@ -220,7 +224,6 @@ public class MainLobbyController extends SimpleController {
     }
 
 
-
     @OnInit
     public void initGames() {
         subscriber.subscribe(
@@ -264,7 +267,7 @@ public class MainLobbyController extends SimpleController {
         );
         this.gamesListView.setItems(sortedGames);
         this.gamesListView.setCellFactory(
-                listView -> new ListCell<>(){
+                listView -> new ListCell<>() {
                     @Override
                     protected void updateItem(Game game, boolean empty) {
                         super.updateItem(game, empty);

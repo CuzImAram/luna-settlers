@@ -22,7 +22,7 @@
         </ScrollPane>
       <StackPane alignment="CENTER_RIGHT">
          <children>
-            <TextField fx:id="messageField" prefHeight="60.0" promptText="write..." style="-fx-font-size: 22; -fx-border-width: 5;" styleClass="message-field" />
+            <TextField fx:id="messageField" prefHeight="60.0" promptText="write..." style="-fx-font-size: 22; -fx-border-width: 5; -fx-padding: 0 40 0 16;" styleClass="message-field" />
             <Button fx:id="sendButton" defaultButton="true" style="-fx-background-color: transparent;">
                <graphic>
                   <ImageView fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
