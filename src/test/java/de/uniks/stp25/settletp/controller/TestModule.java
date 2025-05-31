@@ -18,7 +18,7 @@ import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocket;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
@@ -98,12 +98,12 @@ public class TestModule {
 
     @Provides
     @Singleton
-    de.uniks.stp25.settletp.services.REST.UserService userService(
+    de.uniks.stp25.settletp.services.rest.UserService userService(
         UserRepository userRepository) {
         // Mockito mock with default behaviour adjusted so that tests can rely on the service
         // without having to stub every single call individually.
-        de.uniks.stp25.settletp.services.REST.UserService userService = mock(
-            de.uniks.stp25.settletp.services.REST.UserService.class);
+        de.uniks.stp25.settletp.services.rest.UserService userService = mock(
+            de.uniks.stp25.settletp.services.rest.UserService.class);
 
         // 1) getUsers – return an empty list by default to avoid NPEs in components that subscribe
         when(userService.getUsers())

@@ -71,8 +71,8 @@ class WebSocketClientTest {
 
         // Assert
         Event<String> event = testObserver.values().get(0);
-        assertEquals("test.created", event.event);
-        assertEquals("payload", event.data);
+        assertEquals("test.created", event.event());
+        assertEquals("payload", event.data());
 
         testObserver.dispose(); // cancel subscription
     }
@@ -128,8 +128,8 @@ class WebSocketClientTest {
 
         // Assert
         Event<String> event = testObserver.values().get(0);
-        assertEquals("event.updated", event.event);
-        assertNull(event.data);
+        assertEquals("event.updated", event.event());
+        assertNull(event.data());
     }
 
     @Test

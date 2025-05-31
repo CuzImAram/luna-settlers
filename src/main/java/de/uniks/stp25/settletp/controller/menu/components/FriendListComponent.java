@@ -3,8 +3,8 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
@@ -24,9 +24,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -50,27 +48,15 @@ public class FriendListComponent extends AnchorPane {
     @FXML
     public ListView<User> addableListView;
     @FXML
-    private AnchorPane root;
-    @FXML
     private Button backButton;
     @FXML
     private Button burgerMenuButton;
-    @FXML
-    private ImageView backIcon;
     @FXML
     private TextField searchField;
     @FXML
     private Button searchButton;
     @FXML
-    private ImageView searchIcon;
-    @FXML
-    private ImageView menuIcon;
-    @FXML
-    private ScrollPane friendsScrollPane;
-    @FXML
     public ListView<User> friendsList;
-    @FXML
-    private ScrollPane addableScrollPane;
 
     private boolean listVisible = false;
     public final Region clickBlocker = new Region();
@@ -165,62 +151,9 @@ public class FriendListComponent extends AnchorPane {
         friendsList.setItems(sortedFriends);
         pendingRequests.setItems(sortedPendingFriends);
 
-        addableListView.setCellFactory(listView -> new ListCell<>() {
-            @Override
-            protected void updateItem(User user, boolean empty) {
-                super.updateItem(user, empty);
-                if (empty || user == null) {
-                    setGraphic(null);
-                } else {
-                    ChatUserComponent component = app.initAndRender(
-                        menuUserComponentProvider.get(),
-                        Map.of("item", user,
-                            "overlayPane", parentRoot,
-                            "friend", userFriends,
-                            "newMessages", newMessages)
-                    );
-                    setGraphic(component);
-                }
-            }
-        });
-
-        friendsList.setCellFactory(listView -> new ListCell<>() {
-            @Override
-            protected void updateItem(User user, boolean empty) {
-                super.updateItem(user, empty);
-                if (empty || user == null) {
-                    setGraphic(null);
-                } else {
-                    ChatUserComponent component = app.initAndRender(
-                        menuUserComponentProvider.get(),
-                        Map.of("item", user,
-                            "overlayPane", parentRoot,
-                            "friend", userFriends,
-                            "newMessages", newMessages)
-                    );
-                    setGraphic(component);
-                }
-            }
-        });
-
-        pendingRequests.setCellFactory(listView -> new ListCell<>() {
-            @Override
-            protected void updateItem(User user, boolean empty) {
-                super.updateItem(user, empty);
-                if (empty || user == null) {
-                    setGraphic(null);
-                } else {
-                    ChatUserComponent component = app.initAndRender(
-                        menuUserComponentProvider.get(),
-                        Map.of("item", user,
-                            "overlayPane", parentRoot,
-                            "friend", userFriends,
-                            "newMessages", newMessages)
-                    );
-                    setGraphic(component);
-                }
-            }
-        });
+        addableListView.setCellFactory(this::call);
+        friendsList.setCellFactory(this::call);
+        pendingRequests.setCellFactory(this::call);
 
         pendingRequests.visibleProperty().bind(Bindings.isNotEmpty(sortedPendingFriends));
         pendingRequests.managedProperty().bind(pendingRequests.visibleProperty());
@@ -252,7 +185,7 @@ public class FriendListComponent extends AnchorPane {
 
             // Include if:
             // - no relation exists, OR
-            // - it's a request sent by current user
+            // - it's a request sent by the current user
             return relation.isEmpty() || (
                 relation.get().status().equals("requested") &&
                     relation.get().from().equals(currentUserId)
@@ -360,5 +293,26 @@ public class FriendListComponent extends AnchorPane {
         } else {
             closeMenu();
         }
+    }
+
+    private ListCell<User> call(ListView<User> listView) {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(User user, boolean empty) {
+                super.updateItem(user, empty);
+                if (empty || user == null) {
+                    setGraphic(null);
+                } else {
+                    ChatUserComponent component = app.initAndRender(
+                        menuUserComponentProvider.get(),
+                        Map.of("item", user,
+                            "overlayPane", parentRoot,
+                            "friend", userFriends,
+                            "newMessages", newMessages)
+                    );
+                    setGraphic(component);
+                }
+            }
+        };
     }
 }

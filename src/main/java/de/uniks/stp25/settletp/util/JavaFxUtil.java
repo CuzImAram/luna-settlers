@@ -5,7 +5,7 @@ import javafx.animation.PauseTransition;
 import javafx.util.Duration;
 
 /**
- * Utility class for JavaFX related operations.
+ * Utility class for JavaFX-related operations.
  */
 public class JavaFxUtil {
 
@@ -25,7 +25,8 @@ public class JavaFxUtil {
 
     /**
      * Disables the given node for the specified duration.
-     * @param node the Node to disable
+     *
+     * @param node     the Node to disable
      * @param duration the Duration to disable it for
      */
     public static void disableFor(Node node, Duration duration) {

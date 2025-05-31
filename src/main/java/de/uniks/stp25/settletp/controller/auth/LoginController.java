@@ -3,18 +3,16 @@ package de.uniks.stp25.settletp.controller.auth;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.REST.AuthService;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.AuthService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
-
 import java.io.IOException;
 import java.net.UnknownHostException;
-
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -24,13 +22,10 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.util.Duration;
-
 import javax.inject.Inject;
-
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import retrofit2.HttpException;
 
@@ -72,12 +67,6 @@ public class LoginController extends SimpleController {
     public LoginController() {
     }
 
-
-    @OnInit
-    public void init() {
-        super.init();
-    }
-
     @OnRender
     public void render() {
         // stage formatting
@@ -85,20 +74,20 @@ public class LoginController extends SimpleController {
             app.stage().setResizable(false);
             app.stage().setWidth(900);
             app.stage()
-                    .setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
+                .setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
             app.stage().centerOnScreen();
         });
         updateLoginButton();
         usernameField.textProperty().addListener(
-                (observable, oldValue, newValue) -> updateLoginButton()
+            (observable, oldValue, newValue) -> updateLoginButton()
         );
         passwordField.textProperty().addListener(
-                (observable, oldValue, newValue) -> updateLoginButton()
+            (observable, oldValue, newValue) -> updateLoginButton()
         );
-        // synchronise password field with visible password field
+        // synchronize password field with visible password field
         passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
         toggleEye.onMouseClickedProperty().addListener(
-                (observable, oldValue, newValue) -> togglePasswordVisibility()
+            (observable, oldValue, newValue) -> togglePasswordVisibility()
         );
     }
 
@@ -117,33 +106,31 @@ public class LoginController extends SimpleController {
         String username = usernameField.getText();
         String password = passwordField.getText();
         Disposable disposable = authService.login(username, password)
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                        response -> {
-                            handleSuccessfulLogin();
-                        },
-                        error -> {
-                            ErrorHandler handler = new ErrorHandler()
-                                    .on(401, this::handleErrorInvalidCredentials)
-                                    .on(400, this::handleErrorPasswordTooShort)
-                                    .on(429, this::handleErrorRateLimitReached)
-                                    .onErrorType(UnknownHostException.class, e -> {
-                                        messageBar.setText(
-                                                "Connection failed. "
-                                                        + "Please check your internet connection and try again.");
-                                        DesignUtil.shake(usernameField, 50);
-                                        DesignUtil.shake(passwordField, 50);
-                                    })
-                                    .onErrorType(IOException.class, this::handleErrorServerNotFound);
-                            handler.handle(error);
-                            loginProgressIndicator.setVisible(false);
-                            signInButton.setDisable(false);
-                        },
-                        () -> {
-                            loginProgressIndicator.setVisible(false);
-                            signInButton.setDisable(false);
-                        }
-                );
+            .observeOn(fx_Scheduler)
+            .subscribe(
+                response -> handleSuccessfulLogin(),
+                error -> {
+                    ErrorHandler handler = new ErrorHandler()
+                        .on(401, this::handleErrorInvalidCredentials)
+                        .on(400, this::handleErrorPasswordTooShort)
+                        .on(429, this::handleErrorRateLimitReached)
+                        .onErrorType(UnknownHostException.class, e -> {
+                            messageBar.setText(
+                                "Connection failed. "
+                                    + "Please check your internet connection and try again.");
+                            DesignUtil.shake(usernameField, 50);
+                            DesignUtil.shake(passwordField, 50);
+                        })
+                        .onErrorType(IOException.class, this::handleErrorServerNotFound);
+                    handler.handle(error);
+                    loginProgressIndicator.setVisible(false);
+                    signInButton.setDisable(false);
+                },
+                () -> {
+                    loginProgressIndicator.setVisible(false);
+                    signInButton.setDisable(false);
+                }
+            );
         disposables.subscribe(disposable);
     }
 

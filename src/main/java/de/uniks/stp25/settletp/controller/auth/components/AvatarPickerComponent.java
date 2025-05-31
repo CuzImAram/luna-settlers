@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp.controller.auth.components;
 
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 
 import java.util.List;
@@ -42,9 +42,9 @@ public class AvatarPickerComponent extends StackPane {
     private VBox container;
 
     public static final Image DEFAULT_AVATAR =
-            new Image(Objects.requireNonNull(AvatarPickerComponent.class.getResourceAsStream(
-                    "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png"
-            )));
+        new Image(Objects.requireNonNull(AvatarPickerComponent.class.getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png"
+        )));
 
     private String selectedAvatarBase64;
 
@@ -83,10 +83,10 @@ public class AvatarPickerComponent extends StackPane {
             if (path.endsWith("default_avatar.png")) {
                 continue;
             }
-            // load image from path
+            // load image from a path
             Image img = new Image(
-                    Objects.requireNonNull(
-                            getClass().getResourceAsStream(path)), 60, 60, true, true
+                Objects.requireNonNull(
+                    getClass().getResourceAsStream(path)), 60, 60, true, true
             );
             // create a new button for each avatar to choose them
             Button btn = createAvatarButton(path, img);
@@ -99,9 +99,7 @@ public class AvatarPickerComponent extends StackPane {
         }
 
         // blocker catches clicks to prevent interaction with the underlying UI
-        blocker.setOnMouseClicked(e -> {
-            cancelSelection();
-        });
+        blocker.setOnMouseClicked(e -> cancelSelection());
     }
 
     /**
@@ -120,7 +118,7 @@ public class AvatarPickerComponent extends StackPane {
      */
     public void prepare() {
 
-        // add overlay component once
+        // add an overlay component once
         pane.getChildren().add(this);
         // unbind any previous size bindings to avoid bound-value exceptions
         if (this.prefWidthProperty().isBound()) {
@@ -147,7 +145,8 @@ public class AvatarPickerComponent extends StackPane {
 
         // Initialize preview button with current user avatar, if present
         User currentUser = tokenProvider.getCurrentUser();
-        if (currentUser != null && currentUser.avatar() != null && !currentUser.avatar().isEmpty()) {
+        if (currentUser != null && currentUser.avatar() != null && !currentUser.avatar()
+            .isEmpty()) {
             Image initImg = new Image(currentUser.avatar(), 30, 30, true, true);
             fillPreviewButton(initImg);
         }
@@ -170,17 +169,19 @@ public class AvatarPickerComponent extends StackPane {
         iv.setPreserveRatio(true);
 
         Button btn = new Button();
-        btn.setPrefSize(64, 64); // Set button size to match image
+        btn.setPrefSize(64, 64); // Set button size to match the image
         btn.setMinSize(64, 64);
         btn.setMaxSize(64, 64);
 
         String filename = path.substring(path.lastIndexOf('/') + 1);
-        String idName = filename.contains(".") ? filename.substring(0, filename.lastIndexOf('.')) : filename;
+        String idName =
+            filename.contains(".") ? filename.substring(0, filename.lastIndexOf('.')) : filename;
         btn.setId("avatar-" + idName);
         btn.setStyle("-fx-background-color: transparent; " +
-                "-fx-background-image: url('/de/uniks/stp25/settletp/assets/texture/texture_button.png'); " +
-                "-fx-background-size: cover; " +
-                "-fx-padding: 0;");
+            "-fx-background-image: url('/de/uniks/stp25/settletp/assets/texture/texture_button.png'); "
+            +
+            "-fx-background-size: cover; " +
+            "-fx-padding: 0;");
 
         btn.setGraphic(iv);
         btn.setOnAction(e -> {
@@ -214,13 +215,13 @@ public class AvatarPickerComponent extends StackPane {
             previewButton.setGraphic(previewIv);
         }
 
-        // highlight selection if not in burger menu
+        // highlight selection if not in a burger menu
         if (!isBurgerMenuComponent) {
             previewButton.setStyle(
-                    "-fx-background-color: transparent; " +
-                            "-fx-border-color: #39A7DF; " +
-                            "-fx-border-width: 2; " +
-                            "-fx-border-radius: 4;"
+                "-fx-background-color: transparent; " +
+                    "-fx-border-color: #39A7DF; " +
+                    "-fx-border-width: 2; " +
+                    "-fx-border-radius: 4;"
             );
         }
     }

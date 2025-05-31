@@ -13,7 +13,7 @@ import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
 /**
- * Generic cache for lists of entities of type T. Provides initial load via REST and synchronizes
+ * Generic cache for lists of entities of type T. Provides an initial load via REST and synchronizes
  * updates via WebSocket. Signals readiness via initializedProperty().
  */
 @Singleton
@@ -33,9 +33,6 @@ public abstract class GenericCache<T> {
         return initialized;
     }
 
-    /**
-     * Initializes cache: loads REST list and subscribes WS.
-     */
     /**
      * Initializes the cache with the given subscriptions.
      *
@@ -63,16 +60,6 @@ public abstract class GenericCache<T> {
      * REST API call that returns all items.
      */
     protected abstract Observable<java.util.List<T>> getRestObservable();
-
-    /**
-     * WebSocket subscription topic pattern, e.g. "users.*.*".
-     */
-    protected abstract String getWsPattern();
-
-    /**
-     * Class of the items for JSON deserialization.
-     */
-    protected abstract Class<T> getType();
 
     /**
      * Handle WebSocket event: .created, .updated, .deleted.

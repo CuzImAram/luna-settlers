@@ -5,8 +5,8 @@ import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.LoginResult;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.REST.AuthService;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.services.rest.AuthService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.ErrorHandler;
@@ -16,7 +16,6 @@ import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import java.util.Map;
-import javafx.animation.PauseTransition;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
@@ -76,7 +75,7 @@ public class RegisterController extends SimpleController {
     @FXML
     private StackPane overlayPane;
 
-    public StringProperty selectedAvatarString = new SimpleStringProperty("");
+    public final StringProperty selectedAvatarString = new SimpleStringProperty("");
 
     @Inject
     public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
@@ -247,9 +246,8 @@ public class RegisterController extends SimpleController {
                 this::handleResponseUserLoggedIn,
                 error -> {
                     ErrorHandler handler = new ErrorHandler()
-                        .defaultHandler(throwable -> {
-                            Dialog.error(throwable, "Login failed");
-                        });
+                        .defaultHandler(throwable ->
+                            Dialog.error(throwable, "Login failed"));
                     handler.handle(error);
                     registerProgressIndicator.setVisible(false);
                 }
@@ -266,9 +264,8 @@ public class RegisterController extends SimpleController {
         webSocketBus.initConnection();
         app.show("/login/mainLobby");
         disposables.subscribe(userService.setStatus(loginResult.toUser(), "online").subscribe(
-            user -> {
-                log.info("Register", "Set status to ONLINE for user: {}", user._id());
-            },
+            user ->
+                log.info("Register", "Set status to ONLINE for user: {}", user._id()),
             error -> Dialog.error(error, "Error setting user status")
         ));
     }

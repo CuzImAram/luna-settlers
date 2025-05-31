@@ -28,7 +28,6 @@ public class WebSocket extends Endpoint {
 
     Session session;
     private final MessageDispatcher dispatcher = new MessageDispatcher();
-    private final String uri = "wss://pioneers.uniks.de/ws/v1/events";
     private String jwt;
     private final Set<String> subscribedPatterns = ConcurrentHashMap.newKeySet();
     final Map<String, Set<Consumer<String>>> patternHandlers = new ConcurrentHashMap<>();
@@ -59,9 +58,10 @@ public class WebSocket extends Endpoint {
                 })
                 .build();
 
+            String uri = "wss://pioneers.uniks.de/ws/v1/events";
             container.connectToServer(this, config, URI.create(uri));
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("WS", "error while connecting to WebSockets", e);
         }
     }
 
@@ -96,7 +96,7 @@ public class WebSocket extends Endpoint {
     }
 
     /**
-     * Subscribe to a server side WebSocket event pattern. Every call will only send the subscribe
+     * Subscribe to a server side WebSocket event pattern. Every call will only send the subscribed
      * message once for a given pattern – duplicate invocations are ignored.
      *
      * @param pattern The (pioneers-style) subscribe pattern, e.g. {@code "users.*.*"}

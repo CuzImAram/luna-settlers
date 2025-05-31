@@ -11,8 +11,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
 import javafx.stage.StageStyle;
 import retrofit2.HttpException;
 
@@ -33,7 +31,7 @@ public class Dialog {
             String json;
             try {
                 json = Objects.requireNonNull(
-                        Objects.requireNonNull(httpError.response()).errorBody()).string();
+                    Objects.requireNonNull(httpError.response()).errorBody()).string();
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -44,17 +42,13 @@ public class Dialog {
             } catch (Exception e) {
                 try {
                     ValidationErrorResponse response = new Gson().fromJson(json,
-                            ValidationErrorResponse.class);
+                        ValidationErrorResponse.class);
                     message = String.join("\n", response.message());
                 } catch (Exception e2) {
                     throw new RuntimeException(e2);
                 }
             }
-            Alert alert = styleAlert(new Alert(Alert.AlertType.ERROR));
-            alert.setTitle("Error");
-            alert.setHeaderText(dialogHeader);
-            alert.setContentText(message);
-            alert.show();
+            showErrorAlert(dialogHeader, message);
         }
     }
 
@@ -74,9 +68,9 @@ public class Dialog {
         DialogPane pane = alert.getDialogPane();
         Button okButton = (Button) pane.lookupButton(ButtonType.OK);
         pane.getStylesheets().add(
-                Objects.requireNonNull(Dialog.class.getResource(
-                        "/de/uniks/stp25/settletp/style/general.css"
-                )).toExternalForm()
+            Objects.requireNonNull(Dialog.class.getResource(
+                "/de/uniks/stp25/settletp/style/general.css"
+            )).toExternalForm()
         );
         pane.getStyleClass().add("dialog-pane");
         pane.getStyleClass().add("message-bar");

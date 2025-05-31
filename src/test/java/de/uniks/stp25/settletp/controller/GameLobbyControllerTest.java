@@ -62,55 +62,55 @@ public class GameLobbyControllerTest extends ControllerTest {
         gameLobbyController.game = GAME_1;
         // MOCK REST SERVICES
         doReturn(Observable.never())
-                .when(testComponent.gameMembersRepository()).getGameMembers(any());
+            .when(testComponent.gameMembersRepository()).getGameMembers(any());
         doReturn(OWN_USER)
-                .when(testComponent.tokenProvider()).getCurrentUser();
+            .when(testComponent.tokenProvider()).getCurrentUser();
         doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userRepository())
-                .getUserById(OWN_USER._id());
+            .when(testComponent.userRepository())
+            .getUserById(OWN_USER._id());
         doReturn(Observable.just(USER_2))
-                .when(testComponent.userRepository())
-                .getUserById(USER_2._id());
+            .when(testComponent.userRepository())
+            .getUserById(USER_2._id());
         // ensure ChatMessageComponent lookup of user names succeeds
         doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userService())
-                .getUserById(OWN_USER._id());
+            .when(testComponent.userService())
+            .getUserById(OWN_USER._id());
         doReturn(Observable.just(USER_2))
-                .when(testComponent.userService())
-                .getUserById(USER_2._id());
+            .when(testComponent.userService())
+            .getUserById(USER_2._id());
         doReturn(Observable.never())
-                .when(testComponent.messagesRepository()).getMessages(any(), any());
+            .when(testComponent.messagesRepository()).getMessages(any(), any());
         // The GameLobby related UI does not use the list directly, but underlying components such
         // as the BurgerMenu might call the UserService as well. Stub both repository and service
         // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
         // subscriptions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userRepository()).getUsers();
+            .when(testComponent.userRepository()).getUsers();
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userService()).getUsers();
+            .when(testComponent.userService()).getUsers();
         doReturn(Observable.never())
-                .when(testComponent.friendsRepository()).getFriends(any(), any());
+            .when(testComponent.friendsRepository()).getFriends(any(), any());
 
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject)
-                .when(testComponent.webSocketBus())
-                .gameEvents(any(java.util.function.Predicate.class));
+            .when(testComponent.webSocketBus())
+            .gameEvents(any(java.util.function.Predicate.class));
 
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject)
-                .when(testComponent.webSocketBus())
-                .memberEvents(any(java.util.function.Predicate.class));
+            .when(testComponent.webSocketBus())
+            .memberEvents(any(java.util.function.Predicate.class));
         doReturn(messagesSubject)
-                .when(testComponent.webSocketBus())
-                .gameMessageEvents(any(java.util.function.Predicate.class));
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any(java.util.function.Predicate.class));
 
         // reassign gameCache to use WebSocketBus-based cache
         gameLobbyController.gameCache = new GameCache(
-                GAME_1,
-                gameLobbyController.disposables,
-                testComponent.webSocketBus(),
-                testComponent.webSocketBus().gameEvents(event ->
-                        event.data._id().equals(GAME_1._id()))
+            GAME_1,
+            gameLobbyController.disposables,
+            testComponent.webSocketBus(),
+            testComponent.webSocketBus().gameEvents(event ->
+                event.data()._id().equals(GAME_1._id()))
         );
         app.show(this.gameLobbyController);
         // prevent real navigation calls during tests
@@ -130,8 +130,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertEquals(0, gameLobbyController.playerList.size());
         // simulate new member joining (not ready)
         ((Subject) membersSubject).onNext(new Event<>(
-                "games." + GAME_1._id() + ".members.created",
-                TestConstants.GAME_1_MEMBER_2
+            "games." + GAME_1._id() + ".members.created",
+            TestConstants.GAME_1_MEMBER_2
         ));
         waitForFxEvents();
         // re-render ready button visibility for the new member
@@ -149,8 +149,8 @@ public class GameLobbyControllerTest extends ControllerTest {
     public void testHandleStartGameButton_ShowsErrorWhenNotAllReady() {
         // add a not-ready member
         ((Subject) membersSubject).onNext(new Event<>(
-                "games." + GAME_1._id() + ".members.created",
-                TestConstants.GAME_1_MEMBER_2
+            "games." + GAME_1._id() + ".members.created",
+            TestConstants.GAME_1_MEMBER_2
         ));
         waitForFxEvents();
         // attempt to start game on FX thread
@@ -163,20 +163,20 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testHandleStartGameButton_StartsGameWhenAllReady() {
         ((Subject) membersSubject).onNext(new Event<>(
-                "games." + GAME_1._id() + ".members.created",
-                TestConstants.GAME_1_MEMBER_2
+            "games." + GAME_1._id() + ".members.created",
+            TestConstants.GAME_1_MEMBER_2
         ));
         waitForFxEvents();
         Member readyMember = new Member(
-                TestConstants.GAME_1_MEMBER_2.createdAt(),
-                TestConstants.GAME_1_MEMBER_2.updatedAt(),
-                TestConstants.GAME_1_MEMBER_2.gameId(),
-                USER_2._id(),
-                true
+            TestConstants.GAME_1_MEMBER_2.createdAt(),
+            TestConstants.GAME_1_MEMBER_2.updatedAt(),
+            TestConstants.GAME_1_MEMBER_2.gameId(),
+            USER_2._id(),
+            true
         );
         ((Subject) membersSubject).onNext(new Event<>(
-                "games." + GAME_1._id() + ".members.updated",
-                readyMember
+            "games." + GAME_1._id() + ".members.updated",
+            readyMember
         ));
         waitForFxEvents();
         // start game on FX thread
@@ -188,8 +188,8 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testGameStartedEvent_NavigatesToInGame() {
         ((Subject) gameSubject).onNext(new Event<>(
-                "games." + GAME_1._id() + ".started",
-                GAME_1
+            "games." + GAME_1._id() + ".started",
+            GAME_1
         ));
         waitForFxEvents();
         verify(app).show("/login/mainLobby/gameLobby/inGame");
@@ -198,8 +198,8 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testMemberDeletedEvent_LeavesLobbyWhenCurrentUserDeleted() {
         ((Subject) membersSubject).onNext(new Event<>(
-                "games." + GAME_1._id() + ".members.deleted",
-                TestConstants.GAME_1_MEMBER_1
+            "games." + GAME_1._id() + ".members.deleted",
+            TestConstants.GAME_1_MEMBER_1
         ));
         waitForFxEvents();
         verify(app).show("/login/mainLobby");
@@ -211,7 +211,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> gameLobbyController.playerList.clear());
         waitForFxEvents();
         doReturn(Observable.just(GAME_1))
-                .when(testComponent.gamesRepository()).deleteGame(GAME_1._id());
+            .when(testComponent.gamesRepository()).deleteGame(GAME_1._id());
         interact(() -> gameLobbyController.handleLeaveButton());
         waitForFxEvents();
         verify(testComponent.gamesRepository()).deleteGame(GAME_1._id());
@@ -229,18 +229,18 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         // stub updateGame to transfer ownership to USER_2
         Game updated = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), GAME_1.name(),
-                USER_2._id(), 2);
+            USER_2._id(), 2);
         doReturn(Observable.just(updated))
-                .when(testComponent.gamesRepository())
-                .updateGame(any(String.class), any());
+            .when(testComponent.gamesRepository())
+            .updateGame(any(String.class), any());
         doReturn(Observable.just(TestConstants.GAME_1_MEMBER_1))
-                .when(testComponent.gameMembersRepository())
-                .deleteGameMember(GAME_1._id(), OWN_USER._id());
+            .when(testComponent.gameMembersRepository())
+            .deleteGameMember(GAME_1._id(), OWN_USER._id());
         interact(() -> gameLobbyController.handleLeaveButton());
         waitForFxEvents();
         verify(testComponent.gamesRepository()).updateGame(eq(GAME_1._id()), any());
         verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(),
-                OWN_USER._id());
+            OWN_USER._id());
         verify(app).show("/login/mainLobby");
     }
 
@@ -249,8 +249,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         // normal player leaves
         doReturn(USER_2).when(testComponent.tokenProvider()).getCurrentUser();
         doReturn(Observable.just(TestConstants.GAME_1_MEMBER_2))
-                .when(testComponent.gameMembersRepository())
-                .deleteGameMember(GAME_1._id(), USER_2._id());
+            .when(testComponent.gameMembersRepository())
+            .deleteGameMember(GAME_1._id(), USER_2._id());
         interact(() -> gameLobbyController.handleLeaveButton());
         waitForFxEvents();
         verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(), USER_2._id());
@@ -269,11 +269,11 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testInitServerCommunication_AddsInitialMembers() {
         List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_1,
-                TestConstants.GAME_1_MEMBER_2);
+            TestConstants.GAME_1_MEMBER_2);
         // stub REST initial load
         doReturn(Observable.just(initial))
-                .when(testComponent.gameMembersRepository())
-                .getGameMembers(GAME_1._id());
+            .when(testComponent.gameMembersRepository())
+            .getGameMembers(GAME_1._id());
         // clear any existing items
         interact(() -> gameLobbyController.playerList.clear());
         // re-run server communication setup
@@ -281,18 +281,18 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(2, gameLobbyController.playerList.size());
         assertEquals(TestConstants.GAME_1_MEMBER_1.userId(),
-                gameLobbyController.playerList.get(0).userId());
+            gameLobbyController.playerList.get(0).userId());
     }
 
     @Test
     public void testGameNameUpdate_UpdatesLabelOnEvent() {
         Game newGame = new Game(
-                GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(),
-                "newGameName", GAME_1.owner(), GAME_1.members()
+            GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(),
+            "newGameName", GAME_1.owner(), GAME_1.members()
         );
         // send update event
         gameSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".updated", newGame
+            "games." + GAME_1._id() + ".updated", newGame
         ));
         waitForFxEvents();
         javafx.scene.control.Label label = lookup("#gameNameLabel").query();
@@ -303,13 +303,13 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testKickButton_CallsDeleteGameMember() {
         List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_1,
-                TestConstants.GAME_1_MEMBER_2);
+            TestConstants.GAME_1_MEMBER_2);
         doReturn(Observable.just(initial))
-                .when(testComponent.gameMembersRepository()).getGameMembers(GAME_1._id());
+            .when(testComponent.gameMembersRepository()).getGameMembers(GAME_1._id());
         // Stub deleteGameMember to avoid null Observable
         doReturn(Observable.just(TestConstants.GAME_1_MEMBER_2))
-                .when(testComponent.gameMembersRepository())
-                .deleteGameMember(GAME_1._id(), USER_2._id());
+            .when(testComponent.gameMembersRepository())
+            .deleteGameMember(GAME_1._id(), USER_2._id());
         interact(() -> {
             gameLobbyController.playerList.clear();
             gameLobbyController.initServerCommunication();
@@ -329,19 +329,19 @@ public class GameLobbyControllerTest extends ControllerTest {
     public void testReadyButton_CallsUpdateGameMember() {
         doReturn(USER_2).when(testComponent.tokenProvider()).getCurrentUser();
         List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_1,
-                TestConstants.GAME_1_MEMBER_2);
+            TestConstants.GAME_1_MEMBER_2);
         doReturn(Observable.just(initial))
-                .when(testComponent.gameMembersRepository()).getGameMembers(GAME_1._id());
+            .when(testComponent.gameMembersRepository()).getGameMembers(GAME_1._id());
         Member readyMember = new Member(
-                TestConstants.GAME_1_MEMBER_2.createdAt(),
-                TestConstants.GAME_1_MEMBER_2.updatedAt(),
-                GAME_1._id(),
-                USER_2._id(),
-                true
+            TestConstants.GAME_1_MEMBER_2.createdAt(),
+            TestConstants.GAME_1_MEMBER_2.updatedAt(),
+            GAME_1._id(),
+            USER_2._id(),
+            true
         );
         doReturn(Observable.just(readyMember))
-                .when(testComponent.gameMembersRepository())
-                .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
+            .when(testComponent.gameMembersRepository())
+            .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
         interact(() -> {
             gameLobbyController.playerList.clear();
             gameLobbyController.initServerCommunication();
@@ -355,19 +355,19 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(readyBtn::fire);
         waitForFxEvents();
         verify(testComponent.gameMembersRepository())
-                .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
+            .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
     }
 
     @Test
     public void testReadyButton_HiddenForHost() {
         // current user defaults to OWN_USER (the host)
         List<Member> initial = List.of(
-                TestConstants.GAME_1_MEMBER_1,  // host
-                TestConstants.GAME_1_MEMBER_2
+            TestConstants.GAME_1_MEMBER_1,  // host
+            TestConstants.GAME_1_MEMBER_2
         );
         doReturn(Observable.just(initial))
-                .when(testComponent.gameMembersRepository())
-                .getGameMembers(GAME_1._id());
+            .when(testComponent.gameMembersRepository())
+            .getGameMembers(GAME_1._id());
         // initialize the members
         interact(() -> {
             gameLobbyController.playerList.clear();
@@ -382,26 +382,26 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testChatInitialLoadAndWsEvents() {
         Message m1 = new Message(
-                "2021-01-01T12:00:00Z",
-                "2021-01-01T12:00:00Z",
-                "m1",
-                OWN_USER._id(),
-                "Hello"
+            "2021-01-01T12:00:00Z",
+            "2021-01-01T12:00:00Z",
+            "m1",
+            OWN_USER._id(),
+            "Hello"
         );
         Message m2 = new Message(
-                "2021-01-01T12:01:00Z",
-                "2021-01-01T12:01:00Z",
-                "m2",
-                USER_2._id(),
-                "World"
+            "2021-01-01T12:01:00Z",
+            "2021-01-01T12:01:00Z",
+            "m2",
+            USER_2._id(),
+            "World"
         );
         doReturn(Observable.just(List.of(m1, m2)))
-                .when(testComponent.messagesRepository())
-                .getMessages("games", GAME_1._id());
+            .when(testComponent.messagesRepository())
+            .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject = BehaviorSubject.<Event<Message>>create();
         doReturn(chatSubject)
-                .when(testComponent.webSocketBus())
-                .gameMessageEvents(any());
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any());
         interact(() -> {
             VBox chatBox = lookup("#chatContainer").query();
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
@@ -416,46 +416,46 @@ public class GameLobbyControllerTest extends ControllerTest {
         int initialCount = lookup("#messageText").queryAll().size();
         assertTrue(initialCount >= 2, "Expected at least 2 messages, but got " + initialCount);
         Message m3 = new Message(
-                "2021-01-01T12:02:00Z",
-                "2021-01-01T12:02:00Z",
-                "m3",
-                OWN_USER._id(),
-                "Later"
+            "2021-01-01T12:02:00Z",
+            "2021-01-01T12:02:00Z",
+            "m3",
+            OWN_USER._id(),
+            "Later"
         );
         chatSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".messages.created",
-                m3
+            "games." + GAME_1._id() + ".messages.created",
+            m3
         ));
         waitForFxEvents();
         // new message should increase count by one
         int afterCount = lookup("#messageText").queryAll().size();
         assertEquals(initialCount + 1, afterCount,
-                "Expected message count to increase by 1 after WS event");
+            "Expected message count to increase by 1 after WS event");
     }
 
     @Test
     public void testChatWsUpdateAndDelete() {
         Message m1 = new Message(
-                "2021-01-01T12:00:00Z",
-                "2021-01-01T12:00:00Z",
-                "m1",
-                OWN_USER._id(),
-                "Hello"
+            "2021-01-01T12:00:00Z",
+            "2021-01-01T12:00:00Z",
+            "m1",
+            OWN_USER._id(),
+            "Hello"
         );
         Message m2 = new Message(
-                "2021-01-01T12:01:00Z",
-                "2021-01-01T12:01:00Z",
-                "m2",
-                USER_2._id(),
-                "World"
+            "2021-01-01T12:01:00Z",
+            "2021-01-01T12:01:00Z",
+            "m2",
+            USER_2._id(),
+            "World"
         );
         doReturn(Observable.just(List.of(m1, m2)))
-                .when(testComponent.messagesRepository())
-                .getMessages("games", GAME_1._id());
+            .when(testComponent.messagesRepository())
+            .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject = BehaviorSubject.<Event<Message>>create();
         doReturn(chatSubject)
-                .when(testComponent.webSocketBus())
-                .gameMessageEvents(any());
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any());
         interact(() -> {
             VBox chatBox = lookup("#chatContainer").query();
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
@@ -468,25 +468,25 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         // Update message m1
         Message m1u = new Message(
-                "2021-01-01T12:00:00Z",
-                "2021-01-01T12:05:00Z",
-                "m1",
-                OWN_USER._id(),
-                "HelloUpdated"
+            "2021-01-01T12:00:00Z",
+            "2021-01-01T12:05:00Z",
+            "m1",
+            OWN_USER._id(),
+            "HelloUpdated"
         );
         chatSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".messages.updated",
-                m1u
+            "games." + GAME_1._id() + ".messages.updated",
+            m1u
         ));
         waitForFxEvents();
         assertEquals(true,
-                lookup("#messageText").queryAll().stream()
-                        .anyMatch(n -> ((javafx.scene.text.Text) n).getText().equals("HelloUpdated"))
+            lookup("#messageText").queryAll().stream()
+                .anyMatch(n -> ((javafx.scene.text.Text) n).getText().equals("HelloUpdated"))
         );
         // Delete message m2
         chatSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".messages.deleted",
-                m2
+            "games." + GAME_1._id() + ".messages.deleted",
+            m2
         ));
         waitForFxEvents();
         assertEquals(1, lookup("#messageText").queryAll().size());
@@ -495,21 +495,21 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testChatSendMessage_ClearsFieldAndCallsService() {
         doReturn(Observable.just(new Message(
-                "2021-01-01T12:03:00Z",
-                "2021-01-01T12:03:00Z",
-                "m4",
-                OWN_USER._id(),
-                "Test Msg"
+            "2021-01-01T12:03:00Z",
+            "2021-01-01T12:03:00Z",
+            "m4",
+            OWN_USER._id(),
+            "Test Msg"
         )))
-                .when(testComponent.messagesRepository())
-                .createMessage("games", GAME_1._id(), new CreateMessageDto("Test Msg"));
+            .when(testComponent.messagesRepository())
+            .createMessage("games", GAME_1._id(), new CreateMessageDto("Test Msg"));
         doReturn(Observable.just(List.of()))
-                .when(testComponent.messagesRepository())
-                .getMessages("games", GAME_1._id());
+            .when(testComponent.messagesRepository())
+            .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject2 = BehaviorSubject.<Event<Message>>create();
         doReturn(chatSubject2)
-                .when(testComponent.webSocketBus())
-                .gameMessageEvents(any());
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any());
         interact(() -> {
             VBox chatBox = lookup("#chatContainer").query();
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
@@ -522,7 +522,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(sendButton::fire);
         waitForFxEvents();
         verify(testComponent.messagesRepository())
-                .createMessage("games", GAME_1._id(), new CreateMessageDto("Test Msg"));
+            .createMessage("games", GAME_1._id(), new CreateMessageDto("Test Msg"));
         assertEquals("", field.getText());
     }
 }

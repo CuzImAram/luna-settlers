@@ -61,12 +61,6 @@ public class AppLogger {
         }
     }
 
-    public void error(String prefix, String msg, Throwable t, Object... params) {
-        if (logger.isEnabled(Level.ERROR, null, null)) {
-            logger.logIfEnabled(FQCN, Level.ERROR, null, format(prefix, msg), t, params);
-        }
-    }
-
     private String format(String prefix, String msg) {
         return '[' + prefix + "] " + msg;
     }

@@ -14,7 +14,7 @@ public class SimpleController {
     public Scheduler fx_Scheduler = FulibFxApp.FX_SCHEDULER;
 
     // manages the lifecycle of RxJava subscriptions
-    public Subscriber disposables = new Subscriber();
+    public final Subscriber disposables = new Subscriber();
 
     @Inject
     public SimpleController() {

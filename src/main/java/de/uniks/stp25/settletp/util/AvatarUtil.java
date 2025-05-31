@@ -197,9 +197,10 @@ public class AvatarUtil {
     }
 
     /**
-     * Lazy-initialised holder for the avatar cache to avoid class-loading cycles.
+     * Lazy-initialized holder for the avatar cache to avoid class-loading cycles.
      */
     private static class AvatarCacheHolder {
+
         private static final java.util.Map<String, Image> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     }
 
