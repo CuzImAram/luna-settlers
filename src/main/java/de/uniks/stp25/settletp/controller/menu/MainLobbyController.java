@@ -213,6 +213,19 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
+    @OnInit
+    public void initFriends() {
+        subscriber.subscribe(
+                this.friendsService.getFriends(
+                        tokenProvider.getCurrentUser()._id(),
+                        "requested"
+                ).observeOn(fx_Scheduler).subscribe(
+                        friendsRes ->
+                                friendList.addAll(friendsRes)
+                )
+        );
+    }
+
 
     @OnInit
     public void initGames() {
@@ -279,21 +292,22 @@ public class MainLobbyController extends SimpleController {
         SortedList<User> sortedUsers = getUserSortedList();
         this.playersListView.setItems(sortedUsers);
         this.playersListView.setCellFactory(
-            listView -> new ListCell<>() {
-                @Override
-                protected void updateItem(User user, boolean empty) {
-                    super.updateItem(user, empty);
-                    if (empty || user == null) {
-                        setGraphic(null);
-                    } else {
-                        MainLobbyPlayersComponent playerComponent = app.initAndRender(
-                            playersComponentProvider.get(),
-                            Map.of("player", user)
-                        );
-                        setGraphic(playerComponent);
+                listView -> new ListCell<>() {
+                    @Override
+                    protected void updateItem(User user, boolean empty) {
+                        super.updateItem(user, empty);
+                        if (empty || user == null) {
+                            setGraphic(null);
+                        } else {
+                            MainLobbyPlayersComponent playerComponent = app.initAndRender(
+                                    playersComponentProvider.get(),
+                                    Map.of("player", user,
+                                            "friends", friendList)
+                            );
+                            setGraphic(playerComponent);
+                        }
                     }
                 }
-            }
         );
     }
 
@@ -395,19 +409,24 @@ public class MainLobbyController extends SimpleController {
      */
     @FXML
     public void handleLogoutButton() {
+        //will be done in future UserManagementService
         JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
         Disposable dis = authService.logout()
             .observeOn(fx_Scheduler).subscribe(
                 response -> {
-                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(),
-                        "offline").subscribe(
-                        response2 -> {
-                        },
-                        error2 -> Dialog.error(error2, "set Offline failed")
-                    );
-                    subscriber.subscribe(dis2);
-                    app.show("/login/login");
-                }, error -> Dialog.error(error, "logout failed")
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                            response2 -> app.show("/login/login"),
+                            error2 -> {
+                                Dialog.error(error2, "set Offline failed");
+                                app.show("/login/login");
+                            }
+                        );
+                    disposables.subscribe(dis2);
+                }, error -> {
+                    Dialog.error(error, "logout failed");
+                }
             );
         disposables.subscribe(dis);
     }

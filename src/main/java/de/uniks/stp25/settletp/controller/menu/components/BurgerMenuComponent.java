@@ -9,11 +9,14 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.services.rest.UserService;
+import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.core.Scheduler;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
@@ -97,6 +100,8 @@ public class BurgerMenuComponent extends VBox {
     public FriendsService friendsService;
     @Inject
     public Scheduler fx_Scheduler;
+    @Inject
+    public GameManagementService gameManagementService;
 
     @Param("parent")
     public StackPane parentPane;
@@ -215,28 +220,86 @@ public class BurgerMenuComponent extends VBox {
     }
 
     private void handleLogoutButton(ActionEvent actionEvent) {
-        this.userService.updateUser(
-            tokenProvider.getCurrentUser()._id(),
-            null,
-            "offline",
-            null,
-            null
-        ).map(user -> {
-            subscriber.subscribe(
-                authService.logout()
-                    .observeOn(fx_Scheduler).subscribe(
-                        response -> app.show("/login/login"),
-                        error -> Dialog.error(error, "logout failed")
-                    )
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            log.info("Logout", "User left all games");
+        } catch (Exception e) {
+            log.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
 
+//        Disposable dis = authService.logout()
+//            .observeOn(fx_Scheduler).subscribe(
+//                response -> {
+//                    this.userService.updateUser(
+//                            tokenProvider.getCurrentUser()._id(),
+//                            null,
+//                            "offline",
+//                            null,
+//                            null
+//                    );
+//                    app.show("/login/login");
+//                }, error -> {
+//                    Dialog.error(error, "logout failed");
+//                }
+//            );
+//
+//        disposables.add(dis);
+
+        //will be done in future UserManagementService
+        Disposable dis = authService.logout()
+            .observeOn(fx_Scheduler).subscribe(
+                response -> {
+                    Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                            response2 -> app.show("/login/login"),
+                            error2 -> {
+                                Dialog.error(error2, "set Offline failed");
+                                app.show("/login/login");
+                            }
+                        );
+                    subscriber.subscribe(dis2);
+                }, error -> {
+                    Dialog.error(error, "logout failed");
+                }
             );
-            return user;
-        }).subscribe();
+        subscriber.subscribe(dis);
     }
 
     private void handleCloseGameButton(ActionEvent actionEvent) {
-        Platform.exit();
-        System.exit(0);
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            log.info("Logout", "User left all games");
+        } catch (Exception e) {
+            log.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
+
+        Disposable dis = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                        response -> {
+                            app.show("/login/login");
+                            Platform.exit();
+                            System.exit(0);
+                        },
+                        error -> {
+                            Dialog.error(error, "set Offline failed");
+                            app.show("/login/login");
+                            Platform.exit();
+                            System.exit(0);
+                        }
+                );
+        subscriber.subscribe(dis);
     }
 
     /**

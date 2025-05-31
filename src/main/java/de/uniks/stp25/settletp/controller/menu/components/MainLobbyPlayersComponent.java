@@ -1,12 +1,16 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
+import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.Disposable;
+import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -47,6 +51,10 @@ public class MainLobbyPlayersComponent extends HBox {
 
     @Param("player")
     public User player;
+    @Param("friends")
+    public ObservableList<Friend> friends;
+
+    private boolean isFriend = false;
 
     @Inject
     public MainLobbyPlayersComponent() {
@@ -60,6 +68,15 @@ public class MainLobbyPlayersComponent extends HBox {
         nameLabel.setText(player.name());
         onlineStatusLabel.setText(player.status());
         addFriendButton.setOnAction(this::handleAddFriendButton);
+
+        isFriend = friends.stream().anyMatch(
+                friend -> friend.from().equals(player._id()) || friend.to().equals(player._id())
+        );
+        friends.addListener((ListChangeListener<Friend>) change -> {
+            isFriend = friends.stream().anyMatch(
+                    friend -> friend.from().equals(player._id()) || friend.to().equals(player._id())
+            );
+        });
     }
 
     /**
@@ -68,7 +85,7 @@ public class MainLobbyPlayersComponent extends HBox {
     @OnRender
     public void buttonVisibility() {
         componentContainer.setOnMouseEntered(e -> {
-            if (!mainLobbyController.isFriend(player)) {
+            if (!isFriend) {
                 addFriendButton.setDisable(false);
                 addFriendButton.setVisible(true);
             } else {

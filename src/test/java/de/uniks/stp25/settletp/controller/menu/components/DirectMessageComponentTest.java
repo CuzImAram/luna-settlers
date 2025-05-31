@@ -50,7 +50,7 @@ public class DirectMessageComponentTest extends ControllerTest {
                 java.util.List.of(OWN_USER._id(), USER_2._id()));
         doReturn(Observable.just(java.util.List.of(dmGroup)))
             .when(testComponent.groupsRepository()).getGroups();
-
+        
         // initial messages
         this.m1 = new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
             "2025-05-30T07:58:26.751Z", "m1", OWN_USER._id(), "Hi");
