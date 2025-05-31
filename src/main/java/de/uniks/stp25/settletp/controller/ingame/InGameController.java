@@ -1,160 +1,204 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import javafx.fxml.FXML;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.geometry.VPos;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.TextAlignment;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.SettlementComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.CityComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import java.util.ArrayList;
+import java.util.List;
 import javax.inject.Inject;
+import javax.inject.Provider;
+import javafx.fxml.FXML;
+import javafx.scene.layout.Pane;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnRender;
 
 /**
- * Controller for the in-game view displayed after the game starts.
+ * Controller responsible for rendering the game board as a collection of modular components.
  */
 @Controller
 @Title("SettleTP - In Game")
 public class InGameController extends SimpleController {
 
-    @FXML
-    private VBox chatBox;
+    private double hexSize = 40;
+    private double hexWidth = Math.sqrt(3) * hexSize;
 
     @FXML
-    private HBox gameBox;
+    private Pane boardPane;
 
-    @FXML
-    private Canvas map;
+    @Inject
+    public Provider<HexTileComponent> tileComponentProvider;
 
-    @FXML
-    private HBox toolbarBox;
+    @Inject
+    public Provider<SettlementComponent> settlementProvider;
 
+    @Inject
+    public Provider<CityComponent> cityProvider;
+
+    @Inject
+    public Provider<RoadComponent> roadProvider;
 
     @Inject
     public InGameController() {
-
     }
 
+    private boolean resizeListenersAdded = false;
 
     @OnRender
-    public void renderMap() {
-        GraphicsContext gc = this.map.getGraphicsContext2D();
+    public void renderBoard() {
+        boardPane.getChildren().clear();
 
-        // Clear previous drawings
-        gc.clearRect(0, 0, map.getWidth(), map.getHeight());
+        if (!resizeListenersAdded) {
+            resizeListenersAdded = true;
+            boardPane.widthProperty().addListener((obs, oldV, newV) -> renderBoard());
+            boardPane.heightProperty().addListener((obs, oldV, newV) -> renderBoard());
+        }
 
-        // Generate a temporary static map until the backend delivers real data.
-        // The board radius of 2 corresponds to the classic Settlers of Catan layout
-        // with 19 hexes.
-        java.util.List<de.uniks.stp25.settletp.model.Tile> tiles = generateStaticTiles();
+        List<Tile> tiles = generateStaticTiles();
 
-        // Hexagon geometry settings (pointy-topped orientation)
-        double hexSize = 40;                       // distance from center to corner
-        double hexWidth = Math.sqrt(3) * hexSize;  // width of hexagon
+        // Dynamically determine hex size to fit pane
+        int radius = 2;
+        int cols = radius * 2 + 1; // 5
+        int rows = cols; // 5
 
-        record RenderTile(de.uniks.stp25.settletp.model.Tile tile, double centerX, double centerY) {}
+        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
+        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
 
-        java.util.List<RenderTile> renderTiles = new java.util.ArrayList<>();
+        hexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight) * 0.9; // leave margin
+        if (hexSize < 5) hexSize = 5; // minimal visible size
 
-        double minX = Double.MAX_VALUE, maxX = Double.MIN_VALUE;
-        double minY = Double.MAX_VALUE, maxY = Double.MIN_VALUE;
+        hexWidth = Math.sqrt(3) * hexSize;
 
-        // First pass: compute pixel positions without offsets to obtain bounding box
-        for (de.uniks.stp25.settletp.model.Tile tile : tiles) {
+        class RenderInfo {
+            Tile tile;
+            double cx;
+            double cy;
+            RenderInfo(Tile t, double x, double y){tile=t;cx=x;cy=y;}
+        }
+
+        List<RenderInfo> renderInfos = new ArrayList<>();
+
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+        double maxX = Double.MIN_VALUE, maxY = Double.MIN_VALUE;
+
+        // First pass – compute axial -> pixel center positions, establish bounds
+        for (Tile tile : tiles) {
             int q = tile.x();
-            int r = tile.z();
+            int r = tile.z(); // axial r = cube z (for pointy-top layout)
 
             double cx = hexWidth * (q + r / 2.0);
             double cy = (3.0 / 2.0) * hexSize * r;
 
-            renderTiles.add(new RenderTile(tile, cx, cy));
+            renderInfos.add(new RenderInfo(tile, cx, cy));
 
-            minX = Math.min(minX, cx);
-            maxX = Math.max(maxX, cx);
-            minY = Math.min(minY, cy);
-            maxY = Math.max(maxY, cy);
+            if (cx < minX) minX = cx;
+            if (cy < minY) minY = cy;
+            if (cx > maxX) maxX = cx;
+            if (cy > maxY) maxY = cy;
         }
 
-        // Compute offset so that the board is centered in the canvas
-        double boardPixelWidth = (maxX - minX) + hexWidth;   // add one hex width for margin
-        double boardPixelHeight = (maxY - minY) + hexSize * 2; // full hex height margin
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
 
-        double offsetX = (map.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
-        double offsetY = (map.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+        double offsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
 
-        // Configure text rendering for number tokens
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.setTextBaseline(VPos.CENTER);
-        gc.setFont(Font.font(hexSize * 0.6));
+        // Create tile components
+        for (RenderInfo info : renderInfos) {
+            HexTileComponent comp = tileComponentProvider.get();
+            comp.setTile(info.tile);
+            comp.setHexSize(hexSize);
+            comp.render();
 
-        // Second pass: draw tiles with computed offsets
-        for (RenderTile rt : renderTiles) {
-            de.uniks.stp25.settletp.model.Tile tile = rt.tile();
-            double centerX = rt.centerX + offsetX;
-            double centerY = rt.centerY + offsetY;
+            comp.setLayoutX(info.cx + offsetX - hexSize);
+            comp.setLayoutY(info.cy + offsetY - hexSize);
 
-            double[] xPoints = new double[6];
-            double[] yPoints = new double[6];
-            for (int i = 0; i < 6; i++) {
-                double angleRad = Math.toRadians(60 * i - 30);
-                xPoints[i] = centerX + hexSize * Math.cos(angleRad);
-                yPoints[i] = centerY + hexSize * Math.sin(angleRad);
-            }
+            boardPane.getChildren().add(comp);
+        }
 
-            // Set fill color based on tile type
-            gc.setFill(switch (tile.type()) {
-                case DESERT -> javafx.scene.paint.Color.BURLYWOOD;
-                case FIELDS -> javafx.scene.paint.Color.GOLD;
-                case HILLS -> javafx.scene.paint.Color.INDIANRED;
-                case MOUNTAINS -> javafx.scene.paint.Color.DARKGRAY;
-                case FOREST -> javafx.scene.paint.Color.FORESTGREEN;
-                case PASTURE -> javafx.scene.paint.Color.LIGHTGREEN;
-            });
+        // ------- Demo: add a few board elements ---------
+        // Center coordinates for tile (0,0,0)
+        double centralCx = offsetX;
+        double centralCy = offsetY;
 
-            gc.fillPolygon(xPoints, yPoints, 6);
+        // Settlement at vertex index 0 (-30°)
+        SettlementComponent settlement = settlementProvider.get();
+        settlement.setBaseSize(hexSize * 0.3);
+        settlement.render();
+        double angleRad0 = Math.toRadians(-30);
+        settlement.setLayoutX(centralCx + hexSize * Math.cos(angleRad0));
+        settlement.setLayoutY(centralCy + hexSize * Math.sin(angleRad0));
+        boardPane.getChildren().add(settlement);
 
-            // Outline for better visibility
-            gc.setStroke(javafx.scene.paint.Color.BLACK);
-            gc.strokePolygon(xPoints, yPoints, 6);
+        // City at top vertex (i=2, 90°)
+        CityComponent city = cityProvider.get();
+        city.setBaseSize(hexSize * 0.35);
+        city.render();
+        double angleRad2 = Math.toRadians(90);
+        city.setLayoutX(centralCx + hexSize * Math.cos(angleRad2));
+        city.setLayoutY(centralCy + hexSize * Math.sin(angleRad2));
+        boardPane.getChildren().add(city);
 
-            // Draw number token, skip 0 (desert)
-            if (tile.numberToken() > 0) {
-                gc.setFill(javafx.scene.paint.Color.BLACK);
-                gc.fillText(String.valueOf(tile.numberToken()), centerX, centerY);
-            }
+        // Roads on all six edges of the central hex for alignment verification
+        double[] edgeAngles = {0, 60, 120, 180, 240, 300};
+        for (double edgeAngle : edgeAngles) {
+            // Vertices surrounding this edge lie at angles edgeAngle±30
+            double rad1 = Math.toRadians(edgeAngle - 30);
+            double rad2 = Math.toRadians(edgeAngle + 30);
+
+            double vx1 = centralCx + hexSize * Math.cos(rad1);
+            double vy1 = centralCy + hexSize * Math.sin(rad1);
+            double vx2 = centralCx + hexSize * Math.cos(rad2);
+            double vy2 = centralCy + hexSize * Math.sin(rad2);
+
+            double mx = (vx1 + vx2) / 2;
+            double my = (vy1 + vy2) / 2;
+
+            double edgeLength = Math.hypot(vx2 - vx1, vy2 - vy1);
+            double orientationDeg = Math.toDegrees(Math.atan2(vy2 - vy1, vx2 - vx1));
+
+            RoadComponent rc = roadProvider.get();
+            rc.setLength(edgeLength);
+            rc.setWidth(hexSize * 0.25);
+            rc.setOrientationDeg(orientationDeg);
+            rc.render();
+            rc.setLayoutX(mx);
+            rc.setLayoutY(my);
+            boardPane.getChildren().add(rc);
         }
     }
 
-    private java.util.List<de.uniks.stp25.settletp.model.Tile> generateStaticTiles() {
-        java.util.List<de.uniks.stp25.settletp.model.Tile> tiles = new java.util.ArrayList<>();
-
-        // Hexes in a radius 2 board (cube coordinates where x + y + z = 0)
+    /**
+     * Temporary static board layout (radius 2) for development.
+     */
+    private List<Tile> generateStaticTiles() {
         int radius = 2;
-        de.uniks.stp25.settletp.model.enums.TileType[] typesCycle = {
-                de.uniks.stp25.settletp.model.enums.TileType.FOREST,
-                de.uniks.stp25.settletp.model.enums.TileType.FIELDS,
-                de.uniks.stp25.settletp.model.enums.TileType.HILLS,
-                de.uniks.stp25.settletp.model.enums.TileType.MOUNTAINS,
-                de.uniks.stp25.settletp.model.enums.TileType.PASTURE,
-                de.uniks.stp25.settletp.model.enums.TileType.DESERT
+        TileType[] typesCycle = {
+            TileType.FOREST,
+            TileType.FIELDS,
+            TileType.HILLS,
+            TileType.MOUNTAINS,
+            TileType.PASTURE,
+            TileType.DESERT
         };
-        int typeIndex = 0;
         int[] numberTokenCycle = {5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11, 0};
-        int tokenIndex = 0;
+
+        List<Tile> list = new ArrayList<>();
+        int typeIndex = 0, tokenIndex = 0;
         for (int x = -radius; x <= radius; x++) {
-            for (int y = Math.max(-radius, -x - radius); y <= Math.min(radius, -x + radius); y++) {
+            for (int y = Math.max(-radius, -x - radius);
+                 y <= Math.min(radius, -x + radius); y++) {
                 int z = -x - y;
-                de.uniks.stp25.settletp.model.enums.TileType tileType = typesCycle[typeIndex % typesCycle.length];
-                typeIndex++;
-                int numberToken = numberTokenCycle[tokenIndex % numberTokenCycle.length];
-                tokenIndex++;
-                tiles.add(new de.uniks.stp25.settletp.model.Tile(x, y, z, tileType, numberToken));
+                TileType t = typesCycle[typeIndex % typesCycle.length];
+                int token = numberTokenCycle[tokenIndex % numberTokenCycle.length];
+                typeIndex++; tokenIndex++;
+                list.add(new Tile(x, y, z, t, token));
             }
         }
-        return tiles;
+        return list;
     }
 }

@@ -1,0 +1,110 @@
+package de.uniks.stp25.settletp.controller.ingame.components;
+
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import javax.inject.Inject;
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Polygon;
+import javafx.scene.text.Font;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.param.Param;
+
+/**
+ * Visual representation of a single hexagonal tile on the board.
+ */
+@Component(view = "HexTileComponent.fxml")
+public class HexTileComponent extends BoardElementComponent {
+
+    @FXML
+    private Polygon hexShape;
+    @FXML
+    private Label numberLabel;
+
+    @Param("tile")
+    public Tile tile;
+
+    /** size of the hex (distance from center to corner) */
+    private double hexSize = 40;
+
+    @Inject
+    public HexTileComponent() {
+        // handled by DI
+    }
+
+    public void setTile(Tile tile) {
+        this.tile = tile;
+    }
+
+    public void setHexSize(double size) {
+        this.hexSize = size;
+    }
+
+    /**
+     * Render visual state – polygon points, color and number token.
+     */
+    @Override
+    public void render() {
+        if (tile == null) {
+            return;
+        }
+
+        // Ensure visuals exist
+        if (hexShape == null) {
+            hexShape = new Polygon();
+            this.getChildren().add(hexShape);
+        }
+        if (numberLabel == null) {
+            numberLabel = new Label();
+            this.getChildren().add(numberLabel);
+        }
+
+        // Update polygon points to match hex size, centered at (0,0)
+        hexShape.getPoints().clear();
+        double offset = hexSize;
+        for (int i = 0; i < 6; i++) {
+            double angleRad = Math.toRadians(60 * i - 30);
+            double x = offset + hexSize * Math.cos(angleRad);
+            double y = offset + hexSize * Math.sin(angleRad);
+            hexShape.getPoints().addAll(x, y);
+        }
+
+        // Fill color based on tile type
+        Color fill = switch (tile.type()) {
+            case DESERT -> Color.BURLYWOOD;
+            case FIELDS -> Color.GOLD;
+            case HILLS -> Color.INDIANRED;
+            case MOUNTAINS -> Color.DARKGRAY;
+            case FOREST -> Color.FORESTGREEN;
+            case PASTURE -> Color.LIGHTGREEN;
+        };
+        hexShape.setFill(fill);
+        hexShape.setStroke(Color.BLACK);
+
+        // Number token label
+        if (tile.numberToken() > 0) {
+            numberLabel.setText(String.valueOf(tile.numberToken()));
+            numberLabel.setVisible(true);
+        } else {
+            numberLabel.setVisible(false);
+        }
+        numberLabel.setTextFill(Color.BLACK);
+        numberLabel.setFont(Font.font(hexSize * 0.6));
+
+        // ensure component has proper size so StackPane centers children correctly
+        this.setPrefWidth(hexSize * 2);
+        this.setPrefHeight(hexSize * 2);
+
+        // Center the label inside StackPane
+        // StackPane already centers children by default
+
+        // Interaction handling (hitbox is inherently the shape's area)
+        this.addEventHandler(MouseEvent.MOUSE_CLICKED, evt -> {
+            // You can route events to game logic here
+            System.out.println("Clicked tile at cube(" + tile.x() + "," + tile.y() + "," + tile.z() + ")");
+            evt.consume();
+        });
+    }
+}
