@@ -1,11 +1,12 @@
-de.uniks.stp25
 de.uniks.stp25.settletp
 de.uniks.stp25.settletp.controller
 de.uniks.stp25.settletp.controller.auth
+de.uniks.stp25.settletp.controller.auth.components
+de.uniks.stp25.settletp.controller.ingame
 de.uniks.stp25.settletp.controller.ingame.components
 de.uniks.stp25.settletp.controller.menu
 de.uniks.stp25.settletp.controller.menu.components
-de.uniks.stp25.settletp.dagger
+de.uniks.stp25.settletp.di
 de.uniks.stp25.settletp.di.components
 de.uniks.stp25.settletp.di.modules
 de.uniks.stp25.settletp.model
@@ -19,7 +20,6 @@ de.uniks.stp25.settletp.network.repositories
 de.uniks.stp25.settletp.network.websocket
 de.uniks.stp25.settletp.routing
 de.uniks.stp25.settletp.services
-de.uniks.stp25.settletp.services.REST
-de.uniks.stp25.settletp.services.websocket
+de.uniks.stp25.settletp.services.rest
 de.uniks.stp25.settletp.util
 de.uniks.stp25.settletp.util.design
