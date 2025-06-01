@@ -188,6 +188,13 @@ public class GameLobbyController extends SimpleController {
                 }
             )
     );
+    playerList.addListener((ListChangeListener<Member>) change -> {
+      while (change.next()) {
+        if (change.wasAdded() || change.wasUpdated()) {
+          renderPlayerInfos(); // Ensure the button is updated if ownMember just arrived
+        }
+      }
+    });
   }
 
   private void ensureSoundIconsLoaded() {

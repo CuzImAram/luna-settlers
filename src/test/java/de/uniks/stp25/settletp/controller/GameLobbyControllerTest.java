@@ -359,6 +359,33 @@ public class GameLobbyControllerTest extends ControllerTest {
   }
 
   @Test
+  public void testReadyButton_VisibleForMemer() {
+    // simulate that the current user is a regular member (not host)
+    doReturn(USER_2).when(testComponent.tokenProvider()).getCurrentUser();
+
+    // prepare initial member list with the current user as a non-host
+    List<Member> initial = List.of(TestConstants.GAME_1_MEMBER_2);
+    doReturn(Observable.just(initial))
+        .when(testComponent.gameMembersRepository())
+        .getGameMembers(GAME_1._id());
+
+    // clear player list and initialize with test data
+    interact(() -> {
+      gameLobbyController.playerList.clear();
+      gameLobbyController.initServerCommunication();
+    });
+    waitForFxEvents();
+
+    // render the player info to ensure buttons are updated
+    interact(() -> gameLobbyController.renderPlayerInfos());
+    waitForFxEvents();
+
+    // ready button should be visible for this member
+    Button readyBtn = lookup("#readyButton").query();
+    assertTrue(readyBtn.isVisible(), "Ready button should be visible for non-host member");
+  }
+
+  @Test
   public void testReadyButton_HiddenForHost() {
     // current user defaults to OWN_USER (the host)
     List<Member> initial = List.of(
