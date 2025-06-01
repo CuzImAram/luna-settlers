@@ -2,11 +2,14 @@
 by LunaLindWorms
 =========================
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 
 **Overview**
 
-The Luna Settlers game project is a Java-based online multiplayer game that allows players to create accounts, choose avatars, and join or create games with friends. This release focuses on the core features of the game, including login and account creation, avatar selection, and lobby functionality.
+The Luna Settlers game project is a Java-based online multiplayer game that allows players to create
+accounts, choose avatars, and join or create games with friends. This release focuses on the core
+features of the game, including login and account creation, avatar selection, and lobby
+functionality.
 
 **Features**
 
@@ -37,12 +40,16 @@ The Luna Settlers game project is a Java-based online multiplayer game that allo
 
 **Future Releases**
 
-While this release focuses on the core features of the game, future releases will implement the game mechanics and gameplay. Stay tuned for updates on new features and improvements!
+While this release focuses on the core features of the game, future releases will implement the game
+mechanics and gameplay. Stay tuned for updates on new features and improvements!
 
 **Technical Details**
 
 * Project built using Java 21
 
+**Updates**
+
+* 1.1.0: minor hotfixes and code cleanup
 
 **Getting Started**
 
@@ -50,7 +57,9 @@ To get started with the game, simply download the current release via GitHub rel
 
 **Contributing**
 
-We welcome contributions to the project! If you'd like to contribute code, please submit a pull request with a clear description of the changes you've made. If you have any questions or suggestions, feel free to open an issue on the project's GitHub page.
+We welcome contributions to the project! If you'd like to contribute code, please submit a pull
+request with a clear description of the changes you've made. If you have any questions or
+suggestions, feel free to open an issue on the project's GitHub page.
 
 **License**
 
