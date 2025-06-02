@@ -4,9 +4,8 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.REST.PioneersService;
+import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -33,6 +32,7 @@ public class ActiveGameCache {
     private String gameId = null;
     private Map map = null;
     private State state = null;
+
 
     // _______ ObservableLists _____
 
@@ -75,22 +75,22 @@ public class ActiveGameCache {
     private void setWebSocketConnection(){
         subscriber.subscribe(
                 this.webSocketBus.playerEvents(
-                        playerEvent -> playerEvent.data != null
-                                && playerEvent.data.gameId().equals(this.gameId)
+                        playerEvent -> playerEvent.data() != null
+                                && playerEvent.data().gameId().equals(this.gameId)
                         )
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
                                 playerEvent -> {
-                                    logger.info("AGC", "got playerEvent " + playerEvent.event);
-                                    if (playerEvent.event.endsWith("created")){
-                                        players.add(playerEvent.data);
+                                    logger.info("AGC", "got playerEvent " + playerEvent.event());
+                                    if (playerEvent.event().endsWith("created")){
+                                        players.add(playerEvent.data());
                                     }
-                                    if(playerEvent.event.endsWith("updated")){
-                                        players.removeIf(player -> player.equals(playerEvent.data));
-                                        players.add(playerEvent.data);
+                                    if(playerEvent.event().endsWith("updated")){
+                                        players.removeIf(player -> player.equals(playerEvent.data()));
+                                        players.add(playerEvent.data());
                                     }
-                                    if(playerEvent.event.endsWith("deleted")){
-                                        players.removeIf(player -> player.equals(playerEvent.data));
+                                    if(playerEvent.event().endsWith("deleted")){
+                                        players.removeIf(player -> player.equals(playerEvent.data()));
                                     }
                                 }
                         )

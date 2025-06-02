@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.services.REST;
+package de.uniks.stp25.settletp.services.rest;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.dto.CreateMoveDto;

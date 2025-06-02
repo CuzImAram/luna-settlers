@@ -29,9 +29,9 @@ import javax.inject.Inject;
 public class GameManagementService {
 
   @Inject
-  GameService gameService;
+  de.uniks.stp25.settletp.services.rest.GameService gameService;
   @Inject
-  GameMembersService gameMembersService;
+  de.uniks.stp25.settletp.services.rest.GameMembersService gameMembersService;
   @Inject
   TokenProvider tokenProvider;
 
