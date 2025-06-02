@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import javafx.scene.Node;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
@@ -18,12 +17,33 @@ public class BuildingComponent extends BoardElementComponent {
 
     private BuildingType type = BuildingType.NONE;
 
-    private double baseSize = 8; // used for settlement radius
+    /**
+     * Radius of the hitbox / settlement in pixels (for city this value is scaled).
+     */
+    private double baseSize = 8;
 
-    private Node shape; // current visual node (circle or rectangle)
+    /* --- visualisation flags -------------------------------------------------------------- */
+
+    /**
+     * If {@code true} a subtle white outline of the hitbox is rendered so the user knows the
+     * component is interactive.
+     */
+    private boolean showHitbox = true;
+
+    /**
+     * If {@code true} the actual building (settlement or city) is drawn; otherwise it's hidden.
+     */
+    private boolean showBuilding = false;
+
+    private Node hitboxShape;     // circle that is always present (for picking & optional outline)
+    private Node buildingShape;   // circle or rectangle – only present if showBuilding == true
 
     public BuildingComponent() {
+        // Only count actual painted shapes for mouse pick, not the full bounding box
+        setPickOnBounds(false);
     }
+
+    /* --------------------------------------------------- public API ----------------------- */
 
     public void setBuildingType(BuildingType t) {
         this.type = t;
@@ -37,71 +57,71 @@ public class BuildingComponent extends BoardElementComponent {
         this.baseSize = s;
     }
 
+    public void setShowHitbox(boolean show) {
+        this.showHitbox = show;
+    }
+
+    public void setShowBuilding(boolean show) {
+        this.showBuilding = show;
+    }
+
     @Override
     public void render() {
-        // Remove old visuals
         getChildren().clear();
 
-        switch (type) {
-            case NONE -> {
-                Circle hit = new Circle(baseSize);
-                hit.setFill(Color.TRANSPARENT);
-                hit.setStroke(Color.RED);
-                hit.setStrokeWidth(2);
-                hit.setStrokeType(StrokeType.INSIDE);
-                hit.setOpacity(0.5);
-                shape = hit;
+        /* ------------------------------------------------ hitbox ------------------------- */
+        Circle hitbox = new Circle(baseSize);
+        hitbox.setFill(Color.TRANSPARENT);
+        if (showHitbox) {
+            hitbox.setStroke(Color.WHITE);
+            hitbox.setStrokeWidth(1.5);
+            hitbox.setStrokeType(StrokeType.INSIDE);
+            hitbox.setOpacity(0.8);
+        }
+        hitbox.setTranslateX(-baseSize);
+        hitbox.setTranslateY(-baseSize);
+        hitboxShape = hitbox;
+
+        /* ------------------------------------------------ building visuals --------------- */
+        if (showBuilding && type != BuildingType.NONE) {
+            switch (type) {
+                case SETTLEMENT -> {
+                    Circle c = new Circle(baseSize);
+                    c.setFill(Color.SADDLEBROWN);
+                    c.setTranslateX(-c.getRadius());
+                    c.setTranslateY(-c.getRadius());
+                    buildingShape = c;
+                }
+                case CITY -> {
+                    double size = baseSize * 1.8;
+                    Rectangle r = new Rectangle(size, size);
+                    r.setArcWidth(size * 0.2);
+                    r.setArcHeight(size * 0.2);
+                    r.setFill(Color.GRAY);
+                    r.setTranslateX(-size / 2);
+                    r.setTranslateY(-size / 2);
+                    buildingShape = r;
+                }
+                default -> buildingShape = null;
             }
-            case SETTLEMENT -> {
-                Circle c = new Circle(baseSize);
-                c.setFill(Color.SADDLEBROWN);
-                c.setStroke(Color.RED);
-                c.setStrokeWidth(2);
-                c.setStrokeType(StrokeType.INSIDE);
-                c.setOpacity(0.8);
-                shape = c;
-            }
-            case CITY -> {
-                double size = baseSize * 1.8;
-                Rectangle r = new Rectangle(size, size);
-                r.setArcWidth(size * 0.2);
-                r.setArcHeight(size * 0.2);
-                r.setFill(Color.GRAY);
-                r.setStroke(Color.BLUE);
-                r.setStrokeWidth(2);
-                r.setStrokeType(StrokeType.INSIDE);
-                r.setOpacity(0.8);
-                shape = r;
+            if (buildingShape != null) {
+                getChildren().add(buildingShape);
             }
         }
 
-        getChildren().add(shape);
+        // Add hitbox last so outline is visible on top of any building graphic
+        getChildren().add(hitboxShape);
 
-        // center the shape around origin so component position refers to vertex center
-        if (shape instanceof Circle cShape) {
-            cShape.setTranslateX(-cShape.getRadius());
-            cShape.setTranslateY(-cShape.getRadius());
-        } else if (shape instanceof Rectangle rShape) {
-            rShape.setTranslateX(-rShape.getWidth() / 2);
-            rShape.setTranslateY(-rShape.getHeight() / 2);
-        }
+        // Pref size for layout centre – always at least the hitbox size so it captures events
+        setPrefSize(baseSize * 2, baseSize * 2);
 
-        // Pref size for layout centre
-        double w, h;
-        if (shape instanceof Circle c) {
-            w = h = c.getRadius() * 2;
-        } else if (shape instanceof Rectangle r) {
-            w = r.getWidth();
-            h = r.getHeight();
-        } else {
-            w = h = baseSize * 2;
-        }
-        setPrefSize(w, h);
-
-        this.setOnMouseClicked(event -> {
-            openInfoDialog("Building",
-                "Type: " + type + "\n" +
-                    "Base size: " + baseSize);
+        // attach click handler to hitbox shape directly so only its area is clickable
+        hitbox.setOnMouseClicked(event -> {
+            if (type == BuildingType.NONE) {
+                setBuildingType(BuildingType.SETTLEMENT);
+                setShowBuilding(true);
+                render();
+            }
             event.consume();
         });
     }

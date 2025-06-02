@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.enums.TileType;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
@@ -83,10 +82,7 @@ public class HexTileComponent extends BoardElementComponent {
         // Use the component's full logical size so the placeholder image can be centred properly
         double patternWidth = hexSize * 2;
         double patternHeight = hexSize * 2;
-        //TODO remove
-        hexShape.setFill(
-            TileTextures.forType(tile.type() == null ? TileType.DESERT : tile.type(), patternWidth,
-                patternHeight));
+        hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
         // White border with 5 px width as requested
         hexShape.setStroke(Color.WHITE);
         hexShape.setStrokeWidth(5);
