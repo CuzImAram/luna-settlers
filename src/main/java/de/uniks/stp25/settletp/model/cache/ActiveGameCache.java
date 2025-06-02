@@ -3,7 +3,9 @@ package de.uniks.stp25.settletp.model.cache;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import io.reactivex.rxjava3.core.Observable;
 import javafx.beans.property.ObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -24,6 +26,8 @@ public class ActiveGameCache {
     @Inject
     PioneersService pioneersService;
     @Inject
+    UserService userService;
+    @Inject
     Subscriber subscriber;
     // _______ Fields ______________
 
@@ -36,6 +40,7 @@ public class ActiveGameCache {
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
+    private final ObservableList<User> users = FXCollections.observableArrayList();
 
 
     @Inject
@@ -84,7 +89,19 @@ public class ActiveGameCache {
                                 }
                         )
         );
+        setUser();
         setWebSocketConnection();
+    }
+
+    private void setUser() {
+        for (Player player : players) {
+            userService.getUserById(player.userId())
+                    .observeOn(FulibFxApp.FX_SCHEDULER)
+                    .subscribe(
+                            users::add,
+                            Throwable::printStackTrace
+                    );
+        }
     }
 
     private void setWebSocketConnection(){

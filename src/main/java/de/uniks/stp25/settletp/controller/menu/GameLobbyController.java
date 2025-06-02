@@ -208,7 +208,6 @@ public class GameLobbyController extends SimpleController {
     }
   }
 
-
   @OnRender
   public void prepareMuteButton() {
     ensureSoundIconsLoaded();
