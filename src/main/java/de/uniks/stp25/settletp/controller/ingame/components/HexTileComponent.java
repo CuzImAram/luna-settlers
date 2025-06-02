@@ -71,16 +71,14 @@ public class HexTileComponent extends BoardElementComponent {
             hexShape.getPoints().addAll(x, y);
         }
 
-        // Fill color based on tile type
-        Color fill = switch (tile.type()) {
-            case DESERT -> Color.BURLYWOOD;
-            case FIELDS -> Color.GOLD;
-            case HILLS -> Color.INDIANRED;
-            case MOUNTAINS -> Color.DARKGRAY;
-            case FOREST -> Color.FORESTGREEN;
-            case PASTURE -> Color.LIGHTGREEN;
-        };
-        hexShape.setFill(fill);
+        // Fill the hexagon with the corresponding themed image instead of a plain color
+        // The assets are located in resources under assets/map/tiles and follow the naming
+        // convention "tile-<name>.png". We map the six logical tile types to the available
+        // images once and reuse the Image objects to avoid reloading them on every render
+        // invocation.
+
+        hexShape.setFill(TileTextures.forType(tile.type()));
+        // Keep a dark stroke so the tile borders remain visible on any background
         hexShape.setStroke(Color.BLACK);
 
         // Number token label
@@ -90,7 +88,7 @@ public class HexTileComponent extends BoardElementComponent {
         } else {
             numberLabel.setVisible(false);
         }
-        numberLabel.setTextFill(Color.BLACK);
+        numberLabel.setTextFill(Color.WHITE);
         numberLabel.setFont(Font.font(hexSize * 0.6));
 
         // ensure component has proper size so StackPane centers children correctly

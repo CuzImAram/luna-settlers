@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.net.URL?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
@@ -7,12 +8,15 @@
 
 
 <AnchorPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.InGameController">
+   <stylesheets>
+      <URL value="@../../style/board.css" />
+   </stylesheets>
    <children>
       <HBox fx:id="gameBox" prefHeight="600.0" prefWidth="900.0">
          <children>
             <VBox style="-fx-border-color: blue;" HBox.hgrow="ALWAYS">
                <children>
-                  <Pane fx:id="boardPane" prefHeight="500.0" prefWidth="600.0" VBox.vgrow="ALWAYS" />
+                  <Pane fx:id="boardPane" id="boardPane" prefHeight="500.0" prefWidth="600.0" VBox.vgrow="ALWAYS" />
                   <HBox fx:id="toolbarBox" style="-fx-border-color: green;" VBox.vgrow="ALWAYS" />
                </children>
             </VBox>
