@@ -9,6 +9,6 @@ public record CreateBuildingDto(
         double y,
         double z,
         List<Integer> side,
-        BuildingEnum type
+        String type
 ){
 }

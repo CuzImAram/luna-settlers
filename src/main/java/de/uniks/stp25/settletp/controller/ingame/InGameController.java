@@ -17,6 +17,7 @@ import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 
+
 /**
  * Controller responsible for rendering the game board as a collection of modular components.
  */
@@ -45,7 +46,7 @@ public class InGameController extends SimpleController {
     public Provider<RoadComponent> roadProvider;
 
     @Inject
-    public de.uniks.stp25.settletp.services.REST.PioneersService pioneersService;
+    public de.uniks.stp25.settletp.services.rest.PioneersService pioneersService;
 
     @org.fulib.fx.annotation.param.Param("game")
     public Game game;

@@ -12,32 +12,32 @@ import retrofit2.Retrofit;
 
 class RestModuleTest {
 
-    @Test
-    void allProvidersShouldReturnInstances() {
-        // Arrange: Baue den Dagger-Graph
-        App app = new App();
-        MainComponent component = DaggerMainComponent.builder()
-            .mainApp(app)
-            .build();
+  @Test
+  void allProvidersShouldReturnInstances() {
+    // Arrange: Baue den Dagger-Graph
+    App app = new App();
+    MainComponent component = DaggerMainComponent.builder()
+        .mainApp(app)
+        .build();
 
-        // Über TokenProvider kannst du später das AccessToken setzen, wenn du willst:
-        TokenProvider tokenProvider = component.tokenProvider();
-        assertNotNull(tokenProvider);
+    // Über TokenProvider kannst du später das AccessToken setzen, wenn du willst:
+    TokenProvider tokenProvider = component.tokenProvider();
+    assertNotNull(tokenProvider);
 
-        // Erzeuge einen OkHttp-Client unter Verwendung des TokenProviders
-        okhttp3.OkHttpClient client = RestModule.provideOkHttpClient(tokenProvider);
+    // Erzeuge einen OkHttp-Client unter Verwendung des TokenProviders
+    okhttp3.OkHttpClient client = RestModule.provideOkHttpClient(tokenProvider);
 
-        // Die Retrofit-Instanz
-        Retrofit retrofit = RestModule.provideRetrofit(client);
-        assertNotNull(retrofit);
+    // Die Retrofit-Instanz
+    Retrofit retrofit = RestModule.provideRetrofit(client);
+    assertNotNull(retrofit);
 
-        // Repositories (Test deckt alle @Provides-Methoden ab)
-        assertNotNull(RestModule.provideAuthRepository(retrofit));
-        assertNotNull(RestModule.provideGameMembersRepository(retrofit));
-        assertNotNull(RestModule.provideGamesRepository(retrofit));
-        assertNotNull(RestModule.provideGroupsRepository(retrofit));
-        assertNotNull(RestModule.provideMessagesRepository(retrofit));
-        assertNotNull(RestModule.provideUserRepository(retrofit));
-        assertNotNull(RestModule.provideFriendsRepository(retrofit));
-    }
+    // Repositories (Test deckt alle @Provides-Methoden ab)
+    assertNotNull(RestModule.provideAuthRepository(retrofit));
+    assertNotNull(RestModule.provideGameMembersRepository(retrofit));
+    assertNotNull(RestModule.provideGamesRepository(retrofit));
+    assertNotNull(RestModule.provideGroupsRepository(retrofit));
+    assertNotNull(RestModule.provideMessagesRepository(retrofit));
+    assertNotNull(RestModule.provideUserRepository(retrofit));
+    assertNotNull(RestModule.provideFriendsRepository(retrofit));
+  }
 }

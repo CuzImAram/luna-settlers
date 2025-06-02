@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.model;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public record User(

@@ -16,15 +16,16 @@ import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.REST.AuthService;
-import de.uniks.stp25.settletp.services.REST.FriendsService;
-import de.uniks.stp25.settletp.services.REST.GameMembersService;
-import de.uniks.stp25.settletp.services.REST.GameService;
-import de.uniks.stp25.settletp.services.REST.GroupsService;
-import de.uniks.stp25.settletp.services.REST.MessageService;
-import de.uniks.stp25.settletp.services.REST.UserService;
+import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
+import de.uniks.stp25.settletp.services.rest.AuthService;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
+import de.uniks.stp25.settletp.services.rest.GameMembersService;
+import de.uniks.stp25.settletp.services.rest.GameService;
+import de.uniks.stp25.settletp.services.rest.GroupsService;
+import de.uniks.stp25.settletp.services.rest.MessageService;
+import de.uniks.stp25.settletp.services.rest.UserService;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
@@ -35,72 +36,75 @@ import javax.inject.Singleton;
 @Singleton
 public interface TestComponent extends MainComponent {
 
-    // ---------------------------------------------------------------------------------------------
-    // Repositories
-    AuthRepository authRepository();
+  // ---------------------------------------------------------------------------------------------
+  // Repositories
+  AuthRepository authRepository();
 
-    UserRepository userRepository();
+  UserRepository userRepository();
 
-    GameMembersRepository gameMembersRepository();
+  GameMembersRepository gameMembersRepository();
 
-    GamesRepository gamesRepository();
+  GamesRepository gamesRepository();
 
-    GroupsRepository groupsRepository();
+  GroupsRepository groupsRepository();
 
-    MessagesRepository messagesRepository();
+  MessagesRepository messagesRepository();
 
-    FriendsRepository friendsRepository();
+  FriendsRepository friendsRepository();
 
-    // ---------------------------------------------------------------------------------------------
-    // Services
-    AuthService authService();
+  // ---------------------------------------------------------------------------------------------
+  // Services
+  AuthService authService();
 
-    UserService userService();
+  UserService userService();
 
-    GameMembersService gameMembersService();
+  GameMembersService gameMembersService();
 
-    GameService gamesService();
+  GameService gamesService();
 
-    MessageService messagesService();
+  MessageService messagesService();
 
-    FriendsService friendsService();
+  FriendsService friendsService();
 
-    TokenProvider tokenProvider();
+  PersistenceManager persistenceManager();
 
-    WebSocketClient webSocketClient();
-    /**
-     * Mocked WebSocketBus for event subscriptions in tests.
-     */
-    WebSocketBus webSocketBus();
+  TokenProvider tokenProvider();
 
-    GroupsService groupsService();
-    // ---------------------------------------------------------------------------------------------
+  WebSocketClient webSocketClient();
 
-    // ---------------------------------------------------------------------------------------------
-    // Controller
-    Provider<LoginController> loginController();
+  /**
+   * Mocked WebSocketBus for event subscriptions in tests.
+   */
+  WebSocketBus webSocketBus();
 
-    Provider<RegisterController> registerController();
+  GroupsService groupsService();
+  // ---------------------------------------------------------------------------------------------
 
-    Provider<GameLobbyController> gameLobbyController();
+  // ---------------------------------------------------------------------------------------------
+  // Controller
+  Provider<LoginController> loginController();
 
-    Provider<MainLobbyController> mainLobbyController();
+  Provider<RegisterController> registerController();
 
-    Provider<DirectMessageComponent> directMessageComponent();
-    // ---------------------------------------------------------------------------------------------
+  Provider<GameLobbyController> gameLobbyController();
 
-    // ---------------------------------------------------------------------------------------------
-    // Factories
-    void inject(LoginControllerTest loginControllerTest);
+  Provider<MainLobbyController> mainLobbyController();
 
-    void inject(LoginController loginController);
-    // ---------------------------------------------------------------------------------------------
+  Provider<DirectMessageComponent> directMessageComponent();
+  // ---------------------------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------------------------
+  // Factories
+  void inject(LoginControllerTest loginControllerTest);
+
+  void inject(LoginController loginController);
+  // ---------------------------------------------------------------------------------------------
 
 
-    @Component.Builder
-    interface Builder extends MainComponent.Builder {
+  @Component.Builder
+  interface Builder extends MainComponent.Builder {
 
-        @Override
-        TestComponent build();
-    }
+    @Override
+    TestComponent build();
+  }
 }
