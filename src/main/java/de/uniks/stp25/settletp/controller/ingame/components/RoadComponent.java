@@ -21,6 +21,9 @@ public class RoadComponent extends BoardElementComponent {
     private boolean showHitbox = false;
     private boolean showRoad = false;
 
+    /** Interaction handler for hitbox clicks */
+    private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
+
     @javax.inject.Inject
     public RoadComponent() {
         // Add both lines, road first so hitbox on top
@@ -51,6 +54,13 @@ public class RoadComponent extends BoardElementComponent {
 
     public void setShowRoad(boolean show) {
         this.showRoad = show;
+    }
+
+    /**
+     * Register an EventHandler invoked on user interaction with the road hitbox.
+     */
+    public void setInteractHandler(javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        this.interactHandler = handler;
     }
 
     @Override
@@ -101,6 +111,12 @@ public class RoadComponent extends BoardElementComponent {
         // Ensure hitbox line stays on top for visible outline
         hitboxLine.toFront();
 
-        // Interaktive Klick-Logik entfernt – Hitbox bleibt zunächst passiv
+        // Delegate click to external handler if provided
+        hitboxLine.setOnMouseClicked(event -> {
+            if (interactHandler != null) {
+                interactHandler.handle(event);
+            }
+            event.consume();
+        });
     }
 }

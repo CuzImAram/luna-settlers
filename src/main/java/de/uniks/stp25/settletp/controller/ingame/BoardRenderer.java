@@ -1,13 +1,12 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.SettlementComponent;
 import de.uniks.stp25.settletp.model.Tile;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.scene.layout.Pane;
-import de.uniks.stp25.settletp.controller.ingame.components.CityComponent;
 import javax.inject.Provider;
 
 /**
@@ -29,8 +28,7 @@ public final class BoardRenderer {
     public static void renderBoard(Pane boardPane,
         List<Tile> tiles,
         Provider<HexTileComponent> tileProvider,
-        Provider<SettlementComponent> settlementProvider,
-        Provider<CityComponent> cityProvider,
+        Provider<BuildingComponent> buildingProvider,
         Provider<RoadComponent> roadProvider) {
         boardPane.getChildren().clear();
 
@@ -176,7 +174,7 @@ public final class BoardRenderer {
         // Create building hitboxes for every vertex – added after roads so they render above
         double buildingBase = hexSize * 0.28;
         for (VertexInfo v : vertices.values()) {
-            SettlementComponent bc = settlementProvider.get();
+            BuildingComponent bc = buildingProvider.get();
             bc.setBuildingType(de.uniks.stp25.settletp.model.enums.BuildingType.NONE);
             bc.setBaseSize(buildingBase);
             bc.setShowBuilding(false);

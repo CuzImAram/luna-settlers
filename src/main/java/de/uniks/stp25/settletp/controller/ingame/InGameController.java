@@ -1,10 +1,9 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.ingame.components.CityComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.SettlementComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -38,10 +37,7 @@ public class InGameController extends SimpleController {
     public Provider<HexTileComponent> tileComponentProvider;
 
     @Inject
-    public Provider<SettlementComponent> settlementProvider;
-
-    @Inject
-    public Provider<CityComponent> cityProvider;
+    public Provider<BuildingComponent> buildingProvider;
 
     @Inject
     public Provider<RoadComponent> roadProvider;
@@ -101,8 +97,7 @@ public class InGameController extends SimpleController {
         BoardRenderer.renderBoard(boardPane,
             tiles,
             tileComponentProvider,
-            settlementProvider,
-            cityProvider,
+            buildingProvider,
             roadProvider);
     }
 

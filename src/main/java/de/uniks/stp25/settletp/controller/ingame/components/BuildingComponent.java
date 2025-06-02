@@ -5,6 +5,7 @@ import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
+import javax.inject.Inject;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -37,6 +38,12 @@ public class BuildingComponent extends BoardElementComponent {
     private Node hitboxShape;     // circle that is always present (for picking & optional outline)
     private Node buildingShape;   // circle or rectangle – only present if showBuilding == true
 
+    /**
+     * Interaction handler supplied by API user
+     */
+    private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
+
+    @Inject
     public BuildingComponent() {
         // Only count actual painted shapes for mouse pick, not the full bounding box
         setPickOnBounds(false);
@@ -58,6 +65,15 @@ public class BuildingComponent extends BoardElementComponent {
 
     public void setShowHitbox(boolean show) {
         this.showHitbox = show;
+    }
+
+    /**
+     * Register an EventHandler that will be invoked when the user clicks the hitbox. Replaces any
+     * previous handler.
+     */
+    public void setInteractHandler(
+        javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        this.interactHandler = handler;
     }
 
     public void setShowBuilding(boolean show) {
@@ -126,6 +142,12 @@ public class BuildingComponent extends BoardElementComponent {
         setPrefSize(pref, pref);
 
         // attach click handler to hitbox shape directly so only its area is clickable
-        // Interaktive Klick-Logik entfernt – Hitbox bleibt zunächst passiv
+        // Delegate click to external handler if provided
+        hitbox.setOnMouseClicked(event -> {
+            if (interactHandler != null) {
+                interactHandler.handle(event);
+            }
+            event.consume();
+        });
     }
 }
