@@ -20,6 +20,8 @@ public class RoadComponent extends BoardElementComponent {
     @javax.inject.Inject
     public RoadComponent() {
         getChildren().add(line);
+        // do not let StackPane auto-position the line; keep its local coordinates exact
+        line.setManaged(false);
     }
 
     public void setLength(double len) {
@@ -48,8 +50,9 @@ public class RoadComponent extends BoardElementComponent {
         // Hitbox overlay (semi-transparent)
         line.setStroke(Color.rgb(255, 215, 0, 0.6));
 
-        // Rotate entire component
-        this.setRotate(orientationDeg);
+        // Rotate the line around its midpoint
+        line.getTransforms().clear();
+        line.getTransforms().add(new javafx.scene.transform.Rotate(orientationDeg, 0, 0));
 
         // Minimal footprint – origin at edge midpoint
         setPrefSize(1, 1);

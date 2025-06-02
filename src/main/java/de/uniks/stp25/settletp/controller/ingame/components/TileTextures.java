@@ -33,8 +33,36 @@ final class TileTextures {
      * @param type the logical tile type
      * @return the paint that textures the tile
      */
+    /**
+     * Obtain the Paint for the given tile type, without scaling (cached singleton).
+     */
     static Paint forType(TileType type) {
         return CACHE.computeIfAbsent(type, TileTextures::loadPattern);
+    }
+    /**
+     * Obtain the Paint for the given tile type at specific dimensions.
+     * This variant does not cache the result, since dimensions may vary dynamically.
+     *
+     * @param type the logical tile type
+     * @param width the desired pattern width in user coordinates
+     * @param height the desired pattern height in user coordinates
+     * @return the paint that textures the tile at the given size
+     */
+    static Paint forType(TileType type, double width, double height) {
+        String filename = switch (type) {
+            case DESERT -> "tile-center-black-hole.png";
+            case FIELDS -> "tile-gaia-planet.png";
+            case HILLS -> "tile-asteroids.png";
+            case MOUNTAINS -> "tile-moon.png";
+            case FOREST -> "tile-carbon-nebula.png";
+            case PASTURE -> "tile-space-whales.png";
+        };
+        String path = BASE_PATH + filename;
+        Image img = new Image(TileTextures.class.getResourceAsStream(path), width, height, false, true);
+        if (img.isError()) {
+            return javafx.scene.paint.Color.GRAY;
+        }
+        return new ImagePattern(img, 0, 0, 1, 1, true);
     }
 
     private static Paint loadPattern(TileType type) {

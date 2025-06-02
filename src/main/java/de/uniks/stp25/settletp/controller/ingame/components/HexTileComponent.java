@@ -77,7 +77,10 @@ public class HexTileComponent extends BoardElementComponent {
         // images once and reuse the Image objects to avoid reloading them on every render
         // invocation.
 
-        hexShape.setFill(TileTextures.forType(tile.type()));
+        // Fill the hexagon with the corresponding themed image, scaled to the tile dimensions
+        double patternWidth = Math.sqrt(3) * hexSize;
+        double patternHeight = 2 * hexSize;
+        hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
         // Keep a dark stroke so the tile borders remain visible on any background
         hexShape.setStroke(Color.BLACK);
 
