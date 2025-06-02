@@ -1,12 +1,10 @@
 package de.uniks.stp25.settletp.model.cache;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.beans.property.ObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import org.fulib.fx.FulibFxApp;
@@ -30,14 +28,15 @@ public class ActiveGameCache {
     // _______ Fields ______________
 
     private String gameId = null;
-    private Map map = null;
-    private State state = null;
-
-
+    private ObjectProperty<Map> map = null;
+    private ObjectProperty<State> state =  null;
+    private ObjectProperty<Move> move = null;
     // _______ ObservableLists _____
 
     private ObservableList<Player> players = FXCollections.observableArrayList();
     private ObservableList<Building> buildings = FXCollections.observableArrayList();
+    private ObservableList<ExpectedMove> expectedMove = null;
+
 
     @Inject
     public ActiveGameCache() {
@@ -45,6 +44,7 @@ public class ActiveGameCache {
 
 
     public void setGameId(String gameId) {
+        clean();
         this.gameId = gameId;
         init();
     }
@@ -65,7 +65,17 @@ public class ActiveGameCache {
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
                                 mapEvent -> {
-                                    this.map = mapEvent;
+                                    this.map.set(mapEvent);
+                                }
+                        )
+        );
+        subscriber.subscribe(
+                this.pioneersService.getState(this.gameId)
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                stateEvent -> {
+                                    this.state.set(stateEvent);
+                                    this.expectedMove.addAll(stateEvent.expectedMoves());
                                 }
                         )
         );
@@ -97,6 +107,52 @@ public class ActiveGameCache {
         );
 
         subscriber.subscribe(
+                this.webSocketBus.buildingEvents(
+                        buildingEvent ->
+                                buildingEvent.data() != null &&
+                                buildingEvent.event().contains(this.gameId))
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                buildingEvent -> {
+                                    logger.info("AGC", "got buildingEvent " + buildingEvent.event());
+                                    if (buildingEvent.event().endsWith("created")){
+                                        buildings.add(buildingEvent.data());
+                                    }
+                                    if(buildingEvent.event().endsWith("updated")){
+                                        buildings.removeIf(building -> building._id().equals(buildingEvent.data()._id()));
+                                        buildings.add(buildingEvent.data());
+                                    }
+                                    if(buildingEvent.event().endsWith("deleted")){
+                                        buildings.removeIf(building -> building._id().equals(buildingEvent.data()._id()));
+                                    }
+                                }
+                        )
+        );
+
+        subscriber.subscribe(
+                this.webSocketBus.mapEvents(
+                        mapEvent -> mapEvent.data() != null &&
+                                mapEvent.data().gameId().equals(this.gameId))
+                            .observeOn(FulibFxApp.FX_SCHEDULER)
+                            .subscribe(
+                                    mapEvent -> {
+                                        logger.info("AGC", "got mapEvent " + mapEvent.event());
+                                        if (mapEvent.event().endsWith("created")){
+                                            logger.warn("AGC", "got mapEvent " + mapEvent.event());
+                                        }
+                                        if(mapEvent.event().endsWith("updated")){
+                                            logger.info("AGC", "got mapEvent " + mapEvent.event());
+                                            this.map.set(mapEvent.data());
+                                        }
+                                        if(mapEvent.event().endsWith("deleted")){
+                                            logger.warn("AGC", "got mapEvent " + mapEvent.event());
+                                            this.map = null;
+                                        }
+                                    }
+                            )
+        );
+
+        subscriber.subscribe(
                 this.webSocketBus.stateEvents(
                         stateEvent -> stateEvent.data() != null &&
                                 stateEvent.data().gameID().equals(this.gameId)
@@ -104,9 +160,55 @@ public class ActiveGameCache {
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                         stateEvent -> {
+                            this.state.set(stateEvent.data());
+                            this.expectedMove.clear();
+                            this.expectedMove.addAll(stateEvent.data().expectedMoves());
                         }
                 )
         );
+
+        subscriber.subscribe(
+                this.webSocketBus.moveEvents(
+                        moveEvent -> moveEvent.data() != null &&
+                                moveEvent.data().gameId().equals(this.gameId))
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                moveEvent -> {
+                                    logger.info("AGC", "got moveEvent " + moveEvent.event());
+                                    if (moveEvent.event().endsWith("created")){
+                                        this.move.set(moveEvent.data());
+                                    }
+                                }
+                        )
+        );
+    }
+
+    public ObservableList<Building> getBuildings() {
+        return buildings;
+    }
+
+    public ObservableList<ExpectedMove> getExpectedMove() {
+        return expectedMove;
+    }
+
+    public ObservableList<Player> getPlayers() {
+        return players;
+    }
+
+    public ObjectProperty<Map> getMap() {
+        return map;
+    }
+
+    public ObjectProperty<Move> getMove() {
+        return move;
+    }
+
+    public ObjectProperty<State> getState() {
+        return state;
+    }
+
+    public String getGameId() {
+        return gameId;
     }
 
     private void clean() {

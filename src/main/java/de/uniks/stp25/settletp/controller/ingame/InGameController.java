@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.model.enums.TileType;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -13,6 +14,7 @@ import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnRender;
+
 
 /**
  * Controller for the in-game view displayed after the game starts.
@@ -134,13 +136,13 @@ public class InGameController extends SimpleController {
 
         // Hexes in a radius 2 board (cube coordinates where x + y + z = 0)
         int radius = 2;
-        de.uniks.stp25.settletp.model.enums.TileType[] typesCycle = {
-                de.uniks.stp25.settletp.model.enums.TileType.FOREST,
-                de.uniks.stp25.settletp.model.enums.TileType.FIELDS,
-                de.uniks.stp25.settletp.model.enums.TileType.HILLS,
-                de.uniks.stp25.settletp.model.enums.TileType.MOUNTAINS,
-                de.uniks.stp25.settletp.model.enums.TileType.PASTURE,
-                de.uniks.stp25.settletp.model.enums.TileType.DESERT
+        TileType[] typesCycle = {
+                TileType.FOREST,
+                TileType.FIELDS,
+                TileType.HILLS,
+                TileType.MOUNTAINS,
+                TileType.PASTURE,
+                TileType.DESERT
         };
         int typeIndex = 0;
         int[] numberTokenCycle = {5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11, 0};
