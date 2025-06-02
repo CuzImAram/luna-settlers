@@ -4,11 +4,11 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import java.util.Map;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.collections.ObservableSet;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -20,7 +20,6 @@ import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
 
 /**
  * Controller for the in-game view displayed after the game starts.
@@ -39,12 +38,13 @@ public class InGameController extends SimpleController {
   public VBox eventLogBox;
   @FXML
   public ListView<User> playersList;
+  @FXML
+  public HBox hudBarBox;
 
 
-  @Param("game")
   Game game;
-  @Param("players")
-  ObservableSet<User> players;
+
+  ObservableSet<User> players = FXCollections.observableSet();
 
   @Inject
   App app;
@@ -56,10 +56,12 @@ public class InGameController extends SimpleController {
   public void init() {
     app.stage().setMaximized(true);
     app.stage().setFullScreen(true);
+
+    // TODO: Add players to set
   }
 
   @OnRender(1)
   public void renderPlayerList() {
-    configureListView(app, playersList, players, user -> app.initAndRender("", Map.of("player", user)));
+    configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
   }
 }

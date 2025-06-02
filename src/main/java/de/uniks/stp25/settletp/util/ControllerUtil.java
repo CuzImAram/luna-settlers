@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.App;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -13,23 +12,33 @@ import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.paint.Color;
 
 public class ControllerUtil {
 
-  public static <DataType> boolean safeTest(Predicate<DataType> condition, DataType data) {
-    try {
-      return condition.test(data);
-    } catch (Exception e) {
-      return false;
-    }
-  }
-
+  /**
+   * Configures a Listview to display and update the Contents of the passed set
+   *
+   * @param app App that destroys the node
+   * @param listView ListView to add the Children to
+   * @param set Set of Data that is required for the Components
+   * @param createNode Function how to create the Node
+   */
   public static <Data> void configureListView(
       App app, ListView<Data> listView, ObservableSet<Data> set, Function<Data, Node> createNode
   ) {
     configureListView(app, listView, set, createNode, false);
   }
 
+  /**
+   * Configures a Listview to display and update the Contents of the passed set
+   *
+   * @param app App that destroys the node
+   * @param listView ListView to add the Children to
+   * @param set Set of Data that is required for the Components
+   * @param createNode Function how to create the Node
+   * @param scrollToBottom Whether the list should scroll to the bottom on initialization
+   */
   public static <Data> void configureListView(
       App app,
       ListView<Data> listView,
@@ -58,6 +67,7 @@ public class ControllerUtil {
           }
           setGraphic(graphicNode);
         }
+        setStyle("-fx-background-color: transparent;");
       }
 
       @Override
@@ -102,6 +112,19 @@ public class ControllerUtil {
         }
       });
     });
+  }
+
+  /**
+   * Darkens a hex color
+   * @param originalColor Hex color to darken
+   * @return Darker Hex color
+   */
+  public static String darkenHexColor(String originalColor) {
+    Color color = Color.web(originalColor).darker();
+    int red = (int) (color.getRed() * 255);
+    int green = (int) (color.getGreen() * 255);
+    int blue = (int) (color.getBlue() * 255);
+    return String.format("#%02X%02X%02X", red, green, blue);
   }
 
 }
