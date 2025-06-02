@@ -4,7 +4,6 @@ import de.uniks.stp25.settletp.model.enums.BuildingType;
 import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeType;
 
 /**
@@ -71,38 +70,41 @@ public class BuildingComponent extends BoardElementComponent {
 
         /* ------------------------------------------------ hitbox ------------------------- */
         Circle hitbox = new Circle(baseSize);
+        // Place circle such that its centre is exactly at (0,0) of component
+        // keep circle centered at component origin
+        hitbox.setCenterX(0);
+        hitbox.setCenterY(0);
+        hitbox.setManaged(false);
         hitbox.setFill(Color.TRANSPARENT);
-        if (showHitbox) {
+        if (showHitbox && !showBuilding) {
             hitbox.setStroke(Color.WHITE);
             hitbox.setStrokeWidth(1.5);
             hitbox.setStrokeType(StrokeType.INSIDE);
             hitbox.setOpacity(0.8);
+        } else {
+            // keep for picking but make invisible
+            hitbox.setStroke(Color.TRANSPARENT);
         }
-        hitbox.setTranslateX(-baseSize);
-        hitbox.setTranslateY(-baseSize);
+        // StackPane will center; keep managed true
         hitboxShape = hitbox;
 
         /* ------------------------------------------------ building visuals --------------- */
         if (showBuilding && type != BuildingType.NONE) {
-            switch (type) {
-                case SETTLEMENT -> {
-                    Circle c = new Circle(baseSize);
-                    c.setFill(Color.SADDLEBROWN);
-                    c.setTranslateX(-c.getRadius());
-                    c.setTranslateY(-c.getRadius());
-                    buildingShape = c;
-                }
-                case CITY -> {
-                    double size = baseSize * 1.8;
-                    Rectangle r = new Rectangle(size, size);
-                    r.setArcWidth(size * 0.2);
-                    r.setArcHeight(size * 0.2);
-                    r.setFill(Color.GRAY);
-                    r.setTranslateX(-size / 2);
-                    r.setTranslateY(-size / 2);
-                    buildingShape = r;
-                }
-                default -> buildingShape = null;
+            javafx.scene.image.Image img = FigureTextures.forType(type);
+            if (img != null) {
+                double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
+                double size = baseSize * sizeFactor * 2; // baseSize is radius
+                javafx.scene.image.ImageView iv = new javafx.scene.image.ImageView(img);
+                iv.setPreserveRatio(true);
+                iv.setFitWidth(size);
+                iv.setFitHeight(size);
+                iv.setTranslateX(-size / 2);
+                iv.setTranslateY(-size / 2);
+                iv.setMouseTransparent(true);
+                iv.setManaged(false);
+                buildingShape = iv;
+            } else {
+                buildingShape = null;
             }
             if (buildingShape != null) {
                 getChildren().add(buildingShape);
@@ -112,13 +114,21 @@ public class BuildingComponent extends BoardElementComponent {
         // Add hitbox last so outline is visible on top of any building graphic
         getChildren().add(hitboxShape);
 
-        // Pref size for layout centre – always at least the hitbox size so it captures events
-        setPrefSize(baseSize * 2, baseSize * 2);
+        // ensure hitbox is on top for interaction but remain invisible when building present
+        hitboxShape.toFront();
+
+        // Pref size for layout centre – needs to cover bigger of hitbox or image
+        double pref = baseSize * 2;
+        if (showBuilding && type != BuildingType.NONE) {
+            double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
+            pref = Math.max(pref, baseSize * sizeFactor * 2);
+        }
+        setPrefSize(pref, pref);
 
         // attach click handler to hitbox shape directly so only its area is clickable
         hitbox.setOnMouseClicked(event -> {
             if (type == BuildingType.NONE) {
-                setBuildingType(BuildingType.SETTLEMENT);
+                setBuildingType(BuildingType.CITY);
                 setShowBuilding(true);
                 render();
             }
