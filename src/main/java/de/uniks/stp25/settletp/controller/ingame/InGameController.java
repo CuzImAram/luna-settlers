@@ -5,16 +5,17 @@ import de.uniks.stp25.settletp.controller.ingame.components.CityComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.SettlementComponent;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Pane;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
-// Removed OnRender; using debounced resize instead
-import javafx.animation.PauseTransition;
-import javafx.util.Duration;
 
 /**
  * Controller responsible for rendering the game board as a collection of modular components.
@@ -22,6 +23,8 @@ import javafx.util.Duration;
 @Controller
 @Title("SettleTP - In Game")
 public class InGameController extends SimpleController {
+
+    public static final AppLogger log = AppLogger.of(InGameController.class);
 
     @FXML
     private AnchorPane backgroundPane;
@@ -42,6 +45,14 @@ public class InGameController extends SimpleController {
     public Provider<RoadComponent> roadProvider;
 
     @Inject
+    public de.uniks.stp25.settletp.services.REST.PioneersService pioneersService;
+
+    @org.fulib.fx.annotation.param.Param("game")
+    public Game game;
+
+    private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
+
+    @Inject
     public InGameController() {
     }
 
@@ -53,8 +64,27 @@ public class InGameController extends SimpleController {
         resizeDebounce.setOnFinished(evt -> renderBoard());
         boardPane.widthProperty().addListener((obs, oldV, newV) -> resizeDebounce.playFromStart());
         boardPane.heightProperty().addListener((obs, oldV, newV) -> resizeDebounce.playFromStart());
-        // initial render
-        renderBoard();
+
+        // Load map data via REST service. If no game is supplied, we cannot proceed.
+        if (game != null) {
+            disposables.subscribe(
+                pioneersService.getMap(game._id())
+                    .observeOn(fx_Scheduler)
+                    .subscribe(
+                        map -> {
+                            this.tiles = map.tiles();
+                            renderBoard();
+                        },
+                        throwable -> {
+                            // On error, simply log – ErrorHandler utility available elsewhere
+                            log.error("Map", "map could not loaded", throwable);
+                        }
+                    )
+            );
+        } else {
+            System.err.println(
+                "InGameController initialized without game parameter – cannot load map.");
+        }
     }
 
     /**
@@ -62,6 +92,7 @@ public class InGameController extends SimpleController {
      */
     public void renderBoard() {
         BoardRenderer.renderBoard(boardPane,
+            tiles,
             tileComponentProvider,
             settlementProvider,
             cityProvider,

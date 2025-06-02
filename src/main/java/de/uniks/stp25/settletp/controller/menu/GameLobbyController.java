@@ -290,8 +290,12 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setText("Cannot start until all players are ready.");
                 readyErrorLabel.setVisible(true);
             } else {
+                // start game
+                gameService.updateStartingFlag(game._id(), true)
+                    .blockingSubscribe();
                 // proceed to in-game view
-                app.show("/login/mainLobby/gameLobby/inGame");
+                app.show("/login/mainLobby/gameLobby/inGame",
+                    Map.of("game", gameCache.get()));
             }
         }
     }
@@ -332,7 +336,7 @@ public class GameLobbyController extends SimpleController {
                 }
 
                 disposables.subscribe(
-                    gameService.updateGame(gameId, null, newOwnerId, null)
+                    gameService.updateGame(gameId, null, newOwnerId, null, null)
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
@@ -395,7 +399,8 @@ public class GameLobbyController extends SimpleController {
                     evt.event.equals("games." + game._id() + ".started"))
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    evt -> app.show("/login/mainLobby/gameLobby/inGame"),
+                    evt -> app.show("/login/mainLobby/gameLobby/inGame",
+                        Map.of("game", gameCache.get())),
                     ErrorHandler.create()::handle
                 )
         );

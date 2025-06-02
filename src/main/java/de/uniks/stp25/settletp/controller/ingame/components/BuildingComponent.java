@@ -98,9 +98,11 @@ public class BuildingComponent extends BoardElementComponent {
         }
         setPrefSize(w, h);
 
-        this.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
-            // Handle click events if needed
-            System.out.println("Building clicked at: " + event.getX() + ", " + event.getY());
+        this.setOnMouseClicked(event -> {
+            openInfoDialog("Building",
+                "Type: " + type + "\n" +
+                    "Base size: " + baseSize);
+            event.consume();
         });
     }
 }

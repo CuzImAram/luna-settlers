@@ -25,15 +25,25 @@ public final class BoardRenderer {
     /**
      * Render the entire board into the given pane, populating tiles, settlements, cities, and roads.
      */
+
+    /**
+     * Renders the given list of tiles onto the supplied {@link Pane}. The caller is responsible
+     * for providing a complete list of tiles (e.g. acquired through the REST service). No fallback
+     * to locally generated demo data is performed anymore – this method always relies on the
+     * supplied tiles.
+     */
     public static void renderBoard(Pane boardPane,
+                                   List<Tile> tiles,
                                    Provider<HexTileComponent> tileProvider,
                                    Provider<SettlementComponent> settlementProvider,
                                    Provider<CityComponent> cityProvider,
                                    Provider<RoadComponent> roadProvider) {
         boardPane.getChildren().clear();
 
-
-        List<Tile> tiles = generateStaticTiles();
+        if (tiles == null || tiles.isEmpty()) {
+            // Nothing to render (yet).
+            return;
+        }
 
         int radius = 2;
         int cols = radius * 2 + 1;

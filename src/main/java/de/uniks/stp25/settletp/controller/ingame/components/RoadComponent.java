@@ -57,9 +57,11 @@ public class RoadComponent extends BoardElementComponent {
         // Minimal footprint – origin at edge midpoint
         setPrefSize(1, 1);
 
-        this.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
-            // Handle click events if needed
-            System.out.println("Road clicked at: " + event.getX() + ", " + event.getY());
+        this.setOnMouseClicked(event -> {
+            openInfoDialog("Road",
+                "Length: " + length + "\n" +
+                    "Orientation: " + orientationDeg + "°");
+            event.consume();
         });
     }
 }

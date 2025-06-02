@@ -2,13 +2,13 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import javax.inject.Inject;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
+import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.param.Param;
 
@@ -26,7 +26,9 @@ public class HexTileComponent extends BoardElementComponent {
     @Param("tile")
     public Tile tile;
 
-    /** size of the hex (distance from center to corner) */
+    /**
+     * size of the hex (distance from center to corner)
+     */
     private double hexSize = 40;
 
     @Inject
@@ -78,11 +80,16 @@ public class HexTileComponent extends BoardElementComponent {
         // invocation.
 
         // Fill the hexagon with the corresponding themed image, scaled to the tile dimensions
-        double patternWidth = Math.sqrt(3) * hexSize;
-        double patternHeight = 2 * hexSize;
-        hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
-        // Keep a dark stroke so the tile borders remain visible on any background
-        hexShape.setStroke(Color.BLACK);
+        // Use the component's full logical size so the placeholder image can be centred properly
+        double patternWidth = hexSize * 2;
+        double patternHeight = hexSize * 2;
+        //TODO remove
+        hexShape.setFill(
+            TileTextures.forType(tile.type() == null ? TileType.DESERT : tile.type(), patternWidth,
+                patternHeight));
+        // White border with 5 px width as requested
+        hexShape.setStroke(Color.WHITE);
+        hexShape.setStrokeWidth(5);
 
         // Number token label
         if (tile.numberToken() > 0) {
@@ -101,10 +108,13 @@ public class HexTileComponent extends BoardElementComponent {
         // Center the label inside StackPane
         // StackPane already centers children by default
 
-        // Interaction handling (hitbox is inherently the shape's area)
-        this.addEventHandler(MouseEvent.MOUSE_CLICKED, evt -> {
-            // You can route events to game logic here
-            System.out.println("Clicked tile at cube(" + tile.x() + "," + tile.y() + "," + tile.z() + ")");
+
+        // Interaction handling – open dialog with tile information
+        this.setOnMouseClicked(evt -> {
+            openInfoDialog("Tile",
+                "Type: " + tile.type() + "\n" +
+                    "Token: " + (tile.numberToken() == 0 ? "None" : tile.numberToken()) + "\n" +
+                    "Coords: (" + tile.x() + ", " + tile.y() + ", " + tile.z() + ")");
             evt.consume();
         });
     }

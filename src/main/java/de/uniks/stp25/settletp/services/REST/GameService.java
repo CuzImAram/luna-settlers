@@ -5,8 +5,8 @@ import de.uniks.stp25.settletp.model.dto.CreateGameDto;
 import de.uniks.stp25.settletp.model.dto.UpdateGameDto;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import io.reactivex.rxjava3.core.Observable;
-import javax.inject.Inject;
 import java.util.List;
+import javax.inject.Inject;
 
 /**
  * The GameService class is responsible for handling game-related operations. It interacts with the
@@ -57,9 +57,9 @@ public class GameService {
      * @return An Observable emitting the updated Game object.
      */
     public Observable<Game> updateGame(String gameID, String name, String owner,
-        String gamePassword) {
+        String gamePassword, Boolean started) {
         return this.gamesRepository.updateGame(gameID,
-            new UpdateGameDto(name, owner, gamePassword));
+            new UpdateGameDto(name, owner, gamePassword, started));
     }
 
     /**
@@ -70,5 +70,16 @@ public class GameService {
      */
     public Observable<Game> deleteGame(String gameId) {
         return this.gamesRepository.deleteGame(gameId);
+    }
+
+    /**
+     * Updates the starting flag of a game with the specified ID.
+     *
+     * @param gameId  The ID of the game to be updated.
+     * @param started The new starting flag value.
+     * @return An Observable emitting the updated Game object.
+     */
+    public Observable<Game> updateStartingFlag(String gameId, boolean started) {
+        return this.updateGame(gameId, null, null, null, started);
     }
 }
