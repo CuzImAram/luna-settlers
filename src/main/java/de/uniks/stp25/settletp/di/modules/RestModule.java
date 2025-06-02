@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.di.modules;
 
+import com.squareup.moshi.JsonReader.Token;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -10,6 +11,8 @@ import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.services.rest.AuthService;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -94,9 +97,21 @@ public abstract class RestModule {
   public static FriendsRepository provideFriendsRepository(Retrofit retrofit) {
     return retrofit.create(FriendsRepository.class);
   }
+
   // Repo Providers END
 
   // Service Providers START
+  @Singleton
+  @Provides
+  public static AuthService provideAuthService(AuthRepository authRepository, TokenProvider tokenProvider, PersistenceManager persistenceManager) {
+    return new AuthService(authRepository, tokenProvider, persistenceManager);
+  }
+
+  @Singleton
+  @Provides
+  public static PersistenceManager providePersistenceManager() {
+    return new PersistenceManager();
+  }
 
   // Service Providers END
 

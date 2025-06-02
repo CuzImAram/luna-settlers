@@ -7,7 +7,8 @@ import javax.inject.Singleton;
 @Singleton
 public class TokenProvider {
 
-  private String token;
+  private String accessToken;
+  private String refreshToken;
   private User currentUser;
   private boolean muted = false;
 
@@ -17,7 +18,7 @@ public class TokenProvider {
   }
 
   public void setAccessToken(String token) {
-    this.token = token;
+    this.accessToken = token;
   }
 
 
@@ -40,6 +41,14 @@ public class TokenProvider {
 
 
   public String getAccessToken() {
-    return token;
+    return accessToken;
+  }
+
+  public String getRefreshToken() {
+    return refreshToken;
+  }
+
+  public void setRefreshToken(String refreshToken) {
+    this.refreshToken = refreshToken;
   }
 }

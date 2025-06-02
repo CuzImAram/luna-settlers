@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import dagger.Module;
@@ -19,6 +20,7 @@ import de.uniks.stp25.settletp.network.websocket.WebSocket;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
@@ -220,5 +222,12 @@ public class TestModule {
         .build();
   }
 
+  @Singleton
+  @Provides
+  public static PersistenceManager providePersistenceManager() {
+    PersistenceManager persistenceManager = mock(PersistenceManager.class);
+    when(persistenceManager.get(anyString(), any())).thenReturn(null);
+    return persistenceManager;
+  }
 
 }
