@@ -30,19 +30,24 @@ public class ActiveGameCache {
     private String gameId = null;
     private ObjectProperty<Map> map = null;
     private ObjectProperty<State> state =  null;
-    private ObjectProperty<Move> move = null;
+    private final ObjectProperty<Move> move = null;
     // _______ ObservableLists _____
 
-    private ObservableList<Player> players = FXCollections.observableArrayList();
-    private ObservableList<Building> buildings = FXCollections.observableArrayList();
-    private ObservableList<ExpectedMove> expectedMove = null;
+    private final ObservableList<Player> players = FXCollections.observableArrayList();
+    private final ObservableList<Building> buildings = FXCollections.observableArrayList();
+    private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
 
 
     @Inject
     public ActiveGameCache() {
     }
 
-
+    /**
+     * Active Game Cache setGameId
+     * upon setting the gameId the entire cache gets reinited
+     *
+     * @param gameId the Id as a string
+     */
     public void setGameId(String gameId) {
         clean();
         this.gameId = gameId;
@@ -217,6 +222,7 @@ public class ActiveGameCache {
         state = null;
         players.clear();
         buildings.clear();
+        expectedMove.clear();
         subscriber.dispose();
     }
 }
