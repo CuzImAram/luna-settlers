@@ -26,11 +26,12 @@ public class WebSocket extends Endpoint {
 
   public static final AppLogger log = AppLogger.of(WebSocket.class);
 
-  Session session;
-  private final MessageDispatcher dispatcher = new MessageDispatcher();
-  private String jwt;
-  private final Set<String> subscribedPatterns = ConcurrentHashMap.newKeySet();
-  final Map<String, Set<Consumer<String>>> patternHandlers = new ConcurrentHashMap<>();
+    Session session;
+    private final MessageDispatcher dispatcher = new MessageDispatcher();
+    private final String uri = "wss://pioneers.uniks.de/ws/v2/events";
+    private String jwt;
+    private final Set<String> subscribedPatterns = ConcurrentHashMap.newKeySet();
+    final Map<String, Set<Consumer<String>>> patternHandlers = new ConcurrentHashMap<>();
 
   @Inject
   TokenProvider tokenProvider;
