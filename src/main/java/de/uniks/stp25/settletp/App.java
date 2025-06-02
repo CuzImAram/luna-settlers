@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.routing.Routes;
+import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -38,7 +39,8 @@ public class App extends FulibFxApp {
   Routes routes;
   @Inject
   OkHttpClient client;
-
+  @Inject
+  AuthService authService;
 
   @Inject
   public App() {
@@ -88,7 +90,10 @@ public class App extends FulibFxApp {
       // register routes
       registerRoutes(component.routing());
 
-      show("login/login");
+      if(authService != null && authService.loginFromRefreshToken()) {
+        webSocketBus.initConnection();
+        show("login/mainLobby");
+      }else show("login/login");
     } catch (Exception e) {
       LOGGER.log(Level.SEVERE, "Error starting application", e);
     }
@@ -101,6 +106,7 @@ public class App extends FulibFxApp {
     if (tokenProvider == null) {
       return;
     }
+    authService.saveRefreshToken();
     if (tokenProvider.getCurrentUser() != null) {
       try {
         // 1. Update user status to OFFLINE (wait until server confirms)

@@ -25,6 +25,7 @@ import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.services.rest.GroupsService;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.services.rest.UserService;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
@@ -64,6 +65,8 @@ public interface TestComponent extends MainComponent {
   MessageService messagesService();
 
   FriendsService friendsService();
+
+  PersistenceManager persistenceManager();
 
   TokenProvider tokenProvider();
 

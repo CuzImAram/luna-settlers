@@ -10,6 +10,7 @@ import de.uniks.stp25.settletp.model.dto.LoginDto;
 import de.uniks.stp25.settletp.model.dto.RefreshDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import io.reactivex.rxjava3.core.Observable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ public class AuthServiceTest {
   void setUp() {
     authRepository = mock(AuthRepository.class);
     tokenProvider = mock(TokenProvider.class);
-    authService = new AuthService(authRepository, tokenProvider);
+    authService = new AuthService(authRepository, tokenProvider, mock(PersistenceManager.class));
   }
 
   @Test
