@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.Tile;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
@@ -106,12 +105,6 @@ public class HexTileComponent extends BoardElementComponent {
 
 
         // Interaction handling – open dialog with tile information
-        this.setOnMouseClicked(evt -> {
-            openInfoDialog("Tile",
-                "Type: " + tile.type() + "\n" +
-                    "Token: " + (tile.numberToken() == 0 ? "None" : tile.numberToken()) + "\n" +
-                    "Coords: (" + tile.x() + ", " + tile.y() + ", " + tile.z() + ")");
-            evt.consume();
-        });
+        // Keine eigene Klick-Interaktion mehr
     }
 }

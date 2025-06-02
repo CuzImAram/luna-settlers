@@ -166,7 +166,7 @@ public final class BoardRenderer {
             rc.setWidth(roadWidth);
             rc.setOrientationDeg(e.orientation);
             rc.setShowRoad(false);
-            rc.setShowHitbox(true);
+            rc.setShowHitbox(false);
             rc.render();
             rc.setLayoutX(e.x);
             rc.setLayoutY(e.y);
@@ -180,7 +180,7 @@ public final class BoardRenderer {
             bc.setBuildingType(de.uniks.stp25.settletp.model.enums.BuildingType.NONE);
             bc.setBaseSize(buildingBase);
             bc.setShowBuilding(false);
-            bc.setShowHitbox(true);
+            bc.setShowHitbox(false);
             bc.render();
             bc.setLayoutX(v.x);
             bc.setLayoutY(v.y);

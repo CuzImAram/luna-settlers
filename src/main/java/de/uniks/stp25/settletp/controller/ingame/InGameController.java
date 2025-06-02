@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.SettlementComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
@@ -45,8 +46,10 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<RoadComponent> roadProvider;
 
+
+    // Use ActiveGameCache to keep game state and map in sync with server events
     @Inject
-    public de.uniks.stp25.settletp.services.rest.PioneersService pioneersService;
+    public ActiveGameCache activeGameCache;
 
     @org.fulib.fx.annotation.param.Param("game")
     public Game game;
@@ -66,22 +69,25 @@ public class InGameController extends SimpleController {
         boardPane.widthProperty().addListener((obs, oldV, newV) -> resizeDebounce.playFromStart());
         boardPane.heightProperty().addListener((obs, oldV, newV) -> resizeDebounce.playFromStart());
 
-        // Load map data via REST service. If no game is supplied, we cannot proceed.
+        // Activate ActiveGameCache for this game and listen for updates
         if (game != null) {
-            disposables.subscribe(
-                pioneersService.getMap(game._id())
-                    .observeOn(fx_Scheduler)
-                    .subscribe(
-                        map -> {
-                            this.tiles = map.tiles();
-                            renderBoard();
-                        },
-                        throwable -> {
-                            // On error, simply log – ErrorHandler utility available elsewhere
-                            log.error("Map", "map could not loaded", throwable);
-                        }
-                    )
-            );
+            activeGameCache.setGameId(game._id());
+
+            // React on map changes coming from cache (initial as well as websocket updates)
+            activeGameCache.getMap().addListener((obs, oldValue, newValue) -> {
+                if (newValue == null) {
+                    log.warn("Map", "ActiveGameCache map is null, cannot render board.");
+                    return;
+                }
+                this.tiles = newValue.tiles();
+                renderBoard();
+            });
+
+            // If the map is already available, render immediately
+            if (activeGameCache.getMap().get() != null) {
+                this.tiles = activeGameCache.getMap().get().tiles();
+                renderBoard();
+            }
         } else {
             System.err.println(
                 "InGameController initialized without game parameter – cannot load map.");

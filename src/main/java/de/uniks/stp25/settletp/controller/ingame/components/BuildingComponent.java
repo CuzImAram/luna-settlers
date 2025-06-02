@@ -27,7 +27,7 @@ public class BuildingComponent extends BoardElementComponent {
      * If {@code true} a subtle white outline of the hitbox is rendered so the user knows the
      * component is interactive.
      */
-    private boolean showHitbox = true;
+    private boolean showHitbox = false;
 
     /**
      * If {@code true} the actual building (settlement or city) is drawn; otherwise it's hidden.
@@ -126,13 +126,6 @@ public class BuildingComponent extends BoardElementComponent {
         setPrefSize(pref, pref);
 
         // attach click handler to hitbox shape directly so only its area is clickable
-        hitbox.setOnMouseClicked(event -> {
-            if (type == BuildingType.NONE) {
-                setBuildingType(BuildingType.CITY);
-                setShowBuilding(true);
-                render();
-            }
-            event.consume();
-        });
+        // Interaktive Klick-Logik entfernt – Hitbox bleibt zunächst passiv
     }
 }

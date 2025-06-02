@@ -18,7 +18,7 @@ public class RoadComponent extends BoardElementComponent {
     private final Line hitboxLine = new Line();
 
     /* --- visualisation flags -------------------------------------------------------------- */
-    private boolean showHitbox = true;
+    private boolean showHitbox = false;
     private boolean showRoad = false;
 
     @javax.inject.Inject
@@ -101,12 +101,6 @@ public class RoadComponent extends BoardElementComponent {
         // Ensure hitbox line stays on top for visible outline
         hitboxLine.toFront();
 
-        hitboxLine.setOnMouseClicked(event -> {
-            if (!showRoad) {
-                setShowRoad(true);
-                render();
-            }
-            event.consume();
-        });
+        // Interaktive Klick-Logik entfernt – Hitbox bleibt zunächst passiv
     }
 }
