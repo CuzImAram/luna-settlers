@@ -52,6 +52,16 @@
   -fx-border-style: solid;
 }
 
+.list-cell {
+    -fx-background-color: transparent;
+}
+
+.list-view .scroll-bar {
+    -fx-opacity: 0;
+    -fx-max-width: 0;
+    -fx-max-height: 0;
+}
+
 .password-field > .text-field {
 }
 
