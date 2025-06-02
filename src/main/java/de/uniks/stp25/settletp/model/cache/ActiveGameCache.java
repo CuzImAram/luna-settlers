@@ -98,8 +98,8 @@ public class ActiveGameCache {
 
         subscriber.subscribe(
                 this.webSocketBus.stateEvents(
-                        stateEvent -> stateEvent.data != null &&
-                                stateEvent.data.gameID().equals(this.gameId)
+                        stateEvent -> stateEvent.data() != null &&
+                                stateEvent.data().gameID().equals(this.gameId)
                 )
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(

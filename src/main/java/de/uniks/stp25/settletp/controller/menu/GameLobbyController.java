@@ -292,7 +292,7 @@ public class GameLobbyController extends SimpleController {
                   gameMembersService.updateGameMember(
                           newVal._id(),
                           currentUserId,
-                          new UpdateMemberDto(true)
+                          new UpdateMemberDto(true,null)
                       )
                       .subscribe(
                           updated -> {/* noop – will be updated via WebSocket event */},
@@ -499,7 +499,7 @@ public class GameLobbyController extends SimpleController {
     boolean newReady = !ownMember.ready();
     subscriber.subscribe(
         gameMembersService.updateGameMember(
-                gameCache.get()._id(), ownMember.userId(), new UpdateMemberDto(newReady)
+                gameCache.get()._id(), ownMember.userId(), new UpdateMemberDto(newReady, null)
             )
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(

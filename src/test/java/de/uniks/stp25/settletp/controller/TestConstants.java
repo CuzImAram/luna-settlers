@@ -27,7 +27,8 @@ public class TestConstants {
       "game1",
       "GAME_1",
       OWN_USER._id(),
-      0
+      0,
+          false
   );
 
   public static final Member GAME_1_MEMBER_1 = new Member(
@@ -35,7 +36,8 @@ public class TestConstants {
       "0",
       GAME_1._id(),
       OWN_USER._id(),
-      false
+      false,
+          null
   );
 
   public static final Member GAME_1_MEMBER_2 = new Member(
@@ -43,7 +45,8 @@ public class TestConstants {
       "0",
       GAME_1._id(),
       "2",
-      false
+      false,
+          null
   );
 
 }

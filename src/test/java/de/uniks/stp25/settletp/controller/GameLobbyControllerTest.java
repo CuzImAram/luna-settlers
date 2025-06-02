@@ -172,7 +172,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         TestConstants.GAME_1_MEMBER_2.updatedAt(),
         TestConstants.GAME_1_MEMBER_2.gameId(),
         USER_2._id(),
-        true
+        true,
+            null
     );
     membersSubject.onNext(new Event<>(
         "games." + GAME_1._id() + ".members.updated",
@@ -229,7 +230,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     waitForFxEvents();
     // stub updateGame to transfer ownership to USER_2
     Game updated = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), GAME_1.name(),
-        USER_2._id(), 2);
+        USER_2._id(), 2, false);
     doReturn(Observable.just(updated))
         .when(testComponent.gamesRepository())
         .updateGame(any(String.class), any());
@@ -288,7 +289,8 @@ public class GameLobbyControllerTest extends ControllerTest {
   public void testGameNameUpdate_UpdatesLabelOnEvent() {
     Game newGame = new Game(
         GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(),
-        "newGameName", GAME_1.owner(), GAME_1.members()
+        "newGameName", GAME_1.owner(), GAME_1.members(),
+            false
     );
     // send update event
     gameSubject.onNext(new Event<>(
@@ -337,7 +339,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         TestConstants.GAME_1_MEMBER_2.updatedAt(),
         GAME_1._id(),
         USER_2._id(),
-        true
+        true,
+          null
     );
     doReturn(Observable.just(readyMember))
         .when(testComponent.gameMembersRepository())

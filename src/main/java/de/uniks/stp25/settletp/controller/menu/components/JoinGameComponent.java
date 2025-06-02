@@ -83,7 +83,7 @@ public class JoinGameComponent extends VBox {
   public void handleJoinGameButton() {
     JavaFxUtil.disableFor(joinGameButton, Duration.seconds(5));
     String password = passwordField.getText();
-    Disposable dis = gameMembersService.createGameMember(game._id(), false, password)
+    Disposable dis = gameMembersService.createGameMember(game._id(), false, password, null)
         .observeOn(FulibFxApp.FX_SCHEDULER)
         .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
     subscriber.subscribe(dis);

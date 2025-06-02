@@ -6,7 +6,7 @@ public record Tile (
         int x,
         int y,
         int z,
-        TileType type,
+        String type,
         int numberToken
 ) {
 }
