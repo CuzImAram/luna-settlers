@@ -1,7 +1,5 @@
 package de.uniks.stp25.settletp.services;
 
-import com.fasterxml.jackson.databind.ObjectReader;
-import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -9,21 +7,16 @@ import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.EventDispatcher;
-import javafx.beans.Observable;
-import javafx.collections.ListChangeListener;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.controller.Subscriber;
-
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.util.HashMap;
 import java.util.Map;
+import javafx.collections.ListChangeListener;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameService {
+
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
     // _______ Injects _____________
     @Inject
@@ -61,34 +54,30 @@ public class ActiveGameService {
     }
 
     private void handleExpectedMove(ExpectedMove expectedMove) {
-        if (expectedMove.action().equals("founding-roll")){
+        if (expectedMove.action().equals("founding-roll")) {
             Map<String, Object> event = new HashMap<>();
             event.put("type", "founding-roll");
             this.eventDispatcher.emit(event);
-        }
-        else if(expectedMove.action().equals("founding-settlement-1")){
+        } else if (expectedMove.action().equals("founding-settlement-1")) {
             Map<String, Object> event = new HashMap<>();
             event.put("type", "founding-settlement-1");
             this.eventDispatcher.emit(event);
-        }
-        else if(expectedMove.action().equals("founding-settlement-2")){
+        } else if (expectedMove.action().equals("founding-settlement-2")) {
             Map<String, Object> event = new HashMap<>();
             event.put("type", "founding-settlement-2");
             this.eventDispatcher.emit(event);
-        }
-        else if(expectedMove.action().equals("founding-road-1")){
+        } else if (expectedMove.action().equals("founding-road-1")) {
             Map<String, Object> event = new HashMap<>();
             event.put("type", "founding-road-1");
             this.eventDispatcher.emit(event);
-        }
-        else if(expectedMove.action().equals("founding-road-2")){
+        } else if (expectedMove.action().equals("founding-road-2")) {
             Map<String, Object> event = new HashMap<>();
             event.put("type", "founding-road-2");
             this.eventDispatcher.emit(event);
         }
     }
 
-    public void addDispatcher(Object listener){
+    public void addDispatcher(Object listener) {
         eventDispatcher.register(listener);
     }
 
@@ -96,27 +85,26 @@ public class ActiveGameService {
         activeGameCache.setGameIDandInit(gameId);
     }
 
-    public void makeMove(){
+    public void makeMove() {
     }
 
-    public void createBuilding(CreateBuildingDto building) {
-        subscriber.subscribe(
-                this.pioneersService.move(
-                        this.activeGameCache.getGameId(),
-                        "founding-settlement-1",
-                        building
-                ).subscribe(
-                        move -> {
-                            log.info("AGS","Building created successfully");
-                        },
-                        throwable -> {
-                            log.error("AGS","Error creating building: {}", throwable);
-                        }
-                )
+    public void createBuilding(String action, CreateBuildingDto building) {
+        log.info("AGS", "Creating building with action: {}, building: {}", action, building);
+        this.pioneersService.move(
+            this.activeGameCache.getGameId(),
+            action,
+            building
+        ).blockingSubscribe(
+            move -> {
+                log.info("AGS", "Building created successfully");
+            },
+            throwable -> {
+                log.error("AGS", "Error creating building: {}", throwable);
+            }
         );
     }
 
-    private void expectedMove(Move move){
+    private void expectedMove(Move move) {
         Map<String, Object> event = new HashMap<>();
         event.put("moveEvent", move);
         eventDispatcher.emit(event);
@@ -124,18 +112,18 @@ public class ActiveGameService {
 
     public void rollDiceForFounding() {
         subscriber.subscribe(
-                this.pioneersService.move(
-                        this.activeGameCache.getGameId(),
-                        "founding-roll",
-                        null
-                ).subscribe(
-                        move -> {
-                            log.info("AGS", "Founding roll successful: {}", move);
-                        },
-                        throwable -> {
-                            log.error("AGS", "Error during founding roll: {}", throwable);
-                        }
-                )
+            this.pioneersService.move(
+                this.activeGameCache.getGameId(),
+                "founding-roll",
+                null
+            ).subscribe(
+                move -> {
+                    log.info("AGS", "Founding roll successful: {}", move);
+                },
+                throwable -> {
+                    log.error("AGS", "Error during founding roll: {}", throwable);
+                }
+            )
         );
     }
 }

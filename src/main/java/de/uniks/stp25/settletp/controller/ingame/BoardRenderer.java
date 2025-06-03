@@ -6,6 +6,8 @@ import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,11 +32,19 @@ public final class BoardRenderer {
      * locally generated demo data is performed anymore – this method always relies on the supplied
      * tiles.
      */
+    /**
+     * Render the map including all interactive hitboxes as well as already present buildings and
+     * roads that are supplied via the {@code buildings} list. The list can be obtained directly
+     * from {@link de.uniks.stp25.settletp.model.cache.ActiveGameCache#getBuildings()} and therefore
+     * stays in sync with the server via WebSocket updates. Every invocation recreates the complete
+     * board so callers can simply call this method again whenever the list changes.
+     */
     public static void renderBoard(Pane boardPane,
-        List<Tile> tiles,
-        Provider<HexTileComponent> tileProvider,
-        Provider<BuildingComponent> buildingProvider,
-        Provider<RoadComponent> roadProvider) {
+                                   List<Tile> tiles,
+                                   List<de.uniks.stp25.settletp.model.Building> buildings,
+                                   Provider<HexTileComponent> tileProvider,
+                                   Provider<BuildingComponent> buildingProvider,
+                                   Provider<RoadComponent> roadProvider) {
         boardPane.getChildren().clear();
 
         if (tiles == null || tiles.isEmpty()) {
@@ -202,6 +212,50 @@ public final class BoardRenderer {
             bc.setLayoutX(v.x);
             bc.setLayoutY(v.y);
             boardPane.getChildren().add(bc);
+        }
+
+        /* ----------------------------------------------------
+         * Render already existing buildings / roads supplied by server state so that the local
+         * board view stays in sync with the authoritative game state.
+         * -------------------------------------------------- */
+
+        if (buildings != null && !buildings.isEmpty()) {
+            for (de.uniks.stp25.settletp.model.Building b : buildings) {
+                // Pixel center of the owning tile
+                Axial axial = new Axial(b.x(), b.z());
+                Point2D tileCenter = HexGridUtil.axialToPixel(axial, hexSize);
+                double cx = tileCenter.getX() + offsetX;
+                double cy = tileCenter.getY() + offsetY;
+
+                switch (b.type()) {
+                    case ROAD -> {
+                        int edgeIdx = b.side();
+                        Point2D edgeCenter = HexGridUtil.getEdgeCenter(new Point2D(cx, cy), hexSize, edgeIdx);
+                        double orientation = (edgeIdx * 60 + 90) % 180;
+
+                        RoadComponent rc = roadProvider.get();
+                        rc.configureAsRoad(hexSize, roadWidth, orientation);
+                        rc.setLayoutX(edgeCenter.getX());
+                        rc.setLayoutY(edgeCenter.getY());
+                        boardPane.getChildren().add(rc);
+                    }
+                    case SETTLEMENT, CITY -> {
+                        int cornerIdx = b.side();
+                        Point2D corner = HexGridUtil.getHexCorners(new Point2D(cx, cy), hexSize)[cornerIdx % 6];
+
+                        BuildingComponent bcPlaced = buildingProvider.get();
+                        BuildingType bt =
+                                (b.type() == BuildingEnum.CITY)
+                                        ? BuildingType.CITY
+                                        : BuildingType.SETTLEMENT;
+
+                        bcPlaced.configureAsBuilding(bt, buildingBase);
+                        bcPlaced.setLayoutX(corner.getX());
+                        bcPlaced.setLayoutY(corner.getY());
+                        boardPane.getChildren().add(bcPlaced);
+                    }
+                }
+            }
         }
     }
 }
