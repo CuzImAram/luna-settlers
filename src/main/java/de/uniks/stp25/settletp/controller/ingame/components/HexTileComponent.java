@@ -84,7 +84,7 @@ public class HexTileComponent extends BoardElementComponent {
         hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
         // White border with 5 px width as requested
         hexShape.setStroke(Color.WHITE);
-        hexShape.setStrokeWidth(5);
+        hexShape.setStrokeWidth(2);
 
         // Number token label
         if (tile.numberToken() > 0) {
@@ -102,7 +102,6 @@ public class HexTileComponent extends BoardElementComponent {
 
         // Center the label inside StackPane
         // StackPane already centers children by default
-
 
         // Interaction handling – open dialog with tile information
         // Keine eigene Klick-Interaktion mehr
