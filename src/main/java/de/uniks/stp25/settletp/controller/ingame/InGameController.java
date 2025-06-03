@@ -9,6 +9,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import java.util.Map;
 
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import javafx.collections.FXCollections;
@@ -55,12 +56,15 @@ public class InGameController extends SimpleController {
   @Inject
   ActiveGameService activeGameService;
   @Inject
+  ActiveGameCache activeGameCache;
+  @Inject
   public InGameController() {}
 
   @OnInit
   public void init() {
     app.stage().setMaximized(true);
     app.stage().setFullScreen(true);
+    activeGameCache.setGameIDandInit(this.game._id());
     activeGameService.addDispatcher(this);
     // TODO: Add players to set
   }
@@ -70,7 +74,7 @@ public class InGameController extends SimpleController {
     configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
   }
 
-  @OnEvent("founding-roll")
+  @OnEvent("init")
   private void handleFoundingRoll() {
     System.out.println("Founding roll event received");
   }

@@ -46,6 +46,13 @@ public class ActiveGameService {
                 }
             }
         });
+        handleInit();
+    }
+
+    private void handleInit(){
+        Map<String, Object> event = new HashMap<>();
+        event.put("type", "init");
+        this.eventDispatcher.emit(event);
     }
 
     private void handleExpectedMove(ExpectedMove expectedMove) {
