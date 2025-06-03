@@ -1,9 +1,9 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -16,6 +16,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.param.Param;
 
 
 /**
@@ -47,7 +48,7 @@ public class InGameController extends SimpleController {
     @Inject
     public ActiveGameCache activeGameCache;
 
-    @org.fulib.fx.annotation.param.Param("game")
+    @Param("game")
     public Game game;
 
     private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
@@ -65,28 +66,22 @@ public class InGameController extends SimpleController {
         boardPane.widthProperty().addListener((obs, oldV, newV) -> resizeDebounce.playFromStart());
         boardPane.heightProperty().addListener((obs, oldV, newV) -> resizeDebounce.playFromStart());
 
-        // Activate ActiveGameCache for this game and listen for updates
-        if (game != null) {
-            activeGameCache.setGameId(game._id());
+        activeGameCache.setGameId(game._id());
 
-            // React on map changes coming from cache (initial as well as websocket updates)
-            activeGameCache.getMap().addListener((obs, oldValue, newValue) -> {
-                if (newValue == null) {
-                    log.warn("Map", "ActiveGameCache map is null, cannot render board.");
-                    return;
-                }
-                this.tiles = newValue.tiles();
-                renderBoard();
-            });
-
-            // If the map is already available, render immediately
-            if (activeGameCache.getMap().get() != null) {
-                this.tiles = activeGameCache.getMap().get().tiles();
-                renderBoard();
+        // React on map changes coming from cache (initial as well as websocket updates)
+        activeGameCache.getMap().addListener((obs, oldValue, newValue) -> {
+            if (newValue == null) {
+                log.warn("Map", "ActiveGameCache map is null, cannot render board.");
+                return;
             }
-        } else {
-            System.err.println(
-                "InGameController initialized without game parameter – cannot load map.");
+            this.tiles = newValue.tiles();
+            renderBoard();
+        });
+
+        // If the map is already available, render immediately
+        if (activeGameCache.getMap().get() != null) {
+            this.tiles = activeGameCache.getMap().get().tiles();
+            renderBoard();
         }
     }
 

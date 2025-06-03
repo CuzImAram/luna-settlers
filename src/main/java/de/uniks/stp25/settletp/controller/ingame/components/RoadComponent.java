@@ -56,6 +56,32 @@ public class RoadComponent extends BoardElementComponent {
         this.showRoad = show;
     }
 
+    /* ------------------------------------------------ convenience API ------------------- */
+
+    /**
+     * Configure this component to act as an edge hitbox (no road visible).
+     */
+    public void configureAsHitbox(double length, double width, double orientationDeg, boolean showOutline) {
+        setLength(length);
+        setWidth(width);
+        setOrientationDeg(orientationDeg);
+        setShowRoad(false);
+        setShowHitbox(showOutline);
+        render();
+    }
+
+    /**
+     * Configure this component as a visible road.
+     */
+    public void configureAsRoad(double length, double width, double orientationDeg) {
+        setLength(length);
+        setWidth(width);
+        setOrientationDeg(orientationDeg);
+        setShowRoad(true);
+        setShowHitbox(false);
+        render();
+    }
+
     /**
      * Register an EventHandler invoked on user interaction with the road hitbox.
      */

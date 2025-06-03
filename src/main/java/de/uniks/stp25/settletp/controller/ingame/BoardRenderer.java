@@ -160,12 +160,7 @@ public final class BoardRenderer {
         double roadWidth = hexSize * 0.18;
         for (EdgeInfo e : edges.values()) {
             RoadComponent rc = roadProvider.get();
-            rc.setLength(hexSize);
-            rc.setWidth(roadWidth);
-            rc.setOrientationDeg(e.orientation);
-            rc.setShowRoad(false);
-            rc.setShowHitbox(false);
-            rc.render();
+            rc.configureAsHitbox(hexSize, roadWidth, e.orientation, false);
             rc.setLayoutX(e.x);
             rc.setLayoutY(e.y);
             boardPane.getChildren().add(rc);
@@ -175,11 +170,7 @@ public final class BoardRenderer {
         double buildingBase = hexSize * 0.28;
         for (VertexInfo v : vertices.values()) {
             BuildingComponent bc = buildingProvider.get();
-            bc.setBuildingType(de.uniks.stp25.settletp.model.enums.BuildingType.NONE);
-            bc.setBaseSize(buildingBase);
-            bc.setShowBuilding(false);
-            bc.setShowHitbox(false);
-            bc.render();
+            bc.configureAsHitbox(buildingBase, false);
             bc.setLayoutX(v.x);
             bc.setLayoutY(v.y);
             boardPane.getChildren().add(bc);

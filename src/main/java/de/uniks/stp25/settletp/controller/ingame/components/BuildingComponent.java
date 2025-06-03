@@ -80,6 +80,30 @@ public class BuildingComponent extends BoardElementComponent {
         this.showBuilding = show;
     }
 
+    /* ------------------------------------------------ convenience API ------------------- */
+
+    /**
+     * Quick configuration for a plain vertex hitbox (no visible building yet).
+     */
+    public void configureAsHitbox(double baseSize, boolean showOutline) {
+        setBuildingType(BuildingType.NONE);
+        setBaseSize(baseSize);
+        setShowBuilding(false);
+        setShowHitbox(showOutline);
+        render();
+    }
+
+    /**
+     * Configure this component as an already placed building (settlement or city).
+     */
+    public void configureAsBuilding(BuildingType type, double baseSize) {
+        setBuildingType(type);
+        setBaseSize(baseSize);
+        setShowBuilding(true);
+        setShowHitbox(false);
+        render();
+    }
+
     @Override
     public void render() {
         getChildren().clear();

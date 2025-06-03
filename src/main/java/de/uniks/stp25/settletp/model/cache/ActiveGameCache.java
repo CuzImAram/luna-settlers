@@ -75,17 +75,29 @@ public class ActiveGameCache {
             this.pioneersService.getMap(this.gameId)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    this.map::set
+                    this.map::set,
+                    throwable -> logger.error(
+                        "AGC",
+                        "Error fetching map for game {}" + this.gameId,
+                        throwable
+                    )
                 )
         );
         subscriber.subscribe(
             this.pioneersService.getState(this.gameId)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    stateEvent -> {
-                        this.state.set(stateEvent);
-                        this.expectedMove.addAll(stateEvent.expectedMoves());
-                    }
+                    state -> {
+                        logger.info("AGC", "Init state in active game cache: {}", state);
+                        this.state.set(state);
+                        this.expectedMove.clear();
+                        this.expectedMove.addAll(state.expectedMoves());
+                    },
+                    throwable -> logger.error(
+                        "AGC",
+                        "Error fetching state for game {}" + this.gameId,
+                        throwable
+                    )
                 )
         );
         setWebSocketConnection();
@@ -159,22 +171,35 @@ public class ActiveGameCache {
                             logger.warn("AGC", "got mapEvent " + mapEvent.event());
                             this.map.set(null);
                         }
-                    }
+                    },
+                    throwable -> logger.error(
+                        "AGC",
+                        "Error fetching map update for game " + this.gameId,
+                        throwable
+                    )
                 )
         );
 
         subscriber.subscribe(
             this.webSocketBus.stateEvents(
                     stateEvent -> stateEvent.data() != null &&
-                        stateEvent.data().gameID().equals(this.gameId)
+                        stateEvent.data().gameId().equals(this.gameId)
+                        && stateEvent.data().expectedMoves() != null
                 )
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     stateEvent -> {
+                        logger.info("AGC", "got stateEvent " + stateEvent.event());
+                        logger.info("AGC", "stateEvent data: " + stateEvent.data());
                         this.state.set(stateEvent.data());
                         this.expectedMove.clear();
                         this.expectedMove.addAll(stateEvent.data().expectedMoves());
-                    }
+                    },
+                    throwable -> logger.error(
+                        "AGC",
+                        "Error fetching state update for game " + this.gameId,
+                        throwable
+                    )
                 )
         );
 
@@ -189,7 +214,12 @@ public class ActiveGameCache {
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
                         }
-                    }
+                    },
+                    throwable -> logger.error(
+                        "AGC",
+                        "Error fetching move update for game " + this.gameId,
+                        throwable
+                    )
                 )
         );
     }
