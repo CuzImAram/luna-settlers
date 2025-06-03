@@ -142,16 +142,7 @@ public class MainLobbyController extends SimpleController {
   public void initController() {
     super.init();
     // stage formatting
-    Platform.runLater(() -> {
-      app.stage().setResizable(true);
-      // Prevent a window from being resized below 900x600
-      app.stage().setMinWidth(900);
-      app.stage().setMinHeight(600);
-      app.stage().setWidth(1536);
-      app.stage()
-          .setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
-      app.stage().centerOnScreen();
-    });
+    app.stage().setMaximized(true);
     disposables.subscribe(
         this.userService.updateUser(
             tokenProvider.getCurrentUser()._id(),

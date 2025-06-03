@@ -111,6 +111,11 @@ public class GameLobbyController extends SimpleController {
   }
 
   @OnInit
+  public void init(){
+    app.stage().setMaximized(true);
+  }
+
+  @OnInit
   public void initServerCommunication() {
     // REST an initial load
     //  of members (synchronous on FX thread for immediate rendering)
