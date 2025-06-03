@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.shape.Polygon?>
+<?import javafx.scene.control.Label?>
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent"
+           pickOnBounds="false">
+    <children>
+        <!-- Hexagon shape; points are populated programmatically -->
+        <Polygon fx:id="hexShape" />
+        <!-- Number token label -->
+        <Label fx:id="numberLabel" />
+    </children>
+</StackPane>

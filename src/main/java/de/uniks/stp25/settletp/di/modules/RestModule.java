@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.di.modules;
 
-import com.squareup.moshi.JsonReader.Token;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -18,79 +17,79 @@ import retrofit2.converter.gson.GsonConverterFactory;
 @Module
 public abstract class RestModule {
 
-  // Repo Providers START
-  @Singleton
-  @Provides
-  public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
-    HttpLoggingInterceptor log = new HttpLoggingInterceptor();
-    log.setLevel(Level.NONE);
+    // Repo Providers START
+    @Singleton
+    @Provides
+    public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
+        HttpLoggingInterceptor log = new HttpLoggingInterceptor();
+        log.setLevel(Level.NONE);
 
-    return new OkHttpClient.Builder()
-        .addInterceptor(chain -> {
-          String token = tokenProvider.getAccessToken();
-          return chain.proceed(
-              chain.request().newBuilder()
-                  .addHeader("Authorization", "Bearer " + token)
-                  .build()
-          );
-        })
-        .addInterceptor(log)
-        .build();
-  }
+        return new OkHttpClient.Builder()
+            .addInterceptor(chain -> {
+                String token = tokenProvider.getAccessToken();
+                return chain.proceed(
+                    chain.request().newBuilder()
+                        .addHeader("Authorization", "Bearer " + token)
+                        .build()
+                );
+            })
+            .addInterceptor(log)
+            .build();
+    }
 
-  @Singleton
-  @Provides
-  public static Retrofit provideRetrofit(OkHttpClient client) {
-    return new Retrofit.Builder()
-        .baseUrl("https://pioneers.uniks.de/api/v2/")
-        .client(client)
-        .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
-        .addConverterFactory(GsonConverterFactory.create())
-        .build();
-  }
+    @Singleton
+    @Provides
+    public static Retrofit provideRetrofit(OkHttpClient client) {
+        return new Retrofit.Builder()
+            .baseUrl("https://pioneers.uniks.de/api/v2/")
+            .client(client)
+            .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create())
+            .build();
+    }
 
-  @Singleton
-  @Provides
-  public static AuthRepository provideAuthRepository(Retrofit retrofit) {
-    return retrofit.create(AuthRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static AuthRepository provideAuthRepository(Retrofit retrofit) {
+        return retrofit.create(AuthRepository.class);
+    }
 
-  @Singleton
-  @Provides
-  public static GameMembersRepository provideGameMembersRepository(Retrofit retrofit) {
-    return retrofit.create(GameMembersRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static GameMembersRepository provideGameMembersRepository(Retrofit retrofit) {
+        return retrofit.create(GameMembersRepository.class);
+    }
 
 
-  @Singleton
-  @Provides
-  public static GamesRepository provideGamesRepository(Retrofit retrofit) {
-    return retrofit.create(GamesRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static GamesRepository provideGamesRepository(Retrofit retrofit) {
+        return retrofit.create(GamesRepository.class);
+    }
 
-  @Singleton
-  @Provides
-  public static GroupsRepository provideGroupsRepository(Retrofit retrofit) {
-    return retrofit.create(GroupsRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static GroupsRepository provideGroupsRepository(Retrofit retrofit) {
+        return retrofit.create(GroupsRepository.class);
+    }
 
-  @Singleton
-  @Provides
-  public static MessagesRepository provideMessagesRepository(Retrofit retrofit) {
-    return retrofit.create(MessagesRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static MessagesRepository provideMessagesRepository(Retrofit retrofit) {
+        return retrofit.create(MessagesRepository.class);
+    }
 
-  @Singleton
-  @Provides
-  public static UserRepository provideUserRepository(Retrofit retrofit) {
-    return retrofit.create(UserRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static UserRepository provideUserRepository(Retrofit retrofit) {
+        return retrofit.create(UserRepository.class);
+    }
 
-  @Singleton
-  @Provides
-  public static FriendsRepository provideFriendsRepository(Retrofit retrofit) {
-    return retrofit.create(FriendsRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static FriendsRepository provideFriendsRepository(Retrofit retrofit) {
+        return retrofit.create(FriendsRepository.class);
+    }
 
   @Singleton
   @Provides
@@ -100,20 +99,23 @@ public abstract class RestModule {
 
   // Repo Providers END
 
-  // Service Providers START
-  @Singleton
-  @Provides
-  public static AuthService provideAuthService(AuthRepository authRepository, TokenProvider tokenProvider, PersistenceManager persistenceManager) {
-    return new AuthService(authRepository, tokenProvider, persistenceManager);
-  }
+    // Repo Providers END
 
-  @Singleton
-  @Provides
-  public static PersistenceManager providePersistenceManager() {
-    return new PersistenceManager();
-  }
+    // Service Providers START
+    @Singleton
+    @Provides
+    public static AuthService provideAuthService(AuthRepository authRepository,
+        TokenProvider tokenProvider, PersistenceManager persistenceManager) {
+        return new AuthService(authRepository, tokenProvider, persistenceManager);
+    }
 
-  // Service Providers END
+    @Singleton
+    @Provides
+    public static PersistenceManager providePersistenceManager() {
+        return new PersistenceManager();
+    }
 
-  // Auth Token Provider
+    // Service Providers END
+
+    // Auth Token Provider
 }

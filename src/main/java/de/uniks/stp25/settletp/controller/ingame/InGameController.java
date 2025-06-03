@@ -4,83 +4,150 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
-import java.util.Map;
-
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import java.util.Map;
+import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableSet;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 
 
 /**
- * Controller for the in-game view displayed after the game starts.
+ * Controller responsible for rendering the game board as a collection of modular components.
  */
 @Controller
 @Title("SettleTP - In Game")
 public class InGameController extends SimpleController {
 
-  @FXML
-  public Button chatButton;
-  @FXML
-  public HBox gameOverlayBox;
-  @FXML
-  public VBox mapBox;
-  @FXML
-  public VBox eventLogBox;
-  @FXML
-  public ListView<User> playersList;
-  @FXML
-  public HBox hudBarBox;
+    @FXML
+    public Button chatButton;
+    @FXML
+    public HBox gameOverlayBox;
+    // Pane that hosts the rendered board (formerly mapBox in FXML)
+    @FXML
+    public Pane boardPane;
+    @FXML
+    public VBox eventLogBox;
+    @FXML
+    public ListView<User> playersList;
+    @FXML
+    public HBox hudBarBox;
+
+    // -------- Board rendering helpers --------
+    @Inject
+    public Provider<HexTileComponent> tileComponentProvider;
+
+    @Inject
+    public Provider<BuildingComponent> buildingProvider;
+
+    @Inject
+    public Provider<RoadComponent> roadProvider;
+
+    @Inject
+    public ActiveGameCache activeGameCache;
+
+    private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
+
+    private PauseTransition resizeDebounce;
 
 
-  Game game;
+    @Param("game")
+    public Game game;
 
-  ObservableSet<User> players = FXCollections.observableSet();
+    ObservableSet<User> players = FXCollections.observableSet();
 
-  @Inject
-  App app;
-  @Inject
-  ActiveGameService activeGameService;
-  @Inject
-  ActiveGameCache activeGameCache;
-  @Inject
-  public InGameController() {}
+    @Inject
+    App app;
 
-  @OnInit
-  public void init() {
-    app.stage().setMaximized(true);
-    app.stage().setFullScreen(true);
-    activeGameCache.setGameIDandInit(this.game._id());
-    activeGameService.addDispatcher(this);
-    // TODO: Add players to set
-  }
+    @Inject
+    public InGameController() {
+    }
 
-  @OnRender(1)
-  public void renderPlayerList() {
-    configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
-  }
+    private void setupBoardRendering() {
+        if (boardPane == null) {
+            return; // boardPane not yet injected
+        }
+        resizeDebounce = new PauseTransition(Duration.millis(200));
+        resizeDebounce.setOnFinished(evt -> renderBoard());
 
+        boardPane.widthProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
+        boardPane.heightProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
+
+        if (game != null) {
+            activeGameCache.setGameId(game._id());
+
+            activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
+                if (newVal != null) {
+                    tiles = newVal.tiles();
+                    renderBoard();
+                }
+            });
+
+            if (activeGameCache.getMap().get() != null) {
+                tiles = activeGameCache.getMap().get().tiles();
+                renderBoard();
+            }
+        }
+    }
+
+    @OnInit
+    public void init() {
+        app.stage().setMaximized(true);
+        app.stage().setFullScreen(true);
+
+        // TODO: Add players to set
+    }
+
+    // Ensure boardPane is available (injected) before we register listeners
+    @FXML
+    public void initialize() {
+        setupBoardRendering();
+    }
+
+    private void renderBoard() {
+        if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
+            return;
+        }
+        BoardRenderer.renderBoard(
+            boardPane,
+            tiles,
+            tileComponentProvider,
+            buildingProvider,
+            roadProvider
+        );
+    }
+
+    @OnRender(1)
+    public void renderPlayerList() {
+        configureListView(app, playersList, players,
+            user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
+    }
   @OnEvent("init")
   private void handleFoundingRoll() {
     System.out.println("Founding roll event received");
   }
-
-  private void rollDice(){}
-  private void buildRoad(){}
-  private void buildSettlement(){}
-  private void buildCity(){}
+  ActiveGameService activeGameService;
+  @Inject
+  ActiveGameCache activeGameCache;
+    activeGameCache.setGameIDandInit(this.game._id());
+    activeGameService.addDispatcher(this);
 }

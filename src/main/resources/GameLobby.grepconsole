@@ -1,4 +1,21 @@
 <grepconsole>
+  <!-- 1) FILTERING-Block: alle “noop”-Meldungen ausblenden -->
+  <filtering>
+    <filter>
+      <!--
+        Regex, die exakt Zeilen wie
+        [WS] Received WebSocket message: {"event":"noop"} (MessageDispatcher:51 - DEBUG)
+        ausblendet.
+        Falls die Zeilen häufiger unterschiedliche Zahlen für MessageDispatcher enthalten,
+        kann man das \d+-Muster verwenden.
+      -->
+      <pattern>\[WS\] Received WebSocket message: \{"event":"noop"\} \(MessageDispatcher:\d+ - DEBUG\)</pattern>
+      <regex>true</regex>
+      <hide>true</hide>
+    </filter>
+  </filtering>
+
+  <!-- 2) Bestehender HIGHLIGHTING-Block -->
   <highlighting>
     <highlight>
       <pattern>\[GameLobby\].*</pattern>
