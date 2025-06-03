@@ -50,7 +50,7 @@ class GameMembersServiceTest {
     when(repo.createGameMember(eq(gameId), any(CreateMemberDto.class)))
         .thenReturn(Observable.just(member));
 
-    Member result = service.createGameMember(gameId, ready, password).blockingFirst();
+    Member result = service.createGameMember(gameId, ready, password, null).blockingFirst();
     assertEquals(member, result);
 
     verify(repo).createGameMember(eq(gameId), argThat(dto ->
@@ -108,7 +108,7 @@ class GameMembersServiceTest {
   void createGameMember_errorPropagates() {
     when(repo.createGameMember(anyString(), any(CreateMemberDto.class)))
         .thenReturn(Observable.error(new RuntimeException("Fail")));
-    service.createGameMember("gid", true, "x").test().assertError(RuntimeException.class);
+    service.createGameMember("gid", true, "x", null).test().assertError(RuntimeException.class);
   }
 
   @Test

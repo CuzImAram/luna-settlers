@@ -21,6 +21,7 @@ import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 
+
 /**
  * Controller for the in-game view displayed after the game starts.
  */

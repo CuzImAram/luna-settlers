@@ -447,7 +447,8 @@ public class MainLobbyControllerTest extends ControllerTest {
     Game updatedGame = new Game(
         TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
         TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(),
-        TestConstants.GAME_1.members());
+        TestConstants.GAME_1.members(),
+            false);
     Event<Game> updateEvt = new Event<>("games.updated", updatedGame);
     Platform.runLater(() -> gamesSubject.onNext(updateEvt));
     waitForFxEvents();

@@ -39,6 +39,7 @@ import javax.inject.Provider;
 import org.controlsfx.control.Notifications;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -147,7 +148,7 @@ public class BurgerMenuComponent extends VBox {
    * Dispose all subscriptions when this component is destroyed to avoid memory leaks / hanging
    * threads that would otherwise prevent the JavaFX application from terminating.
    */
-  @org.fulib.fx.annotation.event.OnDestroy
+  @OnDestroy
   public void destroy() {
     // Dispose RxJava subscriptions tracked via Subscriber and CompositeDisposable
     subscriber.dispose();

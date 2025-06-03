@@ -26,8 +26,8 @@ public class GameMembersService {
     return this.gameMembersRepository.getGameMembers(gameId);
   }
 
-  public Observable<Member> createGameMember(String gameId, Boolean ready, String password) {
-    CreateMemberDto createMemberDto = new CreateMemberDto(ready, password);
+  public Observable<Member> createGameMember(String gameId, Boolean ready, String password, String color) {
+    CreateMemberDto createMemberDto = new CreateMemberDto(ready, color, password);
     return this.gameMembersRepository.createGameMember(gameId, createMemberDto);
   }
 
