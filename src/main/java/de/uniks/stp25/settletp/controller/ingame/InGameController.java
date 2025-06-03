@@ -4,23 +4,31 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import java.util.Map;
+import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableSet;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 
 
 /**
@@ -30,40 +38,107 @@ import org.fulib.fx.annotation.event.OnRender;
 @Title("SettleTP - In Game")
 public class InGameController extends SimpleController {
 
-  @FXML
-  public Button chatButton;
-  @FXML
-  public HBox gameOverlayBox;
-  @FXML
-  public VBox mapBox;
-  @FXML
-  public VBox eventLogBox;
-  @FXML
-  public ListView<User> playersList;
-  @FXML
-  public HBox hudBarBox;
+    @FXML
+    public Button chatButton;
+    @FXML
+    public HBox gameOverlayBox;
+    // Pane that hosts the rendered board (formerly mapBox in FXML)
+    @FXML
+    public Pane boardPane;
+    @FXML
+    public VBox eventLogBox;
+    @FXML
+    public ListView<User> playersList;
+    @FXML
+    public HBox hudBarBox;
+
+    // -------- Board rendering helpers --------
+    @Inject
+    public Provider<HexTileComponent> tileComponentProvider;
+
+    @Inject
+    public Provider<BuildingComponent> buildingProvider;
+
+    @Inject
+    public Provider<RoadComponent> roadProvider;
+
+    @Inject
+    public ActiveGameCache activeGameCache;
+
+    private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
+
+    private PauseTransition resizeDebounce;
 
 
-  Game game;
+    @Param("game")
+    public Game game;
 
-  ObservableSet<User> players = FXCollections.observableSet();
+    ObservableSet<User> players = FXCollections.observableSet();
 
-  @Inject
-  App app;
+    @Inject
+    App app;
 
-  @Inject
-  public InGameController() {}
+    @Inject
+    public InGameController() {
+    }
 
-  @OnInit
-  public void init() {
-    app.stage().setMaximized(true);
-    app.stage().setFullScreen(true);
+    private void setupBoardRendering() {
+        if (boardPane == null) {
+            return; // boardPane not yet injected
+        }
+        resizeDebounce = new PauseTransition(Duration.millis(200));
+        resizeDebounce.setOnFinished(evt -> renderBoard());
 
-    // TODO: Add players to set
-  }
+        boardPane.widthProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
+        boardPane.heightProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
 
-  @OnRender(1)
-  public void renderPlayerList() {
-    configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
-  }
+        if (game != null) {
+            activeGameCache.setGameId(game._id());
+
+            activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
+                if (newVal != null) {
+                    tiles = newVal.tiles();
+                    renderBoard();
+                }
+            });
+
+            if (activeGameCache.getMap().get() != null) {
+                tiles = activeGameCache.getMap().get().tiles();
+                renderBoard();
+            }
+        }
+    }
+
+    @OnInit
+    public void init() {
+        app.stage().setMaximized(true);
+        app.stage().setFullScreen(true);
+
+        // TODO: Add players to set
+    }
+
+    // Ensure boardPane is available (injected) before we register listeners
+    @FXML
+    public void initialize() {
+        setupBoardRendering();
+    }
+
+    private void renderBoard() {
+        if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
+            return;
+        }
+        BoardRenderer.renderBoard(
+            boardPane,
+            tiles,
+            tileComponentProvider,
+            buildingProvider,
+            roadProvider
+        );
+    }
+
+    @OnRender(1)
+    public void renderPlayerList() {
+        configureListView(app, playersList, players,
+            user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
+    }
 }

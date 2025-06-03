@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.util.HexGridUtil;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
@@ -63,12 +64,10 @@ public class HexTileComponent extends BoardElementComponent {
 
         // Update polygon points to match hex size, centered at (0,0)
         hexShape.getPoints().clear();
-        double offset = hexSize;
-        for (int i = 0; i < 6; i++) {
-            double angleRad = Math.toRadians(60 * i - 30);
-            double x = offset + hexSize * Math.cos(angleRad);
-            double y = offset + hexSize * Math.sin(angleRad);
-            hexShape.getPoints().addAll(x, y);
+        javafx.geometry.Point2D center = new javafx.geometry.Point2D(hexSize, hexSize);
+        javafx.geometry.Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+        for (javafx.geometry.Point2D p : corners) {
+            hexShape.getPoints().addAll(p.getX(), p.getY());
         }
 
         // Fill the hexagon with the corresponding themed image instead of a plain color

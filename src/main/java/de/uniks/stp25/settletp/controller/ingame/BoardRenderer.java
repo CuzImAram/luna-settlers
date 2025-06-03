@@ -4,6 +4,8 @@ import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.scene.layout.Pane;
@@ -38,6 +40,11 @@ public final class BoardRenderer {
         }
 
         int radius = 2;
+        // Board radius of the standard Catan map is 2. The number of columns / rows is
+        // therefore 5 (radius * 2 + 1). We use this to estimate a suitable hex size that fits
+        // into the current Pane. The exact same logic as before is retained – only the variable
+        // names were adapted to emphasise their meaning.
+
         int cols = radius * 2 + 1;
         int rows = cols;
 
@@ -53,7 +60,7 @@ public final class BoardRenderer {
         class RenderInfo {
 
             final Tile tile;
-            final double cx, cy;
+            final double cx, cy; // pixel coordinates of the tile centre (before global offset)
 
             RenderInfo(Tile t, double x, double y) {
                 tile = t;
@@ -67,11 +74,18 @@ public final class BoardRenderer {
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
 
         for (Tile tile : tiles) {
-            int q = tile.x();
-            int r = tile.z();
-            double cx = hexWidth * (q + r / 2.0);
-            double cy = (3.0 / 2.0) * hexSize * r;
+            // Tiles are stored in cube coordinates (x,y,z) with x + y + z = 0. The axial
+            // coordinate system used by HexGridUtil is compatible: q = x, r = z.
+
+            Axial axial = new Axial(tile.x(), tile.z());
+            javafx.geometry.Point2D pixel = HexGridUtil.axialToPixel(axial, hexSize);
+
+            double cx = pixel.getX();
+            double cy = pixel.getY();
+
             renderInfos.add(new RenderInfo(tile, cx, cy));
+
+            // Track extrema to later centre the whole board inside the Pane
             if (cx < minX) {
                 minX = cx;
             }
@@ -123,32 +137,28 @@ public final class BoardRenderer {
         java.util.Map<String, VertexInfo> vertices = new java.util.HashMap<>();
         java.util.Map<String, EdgeInfo> edges = new java.util.HashMap<>();
 
-        double radialEdge = hexSize * Math.sqrt(3) / 2; // distance centre -> edge midpoint
-
         for (RenderInfo info : renderInfos) {
             double cx = info.cx + offsetX;
             double cy = info.cy + offsetY;
 
-            // --- vertices (corners) ---
-            for (int i = 0; i < 6; i++) {
-                double angleDeg = -30 + i * 60;
-                double rad = Math.toRadians(angleDeg);
-                double vx = cx + hexSize * Math.cos(rad);
-                double vy = cy + hexSize * Math.sin(rad);
+            javafx.geometry.Point2D center = new javafx.geometry.Point2D(cx, cy);
 
+            // --- vertices (corners) ---
+            javafx.geometry.Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+            for (javafx.geometry.Point2D corner : corners) {
+                double vx = corner.getX();
+                double vy = corner.getY();
                 String key = String.format("%d_%d", Math.round(vx), Math.round(vy));
                 vertices.putIfAbsent(key, new VertexInfo(vx, vy));
             }
 
             // --- edges (midpoints) ---
-            for (int i = 0; i < 6; i++) {
-                double angleDeg = i * 60;
-                double rad = Math.toRadians(angleDeg);
-                double ex = cx + radialEdge * Math.cos(rad);
-                double ey = cy + radialEdge * Math.sin(rad);
+            for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
+                javafx.geometry.Point2D edgeCenter = HexGridUtil.getEdgeCenter(center, hexSize, edgeIdx);
+                double ex = edgeCenter.getX();
+                double ey = edgeCenter.getY();
 
-                double orientation = (angleDeg + 90) % 180; // normalised to 0-179°
-                if (orientation < 0) orientation += 180;
+                double orientation = (edgeIdx * 60 + 90) % 180; // normalised to 0-179°
 
                 String key = String.format("%d_%d_%d", Math.round(ex), Math.round(ey),
                     Math.round(orientation));
