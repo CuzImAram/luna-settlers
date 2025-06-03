@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.routing;
 
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
@@ -41,7 +42,7 @@ public class Routes {
 
   @Route("login/mainLobby/gameLobby/inGame")
   @Inject
-  public javax.inject.Provider<de.uniks.stp25.settletp.controller.ingame.InGameController> inGameController;
+  public Provider<InGameController> inGameController;
 
 
 }

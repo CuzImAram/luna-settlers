@@ -12,6 +12,9 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import java.util.Map;
+
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableSet;
@@ -65,6 +68,9 @@ public class InGameController extends SimpleController {
     @Inject
     public ActiveGameCache activeGameCache;
 
+    @Inject
+    ActiveGameService activeGameService;
+
     private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
 
     private PauseTransition resizeDebounce;
@@ -93,7 +99,7 @@ public class InGameController extends SimpleController {
         boardPane.heightProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
 
         if (game != null) {
-            activeGameCache.setGameId(game._id());
+            activeGameCache.setGameIDandInit(game._id());
 
             activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
                 if (newVal != null) {
@@ -113,7 +119,7 @@ public class InGameController extends SimpleController {
     public void init() {
         app.stage().setMaximized(true);
         app.stage().setFullScreen(true);
-
+        activeGameService.addDispatcher(this);
         // TODO: Add players to set
     }
 
@@ -141,13 +147,9 @@ public class InGameController extends SimpleController {
         configureListView(app, playersList, players,
             user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
     }
+
   @OnEvent("init")
   private void handleFoundingRoll() {
-    System.out.println("Founding roll event received");
+        System.out.println("Founding roll event received");
   }
-  ActiveGameService activeGameService;
-  @Inject
-  ActiveGameCache activeGameCache;
-    activeGameCache.setGameIDandInit(this.game._id());
-    activeGameService.addDispatcher(this);
 }
