@@ -4,13 +4,7 @@ import com.squareup.moshi.JsonReader.Token;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.util.PersistenceManager;
 import javax.inject.Singleton;
@@ -96,6 +90,12 @@ public abstract class RestModule {
   @Provides
   public static FriendsRepository provideFriendsRepository(Retrofit retrofit) {
     return retrofit.create(FriendsRepository.class);
+  }
+
+  @Singleton
+  @Provides
+  public static PioneersRepository providePioneersRepository(Retrofit retrofit) {
+    return retrofit.create(PioneersRepository.class);
   }
 
   // Repo Providers END

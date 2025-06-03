@@ -5,7 +5,6 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import io.reactivex.rxjava3.core.Observable;
 import javafx.beans.property.ObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -29,6 +28,7 @@ public class ActiveGameCache {
     UserService userService;
     @Inject
     Subscriber subscriber;
+
     // _______ Fields ______________
 
     private String gameId = null;
@@ -53,7 +53,7 @@ public class ActiveGameCache {
      *
      * @param gameId the Id as a string
      */
-    public void setGameId(String gameId) {
+    public void setGameIDandInit(String gameId) {
         clean();
         this.gameId = gameId;
         init();
