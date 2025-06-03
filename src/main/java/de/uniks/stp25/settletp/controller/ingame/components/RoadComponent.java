@@ -15,6 +15,12 @@ public class RoadComponent extends BoardElementComponent {
     private double orientationDeg = 0;
 
     private final Line roadLine = new Line();
+
+    /**
+     * Stroke color used for visible roads. Defaults to the previous hard-coded {@link Color#SIENNA}
+     * but can be adjusted per instance so that roads can be rendered in the owning player's color.
+     */
+    private Color roadColor = Color.SIENNA;
     private final Line hitboxLine = new Line();
 
     /* --- visualisation flags -------------------------------------------------------------- */
@@ -73,13 +79,22 @@ public class RoadComponent extends BoardElementComponent {
     /**
      * Configure this component as a visible road.
      */
-    public void configureAsRoad(double length, double width, double orientationDeg) {
+    public void configureAsRoad(double length,
+                                double width,
+                                double orientationDeg,
+                                Color playerColor) {
         setLength(length);
         setWidth(width);
         setOrientationDeg(orientationDeg);
+        this.roadColor = (playerColor != null) ? playerColor : Color.SIENNA;
         setShowRoad(true);
         setShowHitbox(false);
         render();
+    }
+
+    /** Convenience overload preserving previous behaviour (falls back to default color). */
+    public void configureAsRoad(double length, double width, double orientationDeg) {
+        configureAsRoad(length, width, orientationDeg, null);
     }
 
     /**
@@ -115,7 +130,7 @@ public class RoadComponent extends BoardElementComponent {
 
         /* ---------------------------- style road -------------------------------------- */
         if (showRoad) {
-            roadLine.setStroke(Color.SIENNA);
+            roadLine.setStroke(roadColor);
             roadLine.setStrokeWidth(width);
             roadLine.setOpacity(1.0);
         } else {

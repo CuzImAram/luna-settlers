@@ -8,6 +8,8 @@ import de.uniks.stp25.settletp.util.HexGridUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.model.Player;
+import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +44,7 @@ public final class BoardRenderer {
     public static void renderBoard(Pane boardPane,
                                    List<Tile> tiles,
                                    List<de.uniks.stp25.settletp.model.Building> buildings,
+                                   java.util.List<de.uniks.stp25.settletp.model.Player> players,
                                    Provider<HexTileComponent> tileProvider,
                                    Provider<BuildingComponent> buildingProvider,
                                    Provider<RoadComponent> roadProvider) {
@@ -50,6 +53,33 @@ public final class BoardRenderer {
         if (tiles == null || tiles.isEmpty()) {
             // Nothing to render (yet).
             return;
+        }
+
+        /* ----------------------------------------------------
+         * Create a lookup table so we can resolve a player's chosen colour from their user ID.
+         * The REST API (and therefore the Player record) stores colours as strings – typically
+         * either CSS colour names or hex values (e.g. "#ff0000"). We convert those into
+         * javafx.scene.paint.Color instances once and reuse them for every building/road below.
+         * -------------------------------------------------- */
+
+        java.util.Map<String, Color> ownerColorMap = new java.util.HashMap<>();
+        if (players != null) {
+            for (Player p : players) {
+                if (p == null) {
+                    continue;
+                }
+                String colorStr = p.color();
+                if (colorStr == null || colorStr.isBlank()) {
+                    colorStr = "red"; // fallback default if server provided none
+                }
+                try {
+                    Color c = Color.web(colorStr);
+                    ownerColorMap.put(p.userId(), c);
+                } catch (IllegalArgumentException ex) {
+                    // Unknown format – fallback to red so it's always visible
+                    ownerColorMap.put(p.userId(), Color.RED);
+                }
+            }
         }
 
         int radius = 2;
@@ -194,7 +224,7 @@ public final class BoardRenderer {
         // The road hitbox should be slightly thicker than the corner outlines (~1.5px) but
         // visually slimmer than before. We aim for roughly 8 % of the hex radius.
         double roadWidth = hexSize * 0.08;
-        boolean showOutline = true; // TEMP: enable hitbox outlines for debugging
+        boolean showOutline = false; // hide hitbox outlines in production
 
         for (EdgeInfo e : edges.values()) {
             RoadComponent rc = roadProvider.get();
@@ -220,41 +250,54 @@ public final class BoardRenderer {
          * -------------------------------------------------- */
 
         if (buildings != null && !buildings.isEmpty()) {
+            java.util.List<de.uniks.stp25.settletp.model.Building> roadList = new java.util.ArrayList<>();
+            java.util.List<de.uniks.stp25.settletp.model.Building> vertexList = new java.util.ArrayList<>();
+
             for (de.uniks.stp25.settletp.model.Building b : buildings) {
-                // Pixel center of the owning tile
+                if (b.type() == BuildingEnum.ROAD) {
+                    roadList.add(b);
+                } else {
+                    vertexList.add(b);
+                }
+            }
+
+            // ---- render roads first (below settlements/cities) ----
+            for (de.uniks.stp25.settletp.model.Building b : roadList) {
                 Axial axial = new Axial(b.x(), b.z());
                 Point2D tileCenter = HexGridUtil.axialToPixel(axial, hexSize);
                 double cx = tileCenter.getX() + offsetX;
                 double cy = tileCenter.getY() + offsetY;
 
-                switch (b.type()) {
-                    case ROAD -> {
-                        int edgeIdx = b.side();
-                        Point2D edgeCenter = HexGridUtil.getEdgeCenter(new Point2D(cx, cy), hexSize, edgeIdx);
-                        double orientation = (edgeIdx * 60 + 90) % 180;
+                int edgeIdx = b.side();
+                Point2D edgeCenter = HexGridUtil.getEdgeCenter(new Point2D(cx, cy), hexSize, edgeIdx);
+                double orientation = (edgeIdx * 60 + 90) % 180;
 
-                        RoadComponent rc = roadProvider.get();
-                        rc.configureAsRoad(hexSize, roadWidth, orientation);
-                        rc.setLayoutX(edgeCenter.getX());
-                        rc.setLayoutY(edgeCenter.getY());
-                        boardPane.getChildren().add(rc);
-                    }
-                    case SETTLEMENT, CITY -> {
-                        int cornerIdx = b.side();
-                        Point2D corner = HexGridUtil.getHexCorners(new Point2D(cx, cy), hexSize)[cornerIdx % 6];
+                RoadComponent rc = roadProvider.get();
+                Color ownerColor = ownerColorMap.getOrDefault(b.owner(), Color.GREY);
+                rc.configureAsRoad(hexSize, roadWidth, orientation, ownerColor);
+                rc.setLayoutX(edgeCenter.getX());
+                rc.setLayoutY(edgeCenter.getY());
+                boardPane.getChildren().add(rc);
+            }
 
-                        BuildingComponent bcPlaced = buildingProvider.get();
-                        BuildingType bt =
-                                (b.type() == BuildingEnum.CITY)
-                                        ? BuildingType.CITY
-                                        : BuildingType.SETTLEMENT;
+            // ---- render settlements/cities afterwards so they appear on top ----
+            for (de.uniks.stp25.settletp.model.Building b : vertexList) {
+                Axial axial = new Axial(b.x(), b.z());
+                Point2D tileCenter = HexGridUtil.axialToPixel(axial, hexSize);
+                double cx = tileCenter.getX() + offsetX;
+                double cy = tileCenter.getY() + offsetY;
 
-                        bcPlaced.configureAsBuilding(bt, buildingBase);
-                        bcPlaced.setLayoutX(corner.getX());
-                        bcPlaced.setLayoutY(corner.getY());
-                        boardPane.getChildren().add(bcPlaced);
-                    }
-                }
+                int cornerIdx = b.side();
+                Point2D corner = HexGridUtil.getHexCorners(new Point2D(cx, cy), hexSize)[cornerIdx % 6];
+
+                BuildingComponent bcPlaced = buildingProvider.get();
+                BuildingType bt = (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
+
+                Color ownerColor = ownerColorMap.getOrDefault(b.owner(), Color.GREY);
+                bcPlaced.configureAsBuilding(bt, buildingBase, ownerColor);
+                bcPlaced.setLayoutX(corner.getX());
+                bcPlaced.setLayoutY(corner.getY());
+                boardPane.getChildren().add(bcPlaced);
             }
         }
     }

@@ -147,14 +147,15 @@ public class InGameController extends SimpleController {
         if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
             return;
         }
-        BoardRenderer.renderBoard(
-            boardPane,
-            tiles,
-            activeGameCache.getBuildings(),
-            tileComponentProvider,
-            buildingProvider,
-            roadProvider
-        );
+            BoardRenderer.renderBoard(
+                boardPane,
+                tiles,
+                activeGameCache.getBuildings(),
+                activeGameCache.getPlayers(),
+                tileComponentProvider,
+                buildingProvider,
+                roadProvider
+            );
     }
 
     @OnRender(1)

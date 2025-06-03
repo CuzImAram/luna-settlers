@@ -83,7 +83,11 @@ public class JoinGameComponent extends VBox {
   public void handleJoinGameButton() {
     JavaFxUtil.disableFor(joinGameButton, Duration.seconds(5));
     String password = passwordField.getText();
-    Disposable dis = gameMembersService.createGameMember(game._id(), false, password, null)
+    // For the prototype we join using a fixed member colour so that the board can render roads
+    // and buildings in the same colour right away.
+    String chosenColor = "red"; // TODO: replace by colour picker in UI
+
+    Disposable dis = gameMembersService.createGameMember(game._id(), false, password, chosenColor)
         .observeOn(FulibFxApp.FX_SCHEDULER)
         .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
     subscriber.subscribe(dis);

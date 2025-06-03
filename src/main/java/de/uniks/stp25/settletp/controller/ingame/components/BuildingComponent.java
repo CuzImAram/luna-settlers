@@ -5,6 +5,11 @@ import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
 import javax.inject.Inject;
 
 /**
@@ -37,6 +42,12 @@ public class BuildingComponent extends BoardElementComponent {
 
     private Node hitboxShape;     // circle that is always present (for picking & optional outline)
     private Node buildingShape;   // circle or rectangle – only present if showBuilding == true
+
+    /**
+     * Fill colour used to visualise this building when {@link #showBuilding} is enabled. The colour
+     * is injected by the board renderer based on the owning player's colour.
+     */
+    private Color buildingColor = Color.BEIGE;
 
     /**
      * Interaction handler supplied by API user
@@ -96,12 +107,20 @@ public class BuildingComponent extends BoardElementComponent {
     /**
      * Configure this component as an already placed building (settlement or city).
      */
-    public void configureAsBuilding(BuildingType type, double baseSize) {
+    public void configureAsBuilding(BuildingType type,
+                                    double baseSize,
+                                    Color playerColor) {
         setBuildingType(type);
         setBaseSize(baseSize);
+        this.buildingColor = (playerColor != null) ? playerColor : Color.BEIGE;
         setShowBuilding(true);
         setShowHitbox(false);
         render();
+    }
+
+    /** Convenience overload preserving previous behaviour. */
+    public void configureAsBuilding(BuildingType type, double baseSize) {
+        configureAsBuilding(type, baseSize, null);
     }
 
     @Override
@@ -130,11 +149,14 @@ public class BuildingComponent extends BoardElementComponent {
 
         /* ------------------------------------------------ building visuals --------------- */
         if (showBuilding && type != BuildingType.NONE) {
-            javafx.scene.image.Image img = FigureTextures.forType(type);
-            if (img != null) {
+            Image baseImg = FigureTextures.forType(type);
+            if (baseImg != null) {
+                Image tinted = tintImage(baseImg, buildingColor);
+
                 double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
-                double size = baseSize * sizeFactor * 2; // baseSize is radius
-                javafx.scene.image.ImageView iv = new javafx.scene.image.ImageView(img);
+                double size = baseSize * sizeFactor * 2; // baseSize is radius (diameter)
+
+                ImageView iv = new ImageView(tinted);
                 iv.setPreserveRatio(true);
                 iv.setFitWidth(size);
                 iv.setFitHeight(size);
@@ -143,10 +165,6 @@ public class BuildingComponent extends BoardElementComponent {
                 iv.setMouseTransparent(true);
                 iv.setManaged(false);
                 buildingShape = iv;
-            } else {
-                buildingShape = null;
-            }
-            if (buildingShape != null) {
                 getChildren().add(buildingShape);
             }
         }
@@ -173,5 +191,39 @@ public class BuildingComponent extends BoardElementComponent {
             }
             event.consume();
         });
+
+    }
+
+    /**
+     * Returns a tinted copy of the supplied image by multiplying each pixel’s RGB values with the
+     * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
+     * the original texture remains untouched.
+     */
+    private static Image tintImage(Image src, Color tint) {
+        if (src == null || tint == null) {
+            return src;
+        }
+        int width = (int) src.getWidth();
+        int height = (int) src.getHeight();
+        WritableImage dest = new WritableImage(width, height);
+        PixelReader reader = src.getPixelReader();
+        PixelWriter writer = dest.getPixelWriter();
+
+        double rTint = tint.getRed();
+        double gTint = tint.getGreen();
+        double bTint = tint.getBlue();
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Color c = reader.getColor(x, y);
+                Color newC = new Color(
+                    c.getRed() * rTint,
+                    c.getGreen() * gTint,
+                    c.getBlue() * bTint,
+                    c.getOpacity());
+                writer.setColor(x, y, newC);
+            }
+        }
+        return dest;
     }
 }
