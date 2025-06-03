@@ -8,11 +8,15 @@ import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import java.util.Map;
 
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import javafx.animation.PauseTransition;
@@ -119,6 +123,7 @@ public class InGameController extends SimpleController {
     public void init() {
         app.stage().setMaximized(true);
         app.stage().setFullScreen(true);
+        activeGameService.init();
         activeGameService.addDispatcher(this);
         // TODO: Add players to set
     }
@@ -148,8 +153,56 @@ public class InGameController extends SimpleController {
             user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
     }
 
-  @OnEvent("init")
+  @OnEvent("founding-roll")
   private void handleFoundingRoll() {
         System.out.println("Founding roll event received");
+        activeGameService.rollDiceForFounding();
   }
+
+  @OnEvent("founding-settlement-1")
+    private void handleFoundingSettlement1() {
+        CreateBuildingDto building = new CreateBuildingDto(
+                0,
+                0,
+                0,
+                6,
+                BuildingEnum.SETTLEMENT // Example values, adjust as needed
+
+        );
+        activeGameService.createBuilding(building);
+  }
+  @OnEvent("founding-settlement-2")
+    private void handleFoundingSettlement2() {
+        CreateBuildingDto building = new CreateBuildingDto(
+                1,
+                -1,
+                2,
+                3,
+                BuildingEnum.SETTLEMENT // Example values, adjust as needed
+        );
+        activeGameService.createBuilding(building);
+    }
+
+    @OnEvent("founding-road-1")
+    private void handleFoundingRoad() {
+        CreateBuildingDto building = new CreateBuildingDto(
+                -1,
+                -1,
+                2,
+                6,
+                BuildingEnum.ROAD // Example values, adjust as needed
+        );
+        activeGameService.createBuilding(building);
+    }
+    @OnEvent("founding-road-2")
+    private void handleFoundingRoad2() {
+        CreateBuildingDto building = new CreateBuildingDto(
+                0,
+                0,
+                0,
+                3,
+                BuildingEnum.ROAD // Example values, adjust as needed
+        );
+        activeGameService.createBuilding(building);
+    }
 }

@@ -9,8 +9,8 @@ public record Building (
         int y,
         int z,
         String _id,
-        List<Integer> side,
-        String type,
+        int side,
+        BuildingEnum type,
         String gameId,
         String owner
 
