@@ -1,13 +1,16 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
-import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
 import javax.inject.Provider;
 
@@ -78,7 +81,7 @@ public final class BoardRenderer {
             // coordinate system used by HexGridUtil is compatible: q = x, r = z.
 
             Axial axial = new Axial(tile.x(), tile.z());
-            javafx.geometry.Point2D pixel = HexGridUtil.axialToPixel(axial, hexSize);
+            Point2D pixel = HexGridUtil.axialToPixel(axial, hexSize);
 
             double cx = pixel.getX();
             double cy = pixel.getY();
@@ -125,23 +128,33 @@ public final class BoardRenderer {
 
         // helper containers
         class VertexInfo {
+
             final double x, y;
-            VertexInfo(double x, double y) { this.x = x; this.y = y; }
+
+            VertexInfo(double x, double y) {
+                this.x = x;
+                this.y = y;
+            }
         }
         class EdgeInfo {
+
             final double x, y, orientation;
+
             EdgeInfo(double x, double y, double orientation) {
-                this.x = x; this.y = y; this.orientation = orientation; }
+                this.x = x;
+                this.y = y;
+                this.orientation = orientation;
+            }
         }
 
-        java.util.Map<String, VertexInfo> vertices = new java.util.HashMap<>();
-        java.util.Map<String, EdgeInfo> edges = new java.util.HashMap<>();
+        Map<String, VertexInfo> vertices = new HashMap<>();
+        Map<String, EdgeInfo> edges = new HashMap<>();
 
         for (RenderInfo info : renderInfos) {
             double cx = info.cx + offsetX;
             double cy = info.cy + offsetY;
 
-            javafx.geometry.Point2D center = new javafx.geometry.Point2D(cx, cy);
+            Point2D center = new Point2D(cx, cy);
 
             // --- vertices (corners) ---
             javafx.geometry.Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
@@ -154,7 +167,8 @@ public final class BoardRenderer {
 
             // --- edges (midpoints) ---
             for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
-                javafx.geometry.Point2D edgeCenter = HexGridUtil.getEdgeCenter(center, hexSize, edgeIdx);
+                Point2D edgeCenter = HexGridUtil.getEdgeCenter(center, hexSize,
+                    edgeIdx);
                 double ex = edgeCenter.getX();
                 double ey = edgeCenter.getY();
 
@@ -167,10 +181,14 @@ public final class BoardRenderer {
         }
 
         // Create road hitboxes for every edge (added first so buildings appear on top)
-        double roadWidth = hexSize * 0.18;
+        // The road hitbox should be slightly thicker than the corner outlines (~1.5px) but
+        // visually slimmer than before. We aim for roughly 8 % of the hex radius.
+        double roadWidth = hexSize * 0.08;
+        boolean showOutline = true; // TEMP: enable hitbox outlines for debugging
+
         for (EdgeInfo e : edges.values()) {
             RoadComponent rc = roadProvider.get();
-            rc.configureAsHitbox(hexSize, roadWidth, e.orientation, false);
+            rc.configureAsHitbox(hexSize, roadWidth, e.orientation, showOutline);
             rc.setLayoutX(e.x);
             rc.setLayoutY(e.y);
             boardPane.getChildren().add(rc);
@@ -180,7 +198,7 @@ public final class BoardRenderer {
         double buildingBase = hexSize * 0.28;
         for (VertexInfo v : vertices.values()) {
             BuildingComponent bc = buildingProvider.get();
-            bc.configureAsHitbox(buildingBase, false);
+            bc.configureAsHitbox(buildingBase, showOutline);
             bc.setLayoutX(v.x);
             bc.setLayoutY(v.y);
             boardPane.getChildren().add(bc);

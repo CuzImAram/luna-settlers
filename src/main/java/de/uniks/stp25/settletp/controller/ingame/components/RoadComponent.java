@@ -108,7 +108,7 @@ public class RoadComponent extends BoardElementComponent {
         hitboxLine.setStrokeWidth(width + 2);
         if (showHitbox) {
             hitboxLine.setStroke(Color.WHITE);
-            hitboxLine.setOpacity(0.8);
+            hitboxLine.setOpacity(1.0); // visible solid white bar for debugging
         } else {
             hitboxLine.setStroke(Color.TRANSPARENT);
         }
