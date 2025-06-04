@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+
+import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.network.Event;
@@ -7,13 +10,13 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
+import java.util.Comparator;
 import java.util.Map;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
+import javafx.collections.ObservableSet;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
@@ -32,6 +35,9 @@ public class ChatComponent extends VBox {
   public static final AppLogger log = AppLogger.of(ChatComponent.class);
 
   @Inject
+  FulibFxApp app;
+
+  @Inject
   public FxFor fxFor;
   @Inject
   public Subscriber subscriber;
@@ -43,9 +49,7 @@ public class ChatComponent extends VBox {
   WebSocketBus webSocketBus;
 
   @FXML
-  private ScrollPane scrollPane;
-  @FXML
-  private VBox messageListPane;
+  private ListView<Message> messageListView;
   @FXML
   private TextField messageField;
   @FXML
@@ -54,7 +58,7 @@ public class ChatComponent extends VBox {
   @Param("game")
   public Game game;
 
-  private final ObservableList<Message> messages = FXCollections.observableArrayList();
+  private final ObservableSet<Message> messages = FXCollections.observableSet();
 
   @Inject
   public ChatComponent() {
@@ -63,27 +67,6 @@ public class ChatComponent extends VBox {
 
   @OnRender
   public void onRender() {
-    // Auto-scroll to the bottom when the message list pane changes height
-    // Scroll immediately to bottom
-    scrollPane.setVvalue(1.0);
-    // Listen for height changes (due to new messages) and scroll to the bottom
-    messageListPane.heightProperty()
-        .addListener(
-            (obs, oldHeight, newHeight) ->
-                Platform.runLater(() -> scrollPane.setVvalue(1.0))
-        );
-    // Dynamic rendering of messages
-    subscriber.subscribe(
-        fxFor.of(
-            messageListPane,
-            messages,
-            messageComponentProvider,
-            Map.of(),
-            (node, item) ->
-                log.debug("Chat", "Rendering message item{}", item)
-        ).disposable()
-    );
-    // Initial load via REST
     messages.clear();
     subscriber.subscribe(
         messageService.getMessages("games", game._id())
@@ -103,6 +86,18 @@ public class ChatComponent extends VBox {
     sendButton.setOnAction(e -> sendMessage());
   }
 
+  @OnRender(1)
+  public void renderMessages() {
+    configureListView((App) app,
+        messageListView,
+        messages,
+        message -> app.initAndRender(messageComponentProvider.get(),
+            Map.of("item", message)),
+        Comparator.comparing(Message::createdAt),
+        true
+    );
+  }
+
   @OnDestroy
   public void destroy() {
     subscriber.dispose();
@@ -117,12 +112,8 @@ public class ChatComponent extends VBox {
     if (evtName.endsWith(".created")) {
       messages.add(m);
     } else if (evtName.endsWith(".updated")) {
-      for (int i = 0; i < messages.size(); i++) {
-        if (messages.get(i)._id().equals(m._id())) {
-          messages.set(i, m);
-          break;
-        }
-      }
+      messages.removeIf(x -> x._id().equals(m._id()));
+      messages.add(m);
     } else if (evtName.endsWith(".deleted")) {
       messages.removeIf(x -> x._id().equals(m._id()));
     }

@@ -62,6 +62,18 @@
     -fx-max-height: 0;
 }
 
+.list-view .scroll-bar:horizontal {
+    -fx-opacity: 0; /* Hide scrollbar visually */
+    -fx-max-height: 0; /* Remove it from the layout */
+}
+
+.list-view .corner {
+    -fx-background-color: transparent; /* Make it transparent */
+}
+.list-view .virtual-flow {
+    -fx-overflow-x: hidden; /* Disable horizontal overflow */
+}
+
 .password-field > .text-field {
 }
 

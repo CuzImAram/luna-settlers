@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
+import java.util.Comparator;
 import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableSet;
@@ -63,6 +64,6 @@ public class InGameController extends SimpleController {
 
   @OnRender(1)
   public void renderPlayerList() {
-    configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
+    configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)), Comparator.comparing(User::name));
   }
 }
