@@ -129,7 +129,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     // With two users stubbed (OWN_USER and USER_2) the players list should contain both of
     // them. The current user is not filtered out by the controller logic – therefore a size
     // of 2 is expected.
-    assertEquals(1, mainLobbyController.playersListView.getItems().size());
+    assertEquals(2, mainLobbyController.playersListView.getItems().size());
   }
 
   @Test
@@ -174,7 +174,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     waitForFxEvents();
     Platform.runLater(() -> mainLobbyController.renderPlayers());
     waitForFxEvents();
-    assertEquals(2, mainLobbyController.playersListView.getItems().size());
+    assertEquals(3, mainLobbyController.playersListView.getItems().size());
     // Sorted list should put the online user first
     User first = mainLobbyController.playersListView.getItems().get(0);
     assertEquals("onlineUser", first.name());
@@ -432,7 +432,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     Platform.runLater(() -> usersSubject.onNext(evt));
     waitForFxEvents();
     // The number of displayed players does not change – still two users are present
-    assertEquals(1, mainLobbyController.playersListView.getItems().size());
+    assertEquals(2, mainLobbyController.playersListView.getItems().size());
     User first = mainLobbyController.playersListView.getItems().get(0);
     assertEquals(USER_2._id(), first._id());
   }

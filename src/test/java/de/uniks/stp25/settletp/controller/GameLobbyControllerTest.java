@@ -31,6 +31,7 @@ import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
 import javafx.scene.control.Button;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.TilePane;
@@ -434,12 +435,13 @@ public class GameLobbyControllerTest extends ControllerTest {
         .gameMessageEvents(any());
     interact(() -> {
       VBox chatBox = lookup("#chatContainer").query();
-      ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
+      ChatComponent chatComp = (ChatComponent) chatBox.getChildren().getFirst();
       // clear previous subscriptions and UI
       chatComp.subscriber.dispose();
-      ScrollPane sp = (ScrollPane) chatComp.lookup("#scrollPane");
-      ((VBox) sp.getContent()).getChildren().clear();
+      ListView sp = (ListView) chatComp.lookup("#messageListView");
+      sp.getItems().clear();
       chatComp.onRender();
+      chatComp.renderMessages();
     });
     waitForFxEvents();
     // initial load should render at least two messages
@@ -462,7 +464,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     assertEquals(initialCount + 1, afterCount,
         "Expected message count to increase by 1 after WS event");
   }
-
+  
   @Test
   public void testChatWsUpdateAndDelete() {
     Message m1 = new Message(
@@ -488,12 +490,13 @@ public class GameLobbyControllerTest extends ControllerTest {
         .gameMessageEvents(any());
     interact(() -> {
       VBox chatBox = lookup("#chatContainer").query();
-      ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
-      // reset previous subscriptions and UI
+      ChatComponent chatComp = (ChatComponent) chatBox.getChildren().getFirst();
+      // clear previous subscriptions and UI
       chatComp.subscriber.dispose();
-      ScrollPane sp = (ScrollPane) chatComp.lookup("#scrollPane");
-      ((VBox) sp.getContent()).getChildren().clear();
+      ListView sp = (ListView) chatComp.lookup("#messageListView");
+      sp.getItems().clear();
       chatComp.onRender();
+      chatComp.renderMessages();
     });
     waitForFxEvents();
     // Update message m1
