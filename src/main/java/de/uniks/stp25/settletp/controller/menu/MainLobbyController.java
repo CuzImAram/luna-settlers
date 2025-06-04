@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.controller.menu;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+
+import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
@@ -29,12 +32,10 @@ import java.util.Objects;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
-import javafx.collections.transformation.SortedList;
+import javafx.collections.ObservableSet;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -51,7 +52,6 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
-import org.jetbrains.annotations.NotNull;
 
 @Title("Luna Settlers")
 @Controller
@@ -114,10 +114,9 @@ public class MainLobbyController extends SimpleController {
   @Inject
   WebSocketBus webSocketBus;
 
-  public final ObservableList<User> users = FXCollections.observableArrayList();
+  public final ObservableSet<User> users = FXCollections.observableSet();
 
-  public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
-  public SortedList<Game> sortedGames;
+  public final ObservableSet<Game> gamesList = FXCollections.observableSet();
 
   public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
 
@@ -194,11 +193,8 @@ public class MainLobbyController extends SimpleController {
                   if (gameEvt.event().contains("created")) {
                     gamesList.add(gameEvt.data());
                   } else if (gameEvt.event().contains("updated")) {
-                    for (int i = 0; i < gamesList.size(); i++) {
-                      if (gamesList.get(i)._id().equals(gameEvt.data()._id())) {
-                        gamesList.set(i, gameEvt.data());
-                      }
-                    }
+                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                    gamesList.add(gameEvt.data());
                   } else if (gameEvt.event().contains("deleted")) {
                     gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
                   }
@@ -215,8 +211,7 @@ public class MainLobbyController extends SimpleController {
             tokenProvider.getCurrentUser()._id(),
             "requested"
         ).observeOn(fx_Scheduler).subscribe(
-            friendsRes ->
-                friendList.addAll(friendsRes)
+            friendList::addAll
         )
     );
   }
@@ -255,27 +250,11 @@ public class MainLobbyController extends SimpleController {
 
   @OnRender
   public void renderGames() {
-    this.sortedGames = new SortedList<>(
+    configureListView((App) app,
+        gamesListView,
         gamesList,
+        game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
         Comparator.comparing(Game::createdAt).reversed()
-    );
-    this.gamesListView.setItems(sortedGames);
-    this.gamesListView.setCellFactory(
-        listView -> new ListCell<>() {
-          @Override
-          protected void updateItem(Game game, boolean empty) {
-            super.updateItem(game, empty);
-            if (empty || game == null) {
-              setGraphic(null);
-            } else {
-              GamesComponent gamesComponent = app.initAndRender(
-                  gamesComponentProvider.get(),
-                  Map.of("item", game, "overlayPane", overlayPane)
-              );
-              setGraphic(gamesComponent);
-            }
-          }
-        }
     );
   }
 
@@ -284,54 +263,15 @@ public class MainLobbyController extends SimpleController {
    */
   @OnRender
   public void renderPlayers() {
-    SortedList<User> sortedUsers = getUserSortedList();
-    this.playersListView.setItems(sortedUsers);
-    this.playersListView.setCellFactory(
-        listView -> new ListCell<>() {
-          @Override
-          protected void updateItem(User user, boolean empty) {
-            super.updateItem(user, empty);
-            if (empty || user == null) {
-              setGraphic(null);
-            } else {
-              MainLobbyPlayersComponent playerComponent = app.initAndRender(
-                  playersComponentProvider.get(),
-                  Map.of("player", user,
-                      "friends", friendList)
-              );
-              setGraphic(playerComponent);
-            }
-          }
-        }
+    configureListView((App) app,
+        playersListView,
+        users,
+        user -> app.initAndRender(playersComponentProvider.get(), Map.of("player", user, "friends", friendList)),
+        Comparator.comparing(User::status, Comparator.reverseOrder()).thenComparing(User::name)
     );
   }
 
-  @NotNull
-  private SortedList<User> getUserSortedList() {
-    User currentUser = tokenProvider.getCurrentUser();
 
-    FilteredList<User> filteredUsers = new FilteredList<>(users, user ->
-        !user._id().equals(currentUser._id())
-    );
-
-    // "online" before "offline"
-    // online = 0, offline = 1
-    // Then by name
-    // "online" before "offline"
-    // online = 0, offline = 1
-    // Then by name
-    return new SortedList<>(
-        filteredUsers,
-        Comparator
-            // "online" before "offline"
-            .comparing((User u) -> {
-              String status = u.status().toLowerCase();
-              return status.equals("online") ? 0 : 1; // online = 0, offline = 1
-            })
-            // Then by name
-            .thenComparing(User::name, String.CASE_INSENSITIVE_ORDER)
-    );
-  }
 
   /**
    * updates the list of players.
@@ -484,11 +424,8 @@ public class MainLobbyController extends SimpleController {
     if (userEvt.event().contains("created")) {
       users.add(userEvt.data());
     } else if (userEvt.event().contains("updated")) {
-      for (int i = 0; i < users.size(); i++) {
-        if (users.get(i)._id().equals(userEvt.data()._id())) {
-          users.set(i, userEvt.data());
-        }
-      }
+      users.removeIf(user -> user._id().equals(userEvt.data()._id()));
+      users.add(userEvt.data());
     } else if (userEvt.event().contains("deleted")) {
       users.removeIf(user -> user._id().equals(userEvt.data()._id()));
     }
