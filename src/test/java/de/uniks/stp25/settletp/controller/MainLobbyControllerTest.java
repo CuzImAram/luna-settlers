@@ -198,14 +198,11 @@ public class MainLobbyControllerTest extends ControllerTest {
     waitForFxEvents();
     Platform.runLater(() -> {
       mainLobbyController.tokenProvider = realTP;
-      mainLobbyController.prepareMuteButton();
-      // simulate mouse click on mute button
-      mainLobbyController.toggleSoundButton.getOnMouseClicked().handle(null);
+      clickOn("#toggleSoundButton");
     });
     waitForFxEvents();
     assertTrue(realTP.isMuted());
-    String url = mainLobbyController.soundIcon.getImage().getUrl();
-    assertTrue(url.endsWith("mute_sound.png"));
+    assertTrue(mainLobbyController.toggleSoundButton.isSelected());
   }
 
   @Test
