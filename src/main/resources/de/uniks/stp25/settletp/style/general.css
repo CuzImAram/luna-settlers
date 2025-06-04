@@ -74,6 +74,31 @@
     -fx-overflow-x: hidden; /* Disable horizontal overflow */
 }
 
+.check-box {
+    -fx-padding: 0;
+    -fx-background-size: contain;
+    -fx-background-repeat: no-repeat;
+}
+
+.check-box .box {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.check-box .mark {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.check-box {
+    -fx-background-image: url("../assets/icons/offline.png");
+}
+
+
+.check-box:selected {
+    -fx-background-image: url("../assets/icons/online.png");
+}
+
 .password-field > .text-field {
 }
 
