@@ -32,7 +32,6 @@ import java.util.Objects;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.ObservableSet;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -114,9 +113,9 @@ public class MainLobbyController extends SimpleController {
   @Inject
   WebSocketBus webSocketBus;
 
-  public final ObservableSet<User> users = FXCollections.observableSet();
+  public final ObservableList<User> users = FXCollections.observableArrayList();
 
-  public final ObservableSet<Game> gamesList = FXCollections.observableSet();
+  public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
 
   public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
 
@@ -267,7 +266,7 @@ public class MainLobbyController extends SimpleController {
         playersListView,
         users,
         user -> app.initAndRender(playersComponentProvider.get(), Map.of("player", user, "friends", friendList)),
-        Comparator.comparing(User::status, Comparator.reverseOrder()).thenComparing(User::name)
+        Comparator.comparing(User::status, Comparator.reverseOrder()).thenComparing((u1, u2) -> u1.name().compareToIgnoreCase(u2.name()))
     );
   }
 

@@ -10,7 +10,7 @@ import de.uniks.stp25.settletp.model.User;
 import java.util.Comparator;
 import java.util.Map;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableSet;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
@@ -46,7 +46,7 @@ public class InGameController extends SimpleController {
 
   Game game;
 
-  ObservableSet<User> players = FXCollections.observableSet();
+  ObservableList<User> players = FXCollections.observableArrayList();
 
   @Inject
   App app;

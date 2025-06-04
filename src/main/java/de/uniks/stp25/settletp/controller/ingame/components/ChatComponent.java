@@ -13,7 +13,7 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableSet;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
@@ -58,7 +58,7 @@ public class ChatComponent extends VBox {
   @Param("game")
   public Game game;
 
-  private final ObservableSet<Message> messages = FXCollections.observableSet();
+  private final ObservableList<Message> messages = FXCollections.observableArrayList();
 
   @Inject
   public ChatComponent() {

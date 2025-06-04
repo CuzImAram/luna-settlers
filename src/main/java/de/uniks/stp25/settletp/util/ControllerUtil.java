@@ -19,26 +19,26 @@ import javafx.scene.paint.Color;
 public class ControllerUtil {
 
   /**
-   * Configures a Listview to display and update the Contents of the passed set
+   * Configures a Listview to display and update the Contents of the passed list
    *
    * @param app App that destroys the node
    * @param listView ListView to add the Children to
-   * @param set Set of Data that is required for the Components
+   * @param list List of Data that is required for the Components
    * @param createNode Function how to create the Node
    * @param comparator How the List should be sorted
    */
   public static <Data> void configureListView(
-      App app, ListView<Data> listView, ObservableSet<Data> set, Function<Data, Node> createNode, Comparator<Data> comparator
+      App app, ListView<Data> listView, ObservableList<Data> list, Function<Data, Node> createNode, Comparator<Data> comparator
   ) {
-    configureListView(app, listView, set, createNode, comparator, false);
+    configureListView(app, listView, list, createNode, comparator, false);
   }
 
   /**
-   * Configures a Listview to display and update the Contents of the passed set
+   * Configures a Listview to display and update the Contents of the passed list
    *
    * @param app App that destroys the node
    * @param listView ListView to add the Children to
-   * @param set Set of Data that is required for the Components
+   * @param list List of Data that is required for the Components
    * @param createNode Function how to create the Node
    * @param comparator How the List should be sorted
    * @param scrollToBottom Whether the list should scroll to the bottom on initialization
@@ -46,7 +46,7 @@ public class ControllerUtil {
   public static <Data> void configureListView(
       App app,
       ListView<Data> listView,
-      ObservableSet<Data> set,
+      ObservableList<Data> list,
       Function<Data, Node> createNode,
       Comparator<Data> comparator,
       boolean scrollToBottom
@@ -88,9 +88,8 @@ public class ControllerUtil {
         }
       }
     });
-    ObservableList<Data> observableList = observableSetToList(set);
 
-    SortedList<Data> sortedList = new SortedList<>(observableList, comparator);
+    SortedList<Data> sortedList = new SortedList<>(list, comparator);
 
     listView.setItems(sortedList);
   }
