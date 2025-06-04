@@ -9,13 +9,16 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
@@ -26,6 +29,7 @@ import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import retrofit2.HttpException;
 
@@ -43,6 +47,8 @@ public class LoginController extends SimpleController {
   WebSocketBus webSocketBus;
   @Inject
   TokenProvider tokenProvider;
+  @Inject
+  PersistenceManager persistenceManager;
 
   @FXML
   private TextField usernameField;
@@ -62,21 +68,34 @@ public class LoginController extends SimpleController {
   private Button registerButton;
   @FXML
   private Label messageBar;
+  @FXML
+  private CheckBox rememberMeCheckBox;
 
   @Inject
   public LoginController() {
+  }
+
+  @Override
+  @OnInit
+  public void init() {
+    super.init();
+    persistenceManager.put("rememberMe", false);
   }
 
   @OnRender
   public void render() {
     // stage formatting
     Platform.runLater(() -> {
+      app.stage().setMaximized(false);
       app.stage().setResizable(false);
       app.stage().setWidth(900);
       app.stage()
           .setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
       app.stage().centerOnScreen();
     });
+
+    rememberMeCheckBox.setOnAction(this::handleRememberMe);
+
     updateLoginButton();
     usernameField.textProperty().addListener(
         (observable, oldValue, newValue) -> updateLoginButton()
@@ -94,6 +113,10 @@ public class LoginController extends SimpleController {
   @OnDestroy
   public void destroy() {
     super.dispose();
+  }
+
+  private void handleRememberMe(ActionEvent actionEvent) {
+    persistenceManager.put("rememberMe", rememberMeCheckBox.isSelected());
   }
 
   /**

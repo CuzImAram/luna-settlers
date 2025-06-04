@@ -110,11 +110,10 @@ public class GameLobbyController extends SimpleController {
   public GameLobbyController() {
   }
 
-  @OnInit
-  public void init(){
+  @OnRender
+  public void render() {
     app.stage().setMaximized(true);
   }
-
   @OnInit
   public void initServerCommunication() {
     // REST an initial load

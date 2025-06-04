@@ -44,7 +44,6 @@ public class PersistenceManager {
   }
 
   public <T> void put(String key, T value) {
-    System.out.println("Saved Token");
     dataCache.put(key, gson.toJsonTree(value));
     save();
   }
@@ -52,7 +51,7 @@ public class PersistenceManager {
   public <T> T get(String key, Class<T> type) {
     JsonElement element = dataCache.get(key);
     if (element == null) {
-      return null;
+      return type == Boolean.class ? type.cast(false) : null;
     }
     return gson.fromJson(element, type);
   }

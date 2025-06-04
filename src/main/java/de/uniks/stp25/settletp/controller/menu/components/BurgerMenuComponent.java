@@ -270,13 +270,13 @@ public class BurgerMenuComponent extends VBox {
         .observeOn(fx_Scheduler)
         .subscribe(
             response -> {
-              app.show("/login/login");
+              app.stop();
               Platform.exit();
               System.exit(0);
             },
             error -> {
               Dialog.error(error, "set Offline failed");
-              app.show("/login/login");
+              app.stop();
               Platform.exit();
               System.exit(0);
             }

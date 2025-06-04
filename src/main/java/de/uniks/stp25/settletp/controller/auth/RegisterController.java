@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.util.PasswordResponse;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
@@ -21,6 +22,7 @@ import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
@@ -47,6 +49,8 @@ public class RegisterController extends SimpleController {
   public AuthService authService;
   @Inject
   WebSocketBus webSocketBus;
+  @Inject
+  PersistenceManager persistenceManager;
 
   @FXML
   private VBox registerPane;
@@ -73,6 +77,8 @@ public class RegisterController extends SimpleController {
   @FXML
   private Button signUpButton;
   @FXML
+  private CheckBox rememberMeCheckBox;
+  @FXML
   private StackPane overlayPane;
 
   public final StringProperty selectedAvatarString = new SimpleStringProperty("");
@@ -92,6 +98,7 @@ public class RegisterController extends SimpleController {
     super.init();
     app.stage().setWidth(900);
     app.stage().setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
+    persistenceManager.put("rememberMe", false);
   }
 
   /**
@@ -111,6 +118,8 @@ public class RegisterController extends SimpleController {
     );
     updateSignUpButton();
 
+    rememberMeCheckBox.setOnAction(this::handleRememberMe);
+
     // prepare avatar picker overlay on the first render (with callback)
     AvatarPickerComponent avatarPickerComponent = avatarPickerComponentProvider.get();
     app.initAndRender(avatarPickerComponent, Map.of(
@@ -128,6 +137,10 @@ public class RegisterController extends SimpleController {
   @OnDestroy
   public void destroy() {
     super.dispose();
+  }
+
+  private void handleRememberMe(ActionEvent actionEvent) {
+    persistenceManager.put("rememberMe", rememberMeCheckBox.isSelected());
   }
 
   /**

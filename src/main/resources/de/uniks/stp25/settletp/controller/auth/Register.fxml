@@ -3,6 +3,7 @@
 <?import java.net.URL?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.ProgressIndicator?>
@@ -75,32 +76,30 @@
           </VBox.margin>
         </Label>
         <StackPane>
-          <children>
-            <PasswordField fx:id="passwordField1" maxHeight="-Infinity" minHeight="-Infinity"
-              prefHeight="40.0" promptText="Password">
-              <StackPane.margin>
-                <Insets bottom="5.0"/>
-              </StackPane.margin>
-            </PasswordField>
-            <TextField fx:id="passwordVisibleField1" managed="false" maxHeight="-Infinity"
-              minHeight="-Infinity" prefHeight="40.0" promptText="Password" visible="false">
-              <StackPane.margin>
-                <Insets bottom="5.0"/>
-              </StackPane.margin>
-            </TextField>
-            <Button fx:id="togglePassword1Button" mnemonicParsing="false"
-              onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;"
-              StackPane.alignment="CENTER_RIGHT">
-              <graphic>
-                <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-                  preserveRatio="true">
-                  <image>
-                    <Image url="@../../assets/icons/password_eye.png"/>
-                  </image>
-                </ImageView>
-              </graphic>
-            </Button>
-          </children>
+          <PasswordField fx:id="passwordField1" maxHeight="-Infinity" minHeight="-Infinity"
+            prefHeight="40.0" promptText="Password">
+            <StackPane.margin>
+              <Insets bottom="5.0"/>
+            </StackPane.margin>
+          </PasswordField>
+          <TextField fx:id="passwordVisibleField1" managed="false" maxHeight="-Infinity"
+            minHeight="-Infinity" prefHeight="40.0" promptText="Password" visible="false">
+            <StackPane.margin>
+              <Insets bottom="5.0"/>
+            </StackPane.margin>
+          </TextField>
+          <Button fx:id="togglePassword1Button" mnemonicParsing="false"
+            onAction="#handleTogglePasswordVisibility1" style="-fx-background-color: transparent;"
+            StackPane.alignment="CENTER_RIGHT">
+            <graphic>
+              <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
+                preserveRatio="true">
+                <image>
+                  <Image url="@../../assets/icons/password_eye.png"/>
+                </image>
+              </ImageView>
+            </graphic>
+          </Button>
         </StackPane>
         <StackPane>
           <children>
@@ -115,25 +114,21 @@
               <graphic>
                 <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
                   preserveRatio="true">
-                  <image>
-                    <Image url="@../../assets/icons/password_eye.png"/>
-                  </image>
+                  <Image url="@../../assets/icons/password_eye.png"/>
                 </ImageView>
               </graphic>
             </Button>
           </children>
         </StackPane>
         <HBox alignment="CENTER">
-          <children>
-            <Label fx:id="messageBar" styleClass="message-bar">
-              <HBox.margin>
-                <Insets bottom="5.0" top="5.0"/>
-              </HBox.margin>
-              <font>
-                <Font size="10.0"/>
-              </font>
-            </Label>
-          </children>
+          <Label fx:id="messageBar" styleClass="message-bar">
+            <HBox.margin>
+              <Insets bottom="5.0" top="5.0"/>
+            </HBox.margin>
+            <font>
+              <Font size="10.0"/>
+            </font>
+          </Label>
         </HBox>
       </VBox>
 
@@ -144,12 +139,13 @@
           style="-fx-background-color: transparent;">
           <graphic>
             <ImageView fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true">
-              <image>
-                <Image url="@../../assets/avatars/default_avatar.png"/>
-              </image>
+              <Image url="@../../assets/avatars/default_avatar.png"/>
             </ImageView>
           </graphic>
         </Button>
+      </HBox>
+      <HBox alignment="CENTER">
+        <CheckBox fx:id="rememberMeCheckBox" mnemonicParsing="false" text="Remember me"/>
       </HBox>
 
       <!-- Progress + Sign Up -->
@@ -180,15 +176,11 @@
     <ImageView fitHeight="128.0" fitWidth="128.0" pickOnBounds="true" preserveRatio="true"
       AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="752.0"
       AnchorPane.topAnchor="472.0">
-      <image>
-        <Image url="@../../assets/icons/logo_luna_lindworms.png"/>
-      </image>
+      <Image url="@../../assets/icons/logo_luna_lindworms.png"/>
     </ImageView>
     <ImageView fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true"
       AnchorPane.bottomAnchor="20.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="472.0">
-      <image>
-        <Image url="@../../assets/icons/logo_angry_birds.png"/>
-      </image>
+      <Image url="@../../assets/icons/logo_angry_birds.png"/>
     </ImageView>
   </AnchorPane>
   <stylesheets>
