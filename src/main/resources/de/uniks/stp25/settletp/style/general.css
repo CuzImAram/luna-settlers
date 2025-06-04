@@ -99,6 +99,18 @@
     -fx-background-image: url("../assets/icons/online.png");
 }
 
+.mute-Button {
+    -fx-background-image: url("../assets/icons/sound.png");
+    -fx-background-size: cover;
+    -fx-pref-width: 35px;
+    -fx-pref-height: 35px;
+}
+
+.mute-Button:selected {
+    -fx-background-image: url("../assets/icons/mute_sound.png");
+    -fx-background-size: cover;
+}
+
 .password-field > .text-field {
 }
 

@@ -5,7 +5,6 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
@@ -28,17 +27,15 @@ import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
-import java.util.Objects;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import javax.inject.Inject;
@@ -57,9 +54,7 @@ import org.fulib.fx.controller.Subscriber;
 public class MainLobbyController extends SimpleController {
 
   public static final AppLogger log = AppLogger.of(MainLobbyController.class);
-  private static Image MUTED_ICON;
-  private static Image UNMUTED_ICON;
-  public ImageView soundIcon;
+
 
   @FXML
   public ListView<User> playersListView;
@@ -70,7 +65,7 @@ public class MainLobbyController extends SimpleController {
   @FXML
   public Label welcomeLabel;
   @FXML
-  public Button toggleSoundButton;
+  public CheckBox toggleSoundButton;
   @FXML
   public Button createGameButton;
   @FXML
@@ -156,6 +151,7 @@ public class MainLobbyController extends SimpleController {
   @OnRender
   public void render() {
     app.stage().setMaximized(true);
+    toggleSoundButton.setOnAction(this::handleSoundButton);
   }
 
   @OnRender(1)
@@ -288,39 +284,11 @@ public class MainLobbyController extends SimpleController {
   }
 
 
-  private void ensureSoundIconsLoaded() {
-    if (MUTED_ICON == null) {
-      MUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
-          "/de/uniks/stp25/settletp/assets/icons/mute_sound.png")).toExternalForm());
-    }
-    if (UNMUTED_ICON == null) {
-      UNMUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
-          "/de/uniks/stp25/settletp/assets/icons/sound.png")).toExternalForm());
-    }
-  }
-
-  @OnRender
-  public void prepareMuteButton() {
-    ensureSoundIconsLoaded();
-    this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
-    if (tokenProvider.isMuted()) {
-      soundIcon.setImage(MUTED_ICON);
-    } else {
-      soundIcon.setImage(UNMUTED_ICON);
-    }
-    toggleSoundButton.setStyle("-fx-background-color: transparent;");
-  }
-
-  private void toggleMute(MouseEvent mouseEvent) {
+  private void handleSoundButton(ActionEvent event) {
     tokenProvider.setMuted(!tokenProvider.isMuted());
-
-    if (tokenProvider.isMuted()) {
-      soundIcon.setImage(MUTED_ICON);
-    } else {
-      soundIcon.setImage(UNMUTED_ICON);
-    }
     log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
   }
+
 
   @FXML
   public void handleCreateGameButton() {
