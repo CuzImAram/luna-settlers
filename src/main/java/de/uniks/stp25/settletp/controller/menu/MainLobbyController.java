@@ -142,7 +142,6 @@ public class MainLobbyController extends SimpleController {
   public void initController() {
     super.init();
     // stage formatting
-    app.stage().setMaximized(true);
     disposables.subscribe(
         this.userService.updateUser(
             tokenProvider.getCurrentUser()._id(),
@@ -154,6 +153,11 @@ public class MainLobbyController extends SimpleController {
                 log.info("Login", "Set status to online for user: {}", user._id()),
             throwable ->
                 log.error("Login", "Failed to update user", throwable)));
+  }
+
+  @OnRender
+  public void render() {
+    app.stage().setMaximized(true);
   }
 
   @OnRender(1)
