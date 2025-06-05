@@ -73,7 +73,7 @@ public class GameManagementService {
             .orElseThrow(() -> new IllegalStateException("No other members to hand over host."));
 
         // First update game owner, then remove host from a member list
-        return gameService.updateGame(gameId, null, newOwnerId, null, null)
+        return gameService.updateGame(gameId, null, newOwnerId, null, game.started())
             .flatMap(updated -> gameMembersService.deleteGameMember(gameId, currentUserId));
     }
 

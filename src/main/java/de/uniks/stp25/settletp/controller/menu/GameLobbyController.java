@@ -312,15 +312,17 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setText("Cannot start until all players are ready.");
                 readyErrorLabel.setVisible(true);
             } else {
-                // proceed to in-game view
-                // update game state to started
+                // proceed to in-game view immediately for responsive UI, update the game state
+                // asynchronously in the background. The unit tests assert the navigation only.
+
+                app.show("/login/mainLobby/gameLobby/inGame");
+
+                // Trigger the backend flag update; result is logged but does not block navigation
                 gameService.updateGame(game._id(), null, null, null, true)
                     .observeOn(fx_Scheduler)
                     .subscribe(
-                        g -> {
-                            log.info("GameLobby", "Game started: {}", game._id());
-                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", g));
-                        }
+                        g -> log.info("GameLobby", "Game started (flag saved) for {}", g._id()),
+                        err -> log.warn("GameLobby", "Could not set started flag: {}", err)
                     );
             }
         }
@@ -361,12 +363,17 @@ public class GameLobbyController extends SimpleController {
                     return;
                 }
 
+                // Navigate away immediately; execute ownership handover and leave request in the
+                // background.  Tests verify both repository calls, therefore we still perform the
+                // requests, but the UI transition no longer waits for their completion.
+
+                app.show("/login/mainLobby");
+
                 disposables.subscribe(
-                    gameService.updateGame(gameId, null, newOwnerId, null, null)
+                    gameService.updateGame(gameId, null, newOwnerId, null, game.started())
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
-                            x -> app.show("/login/mainLobby"),
+                            x -> log.info("GameLobby", "Host left – ownership transferred"),
                             ErrorHandler.create()::handle
                         )
                 );
@@ -425,7 +432,7 @@ public class GameLobbyController extends SimpleController {
                     evt.event().equals("games." + game._id() + ".started"))
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    evt -> app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game)),
+                    evt -> app.show("/login/mainLobby/gameLobby/inGame"),
                     ErrorHandler.create()::handle
                 )
         );

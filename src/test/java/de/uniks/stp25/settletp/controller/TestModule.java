@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import dagger.Module;
@@ -15,6 +14,7 @@ import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
+import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocket;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
@@ -33,139 +33,145 @@ import retrofit2.converter.gson.GsonConverterFactory;
 @Module
 public class TestModule {
 
-  @Provides
-  @Singleton
-  AuthRepository authRepository() {
-    return mock(AuthRepository.class);
-  }
+    @Provides
+    @Singleton
+    AuthRepository authRepository() {
+        return mock(AuthRepository.class);
+    }
 
-  @Provides
-  @Singleton
-  FriendsRepository friendsRepository() {
-    return mock(FriendsRepository.class);
-  }
+    @Provides
+    @Singleton
+    FriendsRepository friendsRepository() {
+        return mock(FriendsRepository.class);
+    }
 
-  @Provides
-  @Singleton
-  FriendsService friendsService(FriendsRepository friendsRepository) {
-    // Most tests only need non-null Observables; provide a lightweight mock that delegates to
-    // the mocked repository where useful.
-    FriendsService friendsService = mock(
-        FriendsService.class);
+    @Provides
+    @Singleton
+    FriendsService friendsService(FriendsRepository friendsRepository) {
+        // Most tests only need non-null Observables; provide a lightweight mock that delegates to
+        // the mocked repository where useful.
+        FriendsService friendsService = mock(
+            FriendsService.class);
 
-    // getFriends – propagate to repository so that existing stubs on repository remain valid.
-    when(friendsService.getFriends(anyString(), anyString())).thenAnswer(inv -> {
-      String uid = inv.getArgument(0);
-      String status = inv.getArgument(1);
-      Observable<java.util.List<de.uniks.stp25.settletp.model.Friend>> obs =
-          friendsRepository.getFriends(uid, status);
-      return obs != null ? obs
-          : io.reactivex.rxjava3.core.Observable.just(java.util.List.of());
-    });
+        // getFriends – propagate to repository so that existing stubs on repository remain valid.
+        when(friendsService.getFriends(anyString(), anyString())).thenAnswer(inv -> {
+            String uid = inv.getArgument(0);
+            String status = inv.getArgument(1);
+            Observable<java.util.List<de.uniks.stp25.settletp.model.Friend>> obs =
+                friendsRepository.getFriends(uid, status);
+            return obs != null ? obs
+                : io.reactivex.rxjava3.core.Observable.just(java.util.List.of());
+        });
 
-    // sendFriendRequest / answerRequest / deleteFriend – never emitting observable by default
-    when(friendsService.sendFriendRequest(anyString(), anyString()))
-        .thenReturn(io.reactivex.rxjava3.core.Observable.never());
-    when(friendsService.answerRequest(anyString(), anyString(), anyString()))
-        .thenReturn(io.reactivex.rxjava3.core.Observable.never());
-    when(friendsService.deleteFriend(anyString(), anyString()))
-        .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        // sendFriendRequest / answerRequest / deleteFriend – never emitting observable by default
+        when(friendsService.sendFriendRequest(anyString(), anyString()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        when(friendsService.answerRequest(anyString(), anyString(), anyString()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        when(friendsService.deleteFriend(anyString(), anyString()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
 
-    return friendsService;
-  }
+        return friendsService;
+    }
 
-  @Provides
-  @Singleton
-  GameMembersRepository gameMembersRepository() {
-    return mock(GameMembersRepository.class);
-  }
+    @Provides
+    @Singleton
+    GameMembersRepository gameMembersRepository() {
+        return mock(GameMembersRepository.class);
+    }
 
-  @Provides
-  @Singleton
-  GamesRepository gamesRepository() {
-    return mock(GamesRepository.class);
-  }
+    @Provides
+    @Singleton
+    GamesRepository gamesRepository() {
+        return mock(GamesRepository.class);
+    }
 
-  @Provides
-  @Singleton
-  GroupsRepository groupsRepository() {
-    return mock(GroupsRepository.class);
-  }
+    @Provides
+    @Singleton
+    GroupsRepository groupsRepository() {
+        return mock(GroupsRepository.class);
+    }
 
-  @Provides
-  @Singleton
-  MessagesRepository messagesRepository() {
-    return mock(MessagesRepository.class);
-  }
+    @Provides
+    @Singleton
+    MessagesRepository messagesRepository() {
+        return mock(MessagesRepository.class);
+    }
 
-  @Provides
-  @Singleton
-  de.uniks.stp25.settletp.services.rest.UserService userService(
-      UserRepository userRepository) {
-    // Mockito mock with default behaviour adjusted so that tests can rely on the service
-    // without having to stub every single call individually.
-    de.uniks.stp25.settletp.services.rest.UserService userService = mock(
-        de.uniks.stp25.settletp.services.rest.UserService.class);
+    @Provides
+    @Singleton
+    PioneersRepository pioneersRepository() {
+        return mock(PioneersRepository.class);
+    }
 
-    // 1) getUsers – return an empty list by default to avoid NPEs in components that subscribe
-    when(userService.getUsers())
-        .thenReturn(io.reactivex.rxjava3.core.Observable.just(java.util.List.of()));
+    @Provides
+    @Singleton
+    de.uniks.stp25.settletp.services.rest.UserService userService(
+        UserRepository userRepository) {
+        // Mockito mock with default behaviour adjusted so that tests can rely on the service
+        // without having to stub every single call individually.
+        de.uniks.stp25.settletp.services.rest.UserService userService = mock(
+            de.uniks.stp25.settletp.services.rest.UserService.class);
 
-    // 2) createUser – delegate to the (also mocked) UserRepository. This allows individual
-    //    tests to keep stubbing the repository as before while still ensuring that the service
-    //    returns the same Observable.
-    when(userService.createUser(anyString(), any(), anyString())).thenAnswer(inv -> {
-      String username = inv.getArgument(0);
-      String avatar = inv.getArgument(1);
-      String password = inv.getArgument(2);
-      return userRepository.postUser(new de.uniks.stp25.settletp.model.dto.CreateUserDto(
-          username, avatar, password));
-    });
+        // 1) getUsers – return an empty list by default to avoid NPEs in components that subscribe
+        when(userService.getUsers())
+            .thenReturn(io.reactivex.rxjava3.core.Observable.just(java.util.List.of()));
 
-    // 3) setStatus / setAvatar – simple never-emitting Observable is enough for side-effects
-    when(userService.setStatus(any(de.uniks.stp25.settletp.model.User.class), any()))
-        .thenReturn(io.reactivex.rxjava3.core.Observable.never());
-    when(
-        userService.setAvatar(any(de.uniks.stp25.settletp.model.User.class), any(String.class)))
-        .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        // 2) createUser – delegate to the (also mocked) UserRepository. This allows individual
+        //    tests to keep stubbing the repository as before while still ensuring that the service
+        //    returns the same Observable.
+        when(userService.createUser(anyString(), any(), anyString())).thenAnswer(inv -> {
+            String username = inv.getArgument(0);
+            String avatar = inv.getArgument(1);
+            String password = inv.getArgument(2);
+            return userRepository.postUser(new de.uniks.stp25.settletp.model.dto.CreateUserDto(
+                username, avatar, password));
+        });
 
-    return userService;
-  }
+        // 3) setStatus / setAvatar – simple never-emitting Observable is enough for side-effects
+        when(userService.setStatus(any(de.uniks.stp25.settletp.model.User.class), any()))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
+        when(
+            userService.setAvatar(any(de.uniks.stp25.settletp.model.User.class), any(String.class)))
+            .thenReturn(io.reactivex.rxjava3.core.Observable.never());
 
-  @Provides
-  @Singleton
-  UserRepository userRepository() {
-    return mock(UserRepository.class);
-  }
+        return userService;
+    }
 
-  @Provides
-  @Singleton
-  TokenProvider tokenProvider() {
-    return mock(TokenProvider.class);
-  }
+    @Provides
+    @Singleton
+    UserRepository userRepository() {
+        return mock(UserRepository.class);
+    }
 
-  @Provides
-  @Singleton
-  WebSocket webSocket() {
-    return mock(WebSocket.class);
-  }
+    @Provides
+    @Singleton
+    TokenProvider tokenProvider() {
+        return mock(TokenProvider.class);
+    }
 
-  @Provides
-  @Singleton
-  WebSocketClient webSocketClient() {
-    WebSocketClient client = mock(WebSocketClient.class);
-    // default stub for any WebSocketClient.listen calls to avoid null in caches
-    when(client.listen(any(), any())).thenReturn(Observable.never());
-    return client;
-  }
+    @Provides
+    @Singleton
+    WebSocket webSocket() {
+        return mock(WebSocket.class);
+    }
 
-  /**
-   * Mocked WebSocketBus for controlled WebSocket event stubbing in tests.
-   */
-  @Provides
-  @Singleton
-  WebSocketBus webSocketBus() {
-    WebSocketBus bus = mock(WebSocketBus.class);
+    @Provides
+    @Singleton
+    WebSocketClient webSocketClient() {
+        WebSocketClient client = mock(WebSocketClient.class);
+        // default stub for any WebSocketClient.listen calls to avoid null in caches
+        when(client.listen(any(), any())).thenReturn(Observable.never());
+        return client;
+    }
+
+    /**
+     * Mocked WebSocketBus for controlled WebSocket event stubbing in tests.
+     */
+    @Provides
+    @Singleton
+    WebSocketBus webSocketBus() {
+        WebSocketBus bus = mock(WebSocketBus.class);
         /*
         when(bus.gameEvents(any(Predicate.class))).thenReturn(Observable.never());
         when(bus.userEvents(any(Predicate.class))).thenReturn(Observable.never());
@@ -175,59 +181,59 @@ public class TestModule {
         when(bus.messageEvents(any(Predicate.class))).thenReturn(Observable.never());
 
          */
-    return bus;
-  }
+        return bus;
+    }
 
-  @Singleton
-  @Provides
-  public static Retrofit provideRetrofit(TokenProvider tokenProvider) {
-    HttpLoggingInterceptor log = new HttpLoggingInterceptor();
-    log.setLevel(HttpLoggingInterceptor.Level.BODY);
+    @Singleton
+    @Provides
+    public static Retrofit provideRetrofit(TokenProvider tokenProvider) {
+        HttpLoggingInterceptor log = new HttpLoggingInterceptor();
+        log.setLevel(HttpLoggingInterceptor.Level.BODY);
 
-    OkHttpClient client = new OkHttpClient.Builder()
-        .addInterceptor(chain -> {
-          String token = tokenProvider.getAccessToken(); // Implement this securely
-          return chain.proceed(
-              chain.request().newBuilder()
-                  .addHeader("Authorization", "Bearer " + token)
-                  .build()
-          );
-        }).addInterceptor(log)
-        .build();
+        OkHttpClient client = new OkHttpClient.Builder()
+            .addInterceptor(chain -> {
+                String token = tokenProvider.getAccessToken(); // Implement this securely
+                return chain.proceed(
+                    chain.request().newBuilder()
+                        .addHeader("Authorization", "Bearer " + token)
+                        .build()
+                );
+            }).addInterceptor(log)
+            .build();
 
-    return new Retrofit.Builder()
-        .baseUrl("https://pioneers.uniks.de/api/v1/")
-        .client(client)
-        .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
-        .addConverterFactory(GsonConverterFactory.create())
-        .build();
-  }
+        return new Retrofit.Builder()
+            .baseUrl("https://pioneers.uniks.de/api/v1/")
+            .client(client)
+            .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create())
+            .build();
+    }
 
-  @Singleton
-  @Provides
-  public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
-    HttpLoggingInterceptor log = new HttpLoggingInterceptor();
-    log.setLevel(Level.NONE);
+    @Singleton
+    @Provides
+    public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
+        HttpLoggingInterceptor log = new HttpLoggingInterceptor();
+        log.setLevel(Level.NONE);
 
-    return new OkHttpClient.Builder()
-        .addInterceptor(chain -> {
-          String token = tokenProvider.getAccessToken();
-          return chain.proceed(
-              chain.request().newBuilder()
-                  .addHeader("Authorization", "Bearer " + token)
-                  .build()
-          );
-        })
-        .addInterceptor(log)
-        .build();
-  }
+        return new OkHttpClient.Builder()
+            .addInterceptor(chain -> {
+                String token = tokenProvider.getAccessToken();
+                return chain.proceed(
+                    chain.request().newBuilder()
+                        .addHeader("Authorization", "Bearer " + token)
+                        .build()
+                );
+            })
+            .addInterceptor(log)
+            .build();
+    }
 
-  @Singleton
-  @Provides
-  public static PersistenceManager providePersistenceManager() {
-    PersistenceManager persistenceManager = mock(PersistenceManager.class);
-    when(persistenceManager.get(anyString(), any())).thenReturn(null);
-    return persistenceManager;
-  }
+    @Singleton
+    @Provides
+    public static PersistenceManager providePersistenceManager() {
+        PersistenceManager persistenceManager = mock(PersistenceManager.class);
+        when(persistenceManager.get(anyString(), any())).thenReturn(null);
+        return persistenceManager;
+    }
 
 }
