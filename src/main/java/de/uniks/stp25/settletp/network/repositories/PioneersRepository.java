@@ -1,15 +1,17 @@
 package de.uniks.stp25.settletp.network.repositories;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Map;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.dto.CreateMoveDto;
 import io.reactivex.rxjava3.core.Observable;
-import javafx.collections.ObservableList;
+import java.util.List;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
-
-import java.util.List;
 
 public interface PioneersRepository {
 
@@ -29,7 +31,8 @@ public interface PioneersRepository {
     Observable<List<Building>> getBuildings(@Path("gameId") String gameId);
 
     @GET("games/{gameId}/buildings/{buildingId}")
-    Observable<Building> getBuilding(@Path("gameId") String gameId, @Path("buildingId") String buildingId);
+    Observable<Building> getBuilding(@Path("gameId") String gameId,
+        @Path("buildingId") String buildingId);
 
     @POST("games/{gameId}/moves")
     Observable<Move> move(@Path("gameId") String gameId, @Body CreateMoveDto move);

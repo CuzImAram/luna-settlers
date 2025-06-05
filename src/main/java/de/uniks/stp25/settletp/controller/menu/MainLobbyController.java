@@ -16,6 +16,8 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -125,7 +127,6 @@ public class MainLobbyController extends SimpleController {
   BurgerMenuComponent burgerMenuComponent;
 
   CreateGameComponent createGameComponent;
-
 
   @Inject
   public MainLobbyController() {

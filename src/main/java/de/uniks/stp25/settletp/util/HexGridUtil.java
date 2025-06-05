@@ -1,0 +1,513 @@
+package de.uniks.stp25.settletp.util;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import javafx.geometry.Point2D;
+
+/**
+ * HexGridUtil implements the core conversions and relationships for a Catan-like hex grid based on
+ * the Red Blob Games approach.
+ * <p>
+ * - Axial coordinates (q, r) and Cube coordinates (x, y, z) - Conversion Hex ↔ Pixel (Point2D) -
+ * Calculation of neighbors, corners, and edges - Catan-specific relationships (which corners/edges
+ * belong to which hex)
+ */
+public class HexGridUtil {
+
+    /**
+     * Represents a pair (q, r) of axial coordinates.
+     */
+    public static class Axial {
+
+        public final int q;
+        public final int r;
+
+        public Axial(int q, int r) {
+            this.q = q;
+            this.r = r;
+        }
+
+        @Override
+        public String toString() {
+            return "Axial(" + q + ", " + r + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof Axial)) {
+                return false;
+            }
+            Axial other = (Axial) o;
+            return this.q == other.q && this.r == other.r;
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * q + r;
+        }
+
+        /**
+         * Converts to cube coordinates: x = q, z = r, y = –x – z.
+         */
+        public Cube toCube() {
+            int x = q;
+            int z = r;
+            int y = -x - z;
+            return new Cube(x, y, z);
+        }
+    }
+
+    /**
+     * Cube coordinates (x, y, z), where x + y + z = 0.
+     */
+    public static class Cube {
+
+        public final int x;
+        public final int y;
+        public final int z;
+
+        public Cube(int x, int y, int z) {
+            if (x + y + z != 0) {
+                throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
+            }
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+
+        @Override
+        public String toString() {
+            return "Cube(" + x + ", " + y + ", " + z + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof Cube)) {
+                return false;
+            }
+            Cube other = (Cube) o;
+            return this.x == other.x && this.y == other.y && this.z == other.z;
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * x + 17 * y + z;
+        }
+
+        /**
+         * Converts back to axial: q = x, r = z.
+         */
+        public Axial toAxial() {
+            return new Axial(x, z);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // Basic neighbor offsets in axial coordinates (pointy-top orientation)
+    //
+    // From Red Blob Games:
+    // q-r neighbors: [(+1,  0), (+1, −1), ( 0, −1),
+    //                 (−1,  0), (−1, +1), ( 0, +1)]
+    // ------------------------------------------------------------------------
+    private static final Axial[] AXIAL_DIRECTIONS = {
+        new Axial(+1, 0),  // East
+        new Axial(+1, -1),  // Northeast
+        new Axial(0, -1),  // Northwest
+        new Axial(-1, 0),  // West
+        new Axial(-1, +1),  // Southwest
+        new Axial(0, +1)   // Southeast
+    };
+
+    /**
+     * Returns the six neighbors of a hex in axial coordinates. Example: getNeighbors(new
+     * Axial(0,0)) → [(1,0), (1,−1), (0,−1), (−1,0), (−1,1), (0,1)]
+     */
+    public static List<Axial> getNeighbors(Axial hex) {
+        List<Axial> result = new ArrayList<>(6);
+        for (Axial dir : AXIAL_DIRECTIONS) {
+            result.add(new Axial(hex.q + dir.q, hex.r + dir.r));
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------------------
+    // Pixel ↔ Axial conversion (Pointy‐Top Hex)
+    //
+    // Formulas (see Red Blob Games “Hex to Pixel”, “Pixel to Hex”):
+    //   x_pixel = size * (√3 * q + √3/2 * r)
+    //   y_pixel = size * (3/2 * r)
+    //
+    //   q = (√3/3 * x_pixel – 1/3 * y_pixel) / size
+    //   r = (2/3 * y_pixel) / size
+    //
+    // size = “radius” of the hex (distance from center to any corner).
+    // ------------------------------------------------------------------------
+    private static final double SQRT3 = Math.sqrt(3.0);
+
+    /**
+     * Converts an axial hex coordinate into pixel coordinates.
+     *
+     * @param hex  Axial coordinate (q, r)
+     * @param size Hex radius (distance from center to a corner)
+     * @return Point2D containing (x_pixel, y_pixel)
+     */
+    public static Point2D axialToPixel(Axial hex, double size) {
+        double x = size * (SQRT3 * hex.q + (SQRT3 / 2) * hex.r);
+        double y = size * (3.0 / 2 * hex.r);
+        return new Point2D(x, y);
+    }
+
+    /**
+     * Converts pixel coordinates back into axial coordinates, rounding to the nearest hex.
+     *
+     * @param point Pixel coordinate in the same coordinate system
+     * @param size  Hex radius
+     * @return The nearest axial hex coordinate
+     */
+    public static Axial pixelToAxial(Point2D point, double size) {
+        double px = point.getX();
+        double py = point.getY();
+        double q = ((SQRT3 / 3) * px - (1.0 / 3) * py) / size;
+        double r = ((2.0 / 3) * py) / size;
+
+        // Convert to fractional cube, round, then convert back to axial
+        Cube cubeF = new CubeFractional(q, -q - r, r).round();
+        return cubeF.toAxial();
+    }
+
+    /**
+     * Helper class for fractional cube coordinates, used to round when converting from pixel to
+     * hex.
+     */
+    private static class CubeFractional {
+
+        final double x, y, z;
+
+        CubeFractional(double x, double y, double z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+
+        /**
+         * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
+         */
+        public Cube round() {
+            double rx = Math.round(x);
+            double ry = Math.round(y);
+            double rz = Math.round(z);
+
+            double xDiff = Math.abs(rx - x);
+            double yDiff = Math.abs(ry - y);
+            double zDiff = Math.abs(rz - z);
+
+            if (xDiff > yDiff && xDiff > zDiff) {
+                rx = -ry - rz;
+            } else if (yDiff > zDiff) {
+                ry = -rx - rz;
+            } else {
+                rz = -rx - ry;
+            }
+            return new Cube((int) rx, (int) ry, (int) rz);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // Corner (Vertex) and Edge calculations
+    //
+    // Each hex tile has six corners. We want pixel positions for the polygon vertices:
+    //   (center_x + size * cos(θ_i), center_y + size * sin(θ_i))
+    // with θ_i = 90° − 60°·i, ordered clockwise starting at the top (0 o'clock).
+    // ------------------------------------------------------------------------
+
+    /**
+     * Returns the six corner points (in pixels) of a hexagon, ordered clockwise, starting at the
+     * top (0 o'clock) corner and proceeding every 60°.
+     *
+     * Corner indices around the hex:
+     *   0 → 0 o'clock (top)
+     *   1 → 2 o'clock (upper-right)
+     *   2 → 4 o'clock (lower-right)
+     *   3 → 6 o'clock (bottom)
+     *   4 → 8 o'clock (lower-left)
+     *   5 → 10 o'clock (upper-left)
+     *
+     * @param hexCenter Pixel coordinate of the hex center
+     * @param size      Hex radius
+     * @return Array of 6 Point2D (corner 0 … 5)
+     */
+    public static Point2D[] getHexCorners(Point2D hexCenter, double size) {
+        Point2D[] corners = new Point2D[6];
+        for (int i = 0; i < 6; i++) {
+            double angleRad = Math.toRadians(90 - 60 * i);
+            double x = hexCenter.getX() + size * Math.cos(angleRad);
+            double y = hexCenter.getY() + size * Math.sin(angleRad);
+            corners[i] = new Point2D(x, y);
+        }
+        return corners;
+    }
+
+    /**
+     * Returns the pixel position of an edge's midpoint between two adjacent corners i and (i + 1) %
+     * 6. Commonly used for a road.
+     *
+     * @param hexCenter Center of the hex in pixels
+     * @param size      Hex radius
+     * @param edgeIndex Index of the edge (0 … 5). Edge i is between corner i and corner (i + 1) %
+     *                  6.
+     * @return Point2D, the midpoint of that edge
+     */
+    public static Point2D getEdgeCenter(Point2D hexCenter, double size, int edgeIndex) {
+        Point2D[] corners = getHexCorners(hexCenter, size);
+        Point2D a = corners[edgeIndex % 6];
+        Point2D b = corners[(edgeIndex + 1) % 6];
+        return new Point2D((a.getX() + b.getX()) / 2, (a.getY() + b.getY()) / 2);
+    }
+
+    // ------------------------------------------------------------------------
+    // API side index mapping helpers
+    // ------------------------------------------------------------------------
+
+    /**
+     * Converts the REST-API side value used for settlements / cities (0, 2, 4, 6, 8, 10)
+     * to the internal cornerIndex (0 … 5) expected by the rendering utilities.
+     * <p>
+     * Corner side values around the hex in clockwise order:
+     *   0  → 0 o'clock (cornerIndex 0)
+     *   2  → 2 o'clock (cornerIndex 1)
+     *   4  → 4 o'clock (cornerIndex 2)
+     *   6  → 6 o'clock (cornerIndex 3)
+     *   8  → 8 o'clock (cornerIndex 4)
+     *  10  → 10 o'clock (cornerIndex 5)
+     * <p>
+     * The REST API defines side 0 at 12 o'clock and increases clockwise in steps of 2.
+     * Our internal corner index, however, starts at 6 o'clock (bottom) and increases clockwise.
+     * Therefore the indices are rotated by 3 positions (180°).
+     *
+     *      API side  →  internal cornerIdx
+     *            0  →  3
+     *            2  →  4
+     *            4  →  5
+     *            6  →  0
+     *            8  →  1
+     *           10  →  2
+     */
+    public static int apiSideToCornerIndex(int side) {
+        // The REST-API starts counting its corner sides at 12 o'clock (value 0) and increases
+        // clockwise in steps of two.  Our internal corner indices, however, start at 6 o'clock
+        // (index 0) and also increase clockwise.  This is effectively a 180-degree rotation (3
+        // positions) between the two systems.
+        //
+        //          API side  →  internal cornerIdx
+        //                0  →  3
+        //                2  →  4
+        //                4  →  5
+        //                6  →  0
+        //                8  →  1
+        //               10  →  2
+        //
+        int idx = Math.floorMod(side, 12) / 2 % 6;
+        return (idx + 3) % 6; // rotate by 180°
+    }
+
+    /**
+     * Inverse of {@link #apiSideToCornerIndex(int)}. Converts an internal corner index (0…5)
+     * to the REST-API side value (0,2,4,6,8,10).
+     */
+    public static int cornerIndexToApiSide(int cornerIdx) {
+        // Inverse of the above rotation: rotate back by 3 positions and multiply by two.
+        return ((Math.floorMod(cornerIdx, 6) + 3) % 6) * 2;
+    }
+
+    /**
+     * Converts the REST-API side value for roads (3, 7, 11) to the internal edgeIndex (0 … 5).
+     * <p>
+     * Road side values represent edges between corner sides:
+     *   3  → edge between corners 10 and 2  (3 o'clock)  → edgeIndex 1
+     *   7  → edge between corners 6 and 10  (7 o'clock)  → edgeIndex 5
+     *   11 → edge between corners 2 and 6  (11 o'clock) → edgeIndex 3
+     */
+    public static int apiSideToEdgeIndex(int side) {
+        return switch (Math.floorMod(side, 12)) {
+            case 3  -> 1; // unchanged
+            case 7  -> 5; // matches rotation logic
+            case 11 -> 3;
+            default -> -1;
+        };
+    }
+
+    /**
+     * Converts an internal edgeIndex (0 … 5) back to the REST API side value (3, 7, 11).
+     * <p>
+     * Internal edge indices and their API side values:
+     *   1 → 3  (3 o'clock)
+     *   3 → 11 (11 o'clock)
+     *   5 → 7  (7 o'clock)
+     */
+    public static int edgeIndexToApiSide(int edgeIdx) {
+        return switch (Math.floorMod(edgeIdx, 6)) {
+            case 1 -> 3;
+            case 3 -> 11;
+            case 5 -> 7;
+            default -> -1;
+        };
+    }
+
+    // ------------------------------------------------------------------------
+    // Catan‐specific relationships
+    //
+    // Each edge (edgeIndex) or corner (cornerIndex) is uniquely defined by (hex, index).
+    // We want to find:
+    //  - Which (hex, edgeIndex) pairs share the same road
+    //  - Which (hex, cornerIndex) pairs share the same settlement/city position
+    //  - From a hex (Axial): all corner coordinates (pixel) and edge coordinates (pixel) …
+    // ------------------------------------------------------------------------
+
+    /**
+     * Returns all (Axial, edgeIndex) pairs that represent the same road in Catan. In Catan, each
+     * road position is shared by two adjacent hex tiles. If you know the hex and its edgeIndex, the
+     * “opposite” hex = neighbor(edgeIndex), and opposite edgeIndex' = (edgeIndex + 3) % 6.
+     *
+     * @param hex       The starting hex
+     * @param edgeIndex The index of the edge on this hex (0 … 5)
+     * @return A list of exactly two pairs: [(hex, edgeIndex), (neighborHex, (edgeIndex + 3) % 6)]
+     */
+    public static List<AxialEdge> getRoadNeighbors(Axial hex, int edgeIndex) {
+        Axial neighborHex = getNeighbors(hex).get(edgeIndex % 6);
+        int oppositeEdge = (edgeIndex + 3) % 6;
+        return Arrays.asList(
+            new AxialEdge(hex, edgeIndex),
+            new AxialEdge(neighborHex, oppositeEdge)
+        );
+    }
+
+    /**
+     * Returns all (Axial, cornerIndex) pairs that represent the same settlement/city position. Each
+     * corner belongs to three hexes (except at the board edge fewer). You must compute the three
+     * adjacent hexes and their cornerIndex values.
+     * <p>
+     * The corner indices in clockwise order (cornerIndex 0 … 5) correspond to: 0: top (neighbors:
+     * current, dir=1, dir=2) 1: top-right (neighbors: current, dir=1, dir=0) 2: bottom-right
+     * (neighbors: current, dir=0, dir=5) 3: bottom (neighbors: current, dir=5, dir=4) 4:
+     * bottom-left (neighbors: current, dir=4, dir=3) 5: top-left (neighbors: current, dir=2,
+     * dir=3)
+     *
+     * @param hex         The starting hex
+     * @param cornerIndex The index of the corner on this hex (0 … 5)
+     * @return A list of all (Axial, cornerIndex) for the same building position
+     */
+    public static List<AxialCorner> getBuildingNeighbors(Axial hex, int cornerIndex) {
+        List<AxialCorner> result = new ArrayList<>();
+        // Always include the starting pair
+        result.add(new AxialCorner(hex, cornerIndex));
+
+        // Depending on the cornerIndex, derive the two neighbor hexes and their cornerIndex
+        switch (cornerIndex % 6) {
+            case 0:
+                // Corner 0 (top): neighbor direction 1 (NE) → cornerIndex 3;
+                //                 neighbor direction 2 (NW) → cornerIndex 2
+                result.add(new AxialCorner(getNeighbors(hex).get(1), 3));
+                result.add(new AxialCorner(getNeighbors(hex).get(2), 2));
+                break;
+            case 1:
+                // Corner 1 (top-right): neighbor dir=1 (NE) → cornerIndex 4;
+                //                       neighbor dir=0 (E)  → cornerIndex 3
+                result.add(new AxialCorner(getNeighbors(hex).get(1), 4));
+                result.add(new AxialCorner(getNeighbors(hex).get(0), 3));
+                break;
+            case 2:
+                // Corner 2 (bottom-right): neighbor dir=0 (E)  → cornerIndex 5;
+                //                          neighbor dir=5 (SE) → cornerIndex 4
+                result.add(new AxialCorner(getNeighbors(hex).get(0), 5));
+                result.add(new AxialCorner(getNeighbors(hex).get(5), 4));
+                break;
+            case 3:
+                // Corner 3 (bottom): neighbor dir=5 (SE) → cornerIndex 0;
+                //                     neighbor dir=4 (SW) → cornerIndex 5
+                result.add(new AxialCorner(getNeighbors(hex).get(5), 0));
+                result.add(new AxialCorner(getNeighbors(hex).get(4), 5));
+                break;
+            case 4:
+                // Corner 4 (bottom-left): neighbor dir=4 (SW) → cornerIndex 1;
+                //                          neighbor dir=3 (W)  → cornerIndex 0
+                result.add(new AxialCorner(getNeighbors(hex).get(4), 1));
+                result.add(new AxialCorner(getNeighbors(hex).get(3), 0));
+                break;
+            case 5:
+                // Corner 5 (top-left): neighbor dir=2 (NW) → cornerIndex 1;
+                //                       neighbor dir=3 (W)  → cornerIndex 2
+                result.add(new AxialCorner(getNeighbors(hex).get(2), 1));
+                result.add(new AxialCorner(getNeighbors(hex).get(3), 2));
+                break;
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------------------
+    // Helper classes to represent (hex, edgeIndex) and (hex, cornerIndex) as objects
+    // ------------------------------------------------------------------------
+    public static class AxialEdge {
+
+        public final Axial hex;
+        public final int edgeIndex;
+
+        public AxialEdge(Axial hex, int edgeIndex) {
+            this.hex = hex;
+            this.edgeIndex = edgeIndex;
+        }
+
+        @Override
+        public String toString() {
+            return "(Hex=" + hex + ", edge=" + edgeIndex + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof AxialEdge other)) {
+                return false;
+            }
+            return this.edgeIndex == other.edgeIndex && this.hex.equals(other.hex);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * hex.hashCode() + edgeIndex;
+        }
+    }
+
+    public static class AxialCorner {
+
+        public final Axial hex;
+        public final int cornerIndex;
+
+        public AxialCorner(Axial hex, int cornerIndex) {
+            this.hex = hex;
+            this.cornerIndex = cornerIndex;
+        }
+
+        @Override
+        public String toString() {
+            return "(Hex=" + hex + ", corner=" + cornerIndex + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof AxialCorner other)) {
+                return false;
+            }
+            return this.cornerIndex == other.cornerIndex && this.hex.equals(other.hex);
+        }
+
+        @Override
+        public int hashCode() {
+            return 17 * hex.hashCode() + cornerIndex;
+        }
+    }
+}
