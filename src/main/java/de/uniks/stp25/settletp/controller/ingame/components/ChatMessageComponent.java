@@ -1,9 +1,11 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import java.time.Instant;
@@ -25,6 +27,7 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
+
 @Component(view = "ChatMessage.fxml")
 public class ChatMessageComponent extends HBox {
 
@@ -41,7 +44,8 @@ public class ChatMessageComponent extends HBox {
 
   @Inject
   public Subscriber subscriber;
-
+  @Inject
+  public WebSocketBus webSocketBus;
   @Inject
   public TokenProvider tokenProvider;
   @Inject
@@ -77,6 +81,20 @@ public class ChatMessageComponent extends HBox {
               this.color = member.color();
               this.update_Style();
             }));
+
+    // subscribe to all member changes
+    subscriber.subscribe(
+        webSocketBus.memberEvents(ev -> ev.event().contains(game._id()))
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(ev -> {
+              Member changed = ev.data();
+              // check if this is the member of this message
+              if (changed.userId().equals(senderId)) {
+                this.color = changed.color();
+                this.update_Style();
+              }
+            })
+    );
 
     // Format creation time to HH:mm:ss
     String createdAt = message.createdAt();
@@ -136,12 +154,12 @@ public class ChatMessageComponent extends HBox {
   }
 
   private void update_Style() {
-    System.out.println(color + " " + user.name() + " " + game.name());
     senderLabel.setText(user.name());
     if (color != null && !color.equals("null")) {
       senderLabel.setStyle("-fx-text-fill: " + color + ";");
+    } else {
+      senderLabel.setStyle("-fx-text-fill: white;");
     }
-    senderLabel.setStyle("-fx-text-fill: white;");
     messageText.setText(message.body());
   }
 
