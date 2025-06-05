@@ -66,7 +66,7 @@ public class ActiveGameCache {
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     playerEvent -> {
-                        this.players.addAll(playerEvent);
+                        this.players.setAll(playerEvent);
                         logger.info("AGC", "Initplayer in active game cache");
                     }
                 )
@@ -126,14 +126,18 @@ public class ActiveGameCache {
                     playerEvent -> {
                         logger.info("AGC", "got playerEvent " + playerEvent.event());
                         if (playerEvent.event().endsWith("created")) {
-                            players.add(playerEvent.data());
+                            Player p = playerEvent.data();
+                            if (players.stream().noneMatch(existing -> existing.userId().equals(p.userId()))) {
+                                players.add(p);
+                            }
                         }
                         if (playerEvent.event().endsWith("updated")) {
-                            players.removeIf(player -> player.equals(playerEvent.data()));
-                            players.add(playerEvent.data());
+                            Player p = playerEvent.data();
+                            players.removeIf(existing -> existing.userId().equals(p.userId()));
+                            players.add(p);
                         }
                         if (playerEvent.event().endsWith("deleted")) {
-                            players.removeIf(player -> player.equals(playerEvent.data()));
+                            players.removeIf(existing -> existing.userId().equals(playerEvent.data().userId()));
                         }
                     }
                 )

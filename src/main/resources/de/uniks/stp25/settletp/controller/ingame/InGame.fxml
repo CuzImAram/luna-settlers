@@ -20,7 +20,7 @@
       <VBox alignment="TOP_CENTER" styleClass="pane" HBox.hgrow="ALWAYS">
         <HBox fx:id="gameOverlayBox" alignment="CENTER" minHeight="80.0" />
         <!-- Spielfeld (wird dynamisch im Controller gerendert) -->
-        <Pane fx:id="boardPane" VBox.vgrow="ALWAYS" />
+        <Pane fx:id="boardPane" id="boardPane" VBox.vgrow="ALWAYS" />
       </VBox>
       <VBox alignment="TOP_CENTER" maxWidth="420.0" spacing="20.0" styleClass="pane" HBox.hgrow="ALWAYS">
         <Label styleClass="text" text="Event Log" />
@@ -40,7 +40,8 @@
   </VBox>
   <stylesheets>
     <URL value="@../../style/general.css" />
-      <URL value="@../../style/inGame.css" />
+    <URL value="@../../style/inGame.css" />
+    <URL value="@../../style/board.css" />
   </stylesheets>
 
   <!-- Das BurgerMenuComponent wird programmgesteuert hier hinzugefügt -->

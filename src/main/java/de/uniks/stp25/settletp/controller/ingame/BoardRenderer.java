@@ -7,15 +7,13 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
 import javafx.geometry.Point2D;
 import javafx.scene.control.Alert;
 import javafx.scene.layout.Pane;
@@ -27,6 +25,8 @@ import javax.inject.Provider;
  * placing tile and element components.
  */
 public final class BoardRenderer {
+
+    public static final AppLogger log = AppLogger.of(BoardRenderer.class);
 
     private BoardRenderer() {
         // util class
@@ -72,6 +72,11 @@ public final class BoardRenderer {
         Provider<BuildingComponent> buildingProvider,
         Provider<RoadComponent> roadProvider) {
         boardPane.getChildren().clear();
+
+        log.info("Render", "Board with {} tiles, {} buildings, {} players",
+            tiles != null ? tiles.size() : 0,
+            buildings != null ? buildings.size() : 0,
+            players != null ? players.size() : 0);
 
         if (tiles == null || tiles.isEmpty()) {
             // Nothing to render (yet).
@@ -264,7 +269,7 @@ public final class BoardRenderer {
         // The road hitbox should be slightly thicker than the corner outlines (~1.5px) but
         // visually slimmer than before. We aim for roughly 8 % of the hex radius.
         double roadWidth = hexSize * 0.08;
-        boolean showOutline = false; // hide hitbox outlines in production
+        boolean showOutline = true; // show hitbox outlines for debugging
 
         // Pre-compute occupied road keys so previews are not shown there
         java.util.Set<String> occupiedRoadKeys = new java.util.HashSet<>();

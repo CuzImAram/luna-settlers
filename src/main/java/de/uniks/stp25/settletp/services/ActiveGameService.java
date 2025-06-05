@@ -9,16 +9,13 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.EventDispatcher;
-
+import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import de.uniks.stp25.settletp.util.EventUtil;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
@@ -53,12 +50,11 @@ public class ActiveGameService {
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
             expectedMove(newValue);
         });
-        activeGameCache.getExpectedMove().addListener(new ListChangeListener<ExpectedMove>() {
-            @Override
-            public void onChanged(Change<? extends ExpectedMove> c) {
-                // Just call your handler with the full list on any change
-                handleExpectedMoves(activeGameCache.getExpectedMove().getFirst());
-                System.out.println("Expected moves changed: " + activeGameCache.getExpectedMove().getFirst());
+        activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
+            if (!activeGameCache.getExpectedMove().isEmpty()) {
+                ExpectedMove first = activeGameCache.getExpectedMove().get(0);
+                handleExpectedMoves(first);
+                log.info("AGS", "Expected move changed: {}", first);
             }
         });
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
@@ -67,35 +63,35 @@ public class ActiveGameService {
     }
 
     private void handleExpectedMoves(ExpectedMove expectedMove) {
-        if(!expectedMove.players().contains(currentUserId)) {
+        if (!expectedMove.players().contains(currentUserId)) {
             return;
         } else {
             log.info("AGS", "Handling expected move: {}", expectedMove);
             String actionType = expectedMove.action();
-            switch (actionType){
-               case "founding-roll" -> {
+            switch (actionType) {
+                case "founding-roll" -> {
                     log.info("AGS", "Founding roll expected, rolling dice...");
                     handleNextFoundingEvent(expectedMove, "founding-roll");
-               }
-               case "founding-settlement-1" -> {
+                }
+                case "founding-settlement-1" -> {
                     log.info("AGS", "Founding settlement step 1 expected, handling...");
                     handleNextFoundingEvent(expectedMove, "founding-settlement-1");
-               }
-               case "founding-settlement-2" -> {
+                }
+                case "founding-settlement-2" -> {
                     log.info("AGS", "Founding settlement step 2 expected, handling...");
                     handleNextFoundingEvent(expectedMove, "founding-settlement-2");
-               }
-               case "founding-road-1" -> {
+                }
+                case "founding-road-1" -> {
                     log.info("AGS", "Founding road step 1 expected, handling...");
                     handleNextFoundingEvent(expectedMove, "founding-road-1");
-               }
+                }
                 case "founding-road-2" -> {
-                      log.info("AGS", "Founding road step 2 expected, handling...");
-                      handleNextFoundingEvent(expectedMove, "founding-road-2");
+                    log.info("AGS", "Founding road step 2 expected, handling...");
+                    handleNextFoundingEvent(expectedMove, "founding-road-2");
                 }
                 case "roll" -> {
                     log.info("AGS", "Rolling dice expected, rolling...");
-                   handleNextEvent("build");
+                    handleNextEvent("build");
                 }
                 case "build" -> {
                     log.info("AGS", "Building expected, creating building...");
@@ -108,21 +104,21 @@ public class ActiveGameService {
 
     private void handleNextEvent(String action) {
         EventUtil event = new EventUtil(
-                action,
-                Map.of(
-                        "gameId", activeGameCache.getGameId(),
-                        "userId", currentUserId
-                )
+            action,
+            Map.of(
+                "gameId", activeGameCache.getGameId(),
+                "userId", currentUserId
+            )
         );
         this.eventDispatcher.emit(event.getEvent());
     }
 
     private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
         EventUtil event = new EventUtil(
-                actionEvt,
-                Map.of(
-                        "expectedMove", expectedMove
-                )
+            actionEvt,
+            Map.of(
+                "expectedMove", expectedMove
+            )
         );
         this.eventDispatcher.emit(event.getEvent());
     }
@@ -147,14 +143,14 @@ public class ActiveGameService {
         );
     }
 
-    private void expectedMove(Move move){
+    private void expectedMove(Move move) {
         EventUtil eventUtil = new EventUtil(
-                "init",
-                Map.of(
-                    "gameId", activeGameCache.getGameId(),
-                    "move", move,
-                    "userId", currentUserId
-                )
+            "init",
+            Map.of(
+                "gameId", activeGameCache.getGameId(),
+                "move", move,
+                "userId", currentUserId
+            )
         );
         eventDispatcher.emit(eventUtil.getEvent());
     }
@@ -176,49 +172,48 @@ public class ActiveGameService {
         );
     }
 
-
     // _______ Functions _____________
 
     public void createBuilding(
-            int x,
-            int y,
-            int z,
-            int side,
-            BuildingEnum buildingType
-    ){
+        int x,
+        int y,
+        int z,
+        int side,
+        BuildingEnum buildingType
+    ) {
         subscriber.subscribe(
-                this.pioneersService.move(
+            this.pioneersService.move(
                     this.activeGameCache.getGameId(),
                     "build",
                     new CreateBuildingDto(x, y, z, side, buildingType
+                    )
                 )
-        )
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(
-                move -> {
-                    log.info("AGS", "Building created successfully: {}", move);
-                },
-                throwable -> {
-                    log.error("AGS", "Error creating building: {}", throwable);
-                }
-            )
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    move -> {
+                        log.info("AGS", "Building created successfully: {}", move);
+                    },
+                    throwable -> {
+                        log.error("AGS", "Error creating building: {}", throwable);
+                    }
+                )
         );
     }
 
     public void rollDice() {
         subscriber.subscribe(
-                this.pioneersService.move(
-                    this.activeGameCache.getGameId(),
-                    "roll",
-                    null
-                ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                    move -> {
-                        log.info("AGS", "Dice rolled successfully: {}", move);
-                    },
-                    throwable -> {
-                        log.error("AGS", "Error rolling dice: {}", throwable);
-                    }
-                )
+            this.pioneersService.move(
+                this.activeGameCache.getGameId(),
+                "roll",
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    log.info("AGS", "Dice rolled successfully: {}", move);
+                },
+                throwable -> {
+                    log.error("AGS", "Error rolling dice: {}", throwable);
+                }
+            )
         );
     }
 

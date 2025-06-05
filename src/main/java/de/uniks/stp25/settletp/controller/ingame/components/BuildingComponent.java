@@ -43,6 +43,11 @@ public class BuildingComponent extends BoardElementComponent {
     private Node hitboxShape;     // circle that is always present (for picking & optional outline)
     private Node buildingShape;   // circle or rectangle – only present if showBuilding == true
 
+    private boolean previewEnabled = false;
+    private Color previewColor = Color.DARKGRAY;
+    private BuildingType previewType = BuildingType.NONE;
+    private boolean showHitboxOriginal = false;
+
     /**
      * Fill colour used to visualise this building when {@link #showBuilding} is enabled. The colour
      * is injected by the board renderer based on the owning player's colour.
@@ -192,6 +197,50 @@ public class BuildingComponent extends BoardElementComponent {
             event.consume();
         });
 
+    }
+
+    /* ------------------------------------------------ preview API ------------------------- */
+
+    /**
+     * Enables a hover preview that temporarily shows the building in the given color when the
+     * mouse pointer moves over the hitbox. Only has an effect if this component is currently
+     * configured as a hitbox (no building visible).
+     */
+    public void enablePreview(Color color, BuildingType type) {
+        this.previewEnabled = true;
+        this.previewColor = color != null ? color : Color.DARKGRAY;
+        this.previewType = type;
+        this.showHitboxOriginal = this.showHitbox;
+        attachPreviewHandlers();
+    }
+
+    /**
+     * Disables the hover preview and reverts to the original hitbox state.
+     */
+    public void disablePreview() {
+        this.previewEnabled = false;
+        detachPreviewHandlers();
+        configureAsHitbox(baseSize, showHitboxOriginal);
+    }
+
+    private void attachPreviewHandlers() {
+        if (hitboxShape.getOnMouseEntered() == null) {
+            hitboxShape.setOnMouseEntered(e -> {
+                if (previewEnabled) {
+                    configureAsBuilding(previewType, baseSize, previewColor);
+                }
+            });
+            hitboxShape.setOnMouseExited(e -> {
+                if (previewEnabled) {
+                    configureAsHitbox(baseSize, showHitboxOriginal);
+                }
+            });
+        }
+    }
+
+    private void detachPreviewHandlers() {
+        hitboxShape.setOnMouseEntered(null);
+        hitboxShape.setOnMouseExited(null);
     }
 
     /**
