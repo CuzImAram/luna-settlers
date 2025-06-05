@@ -92,7 +92,7 @@ public class ChatComponent extends VBox {
         messageListView,
         messages,
         message -> app.initAndRender(messageComponentProvider.get(),
-            Map.of("item", message)),
+            Map.of("item", message, "game", game)),
         Comparator.comparing(Message::createdAt),
         true
     );

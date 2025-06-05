@@ -1,7 +1,10 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -43,8 +46,15 @@ public class ChatMessageComponent extends HBox {
   public TokenProvider tokenProvider;
   @Inject
   public UserService userService;
+  @Inject
+  public GameMembersService gameMembersService;
   @Param("item")
   public Message message;
+  @Param("game")
+  public Game game;
+
+  private String color;
+  private User user;
 
   @Inject
   public ChatMessageComponent() {
@@ -55,20 +65,25 @@ public class ChatMessageComponent extends HBox {
     // Resolve sender name via user cache (fallback to ID)
     String senderId = message.sender();
     subscriber.subscribe(
-        userService.getUserById(senderId)
+        userService.getUserById(senderId).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(user -> {
+          this.user = user;
+          this.update_Style();
+        }));
+    // resolve game member color
+    subscriber.subscribe(
+        gameMembersService.getGameMemberById(this.game._id(), senderId)
             .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(user -> {
-              senderLabel.setText(user.name());
-              messageText.setText(message.body());
-            })
-    );
+            .subscribe(member -> {
+              this.color = member.color();
+              this.update_Style();
+            }));
+
     // Format creation time to HH:mm:ss
     String createdAt = message.createdAt();
     String formattedTime;
     try {
       Instant instant = Instant.parse(createdAt);
-      formattedTime = DateTimeFormatter.ofPattern("HH:mm:ss")
-          .withZone(ZoneId.systemDefault())
+      formattedTime = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
           .format(instant);
     } catch (DateTimeParseException e) {
       formattedTime = createdAt;
@@ -119,4 +134,15 @@ public class ChatMessageComponent extends HBox {
     messageText.wrappingWidthProperty().unbind();
     messageText.wrappingWidthProperty().bind(messageBox.prefWidthProperty().subtract(20));
   }
+
+  private void update_Style() {
+    System.out.println(color + " " + user.name() + " " + game.name());
+    senderLabel.setText(user.name());
+    if (color != null && !color.equals("null")) {
+      senderLabel.setStyle("-fx-text-fill: " + color + ";");
+    }
+    senderLabel.setStyle("-fx-text-fill: white;");
+    messageText.setText(message.body());
+  }
+
 }

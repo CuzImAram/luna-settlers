@@ -72,7 +72,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     doReturn(Observable.just(USER_2))
         .when(testComponent.userRepository())
         .getUserById(USER_2._id());
-    // ensure ChatMessageComponent lookup of user names succeeds
+    // ensure ChatMessageComponent lookup of usernames succeeds
     doReturn(Observable.just(OWN_USER))
         .when(testComponent.userService())
         .getUserById(OWN_USER._id());
@@ -81,6 +81,10 @@ public class GameLobbyControllerTest extends ControllerTest {
         .getUserById(USER_2._id());
     doReturn(Observable.never())
         .when(testComponent.messagesRepository()).getMessages(any(), any());
+    // ensure ChatMessageComponent lookup of member colors succeeds
+    doReturn(Observable.empty())
+        .when(testComponent.gameMembersRepository())
+        .getGameMemberById(any(), any());
     // The GameLobby related UI does not use the list directly, but underlying components such
     // as the BurgerMenu might call the UserService as well. Stub both repository and service
     // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
@@ -140,7 +144,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     waitForFxEvents();
     // list should contain the new member
     assertEquals(1, gameLobbyController.playerList.size());
-    assertEquals(USER_2._id(), gameLobbyController.playerList.get(0).userId());
+    assertEquals(USER_2._id(), gameLobbyController.playerList.getFirst().userId());
     // ready button should be visible for the joining non-host user
     Button readyBtn = lookup("#readyButton").query();
     assertTrue(readyBtn.isVisible());
@@ -174,7 +178,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         TestConstants.GAME_1_MEMBER_2.gameId(),
         USER_2._id(),
         true,
-            null
+        null
     );
     membersSubject.onNext(new Event<>(
         "games." + GAME_1._id() + ".members.updated",
@@ -283,7 +287,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     waitForFxEvents();
     assertEquals(2, gameLobbyController.playerList.size());
     assertEquals(TestConstants.GAME_1_MEMBER_1.userId(),
-        gameLobbyController.playerList.get(0).userId());
+        gameLobbyController.playerList.getFirst().userId());
   }
 
   @Test
@@ -291,7 +295,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     Game newGame = new Game(
         GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(),
         "newGameName", GAME_1.owner(), GAME_1.members(),
-            false
+        false
     );
     // send update event
     gameSubject.onNext(new Event<>(
@@ -319,7 +323,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     });
     waitForFxEvents();
     VBox playerBox = lookup("#playerContainer").query();
-    ScrollPane sp = (ScrollPane) playerBox.getChildren().get(0);
+    ScrollPane sp = (ScrollPane) playerBox.getChildren().getFirst();
     TilePane tp = (TilePane) sp.getContent();
     javafx.scene.Node guestNode = tp.getChildren().get(1);
     Button kickBtn = (Button) guestNode.lookup("#kickButton");
@@ -341,7 +345,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         GAME_1._id(),
         USER_2._id(),
         true,
-          null
+        null
     );
     doReturn(Observable.just(readyMember))
         .when(testComponent.gameMembersRepository())
@@ -363,7 +367,7 @@ public class GameLobbyControllerTest extends ControllerTest {
   }
 
   @Test
-  public void testReadyButton_VisibleForMemer() {
+  public void testReadyButton_VisibleForMember() {
     // simulate that the current user is a regular member (not host)
     doReturn(USER_2).when(testComponent.tokenProvider()).getCurrentUser();
 
@@ -464,7 +468,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     assertEquals(initialCount + 1, afterCount,
         "Expected message count to increase by 1 after WS event");
   }
-  
+
   @Test
   public void testChatWsUpdateAndDelete() {
     Message m1 = new Message(
@@ -543,7 +547,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         .gameMessageEvents(any());
     interact(() -> {
       VBox chatBox = lookup("#chatContainer").query();
-      ChatComponent chatComp = (ChatComponent) chatBox.getChildren().get(0);
+      ChatComponent chatComp = (ChatComponent) chatBox.getChildren().getFirst();
       chatComp.onRender();
     });
     waitForFxEvents();
