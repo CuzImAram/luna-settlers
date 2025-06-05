@@ -25,6 +25,7 @@ import javafx.collections.ObservableSet;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
@@ -172,52 +173,65 @@ public class InGameController extends SimpleController {
             user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)));
     }
 
+
+
+    // ______ Event and Turn handler ________
     @OnEvent("founding-roll")
     private void handleFoundingRoll() {
         System.out.println("Founding roll event received");
+        Button button = new Button("Rool Dice");
+        eventLogBox.getChildren().add(button);
+        button.setOnMouseClicked(event -> {
+            handleRollDiceForFounding(event);
+            eventLogBox.getChildren().remove(button);
+        });
+    }
+
+    private void handleRollDiceForFounding(MouseEvent mouseEvent) {
         activeGameService.rollDiceForFounding();
     }
 
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1() {
         CreateBuildingDto building = new CreateBuildingDto(
-            0,   // x
-            0,   // y  (x+y+z=0)
-            0,   // z
-            0,   // corner index 0..5
-            BuildingEnum.SETTLEMENT
+                0,   // x
+                0,   // y  (x+y+z=0)
+                0,   // z
+                0,   // corner index 0..5
+                BuildingEnum.SETTLEMENT
         );
-        activeGameService.createBuilding("founding-settlement-1", building);
     }
 
     @OnEvent("founding-road-1")
     private void handleFoundingRoad() {
-        log.info("FoundingPhase", "founding-road-1 event -> enable road preview");
-        activateRoadPreview();
+        CreateBuildingDto building = new CreateBuildingDto(
+                0,
+                0,
+                0,
+                11, // edge index 0..5 (adjacent to corner 0 on left)
+                BuildingEnum.ROAD
+        );
     }
-
     @OnEvent("founding-settlement-2")
     private void handleFoundingSettlement2() {
         CreateBuildingDto building = new CreateBuildingDto(
-            1,   // x
-            -1,  // y
-            0,   // z (1 + -1 + 0 = 0)
-            0,   // corner index
-            BuildingEnum.SETTLEMENT
+                1,   // x
+                -1,  // y
+                0,   // z (1 + -1 + 0 = 0)
+                0,   // corner index
+                BuildingEnum.SETTLEMENT
         );
-        activeGameService.createBuilding("founding-settlement-2", building);
     }
 
     @OnEvent("founding-road-2")
     private void handleFoundingRoad2() {
         CreateBuildingDto building = new CreateBuildingDto(
-            1,
-            -1,
-            0,
-            11,
-            BuildingEnum.ROAD
+                1,
+                -1,
+                0,
+                11,
+                BuildingEnum.ROAD
         );
-        activeGameService.createBuilding("founding-road-2", building);
     }
 
     /* -------------------------- preview support --------------------------- */

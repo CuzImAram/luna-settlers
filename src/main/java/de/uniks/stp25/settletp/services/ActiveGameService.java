@@ -4,14 +4,22 @@ import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.EventDispatcher;
-import java.util.HashMap;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+
+import de.uniks.stp25.settletp.util.EventUtil;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
@@ -24,9 +32,14 @@ public class ActiveGameService {
     @Inject
     PioneersService pioneersService;
     @Inject
+    TokenProvider tokenProvider;
+    @Inject
     Subscriber subscriber;
     // _______ Fields ______________
     EventDispatcher eventDispatcher = new EventDispatcher();
+    String currentUserId = null;
+    boolean gameInFoundingPhase = true;
+    List<String> finishedFoundingSteps = new ArrayList<>();
     // _______ ObservableLists _____
 
 
@@ -34,18 +47,18 @@ public class ActiveGameService {
     public ActiveGameService() {
     }
 
+
     public void init() {
+        currentUserId = tokenProvider.getCurrentUser()._id();
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
             expectedMove(newValue);
         });
         activeGameCache.getExpectedMove().addListener(new ListChangeListener<ExpectedMove>() {
             @Override
             public void onChanged(Change<? extends ExpectedMove> c) {
-                while (c.next()) {
-                    for (ExpectedMove expectedMove : c.getAddedSubList()) {
-                        handleExpectedMove(expectedMove);
-                    }
-                }
+                // Just call your handler with the full list on any change
+                handleExpectedMoves(activeGameCache.getExpectedMove().getFirst());
+                System.out.println("Expected moves changed: " + activeGameCache.getExpectedMove().getFirst());
             }
         });
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
@@ -53,39 +66,69 @@ public class ActiveGameService {
         });
     }
 
-    private void handleExpectedMove(ExpectedMove expectedMove) {
-        if (expectedMove.action().equals("founding-roll")) {
-            Map<String, Object> event = new HashMap<>();
-            event.put("type", "founding-roll");
-            this.eventDispatcher.emit(event);
-        } else if (expectedMove.action().equals("founding-settlement-1")) {
-            Map<String, Object> event = new HashMap<>();
-            event.put("type", "founding-settlement-1");
-            this.eventDispatcher.emit(event);
-        } else if (expectedMove.action().equals("founding-settlement-2")) {
-            Map<String, Object> event = new HashMap<>();
-            event.put("type", "founding-settlement-2");
-            this.eventDispatcher.emit(event);
-        } else if (expectedMove.action().equals("founding-road-1")) {
-            Map<String, Object> event = new HashMap<>();
-            event.put("type", "founding-road-1");
-            this.eventDispatcher.emit(event);
-        } else if (expectedMove.action().equals("founding-road-2")) {
-            Map<String, Object> event = new HashMap<>();
-            event.put("type", "founding-road-2");
-            this.eventDispatcher.emit(event);
+    private void handleExpectedMoves(ExpectedMove expectedMove) {
+        if(!expectedMove.players().contains(currentUserId)) {
+            return;
+        } else {
+            log.info("AGS", "Handling expected move: {}", expectedMove);
+            String actionType = expectedMove.action();
+            switch (actionType){
+               case "founding-roll" -> {
+                    log.info("AGS", "Founding roll expected, rolling dice...");
+                    handleNextFoundingEvent(expectedMove, "founding-roll");
+               }
+               case "founding-settlement-1" -> {
+                    log.info("AGS", "Founding settlement step 1 expected, handling...");
+                    handleNextFoundingEvent(expectedMove, "founding-settlement-1");
+               }
+               case "founding-settlement-2" -> {
+                    log.info("AGS", "Founding settlement step 2 expected, handling...");
+                    handleNextFoundingEvent(expectedMove, "founding-settlement-2");
+               }
+               case "founding-road-1" -> {
+                    log.info("AGS", "Founding road step 1 expected, handling...");
+                    handleNextFoundingEvent(expectedMove, "founding-road-1");
+               }
+                case "founding-road-2" -> {
+                      log.info("AGS", "Founding road step 2 expected, handling...");
+                      handleNextFoundingEvent(expectedMove, "founding-road-2");
+                }
+                case "roll" -> {
+                    log.info("AGS", "Rolling dice expected, rolling...");
+                   handleNextEvent("build");
+                }
+                case "build" -> {
+                    log.info("AGS", "Building expected, creating building...");
+                    handleNextEvent("build");
+                }
+            }
         }
+
+    }
+
+    private void handleNextEvent(String action) {
+        EventUtil event = new EventUtil(
+                action,
+                Map.of(
+                        "gameId", activeGameCache.getGameId(),
+                        "userId", currentUserId
+                )
+        );
+        this.eventDispatcher.emit(event.getEvent());
+    }
+
+    private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
+        EventUtil event = new EventUtil(
+                actionEvt,
+                Map.of(
+                        "expectedMove", expectedMove
+                )
+        );
+        this.eventDispatcher.emit(event.getEvent());
     }
 
     public void addDispatcher(Object listener) {
         eventDispatcher.register(listener);
-    }
-
-    public void startGame(String gameId) {
-        activeGameCache.setGameIDandInit(gameId);
-    }
-
-    public void makeMove() {
     }
 
     public void createBuilding(String action, CreateBuildingDto building) {
@@ -104,10 +147,16 @@ public class ActiveGameService {
         );
     }
 
-    private void expectedMove(Move move) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("moveEvent", move);
-        eventDispatcher.emit(event);
+    private void expectedMove(Move move){
+        EventUtil eventUtil = new EventUtil(
+                "init",
+                Map.of(
+                    "gameId", activeGameCache.getGameId(),
+                    "move", move,
+                    "userId", currentUserId
+                )
+        );
+        eventDispatcher.emit(eventUtil.getEvent());
     }
 
     public void rollDiceForFounding() {
@@ -122,6 +171,69 @@ public class ActiveGameService {
                 },
                 throwable -> {
                     log.error("AGS", "Error during founding roll: {}", throwable);
+                }
+            )
+        );
+    }
+
+
+    // _______ Functions _____________
+
+    public void createBuilding(
+            int x,
+            int y,
+            int z,
+            int side,
+            BuildingEnum buildingType
+    ){
+        subscriber.subscribe(
+                this.pioneersService.move(
+                    this.activeGameCache.getGameId(),
+                    "build",
+                    new CreateBuildingDto(x, y, z, side, buildingType
+                )
+        )
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(
+                move -> {
+                    log.info("AGS", "Building created successfully: {}", move);
+                },
+                throwable -> {
+                    log.error("AGS", "Error creating building: {}", throwable);
+                }
+            )
+        );
+    }
+
+    public void rollDice() {
+        subscriber.subscribe(
+                this.pioneersService.move(
+                    this.activeGameCache.getGameId(),
+                    "roll",
+                    null
+                ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                    move -> {
+                        log.info("AGS", "Dice rolled successfully: {}", move);
+                    },
+                    throwable -> {
+                        log.error("AGS", "Error rolling dice: {}", throwable);
+                    }
+                )
+        );
+    }
+
+    public void finishTurn() {
+        subscriber.subscribe(
+            this.pioneersService.move(
+                this.activeGameCache.getGameId(),
+                null,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    log.info("AGS", "Turn finished successfully: {}", move);
+                },
+                throwable -> {
+                    log.error("AGS", "Error finishing turn: {}", throwable);
                 }
             )
         );
