@@ -103,15 +103,13 @@ public class RoadComponent extends BoardElementComponent {
             logger.info("Preview", "Attaching hover handlers for preview");
             hitboxLine.setOnMouseEntered(e -> {
                 if (previewEnabled && !showRoad) {
-                    logger.info("Preview", "Hover enter – show preview");
                     roadLine.setStroke(previewColor);
                     roadLine.setStrokeWidth(width);
-                    roadLine.setOpacity(0.7);
+                    roadLine.setOpacity(1.0);
                 }
             });
             hitboxLine.setOnMouseExited(e -> {
                 if (previewEnabled && !showRoad) {
-                    logger.info("Preview", "Hover exit – hide preview");
                     roadLine.setStroke(Color.TRANSPARENT);
                 }
             });

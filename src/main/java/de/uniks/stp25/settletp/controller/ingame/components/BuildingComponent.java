@@ -196,6 +196,10 @@ public class BuildingComponent extends BoardElementComponent {
             }
             event.consume();
         });
+        // Reattach preview handlers after rendering to keep hover behavior active
+        if (previewEnabled) {
+            attachPreviewHandlers();
+        }
 
     }
 
@@ -210,7 +214,6 @@ public class BuildingComponent extends BoardElementComponent {
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
-        this.showHitboxOriginal = this.showHitbox;
         attachPreviewHandlers();
     }
 
@@ -220,27 +223,36 @@ public class BuildingComponent extends BoardElementComponent {
     public void disablePreview() {
         this.previewEnabled = false;
         detachPreviewHandlers();
-        configureAsHitbox(baseSize, showHitboxOriginal);
+        this.showBuilding = false;
+        this.showHitbox = false;
+        render();
     }
 
+    /**
+     * Attach the hover handlers that render the preview image when the mouse pointer moves over
+     * this component.  The handlers are registered on the component itself instead of the
+     * (re-created) hitbox shape so they remain intact even when {@link #render()} is called and the
+     * hitbox gets replaced.  This avoids the situation where the handlers silently disappear after
+     * the first hover event (because they were attached to the old hitbox instance).
+     */
     private void attachPreviewHandlers() {
-        if (hitboxShape.getOnMouseEntered() == null) {
-            hitboxShape.setOnMouseEntered(e -> {
+        if (getOnMouseEntered() == null) {
+            setOnMouseEntered(e -> {
                 if (previewEnabled) {
                     configureAsBuilding(previewType, baseSize, previewColor);
                 }
             });
-            hitboxShape.setOnMouseExited(e -> {
+            setOnMouseExited(e -> {
                 if (previewEnabled) {
-                    configureAsHitbox(baseSize, showHitboxOriginal);
+                    configureAsHitbox(baseSize, false);
                 }
             });
         }
     }
 
     private void detachPreviewHandlers() {
-        hitboxShape.setOnMouseEntered(null);
-        hitboxShape.setOnMouseExited(null);
+        setOnMouseEntered(null);
+        setOnMouseExited(null);
     }
 
     /**

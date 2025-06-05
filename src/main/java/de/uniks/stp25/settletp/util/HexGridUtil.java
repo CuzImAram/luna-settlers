@@ -224,15 +224,15 @@ public class HexGridUtil {
     //
     // Each hex tile has six corners. We want pixel positions for the polygon vertices:
     //   (center_x + size * cos(θ_i), center_y + size * sin(θ_i))
-    // with θ_i = 90° − 60°·i, ordered clockwise starting at the top (12 o'clock).
+    // with θ_i = 90° − 60°·i, ordered clockwise starting at the top (0 o'clock).
     // ------------------------------------------------------------------------
 
     /**
      * Returns the six corner points (in pixels) of a hexagon, ordered clockwise, starting at the
-     * top (12 o'clock) corner and proceeding every 60°.
+     * top (0 o'clock) corner and proceeding every 60°.
      *
      * Corner indices around the hex:
-     *   0 → 12 o'clock (top)
+     *   0 → 0 o'clock (top)
      *   1 → 2 o'clock (upper-right)
      *   2 → 4 o'clock (lower-right)
      *   3 → 6 o'clock (bottom)
@@ -280,11 +280,11 @@ public class HexGridUtil {
      * to the internal cornerIndex (0 … 5) expected by the rendering utilities.
      * <p>
      * Corner side values around the hex in clockwise order:
-     *   0  → 12 o'clock (cornerIndex 0)
-     *   2  → 2 o'clock  (cornerIndex 1)
-     *   4  → 4 o'clock  (cornerIndex 2)
-     *   6  → 6 o'clock  (cornerIndex 3)
-     *   8  → 8 o'clock  (cornerIndex 4)
+     *   0  → 0 o'clock (cornerIndex 0)
+     *   2  → 2 o'clock (cornerIndex 1)
+     *   4  → 4 o'clock (cornerIndex 2)
+     *   6  → 6 o'clock (cornerIndex 3)
+     *   8  → 8 o'clock (cornerIndex 4)
      *  10  → 10 o'clock (cornerIndex 5)
      * <p>
      * A simple {@code side / 2} mapping therefore yields the desired index range.

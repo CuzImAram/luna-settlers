@@ -282,6 +282,16 @@ public class InGameController extends SimpleController {
         for (javafx.scene.Node n : boardPane.getChildren()) {
             if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
                 bc.enablePreview(ownColor.get(), BuildingType.SETTLEMENT);
+                // on click, place settlement via service and exit preview mode
+                bc.setInteractHandler(evt -> {
+                    int[] data = (int[]) bc.getUserData();
+                    int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
+                    int side = cornerIdx * 2;
+                    activeGameService.createBuilding("founding-settlement-1",
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+                    deactivateSettlementPreview();
+                    evt.consume();
+                });
                 enabled++;
             }
         }
