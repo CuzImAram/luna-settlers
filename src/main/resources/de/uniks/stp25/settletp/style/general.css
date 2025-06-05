@@ -62,6 +62,55 @@
     -fx-max-height: 0;
 }
 
+.list-view .scroll-bar:horizontal {
+    -fx-opacity: 0; /* Hide scrollbar visually */
+    -fx-max-height: 0; /* Remove it from the layout */
+}
+
+.list-view .corner {
+    -fx-background-color: transparent; /* Make it transparent */
+}
+.list-view .virtual-flow {
+    -fx-overflow-x: hidden; /* Disable horizontal overflow */
+}
+
+.check-box {
+    -fx-padding: 0;
+    -fx-background-size: contain;
+    -fx-background-repeat: no-repeat;
+}
+
+.check-box .box {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.check-box .mark {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.check-box {
+    -fx-background-image: url("../assets/icons/offline.png");
+}
+
+
+.check-box:selected {
+    -fx-background-image: url("../assets/icons/online.png");
+}
+
+.mute-Button {
+    -fx-background-image: url("../assets/icons/sound.png");
+    -fx-background-size: cover;
+    -fx-pref-width: 35px;
+    -fx-pref-height: 35px;
+}
+
+.mute-Button:selected {
+    -fx-background-image: url("../assets/icons/mute_sound.png");
+    -fx-background-size: cover;
+}
+
 .password-field > .text-field {
 }
 

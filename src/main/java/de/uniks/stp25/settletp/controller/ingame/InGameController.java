@@ -17,11 +17,12 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableSet;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
@@ -67,8 +68,7 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<HexTileComponent> tileComponentProvider;
 
-    @Inject
-    public Provider<BuildingComponent> buildingProvider;
+  ObservableList<User> players = FXCollections.observableArrayList();
 
     @Inject
     public Provider<RoadComponent> roadProvider;
@@ -281,4 +281,8 @@ public class InGameController extends SimpleController {
         }
         log.info("Preview", "Road preview disabled");
     }
+  @OnRender(1)
+  public void renderPlayerList() {
+    configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)), Comparator.comparing(User::name));
+  }
 }

@@ -3,6 +3,7 @@
 <?import java.net.URL?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.ProgressIndicator?>
@@ -15,55 +16,49 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
-<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity"
-  prefHeight="600.0" prefWidth="900.0" styleClass="background" xmlns="http://javafx.com/javafx/21"
-  xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
-  <Label alignment="CENTER" text="LUNA SETTLERS" AnchorPane.bottomAnchor="500.0"
-    AnchorPane.leftAnchor="50.0" AnchorPane.rightAnchor="50.0" AnchorPane.topAnchor="50.0">
+
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" styleClass="background" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.LoginController">
+  <Label alignment="CENTER" text="LUNA SETTLERS" AnchorPane.bottomAnchor="500.0" AnchorPane.leftAnchor="50.0" AnchorPane.rightAnchor="50.0" AnchorPane.topAnchor="50.0">
     <font>
-      <Font size="48.0"/>
+      <Font size="48.0" />
     </font>
   </Label>
 
-  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="10.0" styleClass="pane"
-    AnchorPane.bottomAnchor="90.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0"
-    AnchorPane.topAnchor="120.0">
+  <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="8.0" styleClass="pane" AnchorPane.bottomAnchor="90.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0" AnchorPane.topAnchor="120.0">
     <padding>
-      <Insets bottom="7.0" left="30.0" right="30.0" top="15.0"/>
+      <Insets bottom="7.0" left="30.0" right="30.0" top="15.0" />
     </padding>
 
     <!-- Titel -->
     <HBox>
       <Label text="Sign In">
         <font>
-          <Font size="24.0"/>
+          <Font size="24.0" />
         </font>
         <HBox.margin>
-          <Insets bottom="20.0"/>
+          <Insets bottom="20.0" />
         </HBox.margin>
       </Label>
     </HBox>
-    <Region prefHeight="200.0" prefWidth="200.0"/>
+    <Region prefHeight="200.0" prefWidth="200.0" />
 
     <!-- Username -->
     <VBox alignment="CENTER_LEFT" fillWidth="true">
       <Label text="User Name:">
         <font>
-          <Font size="16.0"/>
+          <Font size="16.0" />
         </font>
         <VBox.margin>
-          <Insets bottom="10.0"/>
+          <Insets bottom="10.0" />
         </VBox.margin>
       </Label>
-      <TextField fx:id="usernameField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0"
-        promptText="Username">
+      <TextField fx:id="usernameField" maxHeight="-Infinity" minHeight="-Infinity" prefHeight="40.0" promptText="Username">
         <VBox.margin>
-          <Insets/>
+          <Insets />
         </VBox.margin>
       </TextField>
       <VBox.margin>
-        <Insets bottom="10.0"/>
+        <Insets bottom="10.0" />
       </VBox.margin>
     </VBox>
 
@@ -71,96 +66,84 @@
     <VBox alignment="CENTER_LEFT" fillWidth="true">
       <Label text="Password:">
         <font>
-          <Font size="16.0"/>
+          <Font size="16.0" />
         </font>
         <VBox.margin>
-          <Insets bottom="10.0"/>
+          <Insets bottom="10.0" />
         </VBox.margin>
       </Label>
       <StackPane>
-        <children>
-          <!-- Verdeckt -->
-          <PasswordField fx:id="passwordField" maxHeight="-Infinity" minHeight="-Infinity"
-            prefHeight="40.0" promptText="Password">
-            <StackPane.margin>
-              <Insets/>
-            </StackPane.margin>
-          </PasswordField>
-          <!-- Klartext -->
-          <TextField fx:id="passwordVisibleField" managed="false" maxHeight="-Infinity"
-            minHeight="-Infinity" prefHeight="40.0" promptText="Password" visible="false"/>
-          <Button graphicTextGap="0.0" mnemonicParsing="false" onAction="#handleToggleVisibility"
-            style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
-            <graphic>
-              <!-- Eye-Icon -->
-              <ImageView fx:id="toggleEye" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-                preserveRatio="true">
-                <image>
-                  <Image url="@../../assets/icons/password_eye.png"/>
-                </image>
-              </ImageView>
-            </graphic>
-          </Button>
-        </children>
+        <!-- Verdeckt -->
+        <PasswordField fx:id="passwordField" maxHeight="-Infinity" minHeight="-Infinity"
+          prefHeight="40.0" promptText="Password">
+          <StackPane.margin>
+            <Insets/>
+          </StackPane.margin>
+        </PasswordField>
+        <!-- Klartext -->
+        <TextField fx:id="passwordVisibleField" managed="false" maxHeight="-Infinity"
+          minHeight="-Infinity" prefHeight="40.0" promptText="Password" visible="false"/>
+        <Button graphicTextGap="0.0" mnemonicParsing="false" onAction="#handleToggleVisibility"
+          style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
+          <graphic>
+            <!-- Eye-Icon -->
+            <ImageView fx:id="toggleEye" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
+              preserveRatio="true">
+              <Image url="@../../assets/icons/password_eye.png"/>
+            </ImageView>
+          </graphic>
+        </Button>
       </StackPane>
       <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
-        <children>
-          <Label fx:id="messageBar" alignment="CENTER" contentDisplay="CENTER"
-            styleClass="message-bar">
-            <HBox.margin>
-              <Insets bottom="5.0" top="5.0"/>
-            </HBox.margin>
-            <font>
-              <Font size="10.0"/>
-            </font>
-          </Label>
-        </children>
+        <Label fx:id="messageBar" alignment="CENTER" contentDisplay="CENTER"
+          styleClass="message-bar">
+          <HBox.margin>
+            <Insets bottom="5.0" top="5.0"/>
+          </HBox.margin>
+          <font>
+            <Font size="10.0"/>
+          </font>
+        </Label>
       </HBox>
     </VBox>
+    <HBox alignment="CENTER">
+      <CheckBox fx:id="rememberMeCheckBox" mnemonicParsing="false" text="Remember me"/>
+    </HBox>
 
     <!-- Progress + Sign In -->
     <HBox alignment="CENTER">
       <ProgressIndicator fx:id="loginProgressIndicator" visible="false">
         <padding>
-          <Insets right="5.0"/>
+          <Insets right="5.0" />
         </padding>
       </ProgressIndicator>
-      <Button fx:id="signInButton" defaultButton="true" minHeight="52.0" mnemonicParsing="false"
-        onAction="#handleSignInButton" styleClass="auth-button" text="Sign In"/>
-      <Region prefHeight="32.0" prefWidth="32.0"/>
+      <Button fx:id="signInButton" defaultButton="true" minHeight="52.0" mnemonicParsing="false" onAction="#handleSignInButton" styleClass="auth-button" text="Sign In" />
+      <Region prefHeight="32.0" prefWidth="32.0" />
     </HBox>
 
     <!-- Footer -->
     <HBox alignment="CENTER">
-      <Button fx:id="registerButton" mnemonicParsing="false" onAction="#handleRegisterButton"
-        style="-fx-background-color: transparent;">
+      <Button fx:id="registerButton" mnemonicParsing="false" onAction="#handleRegisterButton" style="-fx-background-color: transparent;">
         <graphic>
-          <Label fx:id="registerLabel" alignment="CENTER"
-            style="-fx-font-size: 10px;                     -fx-text-alignment: center;"
-            text="Don't have an account? Sign up now to start your journey." textFill="#39a7df"
-            wrapText="true"/>
+          <Label fx:id="registerLabel" alignment="CENTER" style="-fx-font-size: 10px;                     -fx-text-alignment: center;" text="Don't have an account? Sign up now to start your journey." textFill="#39a7df" wrapText="true" />
         </graphic>
         <HBox.margin>
-          <Insets/>
+          <Insets />
         </HBox.margin>
       </Button>
     </HBox>
   </VBox>
   <ImageView fitHeight="128.0" fitWidth="128.0" pickOnBounds="true" preserveRatio="true"
     AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="780.0">
-    <image>
-      <Image url="@../../assets/icons/logo_luna_lindworms.png"/>
-    </image>
+    <Image url="@../../assets/icons/logo_luna_lindworms.png"/>
   </ImageView>
   <ImageView fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true"
     AnchorPane.bottomAnchor="20.0" AnchorPane.leftAnchor="780.0" AnchorPane.rightAnchor="20.0"
     AnchorPane.topAnchor="480.0">
-    <image>
-      <Image url="@../../assets/icons/logo_angry_birds.png"/>
-    </image>
+    <Image url="@../../assets/icons/logo_angry_birds.png"/>
   </ImageView>
   <stylesheets>
-    <URL value="@../../style/auth.css"/>
-    <URL value="@../../style/general.css"/>
+    <URL value="@../../style/auth.css" />
+    <URL value="@../../style/general.css" />
   </stylesheets>
 </AnchorPane>

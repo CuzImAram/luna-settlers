@@ -1,12 +1,14 @@
 package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.App;
+import java.util.Comparator;
 import java.util.function.Function;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableSet;
 import javafx.collections.SetChangeListener;
+import javafx.collections.transformation.SortedList;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.ListCell;
@@ -17,33 +19,36 @@ import javafx.scene.paint.Color;
 public class ControllerUtil {
 
   /**
-   * Configures a Listview to display and update the Contents of the passed set
+   * Configures a Listview to display and update the Contents of the passed list
    *
    * @param app App that destroys the node
    * @param listView ListView to add the Children to
-   * @param set Set of Data that is required for the Components
+   * @param list List of Data that is required for the Components
    * @param createNode Function how to create the Node
+   * @param comparator How the List should be sorted
    */
   public static <Data> void configureListView(
-      App app, ListView<Data> listView, ObservableSet<Data> set, Function<Data, Node> createNode
+      App app, ListView<Data> listView, ObservableList<Data> list, Function<Data, Node> createNode, Comparator<Data> comparator
   ) {
-    configureListView(app, listView, set, createNode, false);
+    configureListView(app, listView, list, createNode, comparator, false);
   }
 
   /**
-   * Configures a Listview to display and update the Contents of the passed set
+   * Configures a Listview to display and update the Contents of the passed list
    *
    * @param app App that destroys the node
    * @param listView ListView to add the Children to
-   * @param set Set of Data that is required for the Components
+   * @param list List of Data that is required for the Components
    * @param createNode Function how to create the Node
+   * @param comparator How the List should be sorted
    * @param scrollToBottom Whether the list should scroll to the bottom on initialization
    */
   public static <Data> void configureListView(
       App app,
       ListView<Data> listView,
-      ObservableSet<Data> set,
+      ObservableList<Data> list,
       Function<Data, Node> createNode,
+      Comparator<Data> comparator,
       boolean scrollToBottom
   ) {
     listView.setCellFactory(param -> new ListCell<>() {
@@ -67,6 +72,8 @@ public class ControllerUtil {
           }
           setGraphic(graphicNode);
         }
+        setPrefWidth(listView.getWidth() - 60); // Subtracting padding
+        setMaxWidth(listView.getWidth() - 60);
         setStyle("-fx-background-color: transparent;");
       }
 
@@ -82,7 +89,9 @@ public class ControllerUtil {
       }
     });
 
-    listView.setItems(observableSetToList(set));
+    SortedList<Data> sortedList = new SortedList<>(list, comparator);
+
+    listView.setItems(sortedList);
   }
 
   public static <Data> ObservableList<Data> observableSetToList(ObservableSet<Data> set) {

@@ -77,10 +77,11 @@ public class AuthService {
 
   public Observable<Response<Void>> logout() {
     tokenProvider.setRefreshToken(null);
+    persistenceManager.remove("refreshToken");
     return authRepository.logout();
   }
 
   public void saveRefreshToken() {
-    persistenceManager.put("refreshToken", tokenProvider.getRefreshToken());
+    persistenceManager.put("refreshToken", persistenceManager.get("rememberMe", Boolean.class) ? tokenProvider.getRefreshToken() : null);
   }
 }
