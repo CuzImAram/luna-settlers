@@ -256,7 +256,9 @@ public final class BoardRenderer {
                 double ex = edgeCenter.getX();
                 double ey = edgeCenter.getY();
 
-                double orientation = (edgeIdx * 60 + 90) % 180; // normalised to 0-179°
+                Point2D a = corners[edgeIdx];
+                Point2D b = corners[(edgeIdx + 1) % 6];
+                double orientation = Math.toDegrees(Math.atan2(b.getY() - a.getY(), b.getX() - a.getX()));
 
                 String key = String.format("%d_%d_%d", Math.round(ex), Math.round(ey),
                     Math.round(orientation));
@@ -269,7 +271,7 @@ public final class BoardRenderer {
         // The road hitbox should be slightly thicker than the corner outlines (~1.5px) but
         // visually slimmer than before. We aim for roughly 8 % of the hex radius.
         double roadWidth = hexSize * 0.08;
-        boolean showOutline = true; // show hitbox outlines for debugging
+        boolean showOutline = false;
 
         // Pre-compute occupied road keys so previews are not shown there
         java.util.Set<String> occupiedRoadKeys = new java.util.HashSet<>();
@@ -284,10 +286,7 @@ public final class BoardRenderer {
 
         for (EdgeInfo e : edges.values()) {
             int apiSide = HexGridUtil.edgeIndexToApiSide(e.edgeIdx);
-            // skip even edge indices (only 1,3,5 allowed) or invalid mapping
-            if (apiSide < 0) {
-                continue;
-            }
+            boolean validRoad = apiSide >= 0;
 
             RoadComponent rc = roadProvider.get();
             rc.configureAsHitbox(hexSize, roadWidth, e.orientation, showOutline);
@@ -295,6 +294,26 @@ public final class BoardRenderer {
             rc.setLayoutY(e.y);
             rc.setUserData(new int[]{e.tx, e.ty, e.tz, apiSide});
 
+            // In debug mode, show hitbox outlines for all edges (with offsets applied)
+            if (showOutline) {
+                if (validRoad) {
+                    rc.setInteractHandler(evt -> {
+                        Alert info = new Alert(Alert.AlertType.INFORMATION);
+                        info.setTitle("Edge Info");
+                        info.setHeaderText(
+                            String.format("Road edge %d of tile (%d,%d,%d)", apiSide, e.tx, e.ty, e.tz));
+                        info.setContentText(
+                            String.format("Cube: (%d,%d,%d)", e.tx, e.ty, e.tz));
+                        info.show();
+                    });
+                }
+                boardPane.getChildren().add(rc);
+                continue;
+            }
+            // In normal mode, only render road edges (3, 7, 11 o'clock)
+            if (!validRoad) {
+                continue;
+            }
             String key = String.format("%d_%d_%d_%d", e.tx, e.ty, e.tz, apiSide);
             boolean occupied = occupiedRoadKeys.contains(key);
 
@@ -353,22 +372,39 @@ public final class BoardRenderer {
             for (de.uniks.stp25.settletp.model.Building b : roadList) {
                 Axial axial = new Axial(b.x(), b.z());
                 Point2D tileCenter = HexGridUtil.axialToPixel(axial, hexSize);
-                double cx = tileCenter.getX() + offsetX;
-                double cy = tileCenter.getY() + offsetY;
+                Point2D center = new Point2D(tileCenter.getX() + offsetX,
+                                              tileCenter.getY() + offsetY);
 
                 int edgeIdx = HexGridUtil.apiSideToEdgeIndex(b.side());
                 if (edgeIdx < 0) {
                     continue; // ignore unsupported road sides
                 }
-                Point2D edgeCenter = HexGridUtil.getEdgeCenter(new Point2D(cx, cy), hexSize,
-                    edgeIdx);
-                double orientation = (edgeIdx * 60 + 90) % 180;
+                Point2D[] corners2 = HexGridUtil.getHexCorners(center, hexSize);
+                Point2D a2 = corners2[edgeIdx];
+                Point2D b2 = corners2[(edgeIdx + 1) % 6];
+                double orientation2 = Math.toDegrees(
+                    Math.atan2(b2.getY() - a2.getY(), b2.getX() - a2.getX())
+                );
+                Point2D edgeCenter2 = HexGridUtil.getEdgeCenter(center, hexSize, edgeIdx);
 
                 RoadComponent rc = roadProvider.get();
                 Color ownerColor = ownerColorMap.getOrDefault(b.owner(), Color.GREY);
-                rc.configureAsRoad(hexSize, roadWidth, orientation, ownerColor);
-                rc.setLayoutX(edgeCenter.getX());
-                rc.setLayoutY(edgeCenter.getY());
+                rc.configureAsRoad(hexSize, roadWidth, orientation2, ownerColor);
+                rc.setLayoutX(edgeCenter2.getX());
+                rc.setLayoutY(edgeCenter2.getY());
+                // Attach click handler to show road information on demand
+                int tx = b.x();
+                int tz = b.z();
+                int ty = -tx - tz;
+                int side = b.side();
+                rc.setUserData(new int[]{tx, ty, tz, side});
+                rc.setInteractHandler(evt -> {
+                    Alert info = new Alert(Alert.AlertType.INFORMATION);
+                    info.setTitle("Road Info");
+                    info.setHeaderText(String.format("Road at cube (%d,%d,%d)", tx, ty, tz));
+                    info.setContentText(String.format("Side: %d", side));
+                    info.show();
+                });
                 boardPane.getChildren().add(rc);
             }
 
