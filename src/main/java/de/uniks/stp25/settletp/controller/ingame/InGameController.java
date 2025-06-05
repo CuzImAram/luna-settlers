@@ -138,7 +138,7 @@ public class InGameController extends SimpleController {
     @OnInit
     public void init() {
         app.stage().setMaximized(true);
-        //app.stage().setFullScreen(true);
+        app.stage().setFullScreen(true);
         activeGameService.init();
         activeGameService.addDispatcher(this);
         // TODO: Add players to set
@@ -309,7 +309,8 @@ public class InGameController extends SimpleController {
                 bc.setInteractHandler(evt -> {
                     int[] data = (int[]) bc.getUserData();
                     int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
-                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(cornerIdx);
+                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
+                        cornerIdx);
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-settlement-1";
                     activeGameService.createBuilding(action,
