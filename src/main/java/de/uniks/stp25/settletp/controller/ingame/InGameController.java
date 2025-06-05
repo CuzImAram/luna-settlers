@@ -16,7 +16,9 @@ import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableSet;
@@ -26,6 +28,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -42,6 +45,8 @@ import org.fulib.fx.annotation.param.Param;
 @Controller
 @Title("SettleTP - In Game")
 public class InGameController extends SimpleController {
+
+    public static final AppLogger log = AppLogger.of(InGameController.class);
 
     @FXML
     public Button chatButton;
@@ -87,6 +92,9 @@ public class InGameController extends SimpleController {
     App app;
 
     @Inject
+    de.uniks.stp25.settletp.model.token.TokenProvider tokenProvider;
+
+    @Inject
     public InGameController() {
     }
 
@@ -130,8 +138,8 @@ public class InGameController extends SimpleController {
 
     @OnInit
     public void init() {
-        app.stage().setMaximized(true);
-        app.stage().setFullScreen(true);
+        //app.stage().setMaximized(true);
+        //app.stage().setFullScreen(true);
         activeGameService.init();
         activeGameService.addDispatcher(this);
         // TODO: Add players to set
@@ -147,15 +155,15 @@ public class InGameController extends SimpleController {
         if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
             return;
         }
-            BoardRenderer.renderBoard(
-                boardPane,
-                tiles,
-                activeGameCache.getBuildings(),
-                activeGameCache.getPlayers(),
-                tileComponentProvider,
-                buildingProvider,
-                roadProvider
-            );
+        BoardRenderer.renderBoard(
+            boardPane,
+            tiles,
+            activeGameCache.getBuildings(),
+            activeGameCache.getPlayers(),
+            tileComponentProvider,
+            buildingProvider,
+            roadProvider
+        );
     }
 
     @OnRender(1)
@@ -184,14 +192,8 @@ public class InGameController extends SimpleController {
 
     @OnEvent("founding-road-1")
     private void handleFoundingRoad() {
-        CreateBuildingDto building = new CreateBuildingDto(
-            0,
-            0,
-            0,
-            11, // edge index 0..5 (adjacent to corner 0 on left)
-            BuildingEnum.ROAD
-        );
-        activeGameService.createBuilding("founding-road-1", building);
+        log.info("FoundingPhase", "founding-road-1 event -> enable road preview");
+        activateRoadPreview();
     }
 
     @OnEvent("founding-settlement-2")
@@ -216,5 +218,53 @@ public class InGameController extends SimpleController {
             BuildingEnum.ROAD
         );
         activeGameService.createBuilding("founding-road-2", building);
+    }
+
+    /* -------------------------- preview support --------------------------- */
+    private boolean roadPreviewActive = false;
+
+    private void activateRoadPreview() {
+        if (roadPreviewActive) {
+            log.error("Preview", "Preview already active");
+            return;
+        }
+        roadPreviewActive = true;
+
+        // Determine own player colour
+        AtomicReference<Color> ownColor = new AtomicReference<>(Color.LIGHTGREEN);
+        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
+            String myId = tokenProvider.getCurrentUser()._id();
+            activeGameCache.getPlayers().stream()
+                .filter(p -> myId.equals(p.userId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    try {
+                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                });
+        }
+
+        int enabled = 0;
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof RoadComponent rc && !rc.isRoadVisible()) {
+                rc.enablePreview(ownColor.get());
+                enabled++;
+            }
+        }
+        log.info("Preview", "Road preview enabled on {} hitboxes", enabled);
+    }
+
+    private void deactivateRoadPreview() {
+        if (!roadPreviewActive) {
+            return;
+        }
+        roadPreviewActive = false;
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof RoadComponent rc) {
+                rc.disablePreview();
+            }
+        }
+        log.info("Preview", "Road preview disabled");
     }
 }

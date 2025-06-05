@@ -265,6 +265,54 @@ public class HexGridUtil {
     }
 
     // ------------------------------------------------------------------------
+    // API side index mapping helpers
+    // ------------------------------------------------------------------------
+
+    /**
+     * Converts the REST-API side value used for settlements / cities to the internal cornerIndex
+     * (0 … 5) expected by the rendering utilities.
+     * <p>
+     * According to the API-spec two directions exist for vertex buildings:<br>
+     *  0 → upper corner (our cornerIndex 0)<br>
+     *  6 → lower corner (our cornerIndex 3)
+     *
+     * A simple {@code side / 2} mapping therefore yields the desired index range.
+     */
+    public static int apiSideToCornerIndex(int side) {
+        return Math.floorMod(side, 12) / 2 % 6;
+    }
+
+    /**
+     * Converts the REST-API side value for roads (0 … 11) to the internal edgeIndex (0 … 5).
+     * <p>
+     * The API counts in 30° increments around the hex where odd numbers refer to edges. Dividing
+     * by 2 normalises the range while preserving ordering:
+     *  3 → 1, 7 → 3, 11 → 5, etc.
+     */
+    public static int apiSideToEdgeIndex(int side) {
+        int s = Math.floorMod(side, 12);
+        // Only sides 3,7,11 are valid according to updated API; they map to edge indices 1,3,5.
+        return switch (s) {
+            case 3 -> 1;
+            case 7 -> 3;
+            case 11 -> 5;
+            default -> -1; // invalid / unsupported
+        };
+    }
+
+    /**
+     * Converts an internal edgeIndex (1,3,5) back to the REST API representation (3,7,11).
+     */
+    public static int edgeIndexToApiSide(int edgeIdx) {
+        return switch (edgeIdx % 6) {
+            case 1 -> 3;
+            case 3 -> 7;
+            case 5 -> 11;
+            default -> -1;
+        };
+    }
+
+    // ------------------------------------------------------------------------
     // Catan‐specific relationships
     //
     // Each edge (edgeIndex) or corner (cornerIndex) is uniquely defined by (hex, index).

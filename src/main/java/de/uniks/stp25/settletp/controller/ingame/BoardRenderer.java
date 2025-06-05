@@ -3,19 +3,23 @@ package de.uniks.stp25.settletp.controller.ingame;
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
-import de.uniks.stp25.settletp.model.Player;
-import javafx.scene.paint.Color;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 import javafx.geometry.Point2D;
+import javafx.scene.control.Alert;
 import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
 import javax.inject.Provider;
 
 /**
@@ -42,12 +46,31 @@ public final class BoardRenderer {
      * board so callers can simply call this method again whenever the list changes.
      */
     public static void renderBoard(Pane boardPane,
-                                   List<Tile> tiles,
-                                   List<de.uniks.stp25.settletp.model.Building> buildings,
-                                   java.util.List<de.uniks.stp25.settletp.model.Player> players,
-                                   Provider<HexTileComponent> tileProvider,
-                                   Provider<BuildingComponent> buildingProvider,
-                                   Provider<RoadComponent> roadProvider) {
+        List<Tile> tiles,
+        List<de.uniks.stp25.settletp.model.Building> buildings,
+        java.util.List<de.uniks.stp25.settletp.model.Player> players,
+        Provider<HexTileComponent> tileProvider,
+        Provider<BuildingComponent> buildingProvider,
+        Provider<RoadComponent> roadProvider) {
+        // default call without preview
+        renderBoard(boardPane, tiles, buildings, players,
+            false, null, null,
+            tileProvider, buildingProvider, roadProvider);
+    }
+
+    /**
+     * Extended renderBoard that supports an optional hover preview for roads.
+     */
+    public static void renderBoard(Pane boardPane,
+        List<Tile> tiles,
+        List<de.uniks.stp25.settletp.model.Building> buildings,
+        java.util.List<de.uniks.stp25.settletp.model.Player> players,
+        boolean enableRoadPreview,
+        javafx.scene.paint.Color previewColor,
+        java.util.function.Consumer<int[]> roadClickHandler,
+        Provider<HexTileComponent> tileProvider,
+        Provider<BuildingComponent> buildingProvider,
+        Provider<RoadComponent> roadProvider) {
         boardPane.getChildren().clear();
 
         if (tiles == null || tiles.isEmpty()) {
@@ -169,21 +192,34 @@ public final class BoardRenderer {
         // helper containers
         class VertexInfo {
 
-            final double x, y;
+            final double x, y; // pixel center
+            final int tx, ty, tz; // cube coords of tile
+            final int cornerIdx; // 0-5
 
-            VertexInfo(double x, double y) {
+            VertexInfo(double x, double y, int tx, int ty, int tz, int cornerIdx) {
                 this.x = x;
                 this.y = y;
+                this.tx = tx;
+                this.ty = ty;
+                this.tz = tz;
+                this.cornerIdx = cornerIdx;
             }
         }
+
         class EdgeInfo {
 
-            final double x, y, orientation;
+            final double x, y, orientation; // pixel center & orientation
+            final int tx, ty, tz; // cube coords of tile
+            final int edgeIdx; // 1,3,5 internal
 
-            EdgeInfo(double x, double y, double orientation) {
+            EdgeInfo(double x, double y, double orientation, int tx, int ty, int tz, int edgeIdx) {
                 this.x = x;
                 this.y = y;
                 this.orientation = orientation;
+                this.tx = tx;
+                this.ty = ty;
+                this.tz = tz;
+                this.edgeIdx = edgeIdx;
             }
         }
 
@@ -198,11 +234,14 @@ public final class BoardRenderer {
 
             // --- vertices (corners) ---
             javafx.geometry.Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
-            for (javafx.geometry.Point2D corner : corners) {
+            for (int ci = 0; ci < corners.length; ci++) {
+                javafx.geometry.Point2D corner = corners[ci];
                 double vx = corner.getX();
                 double vy = corner.getY();
                 String key = String.format("%d_%d", Math.round(vx), Math.round(vy));
-                vertices.putIfAbsent(key, new VertexInfo(vx, vy));
+                vertices.putIfAbsent(key,
+                    new VertexInfo(vx, vy,
+                        info.tile.x(), info.tile.y(), info.tile.z(), ci));
             }
 
             // --- edges (midpoints) ---
@@ -216,7 +255,8 @@ public final class BoardRenderer {
 
                 String key = String.format("%d_%d_%d", Math.round(ex), Math.round(ey),
                     Math.round(orientation));
-                edges.putIfAbsent(key, new EdgeInfo(ex, ey, orientation));
+                edges.putIfAbsent(key, new EdgeInfo(ex, ey, orientation,
+                    info.tile.x(), info.tile.y(), info.tile.z(), edgeIdx));
             }
         }
 
@@ -226,11 +266,53 @@ public final class BoardRenderer {
         double roadWidth = hexSize * 0.08;
         boolean showOutline = false; // hide hitbox outlines in production
 
+        // Pre-compute occupied road keys so previews are not shown there
+        java.util.Set<String> occupiedRoadKeys = new java.util.HashSet<>();
+        if (buildings != null) {
+            for (de.uniks.stp25.settletp.model.Building b : buildings) {
+                if (b.type() == BuildingEnum.ROAD) {
+                    occupiedRoadKeys.add(
+                        String.format("%d_%d_%d_%d", b.x(), b.y(), b.z(), b.side()));
+                }
+            }
+        }
+
         for (EdgeInfo e : edges.values()) {
+            int apiSide = HexGridUtil.edgeIndexToApiSide(e.edgeIdx);
+            // skip even edge indices (only 1,3,5 allowed) or invalid mapping
+            if (apiSide < 0) {
+                continue;
+            }
+
             RoadComponent rc = roadProvider.get();
             rc.configureAsHitbox(hexSize, roadWidth, e.orientation, showOutline);
             rc.setLayoutX(e.x);
             rc.setLayoutY(e.y);
+            rc.setUserData(new int[]{e.tx, e.ty, e.tz, apiSide});
+
+            String key = String.format("%d_%d_%d_%d", e.tx, e.ty, e.tz, apiSide);
+            boolean occupied = occupiedRoadKeys.contains(key);
+
+            if (enableRoadPreview && !occupied) {
+                rc.enablePreview(previewColor != null ? previewColor : Color.LIGHTGRAY);
+            }
+
+            final boolean isOccupiedFinal = occupied;
+            rc.setInteractHandler(evt -> {
+                if (!isOccupiedFinal && enableRoadPreview && roadClickHandler != null) {
+                    roadClickHandler.accept(new int[]{e.tx, e.ty, e.tz, apiSide});
+                } else {
+                    Alert info = new Alert(Alert.AlertType.INFORMATION);
+                    info.setTitle("Road");
+                    info.setHeaderText(
+                        String.format("Edge side %d of tile (%d,%d,%d)", apiSide, e.tx, e.ty,
+                            e.tz));
+                    info.setContentText((isOccupiedFinal ? "Occupied road" : "Free road") +
+                        "\nCube: " + e.tx + "," + e.ty + "," + e.tz);
+                    info.show();
+                }
+            });
+
             boardPane.getChildren().add(rc);
         }
 
@@ -241,6 +323,7 @@ public final class BoardRenderer {
             bc.configureAsHitbox(buildingBase, showOutline);
             bc.setLayoutX(v.x);
             bc.setLayoutY(v.y);
+            bc.setUserData(new int[]{v.tx, v.ty, v.tz, v.cornerIdx});
             boardPane.getChildren().add(bc);
         }
 
@@ -268,8 +351,12 @@ public final class BoardRenderer {
                 double cx = tileCenter.getX() + offsetX;
                 double cy = tileCenter.getY() + offsetY;
 
-                int edgeIdx = b.side();
-                Point2D edgeCenter = HexGridUtil.getEdgeCenter(new Point2D(cx, cy), hexSize, edgeIdx);
+                int edgeIdx = HexGridUtil.apiSideToEdgeIndex(b.side());
+                if (edgeIdx < 0) {
+                    continue; // ignore unsupported road sides
+                }
+                Point2D edgeCenter = HexGridUtil.getEdgeCenter(new Point2D(cx, cy), hexSize,
+                    edgeIdx);
                 double orientation = (edgeIdx * 60 + 90) % 180;
 
                 RoadComponent rc = roadProvider.get();
@@ -287,11 +374,13 @@ public final class BoardRenderer {
                 double cx = tileCenter.getX() + offsetX;
                 double cy = tileCenter.getY() + offsetY;
 
-                int cornerIdx = b.side();
-                Point2D corner = HexGridUtil.getHexCorners(new Point2D(cx, cy), hexSize)[cornerIdx % 6];
+                int cornerIdx = HexGridUtil.apiSideToCornerIndex(b.side());
+                Point2D corner = HexGridUtil.getHexCorners(new Point2D(cx, cy), hexSize)[cornerIdx
+                    % 6];
 
                 BuildingComponent bcPlaced = buildingProvider.get();
-                BuildingType bt = (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
+                BuildingType bt =
+                    (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
 
                 Color ownerColor = ownerColorMap.getOrDefault(b.owner(), Color.GREY);
                 bcPlaced.configureAsBuilding(bt, buildingBase, ownerColor);
