@@ -184,23 +184,27 @@ public class InGameController extends SimpleController {
 
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1() {
+        currentFoundingAction = "founding-settlement-1";
         activateSettlementPreview();
     }
 
     @OnEvent("founding-road-1")
     private void handleFoundingRoad() {
+        currentFoundingAction = "founding-road-1";
         deactivateSettlementPreview();
         activateRoadPreview();
     }
 
     @OnEvent("founding-settlement-2")
     private void handleFoundingSettlement2() {
+        currentFoundingAction = "founding-settlement-2";
         deactivateRoadPreview();
         activateSettlementPreview();
     }
 
     @OnEvent("founding-road-2")
     private void handleFoundingRoad2() {
+        currentFoundingAction = "founding-road-2";
         deactivateSettlementPreview();
         activateRoadPreview();
     }
@@ -208,6 +212,14 @@ public class InGameController extends SimpleController {
     /* -------------------------- preview support --------------------------- */
     private boolean roadPreviewActive = false;
     private boolean settlementPreviewActive = false;
+
+    /**
+     * Holds the action string that must be sent to the server when the user confirms the currently
+     * active preview (e.g. "founding-settlement-1", "founding-road-1", …). The value is set by the
+     * corresponding @OnEvent handler right before the preview gets activated so the interaction
+     * handler of every temporary hitbox can reference it when the user clicks.
+     */
+    private String currentFoundingAction = null;
 
     private void activateRoadPreview() {
         if (roadPreviewActive) {
@@ -236,6 +248,17 @@ public class InGameController extends SimpleController {
         for (javafx.scene.Node n : boardPane.getChildren()) {
             if (n instanceof RoadComponent rc && !rc.isRoadVisible()) {
                 rc.enablePreview(ownColor.get());
+                // Attach click handler to send building to server
+                rc.setInteractHandler(evt -> {
+                    int[] data = (int[]) rc.getUserData();
+                    int x = data[0], y = data[1], z = data[2], side = data[3];
+                    String action = (currentFoundingAction != null) ? currentFoundingAction :
+                        "founding-road-1";
+                    activeGameService.createBuilding(action,
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
+                    deactivateRoadPreview();
+                    evt.consume();
+                });
                 enabled++;
             }
         }
@@ -286,8 +309,10 @@ public class InGameController extends SimpleController {
                 bc.setInteractHandler(evt -> {
                     int[] data = (int[]) bc.getUserData();
                     int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
-                    int side = cornerIdx * 2;
-                    activeGameService.createBuilding("founding-settlement-1",
+                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(cornerIdx);
+                    String action = (currentFoundingAction != null) ? currentFoundingAction :
+                        "founding-settlement-1";
+                    activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
                     deactivateSettlementPreview();
                     evt.consume();

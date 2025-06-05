@@ -290,17 +290,10 @@ public final class BoardRenderer {
             // Debug mode: show hitbox outlines for all edges and click for info
             if (showOutline) {
                 rc.setInteractHandler(evt -> {
-                    int displaySide = apiSide;
-                    // swap side 7 and 11 for correct labelling
-                    if (displaySide == 7) {
-                        displaySide = 11;
-                    } else if (displaySide == 11) {
-                        displaySide = 7;
-                    }
                     Alert info = new Alert(Alert.AlertType.INFORMATION);
                     info.setTitle("Edge Info");
                     info.setHeaderText(
-                        String.format("Edge side %d of tile (%d,%d,%d)", displaySide, e.tx, e.ty, e.tz));
+                        String.format("Edge side %d of tile (%d,%d,%d)", apiSide, e.tx, e.ty, e.tz));
                     info.setContentText(
                         String.format("Cube: (%d,%d,%d)", e.tx, e.ty, e.tz));
                     info.show();
@@ -353,7 +346,7 @@ public final class BoardRenderer {
                     info.setHeaderText(
                         String.format("Corner %d of tile (%d,%d,%d)",
                             v.cornerIdx, v.tx, v.ty, v.tz));
-                    int apiSide = v.cornerIdx * 2;
+                    int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(v.cornerIdx);
                     info.setContentText(String.format("Side: %d", apiSide));
                     info.show();
                 });

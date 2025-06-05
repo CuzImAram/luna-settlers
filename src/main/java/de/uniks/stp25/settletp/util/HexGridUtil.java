@@ -287,10 +287,43 @@ public class HexGridUtil {
      *   8  → 8 o'clock (cornerIndex 4)
      *  10  → 10 o'clock (cornerIndex 5)
      * <p>
-     * A simple {@code side / 2} mapping therefore yields the desired index range.
+     * The REST API defines side 0 at 12 o'clock and increases clockwise in steps of 2.
+     * Our internal corner index, however, starts at 6 o'clock (bottom) and increases clockwise.
+     * Therefore the indices are rotated by 3 positions (180°).
+     *
+     *      API side  →  internal cornerIdx
+     *            0  →  3
+     *            2  →  4
+     *            4  →  5
+     *            6  →  0
+     *            8  →  1
+     *           10  →  2
      */
     public static int apiSideToCornerIndex(int side) {
-        return Math.floorMod(side, 12) / 2 % 6;
+        // The REST-API starts counting its corner sides at 12 o'clock (value 0) and increases
+        // clockwise in steps of two.  Our internal corner indices, however, start at 6 o'clock
+        // (index 0) and also increase clockwise.  This is effectively a 180-degree rotation (3
+        // positions) between the two systems.
+        //
+        //          API side  →  internal cornerIdx
+        //                0  →  3
+        //                2  →  4
+        //                4  →  5
+        //                6  →  0
+        //                8  →  1
+        //               10  →  2
+        //
+        int idx = Math.floorMod(side, 12) / 2 % 6;
+        return (idx + 3) % 6; // rotate by 180°
+    }
+
+    /**
+     * Inverse of {@link #apiSideToCornerIndex(int)}. Converts an internal corner index (0…5)
+     * to the REST-API side value (0,2,4,6,8,10).
+     */
+    public static int cornerIndexToApiSide(int cornerIdx) {
+        // Inverse of the above rotation: rotate back by 3 positions and multiply by two.
+        return ((Math.floorMod(cornerIdx, 6) + 3) % 6) * 2;
     }
 
     /**
@@ -298,14 +331,14 @@ public class HexGridUtil {
      * <p>
      * Road side values represent edges between corner sides:
      *   3  → edge between corners 10 and 2  (3 o'clock)  → edgeIndex 1
-     *   7  → edge between corners 2 and 6   (6 o'clock)  → edgeIndex 3
-     *   11 → edge between corners 6 and 10  (11 o'clock) → edgeIndex 5
+     *   7  → edge between corners 6 and 10  (7 o'clock)  → edgeIndex 5
+     *   11 → edge between corners 2 and 6  (11 o'clock) → edgeIndex 3
      */
     public static int apiSideToEdgeIndex(int side) {
         return switch (Math.floorMod(side, 12)) {
-            case 3  -> 1;
-            case 7  -> 3;
-            case 11 -> 5;
+            case 3  -> 1; // unchanged
+            case 7  -> 5; // matches rotation logic
+            case 11 -> 3;
             default -> -1;
         };
     }
@@ -315,14 +348,14 @@ public class HexGridUtil {
      * <p>
      * Internal edge indices and their API side values:
      *   1 → 3  (3 o'clock)
-     *   3 → 7  (6 o'clock)
-     *   5 → 11 (11 o'clock)
+     *   3 → 11 (11 o'clock)
+     *   5 → 7  (7 o'clock)
      */
     public static int edgeIndexToApiSide(int edgeIdx) {
         return switch (Math.floorMod(edgeIdx, 6)) {
             case 1 -> 3;
-            case 3 -> 7;
-            case 5 -> 11;
+            case 3 -> 11;
+            case 5 -> 7;
             default -> -1;
         };
     }

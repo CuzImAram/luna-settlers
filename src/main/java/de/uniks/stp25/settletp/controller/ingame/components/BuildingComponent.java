@@ -223,6 +223,8 @@ public class BuildingComponent extends BoardElementComponent {
     public void disablePreview() {
         this.previewEnabled = false;
         detachPreviewHandlers();
+        // Reset to plain hitbox state so the next preview activation works on this component.
+        this.type = BuildingType.NONE;
         this.showBuilding = false;
         this.showHitbox = false;
         render();

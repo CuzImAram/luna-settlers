@@ -82,7 +82,6 @@ public class RoadComponent extends BoardElementComponent {
      * as a hitbox (i.e., the road is not already placed).
      */
     public void enablePreview(Color color) {
-        logger.info("Preview", "Preview enabled for road hitbox");
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         attachPreviewHandlers();
@@ -100,7 +99,7 @@ public class RoadComponent extends BoardElementComponent {
     private void attachPreviewHandlers() {
         // attach only once
         if (hitboxLine.getOnMouseEntered() == null) {
-            logger.info("Preview", "Attaching hover handlers for preview");
+            logger.debug("Preview", "Attaching hover handlers for preview");
             hitboxLine.setOnMouseEntered(e -> {
                 if (previewEnabled && !showRoad) {
                     roadLine.setStroke(previewColor);
