@@ -28,6 +28,9 @@ public class GamesComponent extends HBox {
   @FXML
   Button joinGameButton;
 
+  @FXML
+  Label statusLabel;
+
   @Inject
   public FulibFxApp app;
 
@@ -67,8 +70,14 @@ public class GamesComponent extends HBox {
    */
   @OnRender
   public void buttonVisibility() {
-    componentContainer.setOnMouseEntered(e -> joinGameButton.setVisible(true));
-    componentContainer.setOnMouseExited(e -> joinGameButton.setVisible(false));
+    componentContainer.setOnMouseEntered(e -> {
+      statusLabel.setVisible(true);
+      joinGameButton.setVisible(true);
+    });
+    componentContainer.setOnMouseExited(e -> {
+      statusLabel.setVisible(false);
+      joinGameButton.setVisible(false);
+    });
   }
 
   /**
