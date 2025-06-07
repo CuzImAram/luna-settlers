@@ -225,6 +225,7 @@ public class InGameController extends SimpleController {
             "parent", overlayPane,
             "button", burgerMenuButton
         ));
+        burgerMenuComponent.prepare();
     }
 
     // ______ Event and Turn handler ________
@@ -405,3 +406,5 @@ public class InGameController extends SimpleController {
             Comparator.comparing(User::name));
     }
 }
+
+

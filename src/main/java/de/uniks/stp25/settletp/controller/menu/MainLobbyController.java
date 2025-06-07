@@ -161,6 +161,7 @@ public class MainLobbyController extends SimpleController {
             "parent", overlayPane,
             "button", burgerMenuButton
         ));
+        burgerMenuComponent.prepare();
     }
 
 

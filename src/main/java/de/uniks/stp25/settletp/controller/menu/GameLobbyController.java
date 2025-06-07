@@ -474,6 +474,7 @@ public class GameLobbyController extends SimpleController {
             "parent", overlayPane,
             "button", burgerMenuButton
         ));
+        burgerMenuComponent.prepare();
     }
 
     /**

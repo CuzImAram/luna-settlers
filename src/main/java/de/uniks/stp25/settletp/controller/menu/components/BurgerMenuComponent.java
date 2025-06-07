@@ -126,7 +126,6 @@ public class BurgerMenuComponent extends VBox {
     /**
      * Prepares the burger menu component. This method is called in the parent controller
      */
-    @OnRender
     public void prepare() {
         createClickBlocker();
         parentPane.getChildren().add(this);
