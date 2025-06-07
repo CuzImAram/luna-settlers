@@ -103,6 +103,18 @@ public class GameLobbyController extends SimpleController {
   public GameCache gameCache;
   public Member ownMember;
 
+  /**
+   * Set color of own user and call update
+   *
+   * @param color as CSS hex-color-string like "#DEAD07"
+   */
+  public void setColor(String color) {
+    this.color = color;
+    update_user_color();
+  }
+
+  private String color;
+
   @Inject
   public GameLobbyController() {
   }
@@ -326,19 +338,29 @@ public class GameLobbyController extends SimpleController {
     }
   }
 
+  /**
+   * handles color picker
+   */
   @FXML
   private void handleColorPicker() {
     // get color as CSS hex String
     Color color = colorPicker.getValue();
-    String cssHexColor = String.format("#%02X%02X%02X", (int) Math.round(color.getRed() * 255),
+    this.color = String.format("#%02X%02X%02X", (int) Math.round(color.getRed() * 255),
         (int) Math.round(color.getGreen() * 255), (int) Math.round(color.getBlue() * 255));
 
+    update_user_color();
+  }
+
+  /**
+   * send color update to server
+   */
+  void update_user_color() {
     if (ownMember != null) {
       // get ready-state of ownMember
       boolean isReady = ownMember.ready();
 
       // rest call to update player color
-      UpdateMemberDto update = new UpdateMemberDto(isReady, cssHexColor);
+      UpdateMemberDto update = new UpdateMemberDto(isReady, this.color);
       disposables.subscribe(
           gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(), update)
               .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
