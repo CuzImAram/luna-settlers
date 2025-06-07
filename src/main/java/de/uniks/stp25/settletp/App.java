@@ -13,6 +13,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Level;
+import javafx.scene.ImageCursor;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
@@ -74,12 +75,23 @@ public class App extends FulibFxApp {
             // set the first scene
             super.start(primaryStage);
 
-            //set the icon on the computer taskbar (window) and dock (macOS)
-            System.out.println(
-                getClass().getResource("/de/uniks/stp25/settletp/assets/icons/app_icon.png"));
-            primaryStage.getIcons().add(new Image(Objects.requireNonNull(
-                getClass().getResourceAsStream(
-                    "/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
+            //TODO remove this workaround cursor will not be set in headless mode
+            // Attempt to load custom cursor; skip when disabled via system property
+            try {
+                if (!"true".equals(System.getProperty("app.disableCursor"))) {
+                    Image cursorImg = new Image(Objects.requireNonNull(
+                        getClass().getResourceAsStream(
+                            "/de/uniks/stp25/settletp/assets/cursor/cursor.png")));
+                    ImageCursor cursor = new ImageCursor(cursorImg);
+                    primaryStage.getScene().setCursor(cursor);
+                    primaryStage.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                        if (newScene != null) {
+                            newScene.setCursor(cursor);
+                        }
+                    });
+                }
+            } catch (Exception ignored) {
+            }
 
             // stage formatting
             primaryStage.setWidth(900);
@@ -146,6 +158,7 @@ public class App extends FulibFxApp {
         this.component = component;
     }
 
+    @SuppressWarnings("resource")
     private void shutdownOkHttp(OkHttpClient client) {
         client.dispatcher().executorService().shutdown();
         client.connectionPool().evictAll();
@@ -158,4 +171,3 @@ public class App extends FulibFxApp {
         }
     }
 }
-
