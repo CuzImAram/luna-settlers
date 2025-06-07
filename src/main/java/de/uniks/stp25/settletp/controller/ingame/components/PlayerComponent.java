@@ -16,30 +16,32 @@ import org.fulib.fx.annotation.param.Param;
 @Component(view = "PlayerComponent.fxml")
 public class PlayerComponent extends HBox {
 
-  @FXML
-  public Label playerNameLabel;
-  @FXML
-  public ImageView playerAvatarImage;
-  @FXML
-  public Label resourceCountLabel;
+    @FXML
+    public Label playerNameLabel;
+    @FXML
+    public ImageView playerAvatarImage;
+    @FXML
+    public Label resourceCountLabel;
 
 
-  @Param("user")
-  User user;
+    @Param("user")
+    User user;
 
-  @Inject
-  public PlayerComponent() {
+    @Inject
+    public PlayerComponent() {
 
-  }
+    }
 
-  @OnRender
-  public void renderPlayer() {
-    playerNameLabel.setText(user.name());
-    playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 80, 80));
-    resourceCountLabel.setText("0"); // TODO: set resourceCount
+    @OnRender
+    public void renderPlayer() {
+        playerNameLabel.setText(user.name());
+        playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 80, 80));
+        resourceCountLabel.setText("0"); // TODO: set resourceCount
 
-    String color = "#0e5903";
-    setStyle("-fx-background-color: " + color + ";" + "-fx-border-color: " + darkenHexColor(color) + ";");
-  }
+        String color = "#0e5903";
+        setStyle(
+            "-fx-background-color: " + color + ";" + "-fx-border-color: " + darkenHexColor(color)
+                + ";");
+    }
 
 }

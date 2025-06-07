@@ -14,35 +14,35 @@ import org.fulib.fx.annotation.Route;
 @Singleton
 public class Routes {
 
-  @Route("menu/directMessage")
-  @Inject
-  public Provider<DirectMessageComponent> directMessageController;
+    @Route("menu/directMessage")
+    @Inject
+    public Provider<DirectMessageComponent> directMessageController;
 
-  @Route("login/mainLobby")
-  @Inject
-  public Provider<MainLobbyController> mainLobbyController;
+    @Route("login/mainLobby")
+    @Inject
+    public Provider<MainLobbyController> mainLobbyController;
 
-  @Route("login/login")
-  @Inject
-  public Provider<LoginController> loginController;
+    @Route("login/login")
+    @Inject
+    public Provider<LoginController> loginController;
 
-  @Route("login/register")
-  @Inject
-  public Provider<RegisterController> registerController;
+    @Route("login/register")
+    @Inject
+    public Provider<RegisterController> registerController;
 
-  @Route("login/mainLobby/gameLobby")
-  @Inject
-  // game lobby route
-  public Provider<GameLobbyController> gameLobbyController;
+    @Route("login/mainLobby/gameLobby")
+    @Inject
+    // game lobby route
+    public Provider<GameLobbyController> gameLobbyController;
 
-  @Inject
-  public Routes() {
-    // Constructor for Dagger injection
-  }
+    @Inject
+    public Routes() {
+        // Constructor for Dagger injection
+    }
 
-  @Route("login/mainLobby/gameLobby/inGame")
-  @Inject
-  public Provider<InGameController> inGameController;
+    @Route("login/mainLobby/gameLobby/inGame")
+    @Inject
+    public Provider<InGameController> inGameController;
 
 
 }

@@ -10,23 +10,23 @@ import javax.inject.Singleton;
 @Singleton
 public class CustomObjectMapper {
 
-  private final ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper;
 
-  @Inject
-  public CustomObjectMapper() {
-    this.objectMapper = new ObjectMapper()
-        .enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
-        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-        .setSerializationInclusion(JsonInclude.Include.NON_ABSENT);
+    @Inject
+    public CustomObjectMapper() {
+        this.objectMapper = new ObjectMapper()
+            .enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .setSerializationInclusion(JsonInclude.Include.NON_ABSENT);
 
-    // Optional: register modules like for Variant, JavaTime, etc.
-    SimpleModule customModule = new SimpleModule();
-    // customModule.addSerializer(...);
-    // customModule.addDeserializer(...);
-    objectMapper.registerModule(customModule);
-  }
+        // Optional: register modules like for Variant, JavaTime, etc.
+        SimpleModule customModule = new SimpleModule();
+        // customModule.addSerializer(...);
+        // customModule.addDeserializer(...);
+        objectMapper.registerModule(customModule);
+    }
 
-  public ObjectMapper get() {
-    return objectMapper;
-  }
+    public ObjectMapper get() {
+        return objectMapper;
+    }
 }

@@ -10,16 +10,20 @@ import java.util.Map;
 
 /**
  * Utility class that lazily loads and caches {@link ImagePattern}s for each {@link TileType}.
- *
- * The {@code ImagePattern}s are used to texture the hexagon tiles on the board instead of
- * the previous plain colour fill.
+ * <p>
+ * The {@code ImagePattern}s are used to texture the hexagon tiles on the board instead of the
+ * previous plain colour fill.
  */
 final class TileTextures {
 
-    /** path inside the resources folder where the tile textures are located */
+    /**
+     * path inside the resources folder where the tile textures are located
+     */
     private static final String BASE_PATH = "/de/uniks/stp25/settletp/assets/map/tiles/";
 
-    /** Singleton cache */
+    /**
+     * Singleton cache
+     */
     private static final Map<TileType, Paint> CACHE = new EnumMap<>(TileType.class);
 
     private TileTextures() {
@@ -39,12 +43,13 @@ final class TileTextures {
     static Paint forType(TileType type) {
         return CACHE.computeIfAbsent(type, TileTextures::loadPattern);
     }
+
     /**
-     * Obtain the Paint for the given tile type at specific dimensions.
-     * This variant does not cache the result, since dimensions may vary dynamically.
+     * Obtain the Paint for the given tile type at specific dimensions. This variant does not cache
+     * the result, since dimensions may vary dynamically.
      *
-     * @param type the logical tile type
-     * @param width the desired pattern width in user coordinates
+     * @param type   the logical tile type
+     * @param width  the desired pattern width in user coordinates
      * @param height the desired pattern height in user coordinates
      * @return the paint that textures the tile at the given size
      */
