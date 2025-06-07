@@ -1,0 +1,292 @@
+package de.uniks.stp25.settletp.controller.ingame.components;
+
+import de.uniks.stp25.settletp.model.enums.BuildingType;
+import javafx.scene.Node;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.StrokeType;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javax.inject.Inject;
+
+/**
+ * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
+ * Always clickable via visible hitbox. Subclasses can preset the type, or callers set it
+ * explicitly.
+ */
+@org.fulib.fx.annotation.controller.Component
+public class BuildingComponent extends BoardElementComponent {
+
+    private BuildingType type = BuildingType.NONE;
+
+    /**
+     * Radius of the hitbox / settlement in pixels (for city this value is scaled).
+     */
+    private double baseSize = 8;
+
+    /* --- visualisation flags -------------------------------------------------------------- */
+
+    /**
+     * If {@code true} a subtle white outline of the hitbox is rendered so the user knows the
+     * component is interactive.
+     */
+    private boolean showHitbox = false;
+
+    /**
+     * If {@code true} the actual building (settlement or city) is drawn; otherwise it's hidden.
+     */
+    private boolean showBuilding = false;
+
+    private Node hitboxShape;     // circle that is always present (for picking & optional outline)
+    private Node buildingShape;   // circle or rectangle – only present if showBuilding == true
+
+    private boolean previewEnabled = false;
+    private Color previewColor = Color.DARKGRAY;
+    private BuildingType previewType = BuildingType.NONE;
+    private boolean showHitboxOriginal = false;
+
+    /**
+     * Fill colour used to visualise this building when {@link #showBuilding} is enabled. The colour
+     * is injected by the board renderer based on the owning player's colour.
+     */
+    private Color buildingColor = Color.BEIGE;
+
+    /**
+     * Interaction handler supplied by API user
+     */
+    private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
+
+    @Inject
+    public BuildingComponent() {
+        // Only count actual painted shapes for mouse pick, not the full bounding box
+        setPickOnBounds(false);
+    }
+
+    /* --------------------------------------------------- public API ----------------------- */
+
+    public void setBuildingType(BuildingType t) {
+        this.type = t;
+    }
+
+    public BuildingType getBuildingType() {
+        return type;
+    }
+
+    public void setBaseSize(double s) {
+        this.baseSize = s;
+    }
+
+    public void setShowHitbox(boolean show) {
+        this.showHitbox = show;
+    }
+
+    /**
+     * Register an EventHandler that will be invoked when the user clicks the hitbox. Replaces any
+     * previous handler.
+     */
+    public void setInteractHandler(
+        javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        this.interactHandler = handler;
+    }
+
+    public void setShowBuilding(boolean show) {
+        this.showBuilding = show;
+    }
+
+    /* ------------------------------------------------ convenience API ------------------- */
+
+    /**
+     * Quick configuration for a plain vertex hitbox (no visible building yet).
+     */
+    public void configureAsHitbox(double baseSize, boolean showOutline) {
+        setBuildingType(BuildingType.NONE);
+        setBaseSize(baseSize);
+        setShowBuilding(false);
+        setShowHitbox(showOutline);
+        render();
+    }
+
+    /**
+     * Configure this component as an already placed building (settlement or city).
+     */
+    public void configureAsBuilding(BuildingType type,
+                                    double baseSize,
+                                    Color playerColor) {
+        setBuildingType(type);
+        setBaseSize(baseSize);
+        this.buildingColor = (playerColor != null) ? playerColor : Color.BEIGE;
+        setShowBuilding(true);
+        setShowHitbox(false);
+        render();
+    }
+
+    /** Convenience overload preserving previous behaviour. */
+    public void configureAsBuilding(BuildingType type, double baseSize) {
+        configureAsBuilding(type, baseSize, null);
+    }
+
+    @Override
+    public void render() {
+        getChildren().clear();
+
+        /* ------------------------------------------------ hitbox ------------------------- */
+        Circle hitbox = new Circle(baseSize);
+        // Place circle such that its centre is exactly at (0,0) of component
+        // keep circle centered at component origin
+        hitbox.setCenterX(0);
+        hitbox.setCenterY(0);
+        hitbox.setManaged(false);
+        hitbox.setFill(Color.TRANSPARENT);
+        if (showHitbox && !showBuilding) {
+            hitbox.setStroke(Color.WHITE);
+            hitbox.setStrokeWidth(1.5);
+            hitbox.setStrokeType(StrokeType.INSIDE);
+            hitbox.setOpacity(0.8);
+        } else {
+            // keep for picking but make invisible
+            hitbox.setStroke(Color.TRANSPARENT);
+        }
+        // StackPane will center; keep managed true
+        hitboxShape = hitbox;
+
+        /* ------------------------------------------------ building visuals --------------- */
+        if (showBuilding && type != BuildingType.NONE) {
+            Image baseImg = FigureTextures.forType(type);
+            if (baseImg != null) {
+                Image tinted = tintImage(baseImg, buildingColor);
+
+                double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
+                double size = baseSize * sizeFactor * 2; // baseSize is radius (diameter)
+
+                ImageView iv = new ImageView(tinted);
+                iv.setPreserveRatio(true);
+                iv.setFitWidth(size);
+                iv.setFitHeight(size);
+                iv.setTranslateX(-size / 2);
+                iv.setTranslateY(-size / 2);
+                iv.setMouseTransparent(true);
+                iv.setManaged(false);
+                buildingShape = iv;
+                getChildren().add(buildingShape);
+            }
+        }
+
+        // Add hitbox last so outline is visible on top of any building graphic
+        getChildren().add(hitboxShape);
+
+        // ensure hitbox is on top for interaction but remain invisible when building present
+        hitboxShape.toFront();
+
+        // Pref size for layout centre – needs to cover bigger of hitbox or image
+        double pref = baseSize * 2;
+        if (showBuilding && type != BuildingType.NONE) {
+            double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
+            pref = Math.max(pref, baseSize * sizeFactor * 2);
+        }
+        setPrefSize(pref, pref);
+
+        // attach click handler to hitbox shape directly so only its area is clickable
+        // Delegate click to external handler if provided
+        hitbox.setOnMouseClicked(event -> {
+            if (interactHandler != null) {
+                interactHandler.handle(event);
+            }
+            event.consume();
+        });
+        // Reattach preview handlers after rendering to keep hover behavior active
+        if (previewEnabled) {
+            attachPreviewHandlers();
+        }
+
+    }
+
+    /* ------------------------------------------------ preview API ------------------------- */
+
+    /**
+     * Enables a hover preview that temporarily shows the building in the given color when the
+     * mouse pointer moves over the hitbox. Only has an effect if this component is currently
+     * configured as a hitbox (no building visible).
+     */
+    public void enablePreview(Color color, BuildingType type) {
+        this.previewEnabled = true;
+        this.previewColor = color != null ? color : Color.DARKGRAY;
+        this.previewType = type;
+        attachPreviewHandlers();
+    }
+
+    /**
+     * Disables the hover preview and reverts to the original hitbox state.
+     */
+    public void disablePreview() {
+        this.previewEnabled = false;
+        detachPreviewHandlers();
+        // Reset to plain hitbox state so the next preview activation works on this component.
+        this.type = BuildingType.NONE;
+        this.showBuilding = false;
+        this.showHitbox = false;
+        render();
+    }
+
+    /**
+     * Attach the hover handlers that render the preview image when the mouse pointer moves over
+     * this component.  The handlers are registered on the component itself instead of the
+     * (re-created) hitbox shape so they remain intact even when {@link #render()} is called and the
+     * hitbox gets replaced.  This avoids the situation where the handlers silently disappear after
+     * the first hover event (because they were attached to the old hitbox instance).
+     */
+    private void attachPreviewHandlers() {
+        if (getOnMouseEntered() == null) {
+            setOnMouseEntered(e -> {
+                if (previewEnabled) {
+                    configureAsBuilding(previewType, baseSize, previewColor);
+                }
+            });
+            setOnMouseExited(e -> {
+                if (previewEnabled) {
+                    configureAsHitbox(baseSize, false);
+                }
+            });
+        }
+    }
+
+    private void detachPreviewHandlers() {
+        setOnMouseEntered(null);
+        setOnMouseExited(null);
+    }
+
+    /**
+     * Returns a tinted copy of the supplied image by multiplying each pixel’s RGB values with the
+     * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
+     * the original texture remains untouched.
+     */
+    private static Image tintImage(Image src, Color tint) {
+        if (src == null || tint == null) {
+            return src;
+        }
+        int width = (int) src.getWidth();
+        int height = (int) src.getHeight();
+        WritableImage dest = new WritableImage(width, height);
+        PixelReader reader = src.getPixelReader();
+        PixelWriter writer = dest.getPixelWriter();
+
+        double rTint = tint.getRed();
+        double gTint = tint.getGreen();
+        double bTint = tint.getBlue();
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Color c = reader.getColor(x, y);
+                Color newC = new Color(
+                    c.getRed() * rTint,
+                    c.getGreen() * gTint,
+                    c.getBlue() * bTint,
+                    c.getOpacity());
+                writer.setColor(x, y, newC);
+            }
+        }
+        return dest;
+    }
+}

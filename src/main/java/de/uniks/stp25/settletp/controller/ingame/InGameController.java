@@ -4,66 +4,343 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.util.Duration;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 
 
 /**
- * Controller for the in-game view displayed after the game starts.
+ * Controller responsible for rendering the game board as a collection of modular components.
  */
 @Controller
 @Title("SettleTP - In Game")
 public class InGameController extends SimpleController {
 
-  @FXML
-  public Button chatButton;
-  @FXML
-  public HBox gameOverlayBox;
-  @FXML
-  public VBox mapBox;
-  @FXML
-  public VBox eventLogBox;
-  @FXML
-  public ListView<User> playersList;
-  @FXML
-  public HBox hudBarBox;
+    public static final AppLogger log = AppLogger.of(InGameController.class);
+
+    @FXML
+    public Button chatButton;
+    @FXML
+    public HBox gameOverlayBox;
+    // Pane that hosts the rendered board (formerly mapBox in FXML)
+    @FXML
+    public Pane boardPane;
+    @FXML
+    public VBox eventLogBox;
+    @FXML
+    public ListView<User> playersList;
+    @FXML
+    public HBox hudBarBox;
+
+    // -------- Board rendering helpers --------
+    @Inject
+    public Provider<HexTileComponent> tileComponentProvider;
+
+    @Inject
+    public Provider<RoadComponent> roadProvider;
+    @Inject
+    public Provider<BuildingComponent> buildingProvider;
+
+    @Inject
+    public ActiveGameCache activeGameCache;
+
+    @Inject
+    ActiveGameService activeGameService;
+
+    private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
+
+    private PauseTransition resizeDebounce;
 
 
-  Game game;
+    @Param("game")
+    public Game game;
 
-  ObservableList<User> players = FXCollections.observableArrayList();
+    ObservableList<User> players = FXCollections.observableArrayList();
 
-  @Inject
-  App app;
+    @Inject
+    App app;
 
-  @Inject
-  public InGameController() {}
+    @Inject
+    de.uniks.stp25.settletp.model.token.TokenProvider tokenProvider;
 
-  @OnInit
-  public void init() {
-    app.stage().setMaximized(true);
-    app.stage().setFullScreen(true);
+    @Inject
+    public InGameController() {
+    }
 
-    // TODO: Add players to set
-  }
+    private void setupBoardRendering() {
+        resizeDebounce = new PauseTransition(Duration.millis(200));
+        resizeDebounce.setOnFinished(evt -> renderBoard());
 
-  @OnRender(1)
-  public void renderPlayerList() {
-    configureListView(app, playersList, players, user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)), Comparator.comparing(User::name));
-  }
+        boardPane.widthProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
+        boardPane.heightProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
+
+        if (game != null) {
+            activeGameCache.setGameIDandInit(game._id());
+
+            activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
+                if (newVal != null) {
+                    tiles = newVal.tiles();
+                    renderBoard();
+                }
+            });
+
+            // Re-render board whenever a building gets added/updated/removed so visuals stay in
+            // sync with the authoritative game state.
+            activeGameCache.getBuildings()
+                .addListener((javafx.collections.ListChangeListener<Building>) change -> {
+                    // multiple changes might be batched – a single rerender at the end is enough
+                    while (change.next()) {
+                        // ignore specifics, just rerender after modifications
+                    }
+                    renderBoard();
+                });
+
+            if (activeGameCache.getMap().get() != null) {
+                tiles = activeGameCache.getMap().get().tiles();
+                renderBoard();
+            }
+        }
+    }
+
+    @OnInit
+    public void init() {
+        app.stage().setMaximized(true);
+        app.stage().setFullScreen(true);
+        activeGameService.init();
+        activeGameService.addDispatcher(this);
+        // TODO: Add players to set
+    }
+
+    // Ensure boardPane is available (injected) before we register listeners
+
+    @OnRender
+    public void setupBoard() {
+        setupBoardRendering();
+    }
+
+    private void renderBoard() {
+        if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
+            return;
+        }
+        BoardRenderer.renderBoard(
+            boardPane,
+            tiles,
+            activeGameCache.getBuildings(),
+            activeGameCache.getPlayers(),
+            tileComponentProvider,
+            buildingProvider,
+            roadProvider
+        );
+    }
+
+    // ______ Event and Turn handler ________
+    @OnEvent("founding-roll")
+    private void handleFoundingRoll() {
+        System.out.println("Founding roll event received");
+        Button button = new Button("Rool Dice");
+        eventLogBox.getChildren().add(button);
+        button.setOnMouseClicked(event -> {
+            handleRollDiceForFounding(event);
+            eventLogBox.getChildren().remove(button);
+        });
+    }
+
+    private void handleRollDiceForFounding(MouseEvent mouseEvent) {
+        activeGameService.rollDiceForFounding();
+    }
+
+    @OnEvent("founding-settlement-1")
+    private void handleFoundingSettlement1() {
+        currentFoundingAction = "founding-settlement-1";
+        activateSettlementPreview();
+    }
+
+    @OnEvent("founding-road-1")
+    private void handleFoundingRoad() {
+        currentFoundingAction = "founding-road-1";
+        deactivateSettlementPreview();
+        activateRoadPreview();
+    }
+
+    @OnEvent("founding-settlement-2")
+    private void handleFoundingSettlement2() {
+        currentFoundingAction = "founding-settlement-2";
+        deactivateRoadPreview();
+        activateSettlementPreview();
+    }
+
+    @OnEvent("founding-road-2")
+    private void handleFoundingRoad2() {
+        currentFoundingAction = "founding-road-2";
+        deactivateSettlementPreview();
+        activateRoadPreview();
+    }
+
+    /* -------------------------- preview support --------------------------- */
+    private boolean roadPreviewActive = false;
+    private boolean settlementPreviewActive = false;
+
+    /**
+     * Holds the action string that must be sent to the server when the user confirms the currently
+     * active preview (e.g. "founding-settlement-1", "founding-road-1", …). The value is set by the
+     * corresponding @OnEvent handler right before the preview gets activated so the interaction
+     * handler of every temporary hitbox can reference it when the user clicks.
+     */
+    private String currentFoundingAction = null;
+
+    private void activateRoadPreview() {
+        if (roadPreviewActive) {
+            log.error("Preview", "Road preview already active");
+            return;
+        }
+        roadPreviewActive = true;
+        if (settlementPreviewActive) {
+            deactivateSettlementPreview();
+        }
+        // Determine own player colour
+        AtomicReference<Color> ownColor = new AtomicReference<>(Color.LIGHTGREEN);
+        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
+            String myId = tokenProvider.getCurrentUser()._id();
+            activeGameCache.getPlayers().stream()
+                .filter(p -> myId.equals(p.userId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    try {
+                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                });
+        }
+        int enabled = 0;
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof RoadComponent rc && !rc.isRoadVisible()) {
+                rc.enablePreview(ownColor.get());
+                // Attach click handler to send building to server
+                rc.setInteractHandler(evt -> {
+                    int[] data = (int[]) rc.getUserData();
+                    int x = data[0], y = data[1], z = data[2], side = data[3];
+                    String action = (currentFoundingAction != null) ? currentFoundingAction :
+                        "founding-road-1";
+                    activeGameService.createBuilding(action,
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
+                    deactivateRoadPreview();
+                    evt.consume();
+                });
+                enabled++;
+            }
+        }
+        log.info("Preview", "Road preview enabled on {} hitboxes", enabled);
+    }
+
+    private void deactivateRoadPreview() {
+        if (!roadPreviewActive) {
+            return;
+        }
+        roadPreviewActive = false;
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof RoadComponent rc) {
+                rc.disablePreview();
+            }
+        }
+        log.info("Preview", "Road preview disabled");
+    }
+
+    private void activateSettlementPreview() {
+        if (settlementPreviewActive) {
+            log.error("Preview", "Settlement preview already active");
+            return;
+        }
+        settlementPreviewActive = true;
+        if (roadPreviewActive) {
+            deactivateRoadPreview();
+        }
+        // Determine own player colour
+        AtomicReference<Color> ownColor = new AtomicReference<>(Color.LIGHTGREEN);
+        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
+            String myId = tokenProvider.getCurrentUser()._id();
+            activeGameCache.getPlayers().stream()
+                .filter(p -> myId.equals(p.userId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    try {
+                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                });
+        }
+        int enabled = 0;
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
+                bc.enablePreview(ownColor.get(), BuildingType.SETTLEMENT);
+                // on click, place settlement via service and exit preview mode
+                bc.setInteractHandler(evt -> {
+                    int[] data = (int[]) bc.getUserData();
+                    int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
+                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
+                        cornerIdx);
+                    String action = (currentFoundingAction != null) ? currentFoundingAction :
+                        "founding-settlement-1";
+                    activeGameService.createBuilding(action,
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+                    deactivateSettlementPreview();
+                    evt.consume();
+                });
+                enabled++;
+            }
+        }
+        log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
+    }
+
+    private void deactivateSettlementPreview() {
+        if (!settlementPreviewActive) {
+            return;
+        }
+        settlementPreviewActive = false;
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof BuildingComponent bc) {
+                bc.disablePreview();
+            }
+        }
+        log.info("Preview", "Settlement preview disabled");
+    }
+
+    @OnRender(1)
+    public void renderPlayerList() {
+        configureListView(app, playersList, players,
+            user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)),
+            Comparator.comparing(User::name));
+    }
 }

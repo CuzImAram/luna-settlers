@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.services.rest;
 
 import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.dto.CreateMoveDto;
 import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
 import io.reactivex.rxjava3.core.Observable;
@@ -42,7 +43,7 @@ public class PioneersService {
         return this.pioneersRepository.getBuildings(gameId);
     }
 
-    public Observable<Move> move(String gameId, String action, Building building){
+    public Observable<Move> move(String gameId, String action, CreateBuildingDto building){
         CreateMoveDto createMoveDto = new CreateMoveDto(action,building);
         return this.pioneersRepository.move(gameId, createMoveDto);
     }

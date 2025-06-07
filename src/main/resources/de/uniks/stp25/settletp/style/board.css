@@ -1,0 +1,8 @@
+/* Background image for the in-game board pane */
+
+#boardPane {
+    -fx-background-image: url("../assets/map/map/background-map.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-size: cover; /* scale to fill while preserving aspect ratio */
+    -fx-background-position: center center;
+}

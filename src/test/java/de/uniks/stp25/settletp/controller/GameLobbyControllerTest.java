@@ -45,15 +45,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 public class GameLobbyControllerTest extends ControllerTest {
 
-  protected GameLobbyController gameLobbyController;
+    protected GameLobbyController gameLobbyController;
 
-  public Subject<Event<Game>> gameSubject = BehaviorSubject.create();
-  public Subject<Event<Member>> membersSubject = BehaviorSubject.create();
-  public Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
-  public Subject<Event<List<User>>> usersSubject = BehaviorSubject.create();
-  public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
-  public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
-  public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
+    public Subject<Event<Game>> gameSubject = BehaviorSubject.create();
+    public Subject<Event<Member>> membersSubject = BehaviorSubject.create();
+    public Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
+    public Subject<Event<List<User>>> usersSubject = BehaviorSubject.create();
+    public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
+    public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
+    public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
 
 
   @Override
@@ -165,31 +165,34 @@ public class GameLobbyControllerTest extends ControllerTest {
     verify(app, never()).show("/login/mainLobby/gameLobby/inGame");
   }
 
-  @Test
-  public void testHandleStartGameButton_StartsGameWhenAllReady() {
-    membersSubject.onNext(new Event<>(
-        "games." + GAME_1._id() + ".members.created",
-        TestConstants.GAME_1_MEMBER_2
-    ));
-    waitForFxEvents();
-    Member readyMember = new Member(
-        TestConstants.GAME_1_MEMBER_2.createdAt(),
-        TestConstants.GAME_1_MEMBER_2.updatedAt(),
-        TestConstants.GAME_1_MEMBER_2.gameId(),
-        USER_2._id(),
-        true,
-        null
-    );
-    membersSubject.onNext(new Event<>(
-        "games." + GAME_1._id() + ".members.updated",
-        readyMember
-    ));
-    waitForFxEvents();
-    // start game on FX thread
-    interact(() -> gameLobbyController.handleStartGameButton());
-    waitForFxEvents();
-    verify(app).show("/login/mainLobby/gameLobby/inGame");
-  }
+    @Test
+    public void testHandleStartGameButton_StartsGameWhenAllReady() {
+        membersSubject.onNext(new Event<>(
+            "games." + GAME_1._id() + ".members.created",
+            TestConstants.GAME_1_MEMBER_2
+        ));
+        waitForFxEvents();
+        Member readyMember = new Member(
+            TestConstants.GAME_1_MEMBER_2.createdAt(),
+            TestConstants.GAME_1_MEMBER_2.updatedAt(),
+            TestConstants.GAME_1_MEMBER_2.gameId(),
+            USER_2._id(),
+            true,
+            null
+        );
+        membersSubject.onNext(new Event<>(
+            "games." + GAME_1._id() + ".members.updated",
+            readyMember
+        ));
+        waitForFxEvents();
+        // start game on FX thread
+        doReturn(Observable.just(new Game(GAME_1.createdAt(), GAME_1.updatedAt(),
+            GAME_1._id(), GAME_1.name(), GAME_1.owner(), 2, true)))
+            .when(testComponent.gamesRepository()).updateGame(any(), any());
+        interact(() -> gameLobbyController.handleStartGameButton());
+        waitForFxEvents();
+        verify(app).show("/login/mainLobby/gameLobby/inGame");
+    }
 
   @Test
   public void testGameStartedEvent_NavigatesToInGame() {

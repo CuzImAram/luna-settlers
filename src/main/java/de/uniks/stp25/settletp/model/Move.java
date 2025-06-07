@@ -7,6 +7,6 @@ public record Move  (
         String userId,
         String action,
         int roll,
-        Building building
+        String building
 ){
 }
