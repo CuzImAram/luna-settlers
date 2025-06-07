@@ -52,10 +52,15 @@ public class GamesComponent extends HBox {
   @OnRender
   public void render() {
     gameNameLabel.setText(game.name());
+    if (game.started()) {
+      statusLabel.setText("Running");
+    } else {
+      statusLabel.setText("Being Created");
+    }
   }
 
   /**
-   * creates a popup, wenn hovering over the component
+   * creates a popup, when hovering over the component
    */
   @OnRender
   public void popup() {
@@ -66,7 +71,7 @@ public class GamesComponent extends HBox {
   }
 
   /**
-   * makes the button visible, wenn the mouse is hovering over it
+   * makes the button visible, when the mouse is hovering over it
    */
   @OnRender
   public void buttonVisibility() {
@@ -89,7 +94,7 @@ public class GamesComponent extends HBox {
   }
 
   /**
-   * joins the game when the component is double clicked
+   * joins the game when the component is double-clicked
    */
   @FXML
   public void handleMouseClicked() {
