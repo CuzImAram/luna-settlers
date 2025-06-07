@@ -10,30 +10,32 @@
 <?import javafx.scene.text.Font?>
 
 
-<fx:root type="HBox" alignment="CENTER_LEFT" minWidth="200.0" spacing="10.0" styleClass="colorable-pane"
- xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
-  <padding>
-    <Insets bottom="10.0" left="10.0" right="10.0" top="10.0"/>
-  </padding>
-  <stylesheets>
-    <URL value="@../../../style/general.css"/>
-    <URL value="@../../../style/player_card.css"/>
-  </stylesheets>
-  <VBox alignment="TOP_CENTER">
-    <Label fx:id="playerNameLabel">
-      <font>
-        <Font size="16.0"/>
-      </font>
+<fx:root type="HBox" alignment="CENTER_LEFT" minWidth="200.0" spacing="10.0"
+    styleClass="colorable-pane"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
+    <padding>
+        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0"/>
+    </padding>
+    <stylesheets>
+        <URL value="@../../../style/general.css"/>
+        <URL value="@../../../style/player_card.css"/>
+    </stylesheets>
+    <VBox alignment="TOP_CENTER">
+        <Label fx:id="playerNameLabel">
+            <font>
+                <Font size="16.0"/>
+            </font>
+        </Label>
+        <ImageView fx:id="playerAvatarImage" fitHeight="80.0" fitWidth="80.0" pickOnBounds="true"
+            preserveRatio="true"/>
+    </VBox>
+    <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
+        <Image url="@../../../assets/icons/settings.png"/>
+    </ImageView>
+    <Label fx:id="resourceCountLabel">
+        <font>
+            <Font size="16.0"/>
+        </font>
     </Label>
-    <ImageView fx:id="playerAvatarImage" fitHeight="80.0" fitWidth="80.0" pickOnBounds="true"
-      preserveRatio="true"/>
-  </VBox>
-  <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
-    <Image url="@../../../assets/icons/settings.png"/>
-  </ImageView>
-  <Label fx:id="resourceCountLabel">
-    <font>
-      <Font size="16.0"/>
-    </font>
-  </Label>
 </fx:root>

@@ -23,136 +23,138 @@ import org.fulib.fx.FulibFxApp;
 
 public class App extends FulibFxApp {
 
-  public static final AppLogger log = AppLogger.of(App.class);
+    public static final AppLogger log = AppLogger.of(App.class);
 
-  MainComponent component;
+    MainComponent component;
 
-  @Inject
-  WebSocketBus webSocketBus;
-  @Inject
-  TokenProvider tokenProvider;
-  @Inject
-  UserService userService;
-  @Inject
-  GameManagementService gameManagementService;
-  @Inject
-  Routes routes;
-  @Inject
-  OkHttpClient client;
-  @Inject
-  AuthService authService;
+    @Inject
+    WebSocketBus webSocketBus;
+    @Inject
+    TokenProvider tokenProvider;
+    @Inject
+    UserService userService;
+    @Inject
+    GameManagementService gameManagementService;
+    @Inject
+    Routes routes;
+    @Inject
+    OkHttpClient client;
+    @Inject
+    AuthService authService;
 
-  @Inject
-  public App() {
-    super();
-  }
-
-
-  @Override
-  public void start(Stage primaryStage) {
-
-    // inject dependencies if not already set (e.g., by tests)
-    if (this.component == null) {
-      this.component = DaggerMainComponent
-          .builder()
-          .mainApp(this)
-          .build();
-      this.component.inject(this);
+    @Inject
+    public App() {
+        super();
     }
 
-    // Load custom font
-    Font.loadFont(Objects.requireNonNull(getClass().getResource(
-            "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"))
-        .toExternalForm(), 12);
 
-    try {
-      //set the icon on the computer taskbar (window) and dock (macOS)
-      primaryStage.getIcons().add(new Image(Objects.requireNonNull(
-          getClass().getResourceAsStream(
-              "/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
+    @Override
+    public void start(Stage primaryStage) {
 
-      // set the first scene
-      super.start(primaryStage);
+        // inject dependencies if not already set (e.g., by tests)
+        if (this.component == null) {
+            this.component = DaggerMainComponent
+                .builder()
+                .mainApp(this)
+                .build();
+            this.component.inject(this);
+        }
 
-      //set the icon on the computer taskbar (window) and dock (macOS)
-      System.out.println(
-          getClass().getResource("/de/uniks/stp25/settletp/assets/icons/app_icon.png"));
-      primaryStage.getIcons().add(new Image(Objects.requireNonNull(
-          getClass().getResourceAsStream(
-              "/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
+        // Load custom font
+        Font.loadFont(Objects.requireNonNull(getClass().getResource(
+                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"))
+            .toExternalForm(), 12);
 
-      // stage formatting
-      primaryStage.setWidth(900);
-      primaryStage.setHeight(
-          600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
-      primaryStage.centerOnScreen();
+        try {
+            //set the icon on the computer taskbar (window) and dock (macOS)
+            primaryStage.getIcons().add(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
 
-      // register routes
-      registerRoutes(component.routing());
+            // set the first scene
+            super.start(primaryStage);
 
-      if(authService != null && authService.loginFromRefreshToken()) {
-        webSocketBus.initConnection();
-        show("login/mainLobby");
-      }else show("login/login");
-    } catch (Exception e) {
-      LOGGER.log(Level.SEVERE, "Error starting application", e);
-    }
-  }
+            //set the icon on the computer taskbar (window) and dock (macOS)
+            System.out.println(
+                getClass().getResource("/de/uniks/stp25/settletp/assets/icons/app_icon.png"));
+            primaryStage.getIcons().add(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/icons/app_icon.png"))));
 
-  @Override
-  public void stop() {
-    super.stop();
-    // test
-    if (tokenProvider == null) {
-      return;
-    }
-    authService.saveRefreshToken();
-    if (tokenProvider.getCurrentUser() != null) {
-      try {
-        // 1. Update user status to OFFLINE (wait until server confirms)
-        userService.setStatus(tokenProvider.getCurrentUser(), "offline")
-            .blockingSubscribe();
-        log.info("Logout", "Logout successful for user");
-      } catch (Exception e) {
-        log.warn("Logout", "Could not set status to OFFLINE: {}", e.getMessage());
-      }
+            // stage formatting
+            primaryStage.setWidth(900);
+            primaryStage.setHeight(
+                600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
+            primaryStage.centerOnScreen();
 
-      try {
-        // 2. Leave / delete all games synchronously
-        gameManagementService.leaveAllCurrentUserGames()
-            .blockingSubscribe(
-                next -> {
-                },
-                err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
-            );
-        log.info("Logout", "User left all games");
-      } catch (Exception e) {
-        log.warn("Logout", "Could not leave games: {}", e.getMessage());
-      }
+            // register routes
+            registerRoutes(component.routing());
+
+            if (authService != null && authService.loginFromRefreshToken()) {
+                webSocketBus.initConnection();
+                show("login/mainLobby");
+            } else {
+                show("login/login");
+            }
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error starting application", e);
+        }
     }
 
-    // 3. Close WebSocket connection (also waits for close handshake)
-    webSocketBus.dispose();
-    log.info("Logout", "WebSocket bus disposed");
+    @Override
+    public void stop() {
+        super.stop();
+        // test
+        if (tokenProvider == null) {
+            return;
+        }
+        authService.saveRefreshToken();
+        if (tokenProvider.getCurrentUser() != null) {
+            try {
+                // 1. Update user status to OFFLINE (wait until server confirms)
+                userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                    .blockingSubscribe();
+                log.info("Logout", "Logout successful for user");
+            } catch (Exception e) {
+                log.warn("Logout", "Could not set status to OFFLINE: {}", e.getMessage());
+            }
 
-    LogManager.shutdown();
+            try {
+                // 2. Leave / delete all games synchronously
+                gameManagementService.leaveAllCurrentUserGames()
+                    .blockingSubscribe(
+                        next -> {
+                        },
+                        err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                    );
+                log.info("Logout", "User left all games");
+            } catch (Exception e) {
+                log.warn("Logout", "Could not leave games: {}", e.getMessage());
+            }
+        }
 
-    shutdownOkHttp(client);
-  }
+        // 3. Close WebSocket connection (also waits for close handshake)
+        webSocketBus.dispose();
+        log.info("Logout", "WebSocket bus disposed");
 
-  public void setComponent(MainComponent component) {
-    this.component = component;
-  }
+        LogManager.shutdown();
 
-  private void shutdownOkHttp(OkHttpClient client) {
-    client.dispatcher().executorService().shutdown();
-    client.connectionPool().evictAll();
-    if (client.cache() != null) {
-      try {
-        client.cache().close();
-      } catch (IOException e) {
-        log.error("Logout", "error while shutdown HttpClient", e);
-      }
+        shutdownOkHttp(client);
     }
-  }
+
+    public void setComponent(MainComponent component) {
+        this.component = component;
+    }
+
+    private void shutdownOkHttp(OkHttpClient client) {
+        client.dispatcher().executorService().shutdown();
+        client.connectionPool().evictAll();
+        if (client.cache() != null) {
+            try {
+                client.cache().close();
+            } catch (IOException e) {
+                log.error("Logout", "error while shutdown HttpClient", e);
+            }
+        }
+    }
 }

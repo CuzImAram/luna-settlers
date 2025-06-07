@@ -107,15 +107,15 @@ public class ActiveGameCache {
     private void setUser() {
         for (Player player : players) {
             userService.getUserById(player.userId())
-                    .observeOn(FulibFxApp.FX_SCHEDULER)
-                    .subscribe(
-                            users::add,
-                            Throwable::printStackTrace
-                    );
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    users::add,
+                    Throwable::printStackTrace
+                );
         }
     }
 
-    private void setWebSocketConnection(){
+    private void setWebSocketConnection() {
         subscriber.subscribe(
             this.webSocketBus.playerEvents(
                     playerEvent -> playerEvent.data() != null
@@ -127,7 +127,8 @@ public class ActiveGameCache {
                         logger.info("AGC", "got playerEvent " + playerEvent.event());
                         if (playerEvent.event().endsWith("created")) {
                             Player p = playerEvent.data();
-                            if (players.stream().noneMatch(existing -> existing.userId().equals(p.userId()))) {
+                            if (players.stream()
+                                .noneMatch(existing -> existing.userId().equals(p.userId()))) {
                                 players.add(p);
                             }
                         }
@@ -137,7 +138,8 @@ public class ActiveGameCache {
                             players.add(p);
                         }
                         if (playerEvent.event().endsWith("deleted")) {
-                            players.removeIf(existing -> existing.userId().equals(playerEvent.data().userId()));
+                            players.removeIf(
+                                existing -> existing.userId().equals(playerEvent.data().userId()));
                         }
                     }
                 )
