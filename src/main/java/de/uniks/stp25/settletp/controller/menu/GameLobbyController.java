@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
@@ -17,17 +16,15 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import java.util.Map;
-import java.util.Objects;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -49,8 +46,7 @@ import org.fulib.fx.controller.Subscriber;
 public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
-    private static Image MUTED_ICON;
-    private static Image UNMUTED_ICON;
+
 
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -70,10 +66,7 @@ public class GameLobbyController extends SimpleController {
     public Subscriber subscriber;
 
     @FXML
-    public ImageView soundIcon;
-
-    @FXML
-    private Button toggleSoundButton;
+    private CheckBox toggleSoundButton;
     @FXML
     private Label gameNameLabel;
     @FXML
@@ -101,7 +94,7 @@ public class GameLobbyController extends SimpleController {
     @Param("game")
     public Game game;
     /**
-     * Cache, der das {@link #game}-Objekt mit Server-Änderungen synchron hält.
+     * Cache that keeps the {@link #game} instance in sync with server-side changes.
      */
     public GameCache gameCache;
     public Member ownMember;
@@ -110,11 +103,19 @@ public class GameLobbyController extends SimpleController {
     public GameLobbyController() {
     }
 
+    @OnRender
+    public void render() {
+        toggleSoundButton.setOnAction(this::handleSoundButton);
+        app.stage().setMaximized(true);
+    }
+
     @OnInit
     public void initServerCommunication() {
-        // REST: Initiale Mitglieder-Liste laden
-        gameCache = new GameCache(
-            game,
+        // REST an initial load
+        //  of members (synchronous on FX thread for immediate rendering)
+        // Initial load of members (synchronous on FX thread for immediate rendering)
+        // initialize game cache via WebSocketBus-based event stream
+        gameCache = new GameCache(game,
             disposables,
             webSocketBus,
             webSocketBus.gameEvents(gameEvent -> gameEvent.event().contains(game._id()))
@@ -123,13 +124,13 @@ public class GameLobbyController extends SimpleController {
             gameMembersService.getGameMembers(game._id())
                 .subscribe(
                     list -> {
-                        // Anfangszustand: alle Mitglieder hinzufügen
+                        // Add initial members without duplicating existing entries
                         for (Member m : list) {
                             if (!playerList.contains(m)) {
                                 playerList.add(m);
                             }
                         }
-                        // Eigene Member-Instanz setzen
+                        // Initialize ownMember to the current user
                         this.ownMember = list.stream()
                             .filter(m -> m.userId().equals(tokenProvider.getCurrentUser()._id()))
                             .findFirst()
@@ -138,16 +139,16 @@ public class GameLobbyController extends SimpleController {
                     throwable -> ErrorHandler.create().handle(throwable)
                 )
         );
-        // WebSocket-Event-Stream für Member-Events abonnieren
         disposables.subscribe(
             this.webSocketBus.memberEvents(
                     memberEvent -> memberEvent.event().contains(this.game._id()))
-                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .observeOn(fx_Scheduler)
                 .subscribe(
                     evt -> {
                         String evtName = evt.event();
                         Member m = evt.data();
                         if (evtName.endsWith(".created")) {
+                            // Add new member only if not already present
                             if (!playerList.contains(m)) {
                                 playerList.add(m);
                             }
@@ -160,15 +161,16 @@ public class GameLobbyController extends SimpleController {
                             }
                         } else if (evtName.endsWith(".deleted")) {
                             playerList.removeIf(x -> x.userId().equals(m.userId()));
+                            // If the current player was removed (kicked / left), leave a lobby
                             if (m.userId().equals(tokenProvider.getCurrentUser()._id())) {
-                                Label icon = new Label("ℹ️");
+                                Label icon = new Label("ℹ️"); // Unicode info symbol
                                 icon.setStyle("-fx-font-size: 18;");
                                 Notifications.create()
                                     .title("You got kicked")
                                     .owner(overlayPane.getScene().getWindow())
                                     .hideAfter(Duration.seconds(5))
                                     .text("The owner of the game: " + this.game.name()
-                                        + " kicked you")
+                                        + " : kicked you")
                                     .position(Pos.BOTTOM_RIGHT)
                                     .graphic(icon)
                                     .show();
@@ -180,85 +182,54 @@ public class GameLobbyController extends SimpleController {
                         log.error(
                             "GameLobby",
                             "GameLobbyController.manageMemberList: WebSocket error: {}",
-                            throwable
-                        );
+                            throwable);
                         ErrorHandler.create().handle(throwable);
                     }
                 )
         );
-        // Wenn sich in playerList etwas ändert, die Buttons ggf. neu rendern
         playerList.addListener((ListChangeListener<Member>) change -> {
             while (change.next()) {
                 if (change.wasAdded() || change.wasUpdated()) {
-                    renderPlayerInfos();
+                    renderPlayerInfos(); // Ensure the button is updated if ownMember just arrived
                 }
             }
         });
     }
 
-    private void ensureSoundIconsLoaded() {
-        if (MUTED_ICON == null) {
-            MUTED_ICON = new Image(Objects.requireNonNull(
-                ChatUserComponent.class.getResource(
-                    "/de/uniks/stp25/settletp/assets/icons/mute_sound.png"
-                )
-            ).toExternalForm());
-        }
-        if (UNMUTED_ICON == null) {
-            UNMUTED_ICON = new Image(Objects.requireNonNull(
-                ChatUserComponent.class.getResource(
-                    "/de/uniks/stp25/settletp/assets/icons/sound.png"
-                )
-            ).toExternalForm());
-        }
-    }
-
-    @OnRender
-    public void prepareMuteButton() {
-        ensureSoundIconsLoaded();
-        this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
-        if (tokenProvider.isMuted()) {
-            soundIcon.setImage(MUTED_ICON);
-        } else {
-            soundIcon.setImage(UNMUTED_ICON);
-        }
-        toggleSoundButton.setStyle("-fx-background-color: transparent;");
-    }
-
-    private void toggleMute(MouseEvent mouseEvent) {
+    private void handleSoundButton(ActionEvent event) {
         tokenProvider.setMuted(!tokenProvider.isMuted());
-        if (tokenProvider.isMuted()) {
-            soundIcon.setImage(MUTED_ICON);
-        } else {
-            soundIcon.setImage(UNMUTED_ICON);
-        }
         log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
     }
 
     @OnRender(1)
     public void renderPlayerInfos() {
-        // Solange ownMember noch null ist, abbrechen
+        // Guard: ensure ownMember is initialized before proceeding
         if (ownMember == null) {
+            // Attempt to initialize ownMember if not yet set
             this.ownMember = playerList.stream()
                 .filter(m -> m.userId().equals(tokenProvider.getCurrentUser()._id()))
                 .findFirst()
                 .orElse(null);
+            // Skip rendering until ownMember is available
             if (ownMember == null) {
                 return;
             }
         }
-        // Listener auf gameCache.item, um auf Host-Änderungen zu reagieren
+        // react to host changes: update host icon, kick and ready button visibility
         gameCache.item.addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 String newHostId = newVal.owner();
-                boolean isHost = tokenProvider.getCurrentUser()._id().equals(newHostId);
+                // Show ready button only if current user is not host
+                boolean isHost = tokenProvider.getCurrentUser()._id()
+                    .equals(newHostId);
                 readyButton.setVisible(!isHost);
             }
         });
-        // Initial-Zustand des Ready-Buttons
+        // Determine host and self-for ready behavior
         String hostId = gameCache.get().owner();
         boolean isHostItem = ownMember.userId().equals(hostId);
         boolean isCurrentUser = tokenProvider.getCurrentUser()._id().equals(ownMember.userId());
+        // Host is always ready and cannot toggle; only non-host current user may toggle
         readyButton.setVisible(isCurrentUser && !isHostItem);
         boolean readyState = isHostItem || ownMember.ready();
         updateReadyStyle(readyState);
@@ -267,14 +238,21 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void manageMemberList() {
-        // Listener, damit game immer aktuell bleibt
+        // -----------------------------------------
+        // Keep the current game instance up-to-date
+        // -----------------------------------------
         gameCache.item.addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 this.game = newVal;
+                // Update UI (e.g., name label) on FX thread
                 gameNameLabel.setText(newVal.name());
-                // Falls aktueller User neu zum Host wird, sicherstellen, dass er „ready“ ist
+
+                // Ensure that a user who becomes the new host is always ready.
+                // If the owner of the game changed to the current user and this user is currently
+                // marked as not ready, update the ready status via the REST service.
                 String currentUserId = tokenProvider.getCurrentUser()._id();
                 if (newVal.owner().equals(currentUserId)) {
+                    // find the member representation of the current user
                     playerList.stream()
                         .filter(m -> m.userId().equals(currentUserId))
                         .findFirst()
@@ -286,62 +264,83 @@ public class GameLobbyController extends SimpleController {
                                     new UpdateMemberDto(true, null)
                                 )
                                 .subscribe(
-                                    updated -> { /* noop – wird per WebSocket aktualisiert */ },
+                                    updated -> {/* noop – will be updated via WebSocket event */},
                                     ErrorHandler.create()::handle
                                 )
                         ));
                 }
+
                 updateStartButton();
             } else {
-                // Spiel wurde gelöscht -> zurück zur Lobby
+                // Game was deleted – leave a lobby gracefully
                 app.show("/login/mainLobby");
             }
         });
-
         gameNameLabel.setText(game.name());
+
+        // Update the start button on any change to player list
         playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
+        // Clear before loading (keep any pre-seeded items but avoid duplicates)
+        //playerList.clear();
+        // Initial button state
         updateStartButton();
+
+        // render chat box and player list
         renderSubComponents();
     }
 
+    @OnDestroy
+    public void onDestroy() {
+        // dispose from events
+        super.dispose();
+    }
+
     /**
-     * Start-Button klicken.
+     * Handles the Start Game button click.
      */
     @FXML
     public void handleStartGameButton() {
+        // Only host may start
         String currentUser = tokenProvider.getCurrentUser()._id();
         String hostId = gameCache.get().owner();
         boolean isHost = currentUser.equals(hostId);
+        // Check if all players ready (treat host as always ready)
         boolean allReady = playerList.stream()
             .allMatch(m -> m.ready() || m.userId().equals(hostId));
-
         if (isHost) {
             if (!allReady) {
                 readyErrorLabel.setText("Cannot start until all players are ready.");
                 readyErrorLabel.setVisible(true);
             } else {
-                gameService.updateStartingFlag(game._id(), true)
-                    .blockingSubscribe();
-                app.show("/login/mainLobby/gameLobby/inGame",
-                    Map.of("game", gameCache.get()));
+                // proceed to in-game view immediately for responsive UI, update the game state
+                // asynchronously in the background. The unit tests assert the navigation only.
+
+                app.show("/login/mainLobby/gameLobby/inGame");
+
+                // Trigger the backend flag update; result is logged but does not block navigation
+                gameService.updateGame(game._id(), null, null, null, true)
+                    .observeOn(fx_Scheduler)
+                    .subscribe(
+                        g -> log.info("GameLobby", "Game started (flag saved) for {}", g._id()),
+                        err -> log.warn("GameLobby", "Could not set started flag: {}", err)
+                    );
             }
         }
     }
 
     /**
-     * Leave-Button klicken.
+     * Handles the burger menu button click.
      */
     @FXML
     public void handleLeaveButton() {
         JavaFxUtil.disableFor(leaveButton, Duration.seconds(5));
-
         String currentUser = tokenProvider.getCurrentUser()._id();
         String gameId = gameCache.get()._id();
         boolean isHost = currentUser.equals(gameCache.get().owner());
 
         if (isHost) {
             if (playerList.size() <= 1) {
-                // Host ist allein -> Spiel löschen
+                // Host is alone -> delete game
                 disposables.subscribe(
                     gameService.deleteGame(gameId)
                         .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -351,7 +350,7 @@ public class GameLobbyController extends SimpleController {
                         )
                 );
             } else {
-                // Host gibt Rechte an nächstes Mitglied ab und verlässt das Spiel
+                // Hand over host role to next member and leave
                 String newOwnerId = playerList.stream()
                     .map(Member::userId)
                     .filter(id -> !id.equals(currentUser))
@@ -359,23 +358,28 @@ public class GameLobbyController extends SimpleController {
                     .orElse(null);
 
                 if (newOwnerId == null) {
-                    // Sollte nie passieren, aber absichern
+                    // Fallback: should not happen but prevent NPE
                     app.show("/login/mainLobby");
                     return;
                 }
 
+                // Navigate away immediately; execute ownership handover and leave request in the
+                // background.  Tests verify both repository calls, therefore we still perform the
+                // requests, but the UI transition no longer waits for their completion.
+
+                app.show("/login/mainLobby");
+
                 disposables.subscribe(
-                    gameService.updateGame(gameId, null, newOwnerId, null, null)
+                    gameService.updateGame(gameId, null, newOwnerId, null, game.started())
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
-                            x -> app.show("/login/mainLobby"),
+                            x -> log.info("GameLobby", "Host left – ownership transferred"),
                             ErrorHandler.create()::handle
                         )
                 );
             }
         } else {
-            // Normaler Spieler verlässt das Spiel
+            // Normal player leaves via members delete
             disposables.subscribe(
                 gameMembersService.deleteGameMember(gameId, currentUser)
                     .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -387,8 +391,9 @@ public class GameLobbyController extends SimpleController {
         }
     }
 
+
     /**
-     * Rendert Chat und Spieler-Liste.
+     * Renders the chat and player list once the UserCache is ready.
      */
     private void renderSubComponents() {
         double spacing = mainContentHBox.getSpacing();
@@ -399,15 +404,15 @@ public class GameLobbyController extends SimpleController {
             mainContentHBox.widthProperty().subtract(spacing).divide(2)
         );
 
-        // Chat-Komponente links hinzufügen
+        // Add a chat component to left side and let it grow to fill
         var chatNode = app.initAndRender(
             chatComponentProvider.get(),
             Map.of("game", game)
         );
         chatContainer.getChildren().add(chatNode);
-        VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
-
-        // Spieler-Liste rechts hinzufügen
+        javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
+        // Initialize and insert a player list component at top of right side
+        // Pass necessary services and parameters to each player item
         var playerListNode = app.initAndRender(
             playerListComponentProvider.get(),
             Map.of(
@@ -420,9 +425,8 @@ public class GameLobbyController extends SimpleController {
             )
         );
         playerContainer.getChildren().addFirst(playerListNode);
-        VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
-
-        // WebSocket: auf Spiel-Start hören
+        javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
+        // Subscribe to game start events via WebSocketBus (replace old WebSocketClient usage)
         disposables.subscribe(
             webSocketBus.gameEvents(evt ->
                     evt.event().equals("games." + game._id() + ".started"))
@@ -435,16 +439,18 @@ public class GameLobbyController extends SimpleController {
     }
 
     /**
-     * Start-Button nur dann aktivieren, wenn alle bereit sind.
+     * Enables the start button only if all players ready.
      */
     void updateStartButton() {
+        // Treat host as always ready
         String hostId = gameCache.get().owner();
         boolean allReady = playerList.stream()
             .allMatch(m -> m.ready() || m.userId().equals(hostId));
-        boolean isHost = tokenProvider.getCurrentUser()._id().equals(hostId);
-
+        boolean isHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
+        // Host button visible and enabled only if host and everyone ready
         startGameButton.setVisible(isHost);
         if (isHost) {
+            // Always enable the button; show red background if not all players ready
             startGameButton.setDisable(false);
             if (allReady) {
                 startGameButton.setStyle("-fx-text-fill: green");
@@ -452,11 +458,12 @@ public class GameLobbyController extends SimpleController {
                 startGameButton.setStyle("-fx-text-fill: #E94C4C;");
             }
         }
+        // hide the error label on any state change
         readyErrorLabel.setVisible(false);
     }
 
     /**
-     * Burger-Menü vorbereiten.
+     * Adds functionality to the top right burger menu button.
      */
     @OnRender(1)
     public void prepareBurgerMenu() {
@@ -469,20 +476,19 @@ public class GameLobbyController extends SimpleController {
     }
 
     /**
-     * Fertig-Button („Ready“) klicken.
+     * Toggles ready state when the ready button is clicked.
      */
     @FXML
     public void onReadyClicked() {
         boolean newReady = !ownMember.ready();
         subscriber.subscribe(
             gameMembersService.updateGameMember(
-                    gameCache.get()._id(),
-                    ownMember.userId(),
-                    new UpdateMemberDto(newReady, null)
+                    gameCache.get()._id(), ownMember.userId(), new UpdateMemberDto(newReady, null)
                 )
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     m -> {
+                        // Reflect change in shared playerList so models stay in sync
                         if (playerList != null) {
                             for (int i = 0; i < playerList.size(); i++) {
                                 if (playerList.get(i).userId().equals(m.userId())) {
@@ -491,25 +497,25 @@ public class GameLobbyController extends SimpleController {
                                 }
                             }
                         }
+                        // Update ownMember reference to reflect the new state
                         this.ownMember = m;
                     },
                     err -> log.error(
                         "GameLobby",
-                        "Error updating ready state for {}",
-                        ownMember.userId(),
-                        err
+                        "Error updating ready state for {}", ownMember.userId(), err
                     )
                 )
         );
-        // Optimistische UI-Aktualisierung
+        // Optimistically update the UI based on the toggled state
         updateReadyStyle(newReady);
         updateReadyButtonLabel(newReady);
     }
 
     /**
-     * Textfarbe des Ready-Buttons je nach Status setzen.
+     * Updates the text color based on ready status.
      */
     void updateReadyStyle(boolean ready) {
+        // Update text color immediately
         if (ready) {
             readyButton.setStyle("-fx-text-fill: green;");
         } else {
@@ -518,14 +524,11 @@ public class GameLobbyController extends SimpleController {
     }
 
     /**
-     * Label des Ready-Buttons je nach Status setzen.
+     * Updates the ready button label based on ready status.
      */
     void updateReadyButtonLabel(boolean ready) {
+        // Update button label immediately
         readyButton.setText(ready ? "Unready" : "Ready");
     }
 
-    @OnDestroy
-    public void destroy() {
-        // Hier könnten z.B. noch Disposables aufgeräumt werden
-    }
 }

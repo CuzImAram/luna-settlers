@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 
@@ -21,13 +22,20 @@ public class RoadComponent extends BoardElementComponent {
      * but can be adjusted per instance so that roads can be rendered in the owning player's color.
      */
     private Color roadColor = Color.SIENNA;
+
+    private boolean previewEnabled = false;
+    private Color previewColor = Color.DARKGRAY;
+
+    private static final AppLogger logger = AppLogger.of(RoadComponent.class);
     private final Line hitboxLine = new Line();
 
     /* --- visualisation flags -------------------------------------------------------------- */
     private boolean showHitbox = false;
     private boolean showRoad = false;
 
-    /** Interaction handler for hitbox clicks */
+    /**
+     * Interaction handler for hitbox clicks
+     */
     private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
 
     @javax.inject.Inject
@@ -62,12 +70,63 @@ public class RoadComponent extends BoardElementComponent {
         this.showRoad = show;
     }
 
+    public boolean isRoadVisible() {
+        return showRoad;
+    }
+
+    /* ------------------------------------------------ preview API ---------------------- */
+
+    /**
+     * Enables a hover preview that temporarily shows the road in the given color when the mouse
+     * pointer moves over the hitbox. Only has an effect if this component is currently configured
+     * as a hitbox (i.e., the road is not already placed).
+     */
+    public void enablePreview(Color color) {
+        this.previewEnabled = true;
+        this.previewColor = color != null ? color : Color.DARKGRAY;
+        attachPreviewHandlers();
+    }
+
+    public void disablePreview() {
+        this.previewEnabled = false;
+        detachPreviewHandlers();
+        // ensure road line hidden if it was only preview
+        if (!showRoad) {
+            roadLine.setStroke(Color.TRANSPARENT);
+        }
+    }
+
+    private void attachPreviewHandlers() {
+        // attach only once
+        if (hitboxLine.getOnMouseEntered() == null) {
+            logger.debug("Preview", "Attaching hover handlers for preview");
+            hitboxLine.setOnMouseEntered(e -> {
+                if (previewEnabled && !showRoad) {
+                    roadLine.setStroke(previewColor);
+                    roadLine.setStrokeWidth(width);
+                    roadLine.setOpacity(1.0);
+                }
+            });
+            hitboxLine.setOnMouseExited(e -> {
+                if (previewEnabled && !showRoad) {
+                    roadLine.setStroke(Color.TRANSPARENT);
+                }
+            });
+        }
+    }
+
+    private void detachPreviewHandlers() {
+        hitboxLine.setOnMouseEntered(null);
+        hitboxLine.setOnMouseExited(null);
+    }
+
     /* ------------------------------------------------ convenience API ------------------- */
 
     /**
      * Configure this component to act as an edge hitbox (no road visible).
      */
-    public void configureAsHitbox(double length, double width, double orientationDeg, boolean showOutline) {
+    public void configureAsHitbox(double length, double width, double orientationDeg,
+        boolean showOutline) {
         setLength(length);
         setWidth(width);
         setOrientationDeg(orientationDeg);
@@ -80,9 +139,9 @@ public class RoadComponent extends BoardElementComponent {
      * Configure this component as a visible road.
      */
     public void configureAsRoad(double length,
-                                double width,
-                                double orientationDeg,
-                                Color playerColor) {
+        double width,
+        double orientationDeg,
+        Color playerColor) {
         setLength(length);
         setWidth(width);
         setOrientationDeg(orientationDeg);
@@ -92,7 +151,9 @@ public class RoadComponent extends BoardElementComponent {
         render();
     }
 
-    /** Convenience overload preserving previous behaviour (falls back to default color). */
+    /**
+     * Convenience overload preserving previous behaviour (falls back to default color).
+     */
     public void configureAsRoad(double length, double width, double orientationDeg) {
         configureAsRoad(length, width, orientationDeg, null);
     }
@@ -100,7 +161,8 @@ public class RoadComponent extends BoardElementComponent {
     /**
      * Register an EventHandler invoked on user interaction with the road hitbox.
      */
-    public void setInteractHandler(javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+    public void setInteractHandler(
+        javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
         this.interactHandler = handler;
     }
 
@@ -143,7 +205,8 @@ public class RoadComponent extends BoardElementComponent {
         javafx.scene.transform.Rotate rot = new javafx.scene.transform.Rotate(orientationDeg, 0, 0);
         hitboxLine.getTransforms().add(rot);
         // Need separate instance for second line
-        javafx.scene.transform.Rotate rot2 = new javafx.scene.transform.Rotate(orientationDeg, 0, 0);
+        javafx.scene.transform.Rotate rot2 = new javafx.scene.transform.Rotate(orientationDeg, 0,
+            0);
         roadLine.getTransforms().add(rot2);
 
         // Minimal footprint – origin at edge midpoint

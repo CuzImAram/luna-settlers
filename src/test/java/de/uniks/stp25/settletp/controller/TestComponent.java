@@ -36,75 +36,75 @@ import javax.inject.Singleton;
 @Singleton
 public interface TestComponent extends MainComponent {
 
-  // ---------------------------------------------------------------------------------------------
-  // Repositories
-  AuthRepository authRepository();
+    // ---------------------------------------------------------------------------------------------
+    // Repositories
+    AuthRepository authRepository();
 
-  UserRepository userRepository();
+    UserRepository userRepository();
 
-  GameMembersRepository gameMembersRepository();
+    GameMembersRepository gameMembersRepository();
 
-  GamesRepository gamesRepository();
+    GamesRepository gamesRepository();
 
-  GroupsRepository groupsRepository();
+    GroupsRepository groupsRepository();
 
-  MessagesRepository messagesRepository();
+    MessagesRepository messagesRepository();
 
-  FriendsRepository friendsRepository();
+    FriendsRepository friendsRepository();
 
-  // ---------------------------------------------------------------------------------------------
-  // Services
-  AuthService authService();
+    // ---------------------------------------------------------------------------------------------
+    // Services
+    AuthService authService();
 
-  UserService userService();
+    UserService userService();
 
-  GameMembersService gameMembersService();
+    GameMembersService gameMembersService();
 
-  GameService gamesService();
+    GameService gamesService();
 
-  MessageService messagesService();
+    MessageService messagesService();
 
-  FriendsService friendsService();
+    FriendsService friendsService();
 
-  PersistenceManager persistenceManager();
+    PersistenceManager persistenceManager();
 
-  TokenProvider tokenProvider();
+    TokenProvider tokenProvider();
 
-  WebSocketClient webSocketClient();
+    WebSocketClient webSocketClient();
 
-  /**
-   * Mocked WebSocketBus for event subscriptions in tests.
-   */
-  WebSocketBus webSocketBus();
+    /**
+     * Mocked WebSocketBus for event subscriptions in tests.
+     */
+    WebSocketBus webSocketBus();
 
-  GroupsService groupsService();
-  // ---------------------------------------------------------------------------------------------
+    GroupsService groupsService();
+    // ---------------------------------------------------------------------------------------------
 
-  // ---------------------------------------------------------------------------------------------
-  // Controller
-  Provider<LoginController> loginController();
+    // ---------------------------------------------------------------------------------------------
+    // Controller
+    Provider<LoginController> loginController();
 
-  Provider<RegisterController> registerController();
+    Provider<RegisterController> registerController();
 
-  Provider<GameLobbyController> gameLobbyController();
+    Provider<GameLobbyController> gameLobbyController();
 
-  Provider<MainLobbyController> mainLobbyController();
+    Provider<MainLobbyController> mainLobbyController();
 
-  Provider<DirectMessageComponent> directMessageComponent();
-  // ---------------------------------------------------------------------------------------------
+    Provider<DirectMessageComponent> directMessageComponent();
+    // ---------------------------------------------------------------------------------------------
 
-  // ---------------------------------------------------------------------------------------------
-  // Factories
-  void inject(LoginControllerTest loginControllerTest);
+    // ---------------------------------------------------------------------------------------------
+    // Factories
+    void inject(LoginControllerTest loginControllerTest);
 
-  void inject(LoginController loginController);
-  // ---------------------------------------------------------------------------------------------
+    void inject(LoginController loginController);
+    // ---------------------------------------------------------------------------------------------
 
 
-  @Component.Builder
-  interface Builder extends MainComponent.Builder {
+    @Component.Builder
+    interface Builder extends MainComponent.Builder {
 
-    @Override
-    TestComponent build();
-  }
+        @Override
+        TestComponent build();
+    }
 }

@@ -19,15 +19,17 @@ public class EventDispatcher {
                 String eventType = annotation.value();
                 method.setAccessible(true);
                 handlers
-                        .computeIfAbsent(eventType, k -> new ArrayList<>())
-                        .add(new MethodInvoker(listener, method));
+                    .computeIfAbsent(eventType, k -> new ArrayList<>())
+                    .add(new MethodInvoker(listener, method));
             }
         }
     }
 
     public void emit(Map<String, Object> event) {
         Object typeObj = event.get("type");
-        if (!(typeObj instanceof String type)) return;
+        if (!(typeObj instanceof String type)) {
+            return;
+        }
 
         List<MethodInvoker> invokers = handlers.get(type);
         if (invokers != null) {
@@ -42,6 +44,7 @@ public class EventDispatcher {
     }
 
     private static class MethodInvoker {
+
         private final Object target;
         private final Method method;
 
@@ -52,7 +55,7 @@ public class EventDispatcher {
 
         public void invoke(Map<String, Object> data) throws Exception {
             if (method.getParameterCount() == 1 &&
-                    method.getParameterTypes()[0].isAssignableFrom(Map.class)) {
+                method.getParameterTypes()[0].isAssignableFrom(Map.class)) {
                 method.invoke(target, data);
             } else {
                 method.invoke(target);

@@ -18,64 +18,63 @@ import java.util.Map;
 @Singleton
 public class PersistenceManager {
 
-  private final Path filePath = Path.of("data/Settings.json");
-  private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
-  private Map<String, JsonElement> dataCache;
+    private final Path filePath = Path.of("data/Settings.json");
+    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+    private Map<String, JsonElement> dataCache;
 
-  public PersistenceManager() {
-    load();
-  }
+    public PersistenceManager() {
+        load();
+    }
 
-  private void load() {
-    if (Files.exists(filePath)) {
-      try (Reader reader = Files.newBufferedReader(filePath)) {
-        Type type = new TypeToken<Map<String, JsonElement>>() {
-        }.getType();
-        this.dataCache = gson.fromJson(reader, type);
-        if (this.dataCache == null) {
-          this.dataCache = new HashMap<>();
+    private void load() {
+        if (Files.exists(filePath)) {
+            try (Reader reader = Files.newBufferedReader(filePath)) {
+                Type type = new TypeToken<Map<String, JsonElement>>() {
+                }.getType();
+                this.dataCache = gson.fromJson(reader, type);
+                if (this.dataCache == null) {
+                    this.dataCache = new HashMap<>();
+                }
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to load JSON file", e);
+            }
+        } else {
+            this.dataCache = new HashMap<>();
         }
-      } catch (IOException e) {
-        throw new RuntimeException("Failed to load JSON file", e);
-      }
-    } else {
-      this.dataCache = new HashMap<>();
     }
-  }
 
-  public <T> void put(String key, T value) {
-    System.out.println("Saved Token");
-    dataCache.put(key, gson.toJsonTree(value));
-    save();
-  }
-
-  public <T> T get(String key, Class<T> type) {
-    JsonElement element = dataCache.get(key);
-    if (element == null) {
-      return null;
+    public <T> void put(String key, T value) {
+        dataCache.put(key, gson.toJsonTree(value));
+        save();
     }
-    return gson.fromJson(element, type);
-  }
 
-  public void remove(String key) {
-    dataCache.remove(key);
-    save();
-  }
-
-  public boolean contains(String key) {
-    return dataCache.containsKey(key);
-  }
-
-  private void save() {
-    try {
-      Files.createDirectories(filePath.getParent());
-
-      try (BufferedWriter writer = Files.newBufferedWriter(filePath)) {
-        gson.toJson(dataCache, writer);
-        writer.flush();
-      }
-    } catch (IOException e) {
-      throw new RuntimeException("Failed to save JSON file", e);
+    public <T> T get(String key, Class<T> type) {
+        JsonElement element = dataCache.get(key);
+        if (element == null) {
+            return type == Boolean.class ? type.cast(false) : null;
+        }
+        return gson.fromJson(element, type);
     }
-  }
+
+    public void remove(String key) {
+        dataCache.remove(key);
+        save();
+    }
+
+    public boolean contains(String key) {
+        return dataCache.containsKey(key);
+    }
+
+    private void save() {
+        try {
+            Files.createDirectories(filePath.getParent());
+
+            try (BufferedWriter writer = Files.newBufferedWriter(filePath)) {
+                gson.toJson(dataCache, writer);
+                writer.flush();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to save JSON file", e);
+        }
+    }
 }

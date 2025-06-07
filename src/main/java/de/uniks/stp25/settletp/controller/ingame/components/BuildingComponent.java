@@ -43,6 +43,11 @@ public class BuildingComponent extends BoardElementComponent {
     private Node hitboxShape;     // circle that is always present (for picking & optional outline)
     private Node buildingShape;   // circle or rectangle – only present if showBuilding == true
 
+    private boolean previewEnabled = false;
+    private Color previewColor = Color.DARKGRAY;
+    private BuildingType previewType = BuildingType.NONE;
+    private boolean showHitboxOriginal = false;
+
     /**
      * Fill colour used to visualise this building when {@link #showBuilding} is enabled. The colour
      * is injected by the board renderer based on the owning player's colour.
@@ -108,8 +113,8 @@ public class BuildingComponent extends BoardElementComponent {
      * Configure this component as an already placed building (settlement or city).
      */
     public void configureAsBuilding(BuildingType type,
-                                    double baseSize,
-                                    Color playerColor) {
+        double baseSize,
+        Color playerColor) {
         setBuildingType(type);
         setBaseSize(baseSize);
         this.buildingColor = (playerColor != null) ? playerColor : Color.BEIGE;
@@ -118,7 +123,9 @@ public class BuildingComponent extends BoardElementComponent {
         render();
     }
 
-    /** Convenience overload preserving previous behaviour. */
+    /**
+     * Convenience overload preserving previous behaviour.
+     */
     public void configureAsBuilding(BuildingType type, double baseSize) {
         configureAsBuilding(type, baseSize, null);
     }
@@ -191,7 +198,65 @@ public class BuildingComponent extends BoardElementComponent {
             }
             event.consume();
         });
+        // Reattach preview handlers after rendering to keep hover behavior active
+        if (previewEnabled) {
+            attachPreviewHandlers();
+        }
 
+    }
+
+    /* ------------------------------------------------ preview API ------------------------- */
+
+    /**
+     * Enables a hover preview that temporarily shows the building in the given color when the mouse
+     * pointer moves over the hitbox. Only has an effect if this component is currently configured
+     * as a hitbox (no building visible).
+     */
+    public void enablePreview(Color color, BuildingType type) {
+        this.previewEnabled = true;
+        this.previewColor = color != null ? color : Color.DARKGRAY;
+        this.previewType = type;
+        attachPreviewHandlers();
+    }
+
+    /**
+     * Disables the hover preview and reverts to the original hitbox state.
+     */
+    public void disablePreview() {
+        this.previewEnabled = false;
+        detachPreviewHandlers();
+        // Reset to plain hitbox state so the next preview activation works on this component.
+        this.type = BuildingType.NONE;
+        this.showBuilding = false;
+        this.showHitbox = false;
+        render();
+    }
+
+    /**
+     * Attach the hover handlers that render the preview image when the mouse pointer moves over
+     * this component.  The handlers are registered on the component itself instead of the
+     * (re-created) hitbox shape so they remain intact even when {@link #render()} is called and the
+     * hitbox gets replaced.  This avoids the situation where the handlers silently disappear after
+     * the first hover event (because they were attached to the old hitbox instance).
+     */
+    private void attachPreviewHandlers() {
+        if (getOnMouseEntered() == null) {
+            setOnMouseEntered(e -> {
+                if (previewEnabled) {
+                    configureAsBuilding(previewType, baseSize, previewColor);
+                }
+            });
+            setOnMouseExited(e -> {
+                if (previewEnabled) {
+                    configureAsHitbox(baseSize, false);
+                }
+            });
+        }
+    }
+
+    private void detachPreviewHandlers() {
+        setOnMouseEntered(null);
+        setOnMouseExited(null);
     }
 
     /**

@@ -57,7 +57,7 @@ public class GameService {
      * @return An Observable emitting the updated Game object.
      */
     public Observable<Game> updateGame(String gameID, String name, String owner,
-        String gamePassword, Boolean started) {
+        String gamePassword, boolean started) {
         return this.gamesRepository.updateGame(gameID,
             new UpdateGameDto(name, owner, gamePassword, started));
     }
