@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
@@ -24,6 +25,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
@@ -31,6 +33,10 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.control.CheckBox;
+import javafx.scene.image.ImageView;
+import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import javax.inject.Inject;
@@ -54,6 +60,8 @@ public class InGameController extends SimpleController {
     @FXML
     public Button chatButton;
     @FXML
+    public StackPane overlayPane;
+    @FXML
     public HBox gameOverlayBox;
     // Pane that hosts the rendered board (formerly mapBox in FXML)
     @FXML
@@ -64,8 +72,38 @@ public class InGameController extends SimpleController {
     public ListView<User> playersList;
     @FXML
     public HBox hudBarBox;
+    @FXML
+    public ImageView chatIcon;
+    @FXML
+    public CheckBox toggleSoundButton;
+    @FXML
+    public ImageView profileImage;
+    @FXML
+    public Label username;
+    @FXML
+    public Label resourceFoodLabel;
+    @FXML
+    public Label resourceBiofiberLabel;
+    @FXML
+    public Label resourceCarbonfiberLabel;
+    @FXML
+    public Label resourceAlloysLabel;
+    @FXML
+    public Label resourceHeliumLabel;
+    @FXML
+    public Label structureHyperlaneLabel;
+    @FXML
+    public Label structureOutpostLabel;
+    @FXML
+    public Label structureStarbaseLabel;
+    @FXML
+    public Label turnLabel;
+    @FXML
+    public Button burgerMenuButton;
 
     // -------- Board rendering helpers --------
+    @Inject
+    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
     public Provider<HexTileComponent> tileComponentProvider;
 
@@ -95,6 +133,8 @@ public class InGameController extends SimpleController {
 
     @Inject
     de.uniks.stp25.settletp.model.token.TokenProvider tokenProvider;
+
+    BurgerMenuComponent burgerMenuComponent;
 
     @Inject
     public InGameController() {
@@ -151,6 +191,18 @@ public class InGameController extends SimpleController {
         setupBoardRendering();
     }
 
+    @OnRender(2)
+    public void renderSoundToggle() {
+        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setOnAction(this::handleSoundButton);
+    }
+
+    private void handleSoundButton(ActionEvent event) {
+        boolean muted = toggleSoundButton.isSelected();
+        tokenProvider.setMuted(muted);
+        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
+    }
+
     private void renderBoard() {
         if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
             return;
@@ -164,6 +216,15 @@ public class InGameController extends SimpleController {
             buildingProvider,
             roadProvider
         );
+    }
+
+    @OnRender(1)
+    public void prepareBurgerMenu() {
+        burgerMenuComponent = burgerMenuComponentProvider.get();
+        app.initAndRender(burgerMenuComponent, Map.of(
+            "parent", overlayPane,
+            "button", burgerMenuButton
+        ));
     }
 
     // ______ Event and Turn handler ________
