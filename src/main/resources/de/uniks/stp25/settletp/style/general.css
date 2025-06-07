@@ -92,12 +92,12 @@
 }
 
 .check-box {
-    -fx-background-image: url("../assets/icons/offline.png");
+    -fx-background-image: url("../assets/icons/checkbox-unchecked.png");
 }
 
 
 .check-box:selected {
-    -fx-background-image: url("../assets/icons/online.png");
+    -fx-background-image: url("../assets/icons/checkbox-checked.png");
 }
 
 .mute-Button {
