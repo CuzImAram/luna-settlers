@@ -1,5 +1,11 @@
 .background {
-    -fx-background-image: url("../assets/backgrounds/background_lobby.png");
+    -fx-background-image: url("../assets/map/map/background-map.png");
     -fx-background-position: top left;
     -fx-background-size: cover;
+}
+
+.hudpane {
+    -fx-background-color: rgba(6, 3, 23, 1);
+    -fx-border-color: rgba(10, 29, 55, 1);
+    -fx-border-width: 0 0 3 0;
 }
