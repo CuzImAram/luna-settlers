@@ -190,12 +190,10 @@
 
 .auth-button:hover {
     -fx-border-color: rgba(255, 255, 255, 0.7);
-    -fx-cursor: hand;
 }
 
 .auth-button-red:hover {
     -fx-border-color: rgba(255, 255, 255, 0.7);
-    -fx-cursor: hand;
 }
 
 .add-button {
@@ -215,7 +213,6 @@
 
 .add-button:hover {
     -fx-border-color: rgba(255, 255, 255, 0.7);
-    -fx-cursor: hand;
 }
 
 .burger-menu-button {
@@ -245,12 +242,10 @@
 
 .burger-menu-bottom-button:hover {
     -fx-border-color: rgba(255, 255, 255, 0.7);
-    -fx-cursor: hand;
 }
 
 .burger-menu-button:hover {
     -fx-border-color: rgba(255, 255, 255, 0.7);
-    -fx-cursor: hand;
 }
 
 .message-bar .text {
