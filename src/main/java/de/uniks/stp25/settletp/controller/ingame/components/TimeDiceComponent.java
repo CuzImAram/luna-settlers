@@ -17,6 +17,7 @@ import javafx.scene.shape.Line;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.jetbrains.annotations.NotNull;
 
@@ -69,7 +70,8 @@ public class TimeDiceComponent extends VBox {
     public TimeDiceComponent() {
     }
 
-    public void prepare() {
+    @OnRender
+    public void render() {
         parentBox.getChildren().add(this);
 
         if (underLine != null) {

@@ -235,7 +235,6 @@ public class InGameController extends SimpleController {
     public void prepareTimeDice() {
         timeDiceComponent = timeDiceComponentProvider.get();
         app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
-        timeDiceComponent.prepare();
     }
 
     // ______ Event and Turn handler ________
