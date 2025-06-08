@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
@@ -106,7 +107,8 @@ public class InGameController extends SimpleController {
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
     public Provider<HexTileComponent> tileComponentProvider;
-
+    @Inject
+    public Provider<TimeDiceComponent> timeDiceComponentProvider;
     @Inject
     public Provider<RoadComponent> roadProvider;
     @Inject
@@ -135,6 +137,7 @@ public class InGameController extends SimpleController {
     de.uniks.stp25.settletp.model.token.TokenProvider tokenProvider;
 
     BurgerMenuComponent burgerMenuComponent;
+    TimeDiceComponent timeDiceComponent;
 
     @Inject
     public InGameController() {
@@ -226,6 +229,13 @@ public class InGameController extends SimpleController {
             "button", burgerMenuButton
         ));
         burgerMenuComponent.prepare();
+    }
+
+    @OnRender(1)
+    public void prepareTimeDice() {
+        timeDiceComponent = timeDiceComponentProvider.get();
+        app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
+        timeDiceComponent.prepare();
     }
 
     // ______ Event and Turn handler ________

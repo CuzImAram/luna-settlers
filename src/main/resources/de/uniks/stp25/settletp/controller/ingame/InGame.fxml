@@ -203,35 +203,6 @@
                             </font>
                         </Label>
                         <Region HBox.hgrow="ALWAYS" />
-                        <HBox prefHeight="100.0" prefWidth="200.0">
-                            <children>
-                                <ImageView fitHeight="105.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
-                                    <image>
-                                        <Image url="@../../assets/overlay/nixie-0.png" />
-                                    </image>
-                                </ImageView>
-                                <ImageView fitHeight="105.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
-                                    <image>
-                                        <Image url="@../../assets/overlay/nixie-0.png" />
-                                    </image>
-                                </ImageView>
-                                <ImageView fitHeight="113.0" fitWidth="54.0" pickOnBounds="true" preserveRatio="true">
-                                    <image>
-                                        <Image url="@../../assets/overlay/nixie-colon.png" />
-                                    </image>
-                                </ImageView>
-                                <ImageView fitHeight="105.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
-                                    <image>
-                                        <Image url="@../../assets/overlay/nixie-0.png" />
-                                    </image>
-                                </ImageView>
-                                <ImageView fitHeight="105.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
-                                    <image>
-                                        <Image url="@../../assets/overlay/nixie-0.png" />
-                                    </image>
-                                </ImageView>
-                            </children>
-                        </HBox>
                     </children>
                     <opaqueInsets>
                         <Insets />
