@@ -1,5 +1,4 @@
-.dynamic-line {
+.underline {
     -fx-stroke: white;
-    -fx-effect: dropshadow(gaussian, gray, 5, 0.5, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgb(255, 255, 255, 0.5), 3, 0, 3, 4);
 }
-
