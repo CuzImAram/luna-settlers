@@ -12,6 +12,8 @@ import javafx.fxml.FXML;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Line;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
@@ -19,7 +21,7 @@ import org.fulib.fx.annotation.param.Param;
 import org.jetbrains.annotations.NotNull;
 
 @Component(view = "TimeDiceComponent.fxml")
-public class TimeDiceComponent extends HBox {
+public class TimeDiceComponent extends VBox {
 
     private static final AppLogger log = AppLogger.of(TimeDiceComponent.class);
 
@@ -33,6 +35,8 @@ public class TimeDiceComponent extends HBox {
     public ImageView nixie3;
     @FXML
     public HBox clockDice;
+    @FXML // Added FXML annotation
+    public Line underLine;
 
     @Param("parent")
     public HBox parentBox;
@@ -57,6 +61,8 @@ public class TimeDiceComponent extends HBox {
     private boolean isCountdownRunning = false;
     private boolean diceAnimationCompleted = false;
 
+    // Store last dice values for hover exit
+    private int lastDiceVal0, lastDiceVal1, lastDiceVal2, lastDiceVal3;
 
     @Inject
     public TimeDiceComponent() {
@@ -64,7 +70,53 @@ public class TimeDiceComponent extends HBox {
 
     public void prepare() {
         parentBox.getChildren().add(this);
-        initializeTimerAndStartCountdown(); // Initial setup and start of the countdown
+
+        if (underLine != null) {
+            underLine.setVisible(false); // Ensure line is initially invisible
+        } else {
+            log.warn("FXML Injection",
+                "dynamicLine is null. Check FXML file for fx:id='dynamicLine'.");
+        }
+
+        initializeTimerAndStartCountdown();
+
+        clockDice.setOnMouseEntered(event -> {
+            if (isCountdownRunning) { // Only show hover effect if timer is running
+                if (underLine != null) {
+                    underLine.setVisible(true);
+                }
+                // Set nixies to 0 only if timer is running and dice are not actively shuffling
+                if (shuffleTimeline == null
+                    || shuffleTimeline.getStatus() != Animation.Status.RUNNING) {
+                    loadNixie(0, 0);
+                    loadNixie(1, 0);
+                    loadNixie(2, 0);
+                    loadNixie(3, 0);
+                }
+            }
+        });
+
+        clockDice.setOnMouseExited(event -> {
+            if (underLine != null) {
+                underLine.setVisible(false); // Always hide line on exit
+            }
+
+            // Restore nixie display based on the component's actual current state
+            if (shuffleTimeline != null
+                && shuffleTimeline.getStatus() == Animation.Status.RUNNING) {
+                // If dice are actively shuffling, do nothing; shuffleAllDigits will handle display.
+            } else if (isCountdownRunning) {
+                updateNixieTimeDisplay(currentTime);
+            } else if (diceAnimationCompleted) {
+                loadNixie(0, lastDiceVal0);
+                loadNixie(1, lastDiceVal1);
+                loadNixie(2, lastDiceVal2);
+                loadNixie(3, lastDiceVal3);
+            } else {
+                // Default case: Timer not running, dice not completed (e.g., timer expired)
+                updateNixieTimeDisplay(currentTime != null ? currentTime : Duration.ZERO);
+            }
+        });
 
         clockDice.setOnMouseClicked(actionEvent -> {
             // Enhanced logging for better state understanding on click
@@ -219,8 +271,24 @@ public class TimeDiceComponent extends HBox {
                 "Nixie " + nixiePos + " stopped at " + nixieNum + ". Stop Multiplier: "
                     + stopMultiplier);
 
+            // Store the final values for hover exit restoration
+            switch (nixiePos) {
+                case 0:
+                    lastDiceVal0 = nixieNum;
+                    break;
+                case 1:
+                    lastDiceVal1 = nixieNum;
+                    break;
+                case 2:
+                    lastDiceVal2 = nixieNum;
+                    break;
+                case 3:
+                    lastDiceVal3 = nixieNum;
+                    break;
+            }
+
             if (isLastStop) {
-                if (shuffleTimeline != null) { // Ensure shuffleTimeline exists
+                if (shuffleTimeline != null) {
                     shuffleTimeline.stop();
                 }
                 diceAnimationCompleted = true;
