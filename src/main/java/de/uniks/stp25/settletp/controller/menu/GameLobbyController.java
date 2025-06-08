@@ -105,6 +105,7 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
+        toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
         app.stage().setMaximized(true);
     }
@@ -197,8 +198,9 @@ public class GameLobbyController extends SimpleController {
     }
 
     private void handleSoundButton(ActionEvent event) {
-        tokenProvider.setMuted(!tokenProvider.isMuted());
-        log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
+        boolean muted = toggleSoundButton.isSelected();
+        tokenProvider.setMuted(muted);
+        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
     @OnRender(1)
@@ -532,3 +534,4 @@ public class GameLobbyController extends SimpleController {
     }
 
 }
+

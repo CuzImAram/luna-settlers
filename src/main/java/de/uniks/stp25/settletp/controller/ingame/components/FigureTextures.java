@@ -25,8 +25,8 @@ final class FigureTextures {
 
     private static Image loadImage(BuildingType type) {
         String filename = switch (type) {
-            case SETTLEMENT -> "structure-outpost2.png";
-            case CITY -> "structure-starbase2.png";
+            case SETTLEMENT -> "structure-outpost.png";
+            case CITY -> "structure-starbase.png";
             default -> null;
         };
         if (filename == null) {
