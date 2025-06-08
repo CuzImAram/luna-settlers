@@ -74,12 +74,7 @@ public class TimeDiceComponent extends VBox {
     public void render() {
         parentBox.getChildren().add(this);
 
-        if (underLine != null) {
-            underLine.setVisible(false); // Ensure line is initially invisible
-        } else {
-            log.warn("FXML Injection",
-                "underLine is null. Check FXML file for fx:id='underLine'."); // Corrected fx:id in log message
-        }
+        underLine.setVisible(false); // Ensure line is initially invisible
 
         initializeTimerAndStartCountdown();
 
@@ -107,19 +102,19 @@ public class TimeDiceComponent extends VBox {
             }
 
             // Restore nixie display based on the component's actual current state
-            if (shuffleTimeline != null
-                && shuffleTimeline.getStatus() == Animation.Status.RUNNING) {
-                // If dice are actively shuffling, do nothing; shuffleAllDigits will handle display.
-            } else if (isCountdownRunning) {
-                updateNixieTimeDisplay(currentTime);
-            } else if (diceAnimationCompleted) {
-                loadNixie(0, lastDiceVal0);
-                loadNixie(1, lastDiceVal1);
-                loadNixie(2, lastDiceVal2);
-                loadNixie(3, lastDiceVal3);
-            } else {
-                // Default case: Timer not running, dice not completed (e.g., timer expired)
-                updateNixieTimeDisplay(currentTime != null ? currentTime : Duration.ZERO);
+            if (shuffleTimeline == null
+                || shuffleTimeline.getStatus() != Animation.Status.RUNNING) {
+                if (isCountdownRunning) {
+                    updateNixieTimeDisplay(currentTime);
+                } else if (diceAnimationCompleted) {
+                    loadNixie(0, lastDiceVal0);
+                    loadNixie(1, lastDiceVal1);
+                    loadNixie(2, lastDiceVal2);
+                    loadNixie(3, lastDiceVal3);
+                } else {
+                    // Default case: Timer not running, dice not completed (e.g., timer expired)
+                    updateNixieTimeDisplay(currentTime != null ? currentTime : Duration.ZERO);
+                }
             }
         });
 
@@ -129,31 +124,33 @@ public class TimeDiceComponent extends VBox {
             if (shuffleTimeline != null) {
                 shuffleStatus = shuffleTimeline.getStatus().toString();
             }
-            log.info("Clock dice clicked.",
+            log.info("TimeDiceComponent: Clock dice clicked",
                 "Current State: isCountdownRunning=" + isCountdownRunning +
                     ", diceAnimationCompleted=" + diceAnimationCompleted +
                     ", shuffleTimelineStatus=" + shuffleStatus);
 
             if (isCountdownRunning) {
-                log.info("Countdown", "Stopping countdown and starting dice animation.");
+                log.info("TimeDiceComponent: Countdown",
+                    "Stopping countdown and starting dice animation");
                 stopCountdownLogic();
                 startAnimation();
             } else if (diceAnimationCompleted) {
-                log.info("Dice animation", "completed, restarting countdown.");
+                log.info("TimeDiceComponent: Dice animation", "Completed, restarting countdown");
                 initializeTimerAndStartCountdown();
             } else {
                 // This block handles cases where:
                 // 1. Timer has run out (isCountdownRunning=false, diceAnimationCompleted=false, shuffleTimeline likely not RUNNING).
                 // 2. Dice animation is currently in progress (startAnimation() will handle this by returning if already RUNNING).
-                log.info("Countdown",
-                    "not running and dice not completed, Attempting to start dice animation.");
+                log.info("TimeDiceComponent: Countdown",
+                    "Not running and dice not completed, Attempting to start dice animation");
                 startAnimation();
             }
         });
     }
 
     private void initializeTimerAndStartCountdown() {
-        log.info("Timer", "Initializing and starting countdown from " + TIME_TURN);
+        log.info("TimeDiceComponent: Timer",
+            "Initializing and starting countdown from " + TIME_TURN);
         currentTime = TIME_TURN;
         startOrRestartCountdownLogic();
     }
@@ -164,8 +161,8 @@ public class TimeDiceComponent extends VBox {
         }
         // Ensure currentTime is set before starting, typically by initializeTimerAndStartCountdown
         if (currentTime == null || currentTime.toMillis() <= 0) {
-            log.info("Timer",
-                "Current time is zero or invalid, resetting to TIME_TURN for countdown.");
+            log.info("TimeDiceComponent: Timer",
+                "Current time is zero or invalid, resetting to TIME_TURN for countdown");
             currentTime = TIME_TURN;
         }
         updateNixieTimeDisplay(currentTime);
@@ -175,7 +172,7 @@ public class TimeDiceComponent extends VBox {
             updateNixieTimeDisplay(currentTime);
             if (currentTime.toMillis() <= 0) {
                 stopCountdownLogic();
-                log.info("Timer", "Time's up!");
+                log.info("TimeDiceComponent: Timer", "Time's up!");
                 startAnimation(); // Automatically start dice animation when time is up
             }
         }));
@@ -183,7 +180,7 @@ public class TimeDiceComponent extends VBox {
         countdownTimeline.play();
         isCountdownRunning = true;
         diceAnimationCompleted = false; // Reset this flag whenever countdown starts/restarts
-        log.info("Timer",
+        log.info("TimeDiceComponent: Timer",
             "Countdown started/restarted. isCountdownRunning=true, diceAnimationCompleted=false");
     }
 
@@ -192,7 +189,7 @@ public class TimeDiceComponent extends VBox {
             countdownTimeline.stop();
         }
         isCountdownRunning = false;
-        log.info("Timer", "Countdown stopped. isCountdownRunning=false");
+        log.info("TimeDiceComponent: Timer", "Countdown stopped. isCountdownRunning=false");
     }
 
     private void updateNixieTimeDisplay(Duration duration) {
@@ -217,15 +214,15 @@ public class TimeDiceComponent extends VBox {
 
 
     private void startAnimation() {
-        log.info("Dice Animation", "startAnimation requested");
+        log.info("TimeDiceComponent: Dice Animation", "StartAnimation requested");
         if (shuffleTimeline != null && shuffleTimeline.getStatus() == Animation.Status.RUNNING) {
-            log.info("Dice Animation", "Animation already running, returning.");
+            log.info("TimeDiceComponent: Dice Animation", "Animation already running, returning");
             return;
         }
         // Reset stopped flags for dice animation
         Arrays.fill(stopped, false);
         diceAnimationCompleted = false; // Crucial: ensure this is false when dice animation (re)starts
-        log.info("Dice Animation", "Starting. diceAnimationCompleted=false");
+        log.info("TimeDiceComponent: Dice Animation", "Starting. diceAnimationCompleted=false");
 
         // Hide the line and reset hover flag when animation starts
         if (underLine != null) {
@@ -245,7 +242,8 @@ public class TimeDiceComponent extends VBox {
     private PauseTransition getPauseTransition() {
         PauseTransition pause = new PauseTransition(PAUSE_DURATION);
         pause.setOnFinished(e -> {
-            log.info("Dice Animation", "Initial pause finished, starting nixie stop sequence.");
+            log.info("TimeDiceComponent: Dice Animation",
+                "Initial pause finished, starting nixie stop sequence");
             final int finalSum = random.nextInt(11) + 2; // Sum from 2 to 12
 
             Timeline stopTimeline = new Timeline();
@@ -283,7 +281,7 @@ public class TimeDiceComponent extends VBox {
         timeline.getKeyFrames().add(new KeyFrame(DICE_STOP.multiply(stopMultiplier), ev -> {
             stopped[nixiePos] = true;
             loadNixie(nixiePos, nixieNum);
-            log.info("Nixie Stop",
+            log.info("TimeDiceComponent: Nixie Stop",
                 "Nixie " + nixiePos + " stopped at " + nixieNum + ". Stop Multiplier: "
                     + stopMultiplier);
 
@@ -308,7 +306,7 @@ public class TimeDiceComponent extends VBox {
                     shuffleTimeline.stop();
                 }
                 diceAnimationCompleted = true;
-                log.info("Dice Animation",
+                log.info("TimeDiceComponent: Dice Animation",
                     "All nixies stopped. Dice Animation Complete. Click clock to restart timer. diceAnimationCompleted=true");
             }
         }));

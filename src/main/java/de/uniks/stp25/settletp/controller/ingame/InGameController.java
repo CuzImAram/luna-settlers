@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
@@ -20,6 +21,7 @@ import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -101,10 +103,12 @@ public class InGameController extends SimpleController {
     public Label turnLabel;
     @FXML
     public Button burgerMenuButton;
+    @FXML
+    public VBox fullScreenVbox;
 
     // -------- Board rendering helpers --------
     @Inject
-    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
+    public Provider<HudComponent> hudComponentProvider;
     @Inject
     public Provider<HexTileComponent> tileComponentProvider;
     @Inject
@@ -135,9 +139,6 @@ public class InGameController extends SimpleController {
 
     @Inject
     de.uniks.stp25.settletp.model.token.TokenProvider tokenProvider;
-
-    BurgerMenuComponent burgerMenuComponent;
-    TimeDiceComponent timeDiceComponent;
 
     @Inject
     public InGameController() {
@@ -194,16 +195,13 @@ public class InGameController extends SimpleController {
         setupBoardRendering();
     }
 
-    @OnRender(2)
-    public void renderSoundToggle() {
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
-        toggleSoundButton.setOnAction(this::handleSoundButton);
-    }
-
-    private void handleSoundButton(ActionEvent event) {
-        boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
-        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
+    @OnRender
+    public void renderHud() {
+        HudComponent hudComponent = hudComponentProvider.get();
+        app.initAndRender(hudComponent, Map.of(
+            "parent", fullScreenVbox,
+            "parentOverlay", overlayPane
+        ));
     }
 
     private void renderBoard() {
@@ -222,18 +220,8 @@ public class InGameController extends SimpleController {
     }
 
     @OnRender(1)
-    public void prepareBurgerMenu() {
-        burgerMenuComponent = burgerMenuComponentProvider.get();
-        app.initAndRender(burgerMenuComponent, Map.of(
-            "parent", overlayPane,
-            "button", burgerMenuButton
-        ));
-        burgerMenuComponent.prepare();
-    }
-
-    @OnRender(1)
-    public void prepareTimeDice() {
-        timeDiceComponent = timeDiceComponentProvider.get();
+    public void renderTimeDice() {
+        TimeDiceComponent timeDiceComponent = timeDiceComponentProvider.get();
         app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
     }
 
