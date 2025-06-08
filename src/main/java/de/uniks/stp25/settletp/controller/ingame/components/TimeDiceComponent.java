@@ -53,7 +53,7 @@ public class TimeDiceComponent extends VBox {
         1); // Pause before dice stopping sequence
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
-    private static final Duration TIME_TURN = Duration.seconds(5); // Total turn time in sec
+    private static final Duration TIME_TURN = Duration.seconds(90); // Total turn time in sec
 
     // Countdown timer constants and variables
     private Duration currentTime;
@@ -63,6 +63,7 @@ public class TimeDiceComponent extends VBox {
 
     // Store last dice values for hover exit
     private int lastDiceVal0, lastDiceVal1, lastDiceVal2, lastDiceVal3;
+    private boolean isHoveringClockDice = false; // New flag for hover state
 
     @Inject
     public TimeDiceComponent() {
@@ -75,13 +76,14 @@ public class TimeDiceComponent extends VBox {
             underLine.setVisible(false); // Ensure line is initially invisible
         } else {
             log.warn("FXML Injection",
-                "dynamicLine is null. Check FXML file for fx:id='dynamicLine'.");
+                "underLine is null. Check FXML file for fx:id='underLine'."); // Corrected fx:id in log message
         }
 
         initializeTimerAndStartCountdown();
 
         clockDice.setOnMouseEntered(event -> {
             if (isCountdownRunning) { // Only show hover effect if timer is running
+                isHoveringClockDice = true; // Set hover flag
                 if (underLine != null) {
                     underLine.setVisible(true);
                 }
@@ -97,6 +99,7 @@ public class TimeDiceComponent extends VBox {
         });
 
         clockDice.setOnMouseExited(event -> {
+            isHoveringClockDice = false; // Clear hover flag
             if (underLine != null) {
                 underLine.setVisible(false); // Always hide line on exit
             }
@@ -191,6 +194,11 @@ public class TimeDiceComponent extends VBox {
     }
 
     private void updateNixieTimeDisplay(Duration duration) {
+        // If hovering while countdown is running, don't update display with time
+        if (isHoveringClockDice && isCountdownRunning) {
+            return;
+        }
+
         long totalSeconds = (long) duration.toSeconds();
         if (totalSeconds < 0) {
             totalSeconds = 0; // Display 00:00 if time is negative
@@ -216,6 +224,12 @@ public class TimeDiceComponent extends VBox {
         Arrays.fill(stopped, false);
         diceAnimationCompleted = false; // Crucial: ensure this is false when dice animation (re)starts
         log.info("Dice Animation", "Starting. diceAnimationCompleted=false");
+
+        // Hide the line and reset hover flag when animation starts
+        if (underLine != null) {
+            underLine.setVisible(false);
+        }
+        isHoveringClockDice = false;
 
         shuffleTimeline = new Timeline(new KeyFrame(SHUFFLE_INTERVAL, e -> shuffleAllDigits()));
         shuffleTimeline.setCycleCount(Timeline.INDEFINITE);
