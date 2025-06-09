@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -10,6 +9,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
+import static org.testfx.api.FxAssert.verifyThat;
+import static org.testfx.util.NodeQueryUtils.hasText;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -151,6 +152,53 @@ public class MainLobbyControllerTest extends ControllerTest {
     Platform.runLater(() -> gamesSubject.onNext(deleteEvent));
     waitForFxEvents();
     assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
+  }
+
+  @Test
+  public void testGamesSortedByStatus(){
+    // see if two games get sorted into their respected lists
+    assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
+    assertEquals(0, mainLobbyController.runningGamesListView.getItems().size());
+
+    Event<Game> createEventOne = new Event<>("games.created", TestConstants.GAME_1);
+    Event<Game> createEventTwo = new Event<>("games.created", TestConstants.GAME_2);
+    Event<Game> createEventThree = new Event<>("games.created", TestConstants.GAME_3);
+
+    Platform.runLater(() -> gamesSubject.onNext(createEventOne));
+    Platform.runLater(() -> gamesSubject.onNext(createEventTwo));
+    Platform.runLater(() -> gamesSubject.onNext(createEventThree));
+    waitForFxEvents();
+
+    assertEquals(2, mainLobbyController.openGamesListView.getItems().size());
+    assertEquals(1, mainLobbyController.runningGamesListView.getItems().size());
+
+    //also looks up if the latest game is the first in the ListView
+    assertEquals(GAME_1, mainLobbyController.openGamesListView.getItems().getLast());
+    assertEquals(GAME_3, mainLobbyController.openGamesListView.getItems().getFirst());
+  }
+
+  @Test
+  public void testOpenLabel() {
+    //tests if "Being Created" pops up
+    assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
+    Event<Game> createEventOne = new Event<>("games.created", TestConstants.GAME_1);
+    Platform.runLater(() -> gamesSubject.onNext(createEventOne));
+
+    waitForFxEvents();
+
+    verifyThat("#statusLabel", hasText("Being Created"));
+  }
+
+  @Test
+  public void testRunningLabel() {
+    //tests if "Running" pops up
+    assertEquals(0, mainLobbyController.runningGamesListView.getItems().size());
+    Event<Game> createEvent = new Event<>("games.created", TestConstants.GAME_2);
+    Platform.runLater(() -> gamesSubject.onNext(createEvent));
+
+    waitForFxEvents();
+
+    verifyThat("#statusLabel", hasText("Running"));
   }
 
   @Test

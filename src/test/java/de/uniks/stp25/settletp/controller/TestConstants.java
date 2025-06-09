@@ -31,6 +31,26 @@ public class TestConstants {
           false
   );
 
+  public static final Game GAME_2 = new Game(
+          "0",
+          "0",
+          "game2",
+          "GAME_2",
+          OWN_USER._id(),
+          0,
+          true
+  );
+
+  public static final Game GAME_3 = new Game(
+          "0",
+          "1",
+          "game1",
+          "GAME_1",
+          OWN_USER._id(),
+          0,
+          false
+  );
+
   public static final Member GAME_1_MEMBER_1 = new Member(
       "0",
       "0",

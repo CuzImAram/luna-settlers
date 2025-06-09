@@ -101,10 +101,8 @@ public class MainLobbyController extends SimpleController {
 
   @Inject
   public GameService gameService;
-
   @Inject
   public UserService userService;
-
   @Inject
   FriendsService friendsService;
   @Inject
@@ -157,6 +155,11 @@ public class MainLobbyController extends SimpleController {
   public void render() {
     app.stage().setMaximized(true);
     toggleSoundButton.setOnAction(this::handleSoundButton);
+    searchButton.setOnAction(this::handleSearchButton);
+  }
+
+  private void handleSearchButton(ActionEvent event) {
+    // TODO: toggle Textfield and Header
   }
 
   @OnRender(1)
