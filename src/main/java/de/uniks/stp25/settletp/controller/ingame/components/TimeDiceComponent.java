@@ -4,7 +4,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Random;
-import javafx.animation.Animation;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
@@ -42,19 +42,24 @@ public class TimeDiceComponent extends VBox {
     @Param("parent")
     public HBox parentBox;
 
-    private Timeline shuffleTimeline;
     private final Random random = new Random();
     // track which nixies have been stopped
     private final boolean[] stopped = new boolean[4];
     private static final String IMAGE_PATH_FORMAT = "/de/uniks/stp25/settletp/assets/overlay/nixie-%d.png";
 
     // timing constants
-    private static final Duration SHUFFLE_INTERVAL = Duration.millis(50);
-    private static final Duration PAUSE_DURATION = Duration.seconds(
-        1); // Pause before dice stopping sequence
+    private static final Duration INITIAL_SHUFFLE_INTERVAL = Duration.millis(
+        10); // Start interval
+    private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
+        10); // Shuffle loop
+    private static final Duration MAX_SHUFFLE_INTERVAL = Duration.millis(
+        250); // Maximum interval
+    private static final Duration DURATION_ANIMATION = Duration.seconds(
+        4); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
-    private static final Duration TIME_TURN = Duration.seconds(90); // Total turn time in sec
+    private static final Duration TIME_TURN = Duration.seconds(
+        90); // Total turn time in sec
 
     // Countdown timer constants and variables
     private Duration currentTime;
@@ -64,12 +69,28 @@ public class TimeDiceComponent extends VBox {
 
     // Store last dice values for hover exit
     private int lastDiceVal0, lastDiceVal1, lastDiceVal2, lastDiceVal3;
-    private boolean isHoveringClockDice = false; // New flag for hover state
+    private boolean isHoveringClockDice = false; // flag for hover state
 
+    // Fields for dynamic shuffle interval
+    private boolean isShufflingActive = false;
+    private long animationStartTimeNanos;
+    // New fields for per-nixie shuffle logic
+    private long[] nixieLastShuffleTimeNanos;
+    private Duration[] nixieStopTimesFromAnimationStart;
+
+    /**
+     * Constructor for the TimeDiceComponent. This constructor is used by the Dagger dependency
+     * injection framework.
+     */
     @Inject
     public TimeDiceComponent() {
     }
 
+    /**
+     * Called when the component is rendered by the FulibFX framework. This method adds the
+     * component to its parent, initializes the underline visibility, sets up mouse event handlers
+     * for the clock dice, and starts the initial countdown.
+     */
     @OnRender
     public void render() {
         parentBox.getChildren().add(this);
@@ -85,8 +106,7 @@ public class TimeDiceComponent extends VBox {
                     underLine.setVisible(true);
                 }
                 // Set nixies to 0 only if timer is running and dice are not actively shuffling
-                if (shuffleTimeline == null
-                    || shuffleTimeline.getStatus() != Animation.Status.RUNNING) {
+                if (!isShufflingActive) { // Changed from shuffleTimeline check
                     loadNixie(0, 0);
                     loadNixie(1, 0);
                     loadNixie(2, 0);
@@ -97,13 +117,13 @@ public class TimeDiceComponent extends VBox {
 
         clockDice.setOnMouseExited(event -> {
             isHoveringClockDice = false; // Clear hover flag
+            // Directly ensure underline is hidden on mouse exit, regardless of other states.
             if (underLine != null) {
-                underLine.setVisible(false); // Always hide line on exit
+                underLine.setVisible(false);
             }
 
             // Restore nixie display based on the component's actual current state
-            if (shuffleTimeline == null
-                || shuffleTimeline.getStatus() != Animation.Status.RUNNING) {
+            if (!isShufflingActive) { // Changed from shuffleTimeline check
                 if (isCountdownRunning) {
                     updateNixieTimeDisplay(currentTime);
                 } else if (diceAnimationCompleted) {
@@ -120,10 +140,8 @@ public class TimeDiceComponent extends VBox {
 
         clockDice.setOnMouseClicked(actionEvent -> {
             // Enhanced logging for better state understanding on click
-            String shuffleStatus = "null";
-            if (shuffleTimeline != null) {
-                shuffleStatus = shuffleTimeline.getStatus().toString();
-            }
+            String shuffleStatus =
+                isShufflingActive ? "ACTIVE" : "INACTIVE"; // Updated logging for shuffle status
             log.info("TimeDiceComponent: Clock dice clicked",
                 "Current State: isCountdownRunning=" + isCountdownRunning +
                     ", diceAnimationCompleted=" + diceAnimationCompleted +
@@ -148,6 +166,10 @@ public class TimeDiceComponent extends VBox {
         });
     }
 
+    /**
+     * Initializes the countdown timer to the full turn duration (TIME_TURN) and then starts the
+     * countdown logic.
+     */
     private void initializeTimerAndStartCountdown() {
         log.info("TimeDiceComponent: Timer",
             "Initializing and starting countdown from " + TIME_TURN);
@@ -155,6 +177,13 @@ public class TimeDiceComponent extends VBox {
         startOrRestartCountdownLogic();
     }
 
+    /**
+     * Manages the core countdown mechanism. If a countdown timeline already exists, it is stopped.
+     * Ensures currentTime is valid (resets to TIME_TURN if not). Creates a new Timeline that
+     * triggers every second: - Decrements currentTime. - Updates the nixie display. - If
+     * currentTime reaches zero, stops the countdown and starts the dice animation. Sets the
+     * timeline to run indefinitely and starts it. Updates countdown state flags.
+     */
     private void startOrRestartCountdownLogic() {
         if (countdownTimeline != null) {
             countdownTimeline.stop();
@@ -184,6 +213,10 @@ public class TimeDiceComponent extends VBox {
             "Countdown started/restarted. isCountdownRunning=true, diceAnimationCompleted=false");
     }
 
+    /**
+     * Stops the currently active countdown timeline, if one exists. Sets the isCountdownRunning
+     * flag to false.
+     */
     private void stopCountdownLogic() {
         if (countdownTimeline != null) {
             countdownTimeline.stop();
@@ -192,6 +225,13 @@ public class TimeDiceComponent extends VBox {
         log.info("TimeDiceComponent: Timer", "Countdown stopped. isCountdownRunning=false");
     }
 
+    /**
+     * Updates the nixie tube display to show the provided time duration. The display is not updated
+     * if the mouse is currently hovering over the clock dice and the countdown is running (to keep
+     * the "0000" hover effect).
+     *
+     * @param duration The time duration to display. If negative, 00:00 is shown.
+     */
     private void updateNixieTimeDisplay(Duration duration) {
         // If hovering while countdown is running, don't update display with time
         if (isHoveringClockDice && isCountdownRunning) {
@@ -213,10 +253,20 @@ public class TimeDiceComponent extends VBox {
     }
 
 
+    /**
+     * Starts the dice shuffling animation sequence. If an animation is already active
+     * (isShufflingActive is true), this method returns early. Resets the 'stopped' state for all
+     * nixies and marks diceAnimationCompleted as false. Hides the underline and resets the hover
+     * flag. Records the animation start time using System.nanoTime(). Sets isShufflingActive to
+     * true and initiates the first step of the shuffle animation by calling performShuffleStep().
+     * Finally, creates and plays a PauseTransition (via getPauseTransition) which will trigger the
+     * nixie stopping sequence after DURATION_ANIMATION.
+     */
     private void startAnimation() {
         log.info("TimeDiceComponent: Dice Animation", "StartAnimation requested");
-        if (shuffleTimeline != null && shuffleTimeline.getStatus() == Animation.Status.RUNNING) {
-            log.info("TimeDiceComponent: Dice Animation", "Animation already running, returning");
+        if (isShufflingActive) { // Changed from shuffleTimeline check
+            log.info("TimeDiceComponent: Dice Animation",
+                "Animation (shuffling) already active, returning");
             return;
         }
         // Reset stopped flags for dice animation
@@ -230,17 +280,35 @@ public class TimeDiceComponent extends VBox {
         }
         isHoveringClockDice = false;
 
-        shuffleTimeline = new Timeline(new KeyFrame(SHUFFLE_INTERVAL, e -> shuffleAllDigits()));
-        shuffleTimeline.setCycleCount(Timeline.INDEFINITE);
-        shuffleTimeline.play();
+        this.animationStartTimeNanos = System.nanoTime(); // Record animation start time
+        isShufflingActive = true; // Set shuffling as active
+
+        // Initialize per-nixie shuffle state
+        nixieLastShuffleTimeNanos = new long[4];
+        Arrays.fill(nixieLastShuffleTimeNanos, this.animationStartTimeNanos);
+        nixieStopTimesFromAnimationStart = new Duration[4];
+        for (int i = 0; i < 4; i++) {
+            nixieStopTimesFromAnimationStart[i] = DURATION_ANIMATION.add(DICE_STOP.multiply(i));
+        }
+
+        performShuffleStep(); // Start the new shuffle loop
 
         PauseTransition pause = getPauseTransition();
         pause.play();
     }
 
+    /**
+     * Creates and configures a PauseTransition that lasts for DURATION_ANIMATION. When this pause
+     * finishes, it triggers the sequence to stop the nixie tubes one by one. A random sum (2-12) is
+     * generated for the last two nixies. A new Timeline is created to schedule the stopping of each
+     * nixie tube using addNixieStopToTimeline, with each stop delayed by DICE_STOP relative to the
+     * previous one.
+     *
+     * @return A configured PauseTransition, ready to be played.
+     */
     @NotNull
     private PauseTransition getPauseTransition() {
-        PauseTransition pause = new PauseTransition(PAUSE_DURATION);
+        PauseTransition pause = new PauseTransition(DURATION_ANIMATION);
         pause.setOnFinished(e -> {
             log.info("TimeDiceComponent: Dice Animation",
                 "Initial pause finished, starting nixie stop sequence");
@@ -257,24 +325,78 @@ public class TimeDiceComponent extends VBox {
         return pause;
     }
 
-    private void shuffleAllDigits() {
-        if (!stopped[0]) {
-            loadNixie(0, random.nextInt(10));
+    /**
+     * Performs a single step in the dice shuffling animation. If the animation is not active
+     * (isShufflingActive is false), this method returns early. Calculates the elapsed time since
+     * the animation started. Calls shuffleAllDigits() to update the nixie tube displays. Calculates
+     * the delay for the next shuffle step using exponential interpolation: - The interval starts at
+     * INITIAL_SHUFFLE_INTERVAL. - It increases linearly towards MAX_SHUFFLE_INTERVAL over
+     * DURATION_ANIMATION. - Progress is clamped between 0.0 and 1.0. - The calculated interval is
+     * ensured to be at least 1ms. If the animation is still active, schedules the next call to
+     * performShuffleStep after the calculated delay using a new Timeline.
+     */
+    private void performShuffleStep() {
+        if (!isShufflingActive) {
+            return; // Stop shuffling if not active
         }
-        if (!stopped[1]) {
-            loadNixie(1, random.nextInt(10));
+
+        long nowNanos = System.nanoTime();
+        double elapsedTimeOverallMillis = (nowNanos - this.animationStartTimeNanos) / 1_000_000.0;
+
+        for (int nixieIndex = 0; nixieIndex < 4; nixieIndex++) {
+            if (!stopped[nixieIndex]) {
+                double actualStopTimeForNixieMillis = nixieStopTimesFromAnimationStart[nixieIndex].toMillis();
+
+                // If current time is past when this nixie should have stopped, skip shuffling it.
+                // The PauseTransition timeline will handle setting its final value.
+                if (elapsedTimeOverallMillis >= actualStopTimeForNixieMillis && actualStopTimeForNixieMillis > 0) {
+                    continue;
+                }
+
+                double progressToStop = 0.0;
+                if (actualStopTimeForNixieMillis > 0) { // Avoid division by zero if stop time is 0
+                    progressToStop = elapsedTimeOverallMillis / actualStopTimeForNixieMillis;
+                }
+                progressToStop = Math.max(0.0, Math.min(1.0, progressToStop)); // Clamp progress
+
+                double minIntervalMillis = INITIAL_SHUFFLE_INTERVAL.toMillis();
+                double maxIntervalMillis = MAX_SHUFFLE_INTERVAL.toMillis();
+
+                // Interval calculation: starts fast (minInterval), ends slow (maxInterval)
+                // Formula: MIN * (MAX/MIN)^progress
+                double currentRequiredIntervalMillis = minIntervalMillis * Math.pow(maxIntervalMillis / minIntervalMillis, progressToStop);
+                currentRequiredIntervalMillis = Math.max(1.0, currentRequiredIntervalMillis); // Ensure positive delay
+
+                long timeSinceLastShuffleNanos = nowNanos - nixieLastShuffleTimeNanos[nixieIndex];
+                double timeSinceLastShuffleMillis = timeSinceLastShuffleNanos / 1_000_000.0;
+
+                if (timeSinceLastShuffleMillis >= currentRequiredIntervalMillis) {
+                    loadNixie(nixieIndex, random.nextInt(10));
+                    nixieLastShuffleTimeNanos[nixieIndex] = nowNanos;
+                }
+            }
         }
-        if (!stopped[2]) {
-            loadNixie(2, random.nextInt(10));
-        }
-        if (!stopped[3]) {
-            loadNixie(3, random.nextInt(10));
+
+        // Schedule the next shuffle step if still active.
+        if (isShufflingActive) {
+            Timeline nextStepTimeline = new Timeline(
+                new KeyFrame(SHUFFLE_LOOP_INTERVAL, e -> performShuffleStep()));
+            nextStepTimeline.play();
         }
     }
 
     /**
      * Adds a KeyFrame to the given timeline that stops the specified nixie at a certain time, sets
      * its digit, and optionally stops the shuffle animation if this is the last nixie.
+     *
+     * @param timeline       The Timeline to which the KeyFrame will be added.
+     * @param nixiePos       The position index (0-3) of the nixie tube to be stopped.
+     * @param nixieNum       The final digit (0-9) to be displayed on the stopped nixie tube.
+     * @param stopMultiplier An integer multiplier for DICE_STOP, determining the delay before this
+     *                       nixie stops.
+     * @param isLastStop     A boolean indicating if this is the last nixie tube to be stopped in
+     *                       the sequence. If true, isShufflingActive is set to false and
+     *                       diceAnimationCompleted to true.
      */
     private void addNixieStopToTimeline(Timeline timeline, int nixiePos, int nixieNum,
         int stopMultiplier, boolean isLastStop) {
@@ -302,9 +424,7 @@ public class TimeDiceComponent extends VBox {
             }
 
             if (isLastStop) {
-                if (shuffleTimeline != null) {
-                    shuffleTimeline.stop();
-                }
+                isShufflingActive = false; // Stop the shuffling loop
                 diceAnimationCompleted = true;
                 log.info("TimeDiceComponent: Dice Animation",
                     "All nixies stopped. Dice Animation Complete. Click clock to restart timer. diceAnimationCompleted=true");
@@ -313,7 +433,13 @@ public class TimeDiceComponent extends VBox {
     }
 
     /**
-     * Loads and sets a nixie image for the given position and digit.
+     * Loads and sets a nixie image for the given position and digit. The image path is constructed
+     * using IMAGE_PATH_FORMAT and the nixieNum.
+     *
+     * @param nixiePos The position index (0-3) of the nixie tube to update.
+     * @param nixieNum The digit (0-9) to display on the nixie tube.
+     * @throws IllegalArgumentException if nixiePos is not 0, 1, 2, or 3.
+     * @throws NullPointerException     if the image resource cannot be found.
      */
     private void loadNixie(int nixiePos, int nixieNum) {
         Image img = new Image(Objects.requireNonNull(
@@ -336,3 +462,4 @@ public class TimeDiceComponent extends VBox {
         }
     }
 }
+
