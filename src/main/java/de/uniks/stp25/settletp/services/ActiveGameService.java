@@ -46,13 +46,15 @@ public class ActiveGameService {
 
 
     public void init() {
+        log.info("AGS", "Initializing ActiveGameService");
         currentUserId = tokenProvider.getCurrentUser()._id();
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
             expectedMove(newValue);
         });
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
+            log.info("AGS", "Found expected moves in active game");
             if (!activeGameCache.getExpectedMove().isEmpty()) {
-                ExpectedMove first = activeGameCache.getExpectedMove().get(0);
+                ExpectedMove first = activeGameCache.getExpectedMove().getFirst();
                 handleExpectedMoves(first);
                 log.info("AGS", "Expected move changed: {}", first);
             }
@@ -64,7 +66,10 @@ public class ActiveGameService {
 
     private void handleExpectedMoves(ExpectedMove expectedMove) {
         if (!expectedMove.players().contains(currentUserId)) {
-            return;
+            EventUtil event = new EventUtil(
+                    "not-my-turn"
+            );
+            eventDispatcher.emit(event.getEvent());
         } else {
             log.info("AGS", "Handling expected move: {}", expectedMove);
             String actionType = expectedMove.action();

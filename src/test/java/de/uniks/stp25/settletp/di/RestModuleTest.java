@@ -39,5 +39,6 @@ class RestModuleTest {
         assertNotNull(RestModule.provideMessagesRepository(retrofit));
         assertNotNull(RestModule.provideUserRepository(retrofit));
         assertNotNull(RestModule.provideFriendsRepository(retrofit));
+        assertNotNull(RestModule.providePioneersRepository(retrofit));
     }
 }
