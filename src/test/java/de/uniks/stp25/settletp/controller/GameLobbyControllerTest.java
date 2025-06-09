@@ -65,48 +65,79 @@ public class GameLobbyControllerTest extends ControllerTest {
         this.gameLobbyController = testComponent.gameLobbyController().get();
         gameLobbyController.game = GAME_1;
         // MOCK REST SERVICES
-        doReturn(Observable.never()).when(testComponent.gameMembersRepository())
-                .getGameMembers(any());
-        doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
-        doReturn(Observable.just(OWN_USER)).when(testComponent.userRepository())
+        doReturn(Observable.never())
+        doReturn(OWN_USER)
+                .when(testComponent.gameMembersRepository()).getGameMembers(any());
+        doReturn(Observable.just(OWN_USER))
+                .when(testComponent.tokenProvider()).getCurrentUser();
                 .getUserById(OWN_USER._id());
-        doReturn(Observable.just(USER_2)).when(testComponent.userRepository())
+                .when(testComponent.userRepository())
+                .when(testComponent.userRepository())
+        doReturn(Observable.just(USER_2))
+        // ensure ChatMessageComponent lookup of user names succeeds
                 .getUserById(USER_2._id());
-        // ensure ChatMessageComponent lookup of usernames succeeds
-        doReturn(Observable.just(OWN_USER)).when(testComponent.userService())
                 .getUserById(OWN_USER._id());
-        doReturn(Observable.just(USER_2)).when(testComponent.userService())
+        doReturn(Observable.just(USER_2))
+                .when(testComponent.userService())
                 .getUserById(USER_2._id());
-        doReturn(Observable.never()).when(testComponent.messagesRepository())
-                .getMessages(any(), any());
-        // ensure ChatMessageComponent lookup of member colors succeeds
-        doReturn(Observable.empty()).when(testComponent.gameMembersRepository())
-                .getGameMemberById(any(), any());
+        doReturn(Observable.never())
+                .when(testComponent.messagesRepository()).getMessages(any(), any());
+                .when(testComponent.userService())
+        doReturn(Observable.just(OWN_USER))
         // The GameLobby related UI does not use the list directly, but underlying components such
         // as the BurgerMenu might call the UserService as well. Stub both repository and service
         // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
         // subscriptions.
-        doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userRepository())
-                .getUsers();
-        doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userService())
-                .getUsers();
-        doReturn(Observable.never()).when(testComponent.friendsRepository())
-                .getFriends(any(), any());
+        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
+        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
+                .when(testComponent.userService()).getUsers();
+                .when(testComponent.userRepository()).getUsers();
+        doReturn(Observable.never())
+                .when(testComponent.friendsRepository()).getFriends(any(), any());
 
         // MOCK WEBSOCKET BUS for game cache update events
-        doReturn(gameSubject).when(testComponent.webSocketBus())
+        doReturn(gameSubject)
+                .when(testComponent.webSocketBus())
                 .gameEvents(any(java.util.function.Predicate.class));
 
         // MOCK WEBSOCKET BUS for member and chat message events
-        doReturn(membersSubject).when(testComponent.webSocketBus())
+        doReturn(membersSubject)
+                .when(testComponent.webSocketBus())
                 .memberEvents(any(java.util.function.Predicate.class));
-        doReturn(messagesSubject).when(testComponent.webSocketBus())
+        doReturn(messagesSubject)
+                .when(testComponent.webSocketBus())
                 .gameMessageEvents(any(java.util.function.Predicate.class));
+        doReturn(ownPlayerSubject)
+                .when(testComponent.webSocketBus())
+                .playerEvents(any(Predicate.class));
+        doReturn(stateSubject).when(testComponent.webSocketBus())
+                .stateEvents(any(Predicate.class));
+        doReturn(mapSubject)
+                .when(testComponent.webSocketBus())
+                .mapEvents(any(Predicate.class));
+        doReturn(buildingSubject)
+                .when(testComponent.webSocketBus())
+                .buildingEvents(any(Predicate.class));
+        doReturn(moveSubject)
+                .when(testComponent.webSocketBus())
+                .moveEvents(any(Predicate.class));
+        doReturn(Observable.just(List.of(PLAYER)))
+                .when(testComponent.pioneersRepository())
+                .getPlayers(GAME_1._id());
+        doReturn(Observable.just(new Map(
+                GAME_1._id(), null)))
+                .when(testComponent.pioneersRepository()).getMap(GAME_1._id());
+        doReturn(Observable.just(new State("0","1",  null)))
+                .when(testComponent.pioneersRepository()).getState(GAME_1._id());
 
         // reassign gameCache to use WebSocketBus-based cache
-        gameLobbyController.gameCache = new GameCache(GAME_1, gameLobbyController.disposables,
-                testComponent.webSocketBus(), testComponent.webSocketBus()
-                .gameEvents(event -> event.data()._id().equals(GAME_1._id())));
+        gameLobbyController.gameCache = new GameCache(
+                GAME_1,
+                gameLobbyController.disposables,
+                testComponent.webSocketBus(),
+                testComponent.webSocketBus().gameEvents(event ->
+                        event.data()._id().equals(GAME_1._id()))
+        );
         app.show(this.gameLobbyController);
         // prevent real navigation calls during tests
         lenient().doReturn(null).when(app).show(any(String.class));
@@ -187,16 +218,14 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> gameLobbyController.handleStartGameButton());
         waitForFxEvents();
 
-        // simulate server event with game startet = true
-        Game startedGame = new Game(
-                GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(),
-                GAME_1.name(), GAME_1.owner(), 2, true
-        );
-        gameSubject.onNext(new Event<>("games." + GAME_1._id() + ".updated", startedGame));
+    @Test
+    public void testGameStartedEvent_NavigatesToInGame() {
+        gameSubject.onNext(new Event<>(
+                "games." + GAME_1._id() + ".started",
+                GAME_1
+        ));
         waitForFxEvents();
-
-        // check if switched to inGame
-        verify(app).show("/login/mainLobby/gameLobby/inGame");
+        verify(app).show(eq("/login/mainLobby/gameLobby/inGame"), anyMap());
     }
 
     @Test
