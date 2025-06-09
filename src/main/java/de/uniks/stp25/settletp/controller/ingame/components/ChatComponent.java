@@ -86,17 +86,17 @@ public class ChatComponent extends VBox {
         sendButton.setOnAction(e -> sendMessage());
     }
 
-  @OnRender(1)
-  public void renderMessages() {
-    configureListView((App) app,
-        messageListView,
-        messages,
-        message -> app.initAndRender(messageComponentProvider.get(),
-            Map.of("item", message, "game", game)),
-        Comparator.comparing(Message::createdAt),
-        true
-    );
-  }
+    @OnRender(1)
+    public void renderMessages() {
+        configureListView((App) app,
+            messageListView,
+            messages,
+            message -> app.initAndRender(messageComponentProvider.get(),
+                Map.of("item", message)),
+            Comparator.comparing(Message::createdAt),
+            true
+        );
+    }
 
     @OnDestroy
     public void destroy() {
