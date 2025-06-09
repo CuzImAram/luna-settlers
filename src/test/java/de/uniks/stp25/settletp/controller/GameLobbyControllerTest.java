@@ -1,14 +1,11 @@
 package de.uniks.stp25.settletp.controller;
 
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -18,11 +15,7 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.network.Event;
@@ -31,6 +24,8 @@ import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
+import java.util.function.Predicate;
+
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ListView;
@@ -57,6 +52,11 @@ public class GameLobbyControllerTest extends ControllerTest {
     public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
     public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
     public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
+    public Subject<Event<Player>> ownPlayerSubject = BehaviorSubject.create();
+    public Subject<Event<Building>> buildingSubject = BehaviorSubject.create();
+    public Subject<Event<Map>> mapSubject = BehaviorSubject.create();
+    public Subject<Event<State>> stateSubject = BehaviorSubject.create();
+    public Subject<Event<Move>> moveSubject = BehaviorSubject.create();
 
 
     @Override
@@ -65,33 +65,50 @@ public class GameLobbyControllerTest extends ControllerTest {
         this.gameLobbyController = testComponent.gameLobbyController().get();
         gameLobbyController.game = GAME_1;
         // MOCK REST SERVICES
-        doReturn(Observable.never())
-        doReturn(OWN_USER)
-                .when(testComponent.gameMembersRepository()).getGameMembers(any());
-        doReturn(Observable.just(OWN_USER))
-                .when(testComponent.tokenProvider()).getCurrentUser();
+        doReturn(Observable.never()).when(testComponent.gameMembersRepository())
+                .getGameMembers(any());
+        doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
+        doReturn(Observable.just(OWN_USER)).when(testComponent.userRepository())
                 .getUserById(OWN_USER._id());
-                .when(testComponent.userRepository())
-                .when(testComponent.userRepository())
-        doReturn(Observable.just(USER_2))
-        // ensure ChatMessageComponent lookup of user names succeeds
+        doReturn(Observable.just(USER_2)).when(testComponent.userRepository())
                 .getUserById(USER_2._id());
+        // ensure ChatMessageComponent lookup of usernames succeeds
+        doReturn(Observable.just(OWN_USER)).when(testComponent.userService())
+                .getUserById(OWN_USER._id());
+        doReturn(Observable.just(USER_2)).when(testComponent.userService())
+                .getUserById(USER_2._id());
+        doReturn(Observable.never()).when(testComponent.messagesRepository())
+                .getMessages(any(), any());
+        // ensure ChatMessageComponent lookup of member colors succeeds
+        doReturn(Observable.empty()).when(testComponent.gameMembersRepository())
+                .getGameMemberById(any(), any());
+        doReturn(Observable.never())
+                .when(testComponent.gameMembersRepository()).getGameMembers(any());
+        doReturn(OWN_USER)
+                .when(testComponent.tokenProvider()).getCurrentUser();
+        doReturn(Observable.just(OWN_USER))
+                .when(testComponent.userRepository())
+                .getUserById(OWN_USER._id());
+        doReturn(Observable.just(USER_2))
+                .when(testComponent.userRepository())
+                .getUserById(USER_2._id());
+        // ensure ChatMessageComponent lookup of user names succeeds
+        doReturn(Observable.just(OWN_USER))
+                .when(testComponent.userService())
                 .getUserById(OWN_USER._id());
         doReturn(Observable.just(USER_2))
                 .when(testComponent.userService())
                 .getUserById(USER_2._id());
         doReturn(Observable.never())
                 .when(testComponent.messagesRepository()).getMessages(any(), any());
-                .when(testComponent.userService())
-        doReturn(Observable.just(OWN_USER))
         // The GameLobby related UI does not use the list directly, but underlying components such
         // as the BurgerMenu might call the UserService as well. Stub both repository and service
         // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
         // subscriptions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
+                .when(testComponent.userRepository()).getUsers();
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
                 .when(testComponent.userService()).getUsers();
-                .when(testComponent.userRepository()).getUsers();
         doReturn(Observable.never())
                 .when(testComponent.friendsRepository()).getFriends(any(), any());
 
@@ -130,14 +147,31 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(Observable.just(new State("0","1",  null)))
                 .when(testComponent.pioneersRepository()).getState(GAME_1._id());
 
+        // The GameLobby related UI does not use the list directly, but underlying components such
+        // as the BurgerMenu might call the UserService as well. Stub both repository and service
+        // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
+        // subscriptions.
+        doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userRepository())
+                .getUsers();
+        doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userService())
+                .getUsers();
+        doReturn(Observable.never()).when(testComponent.friendsRepository())
+                .getFriends(any(), any());
+
+        // MOCK WEBSOCKET BUS for game cache update events
+        doReturn(gameSubject).when(testComponent.webSocketBus())
+                .gameEvents(any(java.util.function.Predicate.class));
+
+        // MOCK WEBSOCKET BUS for member and chat message events
+        doReturn(membersSubject).when(testComponent.webSocketBus())
+                .memberEvents(any(java.util.function.Predicate.class));
+        doReturn(messagesSubject).when(testComponent.webSocketBus())
+                .gameMessageEvents(any(java.util.function.Predicate.class));
+
         // reassign gameCache to use WebSocketBus-based cache
-        gameLobbyController.gameCache = new GameCache(
-                GAME_1,
-                gameLobbyController.disposables,
-                testComponent.webSocketBus(),
-                testComponent.webSocketBus().gameEvents(event ->
-                        event.data()._id().equals(GAME_1._id()))
-        );
+        gameLobbyController.gameCache = new GameCache(GAME_1, gameLobbyController.disposables,
+                testComponent.webSocketBus(), testComponent.webSocketBus()
+                .gameEvents(event -> event.data()._id().equals(GAME_1._id())));
         app.show(this.gameLobbyController);
         // prevent real navigation calls during tests
         lenient().doReturn(null).when(app).show(any(String.class));
@@ -188,6 +222,10 @@ public class GameLobbyControllerTest extends ControllerTest {
                 "games." + GAME_1._id() + ".members.created",
                 TestConstants.GAME_1_MEMBER_2
         ));
+        gameSubject.onNext(new Event<>(
+                "games." + GAME_1._id() + ".updated",
+                GAME_1
+        ));
         waitForFxEvents();
         Member readyMember = new Member(
                 TestConstants.GAME_1_MEMBER_2.createdAt(),
@@ -218,13 +256,15 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> gameLobbyController.handleStartGameButton());
         waitForFxEvents();
 
-    @Test
-    public void testGameStartedEvent_NavigatesToInGame() {
-        gameSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".started",
-                GAME_1
-        ));
+        // simulate server event with game startet = true
+        Game startedGame = new Game(
+                GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(),
+                GAME_1.name(), GAME_1.owner(), 2, true
+        );
+        gameSubject.onNext(new Event<>("games." + GAME_1._id() + ".updated", startedGame));
         waitForFxEvents();
+
+        // check if switched to inGame
         verify(app).show(eq("/login/mainLobby/gameLobby/inGame"), anyMap());
     }
 
