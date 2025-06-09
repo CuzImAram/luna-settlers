@@ -91,13 +91,13 @@ public abstract class RestModule {
         return retrofit.create(FriendsRepository.class);
     }
 
-  @Singleton
-  @Provides
-  public static PioneersRepository providePioneersRepository(Retrofit retrofit) {
-    return retrofit.create(PioneersRepository.class);
-  }
+    @Singleton
+    @Provides
+    public static PioneersRepository providePioneersRepository(Retrofit retrofit) {
+        return retrofit.create(PioneersRepository.class);
+    }
 
-  // Repo Providers END
+    // Repo Providers END
 
     // Repo Providers END
 

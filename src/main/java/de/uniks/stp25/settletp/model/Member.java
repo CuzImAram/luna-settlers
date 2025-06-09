@@ -18,24 +18,24 @@ public record Member(
     String color
 ) {
 
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Member other)) {
+            return false;
+        }
+        // same logical player in the same game; ignore the ready flag and timestamps
+        return java.util.Objects.equals(this.gameId, other.gameId)
+            && java.util.Objects.equals(this.userId, other.userId);
     }
-    if (!(o instanceof Member other)) {
-      return false;
-    }
-    // same logical player in the same game; ignore the ready flag and timestamps
-    return java.util.Objects.equals(this.gameId, other.gameId)
-        && java.util.Objects.equals(this.userId, other.userId);
-  }
 
-  @Override
-  public int hashCode() {
-    int result = 17;
-    result = 31 * result + (gameId == null ? 0 : gameId.hashCode());
-    result = 31 * result + (userId == null ? 0 : userId.hashCode());
-    return result;
-  }
+    @Override
+    public int hashCode() {
+        int result = 17;
+        result = 31 * result + (gameId == null ? 0 : gameId.hashCode());
+        result = 31 * result + (userId == null ? 0 : userId.hashCode());
+        return result;
+    }
 }

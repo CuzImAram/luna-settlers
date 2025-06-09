@@ -11,6 +11,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+
+import org.apache.logging.log4j.core.util.JsonUtils;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
@@ -61,6 +63,7 @@ public class ActiveGameCache {
     }
 
     private void init() {
+        System.out.println("Im called");
         this.subscriber.subscribe(
             this.pioneersService.getPlayers(this.gameId)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -75,7 +78,10 @@ public class ActiveGameCache {
             this.pioneersService.getMap(this.gameId)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    this.map::set,
+                    mapEvt -> {
+                        logger.info("AGC", "Init map in active game cache: {}",mapEvt);
+                        this.map.set(mapEvt);
+                    },
                     throwable -> logger.error(
                         "AGC",
                         "Error fetching map for game {}" + this.gameId,
@@ -107,15 +113,15 @@ public class ActiveGameCache {
     private void setUser() {
         for (Player player : players) {
             userService.getUserById(player.userId())
-                    .observeOn(FulibFxApp.FX_SCHEDULER)
-                    .subscribe(
-                            users::add,
-                            Throwable::printStackTrace
-                    );
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    users::add,
+                    Throwable::printStackTrace
+                );
         }
     }
 
-    private void setWebSocketConnection(){
+    private void setWebSocketConnection() {
         subscriber.subscribe(
             this.webSocketBus.playerEvents(
                     playerEvent -> playerEvent.data() != null
@@ -127,7 +133,8 @@ public class ActiveGameCache {
                         logger.info("AGC", "got playerEvent " + playerEvent.event());
                         if (playerEvent.event().endsWith("created")) {
                             Player p = playerEvent.data();
-                            if (players.stream().noneMatch(existing -> existing.userId().equals(p.userId()))) {
+                            if (players.stream()
+                                .noneMatch(existing -> existing.userId().equals(p.userId()))) {
                                 players.add(p);
                             }
                         }
@@ -137,7 +144,8 @@ public class ActiveGameCache {
                             players.add(p);
                         }
                         if (playerEvent.event().endsWith("deleted")) {
-                            players.removeIf(existing -> existing.userId().equals(playerEvent.data().userId()));
+                            players.removeIf(
+                                existing -> existing.userId().equals(playerEvent.data().userId()));
                         }
                     }
                 )

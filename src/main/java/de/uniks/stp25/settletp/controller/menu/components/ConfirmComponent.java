@@ -25,91 +25,91 @@ import org.fulib.fx.annotation.param.Param;
 @Component(view = "ConfirmComponent.fxml")
 public class ConfirmComponent extends StackPane {
 
-  @FXML
-  private Label messageLabel;
-  @FXML
-  private Button confirmButton;
-  @FXML
-  private Button cancelButton;
+    @FXML
+    private Label messageLabel;
+    @FXML
+    private Button confirmButton;
+    @FXML
+    private Button cancelButton;
 
-  // The actual dialog box inside the overlay (we bind its size proportionally)
-  @FXML
-  private javafx.scene.layout.VBox dialogBox;
+    // The actual dialog box inside the overlay (we bind its size proportionally)
+    @FXML
+    private javafx.scene.layout.VBox dialogBox;
 
-  @Param("parent")
-  public StackPane parentPane;
-  @Param("message")
-  public String message;
-  @Param("confirmText")
-  public String confirmText;
-  @Param("cancelText")
-  public String cancelText;
-  @Param("onConfirm")
-  public Runnable onConfirm;
-  @Param("onCancel")
-  public Runnable onCancel;
+    @Param("parent")
+    public StackPane parentPane;
+    @Param("message")
+    public String message;
+    @Param("confirmText")
+    public String confirmText;
+    @Param("cancelText")
+    public String cancelText;
+    @Param("onConfirm")
+    public Runnable onConfirm;
+    @Param("onCancel")
+    public Runnable onCancel;
 
-  @Inject
-  public ConfirmComponent() {
-    // required by Dagger / FulibFx
-  }
-
-  @OnRender
-  public void render() {
-    // Apply provided texts (fallback to sensible defaults)
-    if (messageLabel != null) {
-      messageLabel.setText(message != null ? message : "Are you sure?");
-    }
-    if (confirmButton != null) {
-      confirmButton.setText(confirmText != null ? confirmText : "Confirm");
-    }
-    if (cancelButton != null) {
-      cancelButton.setText(cancelText != null ? cancelText : "Cancel");
+    @Inject
+    public ConfirmComponent() {
+        // required by Dagger / FulibFx
     }
 
-    // Attach to the parent pane once rendered (if not already added by caller)
-    if (parentPane != null && !parentPane.getChildren().contains(this)) {
-      parentPane.getChildren().add(this);
-      StackPane.setAlignment(this, javafx.geometry.Pos.CENTER);
-
-      // Keep overlay the same size as the parent for dimmed background
-      this.prefWidthProperty().bind(parentPane.widthProperty());
-      this.prefHeightProperty().bind(parentPane.heightProperty());
-
-      // Make the actual dialog only occupy a fraction of the available space.
-      if (dialogBox != null) {
-        // e.g. 30 % der Breite und max. 25 % der Höhe
-        dialogBox.maxWidthProperty().bind(parentPane.widthProperty().multiply(0.3));
-        dialogBox.maxHeightProperty().bind(parentPane.heightProperty().multiply(0.25));
-        // allow wrapping
-        dialogBox.prefWidthProperty().bind(dialogBox.maxWidthProperty());
-      }
-    }
-
-    // Register button actions
-    if (confirmButton != null) {
-      confirmButton.setDefaultButton(true);
-      confirmButton.setOnAction(evt -> {
-        removeFromParent();
-        if (onConfirm != null) {
-          onConfirm.run();
+    @OnRender
+    public void render() {
+        // Apply provided texts (fallback to sensible defaults)
+        if (messageLabel != null) {
+            messageLabel.setText(message != null ? message : "Are you sure?");
         }
-      });
-    }
-
-    if (cancelButton != null) {
-      cancelButton.setOnAction(evt -> {
-        removeFromParent();
-        if (onCancel != null) {
-          onCancel.run();
+        if (confirmButton != null) {
+            confirmButton.setText(confirmText != null ? confirmText : "Confirm");
         }
-      });
-    }
-  }
+        if (cancelButton != null) {
+            cancelButton.setText(cancelText != null ? cancelText : "Cancel");
+        }
 
-  private void removeFromParent() {
-    if (parentPane != null) {
-      parentPane.getChildren().remove(this);
+        // Attach to the parent pane once rendered (if not already added by caller)
+        if (parentPane != null && !parentPane.getChildren().contains(this)) {
+            parentPane.getChildren().add(this);
+            StackPane.setAlignment(this, javafx.geometry.Pos.CENTER);
+
+            // Keep overlay the same size as the parent for dimmed background
+            this.prefWidthProperty().bind(parentPane.widthProperty());
+            this.prefHeightProperty().bind(parentPane.heightProperty());
+
+            // Make the actual dialog only occupy a fraction of the available space.
+            if (dialogBox != null) {
+                // e.g. 30 % der Breite und max. 25 % der Höhe
+                dialogBox.maxWidthProperty().bind(parentPane.widthProperty().multiply(0.3));
+                dialogBox.maxHeightProperty().bind(parentPane.heightProperty().multiply(0.25));
+                // allow wrapping
+                dialogBox.prefWidthProperty().bind(dialogBox.maxWidthProperty());
+            }
+        }
+
+        // Register button actions
+        if (confirmButton != null) {
+            confirmButton.setDefaultButton(true);
+            confirmButton.setOnAction(evt -> {
+                removeFromParent();
+                if (onConfirm != null) {
+                    onConfirm.run();
+                }
+            });
+        }
+
+        if (cancelButton != null) {
+            cancelButton.setOnAction(evt -> {
+                removeFromParent();
+                if (onCancel != null) {
+                    onCancel.run();
+                }
+            });
+        }
     }
-  }
+
+    private void removeFromParent() {
+        if (parentPane != null) {
+            parentPane.getChildren().remove(this);
+        }
+    }
 }

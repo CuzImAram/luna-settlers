@@ -6,13 +6,13 @@ import javafx.scene.image.Image;
 
 public class AvatarCache {
 
-  private static final Map<String, Image> cache = new HashMap<>();
+    private static final Map<String, Image> cache = new HashMap<>();
 
-  public static Image get(String base64, double width, double height) {
-    if (base64 == null || base64.isBlank()) {
-      return AvatarUtil.loadAvatar(null, width, height);
+    public static Image get(String base64, double width, double height) {
+        if (base64 == null || base64.isBlank()) {
+            return AvatarUtil.loadAvatar(null, width, height);
+        }
+
+        return cache.computeIfAbsent(base64, b64 -> AvatarUtil.loadAvatar(b64, width, height));
     }
-
-    return cache.computeIfAbsent(base64, b64 -> AvatarUtil.loadAvatar(b64, width, height));
-  }
 }
