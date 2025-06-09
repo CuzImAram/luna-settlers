@@ -5,8 +5,7 @@ import static de.uniks.stp25.settletp.controller.TestConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -214,7 +213,7 @@ public class GameLobbyControllerTest extends ControllerTest {
             .when(testComponent.gamesRepository()).updateGame(any(), any());
         interact(() -> gameLobbyController.handleStartGameButton());
         waitForFxEvents();
-        verify(app).show("/login/mainLobby/gameLobby/inGame");
+        verify(app).show(eq("/login/mainLobby/gameLobby/inGame"), anyMap());
     }
 
     @Test
