@@ -42,7 +42,6 @@ public class TimeDiceComponent extends VBox {
     @Param("parent")
     public HBox parentBox;
 
-    // private Timeline shuffleTimeline; // Removed
     private final Random random = new Random();
     // track which nixies have been stopped
     private final boolean[] stopped = new boolean[4];
@@ -50,18 +49,18 @@ public class TimeDiceComponent extends VBox {
 
     // timing constants
     private static final Duration INITIAL_SHUFFLE_INTERVAL = Duration.millis(
-        50); // Start interval
+        10); // Start interval
+    private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
+        10); // Shuffle loop
     private static final Duration MAX_SHUFFLE_INTERVAL = Duration.millis(
-        300); // Maximum interval
+        250); // Maximum interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
-        3); // Total animation duration
+        4); // Total animation duration
+
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
         90); // Total turn time in sec
-    private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
-        20); // Shuffle loop approx 50fps
-
     // Countdown timer constants and variables
     private Duration currentTime;
     private Timeline countdownTimeline;
