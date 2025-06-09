@@ -113,8 +113,9 @@ public class TimeDiceComponent extends VBox {
 
         clockDice.setOnMouseExited(event -> {
             isHoveringClockDice = false; // Clear hover flag
+            // Directly ensure underline is hidden on mouse exit, regardless of other states.
             if (underLine != null) {
-                underLine.setVisible(false); // Always hide line on exit
+                underLine.setVisible(false);
             }
 
             // Restore nixie display based on the component's actual current state
