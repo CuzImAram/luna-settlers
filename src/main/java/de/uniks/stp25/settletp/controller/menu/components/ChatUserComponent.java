@@ -143,7 +143,7 @@ public class ChatUserComponent extends AnchorPane {
                 friend.to().equals(currentUserId)
         );
 
-// ✅ Show correct UI button(s)
+        // Show correct UI button(s)
         if (isFriend || requestSent) {
             // Friend already or request already sent -> show nothing
             singleAddButton.setVisible(false);
