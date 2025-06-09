@@ -230,14 +230,9 @@ public class HexGridUtil {
     /**
      * Returns the six corner points (in pixels) of a hexagon, ordered clockwise, starting at the
      * top (0 o'clock) corner and proceeding every 60°.
-     *
-     * Corner indices around the hex:
-     *   0 → 0 o'clock (top)
-     *   1 → 2 o'clock (upper-right)
-     *   2 → 4 o'clock (lower-right)
-     *   3 → 6 o'clock (bottom)
-     *   4 → 8 o'clock (lower-left)
-     *   5 → 10 o'clock (upper-left)
+     * <p>
+     * Corner indices around the hex: 0 → 0 o'clock (top) 1 → 2 o'clock (upper-right) 2 → 4 o'clock
+     * (lower-right) 3 → 6 o'clock (bottom) 4 → 8 o'clock (lower-left) 5 → 10 o'clock (upper-left)
      *
      * @param hexCenter Pixel coordinate of the hex center
      * @param size      Hex radius
@@ -276,28 +271,18 @@ public class HexGridUtil {
     // ------------------------------------------------------------------------
 
     /**
-     * Converts the REST-API side value used for settlements / cities (0, 2, 4, 6, 8, 10)
-     * to the internal cornerIndex (0 … 5) expected by the rendering utilities.
+     * Converts the REST-API side value used for settlements / cities (0, 2, 4, 6, 8, 10) to the
+     * internal cornerIndex (0 … 5) expected by the rendering utilities.
      * <p>
-     * Corner side values around the hex in clockwise order:
-     *   0  → 0 o'clock (cornerIndex 0)
-     *   2  → 2 o'clock (cornerIndex 1)
-     *   4  → 4 o'clock (cornerIndex 2)
-     *   6  → 6 o'clock (cornerIndex 3)
-     *   8  → 8 o'clock (cornerIndex 4)
-     *  10  → 10 o'clock (cornerIndex 5)
+     * Corner side values around the hex in clockwise order: 0  → 0 o'clock (cornerIndex 0) 2  → 2
+     * o'clock (cornerIndex 1) 4  → 4 o'clock (cornerIndex 2) 6  → 6 o'clock (cornerIndex 3) 8  → 8
+     * o'clock (cornerIndex 4) 10  → 10 o'clock (cornerIndex 5)
      * <p>
-     * The REST API defines side 0 at 12 o'clock and increases clockwise in steps of 2.
-     * Our internal corner index, however, starts at 6 o'clock (bottom) and increases clockwise.
-     * Therefore the indices are rotated by 3 positions (180°).
-     *
-     *      API side  →  internal cornerIdx
-     *            0  →  3
-     *            2  →  4
-     *            4  →  5
-     *            6  →  0
-     *            8  →  1
-     *           10  →  2
+     * The REST API defines side 0 at 12 o'clock and increases clockwise in steps of 2. Our internal
+     * corner index, however, starts at 6 o'clock (bottom) and increases clockwise. Therefore the
+     * indices are rotated by 3 positions (180°).
+     * <p>
+     * API side  →  internal cornerIdx 0  →  3 2  →  4 4  →  5 6  →  0 8  →  1 10  →  2
      */
     public static int apiSideToCornerIndex(int side) {
         // The REST-API starts counting its corner sides at 12 o'clock (value 0) and increases
@@ -318,8 +303,8 @@ public class HexGridUtil {
     }
 
     /**
-     * Inverse of {@link #apiSideToCornerIndex(int)}. Converts an internal corner index (0…5)
-     * to the REST-API side value (0,2,4,6,8,10).
+     * Inverse of {@link #apiSideToCornerIndex(int)}. Converts an internal corner index (0…5) to the
+     * REST-API side value (0,2,4,6,8,10).
      */
     public static int cornerIndexToApiSide(int cornerIdx) {
         // Inverse of the above rotation: rotate back by 3 positions and multiply by two.
@@ -329,15 +314,14 @@ public class HexGridUtil {
     /**
      * Converts the REST-API side value for roads (3, 7, 11) to the internal edgeIndex (0 … 5).
      * <p>
-     * Road side values represent edges between corner sides:
-     *   3  → edge between corners 10 and 2  (3 o'clock)  → edgeIndex 1
-     *   7  → edge between corners 6 and 10  (7 o'clock)  → edgeIndex 5
-     *   11 → edge between corners 2 and 6  (11 o'clock) → edgeIndex 3
+     * Road side values represent edges between corner sides: 3  → edge between corners 10 and 2  (3
+     * o'clock)  → edgeIndex 1 7  → edge between corners 6 and 10  (7 o'clock)  → edgeIndex 5 11 →
+     * edge between corners 2 and 6  (11 o'clock) → edgeIndex 3
      */
     public static int apiSideToEdgeIndex(int side) {
         return switch (Math.floorMod(side, 12)) {
-            case 3  -> 1; // unchanged
-            case 7  -> 5; // matches rotation logic
+            case 3 -> 1; // unchanged
+            case 7 -> 5; // matches rotation logic
             case 11 -> 3;
             default -> -1;
         };
@@ -346,10 +330,8 @@ public class HexGridUtil {
     /**
      * Converts an internal edgeIndex (0 … 5) back to the REST API side value (3, 7, 11).
      * <p>
-     * Internal edge indices and their API side values:
-     *   1 → 3  (3 o'clock)
-     *   3 → 11 (11 o'clock)
-     *   5 → 7  (7 o'clock)
+     * Internal edge indices and their API side values: 1 → 3  (3 o'clock) 3 → 11 (11 o'clock) 5 → 7
+     * (7 o'clock)
      */
     public static int edgeIndexToApiSide(int edgeIdx) {
         return switch (Math.floorMod(edgeIdx, 6)) {

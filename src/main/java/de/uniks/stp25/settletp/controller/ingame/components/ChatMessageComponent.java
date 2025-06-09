@@ -31,16 +31,16 @@ import org.fulib.fx.controller.Subscriber;
 @Component(view = "ChatMessage.fxml")
 public class ChatMessageComponent extends HBox {
 
-  @FXML
-  private Region spacer;
-  @FXML
-  private VBox messageBox;
-  @FXML
-  private Label senderLabel;
-  @FXML
-  private Text messageText;
-  @FXML
-  private Label timeLabel;
+    @FXML
+    private Region spacer;
+    @FXML
+    private VBox messageBox;
+    @FXML
+    private Label senderLabel;
+    @FXML
+    private Text messageText;
+    @FXML
+    private Label timeLabel;
 
   @Inject
   public Subscriber subscriber;
@@ -60,9 +60,9 @@ public class ChatMessageComponent extends HBox {
   private String color;
   private User user;
 
-  @Inject
-  public ChatMessageComponent() {
-  }
+    @Inject
+    public ChatMessageComponent() {
+    }
 
   @OnRender
   public void renderMessage() {
@@ -125,12 +125,12 @@ public class ChatMessageComponent extends HBox {
       getChildren().addAll(messageBox, spacer);
     }
 
-  }
+    }
 
-  @OnDestroy
-  public void onDestroy() {
-    subscriber.dispose();
-  }
+    @OnDestroy
+    public void onDestroy() {
+        subscriber.dispose();
+    }
 
   /**
    * Bind this component's width and its message box relative to the parent container width.

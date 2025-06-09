@@ -29,129 +29,129 @@ import retrofit2.HttpException;
 @Component(view = "CreateGameComponent.fxml")
 public class CreateGameComponent extends VBox {
 
-  @Inject
-  GameService gameService;
-  @Inject
-  Scheduler fx;
-  @Inject
-  FulibFxApp app;
+    @Inject
+    GameService gameService;
+    @Inject
+    Scheduler fx;
+    @Inject
+    FulibFxApp app;
 
-  @FXML
-  private Button settingsButton;
-  @FXML
-  private ImageView settingsImageView;
+    @FXML
+    private Button settingsButton;
+    @FXML
+    private ImageView settingsImageView;
 
-  @FXML
-  public TextField gameNameField;
+    @FXML
+    public TextField gameNameField;
 
-  @FXML
-  private PasswordField passwordField;
-  @FXML
-  private TextField passwordVisibleField;
-  @FXML
-  private Button togglePasswordButton;
-  @FXML
-  private ImageView togglePasswordImageView;
+    @FXML
+    private PasswordField passwordField;
+    @FXML
+    private TextField passwordVisibleField;
+    @FXML
+    private Button togglePasswordButton;
+    @FXML
+    private ImageView togglePasswordImageView;
 
-  @FXML
-  private Button cancelButton;
-  @FXML
-  private Button createButton;
+    @FXML
+    private Button cancelButton;
+    @FXML
+    private Button createButton;
 
-  final Subscriber subscriber = new Subscriber();
+    final Subscriber subscriber = new Subscriber();
 
-  @Inject
-  public CreateGameComponent() {
-    // Standardkonstruktor
-  }
+    @Inject
+    public CreateGameComponent() {
+        // Standardkonstruktor
+    }
 
-  @OnRender
-  public void initialize() {
-    // Sichtbares Passwort-Feld ausblenden
-    passwordVisibleField.setVisible(false);
-    passwordVisibleField.setManaged(false);
+    @OnRender
+    public void initialize() {
+        // Sichtbares Passwort-Feld ausblenden
+        passwordVisibleField.setVisible(false);
+        passwordVisibleField.setManaged(false);
 
-    passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
+        passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
 
-    updateCreateButton();
-    gameNameField.textProperty()
-        .addListener((observable, oldValue, newValue) -> updateCreateButton());
-    passwordField.textProperty()
-        .addListener((observable, oldValue, newValue) -> updateCreateButton());
-    // Container hat feste Größe (aus FXML) und wird in prepare() zentriert
-  }
+        updateCreateButton();
+        gameNameField.textProperty()
+            .addListener((observable, oldValue, newValue) -> updateCreateButton());
+        passwordField.textProperty()
+            .addListener((observable, oldValue, newValue) -> updateCreateButton());
+        // Container hat feste Größe (aus FXML) und wird in prepare() zentriert
+    }
 
-  /**
-   * Updates the enabled/disabled state of the creation button depending on whether both the game
-   * name and password fields are filled.
-   */
-  private void updateCreateButton() {
-    boolean isGameNameEmpty =
-        gameNameField.getText() == null || gameNameField.getText().isEmpty();
-    boolean isPasswordEmpty =
-        passwordField.getText() == null || passwordField.getText().isEmpty();
-    createButton.setDisable(isGameNameEmpty || isPasswordEmpty);
-  }
+    /**
+     * Updates the enabled/disabled state of the creation button depending on whether both the game
+     * name and password fields are filled.
+     */
+    private void updateCreateButton() {
+        boolean isGameNameEmpty =
+            gameNameField.getText() == null || gameNameField.getText().isEmpty();
+        boolean isPasswordEmpty =
+            passwordField.getText() == null || passwordField.getText().isEmpty();
+        createButton.setDisable(isGameNameEmpty || isPasswordEmpty);
+    }
 
-  @OnDestroy
-  public void destroy() {
-    subscriber.dispose();
-  }
+    @OnDestroy
+    public void destroy() {
+        subscriber.dispose();
+    }
 
-  @FXML
-  private void handleTogglePasswordVisibilityButton() {
-    boolean visible = passwordVisibleField.isVisible();
-    JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);
+    @FXML
+    private void handleTogglePasswordVisibilityButton() {
+        boolean visible = passwordVisibleField.isVisible();
+        JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);
 
-  }
+    }
 
-  @FXML
-  private void handleCancelButton() {
-    // close component, nothing to do
-    close();
-  }
+    @FXML
+    private void handleCancelButton() {
+        // close component, nothing to do
+        close();
+    }
 
-  @FXML
-  private void handleCreateButton() {
-    JavaFxUtil.disableFor(createButton, Duration.seconds(5));
-    String gameName = gameNameField.getText();
-    String password = passwordField.getText();
-    Disposable disposable = gameService.createGame(gameName, password)
-        .observeOn(fx)
-        .subscribe(
-            this::handleSuccessCreateGame,
-            error -> ErrorHandler.create()
-                .on(400, this::handleErrorValidationFailed)
-                .on(401, this::handleErrorUnauthorized)
-                .on(429, this::handleErrorTooManyRequests)
-                .handle(error)
-        );
-    subscriber.subscribe(disposable);
-  }
+    @FXML
+    private void handleCreateButton() {
+        JavaFxUtil.disableFor(createButton, Duration.seconds(5));
+        String gameName = gameNameField.getText();
+        String password = passwordField.getText();
+        Disposable disposable = gameService.createGame(gameName, password)
+            .observeOn(fx)
+            .subscribe(
+                this::handleSuccessCreateGame,
+                error -> ErrorHandler.create()
+                    .on(400, this::handleErrorValidationFailed)
+                    .on(401, this::handleErrorUnauthorized)
+                    .on(429, this::handleErrorTooManyRequests)
+                    .handle(error)
+            );
+        subscriber.subscribe(disposable);
+    }
 
-  private void handleSuccessCreateGame(Game game) {
-    // switch to a game lobby of the created game
-    app.show("/login/mainLobby/gameLobby", Map.of("game", game));
-  }
+    private void handleSuccessCreateGame(Game game) {
+        // switch to a game lobby of the created game
+        app.show("/login/mainLobby/gameLobby", Map.of("game", game));
+    }
 
-  private void handleErrorTooManyRequests(HttpException e) {
-    Dialog.error(e, "Too many requests, rate limit exceeded");
-  }
+    private void handleErrorTooManyRequests(HttpException e) {
+        Dialog.error(e, "Too many requests, rate limit exceeded");
+    }
 
-  private void handleErrorUnauthorized(HttpException e) {
-    Dialog.error(e, "Missing Token");
-  }
+    private void handleErrorUnauthorized(HttpException e) {
+        Dialog.error(e, "Missing Token");
+    }
 
-  private void handleErrorValidationFailed(HttpException e) {
-    Dialog.error(e, "Validation failed");
-  }
+    private void handleErrorValidationFailed(HttpException e) {
+        Dialog.error(e, "Validation failed");
+    }
 
-  /**
-   * Schließt diese Komponente.
-   */
-  public void close() {
-    this.setVisible(false);
-    this.setManaged(false);
-  }
+    /**
+     * Schließt diese Komponente.
+     */
+    public void close() {
+        this.setVisible(false);
+        this.setManaged(false);
+    }
 
 }

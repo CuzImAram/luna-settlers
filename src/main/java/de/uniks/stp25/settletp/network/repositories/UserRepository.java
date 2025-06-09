@@ -14,19 +14,19 @@ import retrofit2.http.Path;
 
 public interface UserRepository {
 
-  @GET("users")
-  Observable<List<User>> getUsers();
+    @GET("users")
+    Observable<List<User>> getUsers();
 
-  @POST("users")
-  Observable<User> postUser(@Body CreateUserDto createUserDto);
+    @POST("users")
+    Observable<User> postUser(@Body CreateUserDto createUserDto);
 
-  @GET("users/{id}")
-  Observable<User> getUserById(@Path("id") String id);
+    @GET("users/{id}")
+    Observable<User> getUserById(@Path("id") String id);
 
-  @PATCH("users/{id}")
-  Observable<User> patchUser(@Path("id") String id, @Body UpdateUserDto updateUserDto);
+    @PATCH("users/{id}")
+    Observable<User> patchUser(@Path("id") String id, @Body UpdateUserDto updateUserDto);
 
-  @DELETE("users/{id}")
-  Observable<User> deleteUser(@Path("id") String id);
+    @DELETE("users/{id}")
+    Observable<User> deleteUser(@Path("id") String id);
 
 }

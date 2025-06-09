@@ -7,108 +7,115 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1024.0" prefWidth="1536.0" styleClass="background" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MainLobbyController">
+<StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1024.0"
+    prefWidth="1536.0" styleClass="background" xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.menu.MainLobbyController">
 
-  <!-- Hauptinhalt -->
-  <VBox alignment="TOP_CENTER" spacing="10" StackPane.alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
+    <!-- Hauptinhalt -->
+    <VBox alignment="TOP_CENTER" spacing="10" StackPane.alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
 
-    <!-- Top-Leiste -->
-    <HBox alignment="CENTER" spacing="10" HBox.hgrow="ALWAYS">
-      <CheckBox fx:id="toggleSoundButton" mnemonicParsing="false" styleClass="mute-Button" />
-      <Region HBox.hgrow="ALWAYS" />
-      <Button fx:id="burgerMenuButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
-        <graphic>
-          <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
-            <Image url="@../../assets/icons/burger_menu.png"/>
-          </ImageView>
-        </graphic>
-      </Button>
-    </HBox>
-    <Label fx:id="welcomeLabel" style="-fx-text-fill: white;" text="Welcome, Hans">
-      <font>
-        <Font size="24.0" />
-      </font>
-    </Label>
-
-    <!-- Inhalt -->
-    <HBox alignment="CENTER" spacing="60.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
-      <VBox alignment="CENTER" prefWidth="300.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
-        <VBox alignment="CENTER" styleClass="pane" VBox.vgrow="ALWAYS">
-          <HBox alignment="CENTER" styleClass="overlapping-pane">
-            <VBox.margin>
-              <Insets bottom="20.0"/>
-            </VBox.margin>
-            <opaqueInsets>
-              <Insets/>
-            </opaqueInsets>
-            <Label text="Players">
-              <font>
-                <Font size="32.0"/>
-              </font>
-              <HBox.margin>
-                <Insets bottom="5.0" top="5.0"/>
-              </HBox.margin>
-            </Label>
-          </HBox>
-          <ListView fx:id="playersListView" prefHeight="200.0" prefWidth="300.0"
-            stylesheets="@../../style/friendlist.css" VBox.vgrow="ALWAYS">
-          </ListView>
-        </VBox>
-        <HBox alignment="CENTER">
-          <VBox.margin>
-            <Insets top="20.0"/>
-          </VBox.margin>
-          <Region/>
-          <Button fx:id="logoutButton" mnemonicParsing="false" onAction="#handleLogoutButton"
-            styleClass="auth-button" text="Logout"/>
-          <Region/>
+        <!-- Top-Leiste -->
+        <HBox alignment="CENTER" spacing="10" HBox.hgrow="ALWAYS">
+            <CheckBox fx:id="toggleSoundButton" mnemonicParsing="false" styleClass="mute-Button"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="burgerMenuButton" mnemonicParsing="false"
+                style="-fx-background-color: transparent;">
+                <graphic>
+                    <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
+                        preserveRatio="true">
+                        <Image url="@../../assets/icons/burger_menu.png"/>
+                    </ImageView>
+                </graphic>
+            </Button>
         </HBox>
-      </VBox>
-      <VBox alignment="CENTER" prefWidth="300.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
-        <VBox alignment="CENTER" styleClass="pane" VBox.vgrow="ALWAYS">
-          <HBox alignment="CENTER" styleClass="overlapping-pane">
-            <opaqueInsets>
-              <Insets/>
-            </opaqueInsets>
+        <Label fx:id="welcomeLabel" style="-fx-text-fill: white;" text="Welcome, Hans">
+            <font>
+                <Font size="24.0"/>
+            </font>
+        </Label>
+
+        <!-- Inhalt -->
+        <HBox alignment="CENTER" spacing="60.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+            <VBox alignment="CENTER" prefWidth="300.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+                <VBox alignment="CENTER" styleClass="pane" VBox.vgrow="ALWAYS">
+                    <HBox alignment="CENTER" styleClass="overlapping-pane">
+                        <VBox.margin>
+                            <Insets bottom="20.0"/>
+                        </VBox.margin>
+                        <opaqueInsets>
+                            <Insets/>
+                        </opaqueInsets>
+                        <Label text="Players">
+                            <font>
+                                <Font size="32.0"/>
+                            </font>
+                            <HBox.margin>
+                                <Insets bottom="5.0" top="5.0"/>
+                            </HBox.margin>
+                        </Label>
+                    </HBox>
+                    <ListView fx:id="playersListView" prefHeight="200.0" prefWidth="300.0"
+                        stylesheets="@../../style/friendlist.css" VBox.vgrow="ALWAYS">
+                    </ListView>
+                </VBox>
+                <HBox alignment="CENTER">
+                    <VBox.margin>
+                        <Insets top="20.0"/>
+                    </VBox.margin>
+                    <Region/>
+                    <Button fx:id="logoutButton" mnemonicParsing="false"
+                        onAction="#handleLogoutButton"
+                        styleClass="auth-button" text="Logout"/>
+                    <Region/>
+                </HBox>
+            </VBox>
+            <VBox alignment="CENTER" prefWidth="300.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+                <VBox alignment="CENTER" styleClass="pane" VBox.vgrow="ALWAYS">
+                    <HBox alignment="CENTER" styleClass="overlapping-pane">
+                        <opaqueInsets>
+                            <Insets/>
+                        </opaqueInsets>
+                        <VBox.margin>
+                            <Insets bottom="20.0"/>
+                        </VBox.margin>
+                        <Label text="Games">
+                            <font>
+                                <Font size="32.0"/>
+                            </font>
+                            <HBox.margin>
+                                <Insets bottom="5.0" top="5.0"/>
+                            </HBox.margin>
+                        </Label>
+                    </HBox>
+                    <ListView fx:id="gamesListView" prefHeight="200.0" prefWidth="300.0"
+                        stylesheets="@../../style/friendlist.css" HBox.hgrow="ALWAYS"
+                        VBox.vgrow="ALWAYS"/>
+                </VBox>
+                <HBox alignment="CENTER">
+                    <VBox.margin>
+                        <Insets top="20.0"/>
+                    </VBox.margin>
+                    <Region/>
+                    <Button fx:id="createGameButton" mnemonicParsing="false"
+                        onAction="#handleCreateGameButton" styleClass="auth-button"
+                        text="New Game"/>
+                    <Region/>
+                </HBox>
+            </VBox>
             <VBox.margin>
-              <Insets bottom="20.0"/>
+                <Insets left="10.0" right="10.0"/>
             </VBox.margin>
-            <Label text="Games">
-              <font>
-                <Font size="32.0"/>
-              </font>
-              <HBox.margin>
-                <Insets bottom="5.0" top="5.0"/>
-              </HBox.margin>
-            </Label>
-          </HBox>
-          <ListView fx:id="gamesListView" prefHeight="200.0" prefWidth="300.0"
-            stylesheets="@../../style/friendlist.css" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS"/>
-        </VBox>
-        <HBox alignment="CENTER">
-          <VBox.margin>
-            <Insets top="20.0"/>
-          </VBox.margin>
-          <Region/>
-          <Button fx:id="createGameButton" mnemonicParsing="false"
-            onAction="#handleCreateGameButton" styleClass="auth-button" text="New Game"/>
-          <Region/>
+            <padding>
+                <Insets bottom="40.0" left="80.0" right="80.0" top="60.0"/>
+            </padding>
+
         </HBox>
-      </VBox>
-      <VBox.margin>
-        <Insets left="10.0" right="10.0" />
-      </VBox.margin>
-      <padding>
-        <Insets bottom="40.0" left="80.0" right="80.0" top="60.0" />
-      </padding>
 
-    </HBox>
+    </VBox>
+    <stylesheets>
+        <URL value="@../../style/lobby.css"/>
+        <URL value="@../../style/general.css"/>
+    </stylesheets>
 
-  </VBox>
-  <stylesheets>
-    <URL value="@../../style/lobby.css" />
-    <URL value="@../../style/general.css" />
-  </stylesheets>
-
-  <!-- Das BurgerMenuComponent wird programmgesteuert hier hinzugefügt -->
+    <!-- Das BurgerMenuComponent wird programmgesteuert hier hinzugefügt -->
 </StackPane>

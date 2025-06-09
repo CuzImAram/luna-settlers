@@ -14,17 +14,17 @@ import retrofit2.http.Query;
 
 public interface FriendsRepository {
 
-  @GET("users/{from}/friends")
-  Observable<List<Friend>> getFriends(@Path("from") String from, @Query("status") String status);
+    @GET("users/{from}/friends")
+    Observable<List<Friend>> getFriends(@Path("from") String from, @Query("status") String status);
 
-  @PUT("users/{from}/friends/{to}")
-  Observable<Friend> requestFriend(@Path("from") String from, @Path("to") String to);
+    @PUT("users/{from}/friends/{to}")
+    Observable<Friend> requestFriend(@Path("from") String from, @Path("to") String to);
 
-  @PATCH("users/{from}/friends/{to}")
-  Observable<Friend> updateFriendStatus(@Path("from") String from, @Path("to") String to,
-      @Body UpdateFriendDto updateFriendDto);
+    @PATCH("users/{from}/friends/{to}")
+    Observable<Friend> updateFriendStatus(@Path("from") String from, @Path("to") String to,
+        @Body UpdateFriendDto updateFriendDto);
 
-  @DELETE("users/{from}/friends/{to}")
-  Observable<Friend> deleteFriend(@Path("from") String from, @Path("to") String to);
+    @DELETE("users/{from}/friends/{to}")
+    Observable<Friend> deleteFriend(@Path("from") String from, @Path("to") String to);
 
 }

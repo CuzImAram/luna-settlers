@@ -4,11 +4,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class EventUtil {
+
     private Map<String, Object> event = new HashMap<>();
 
     public EventUtil(
-            String type,
-            Object... keyValues
+        String type,
+        Object... keyValues
     ) {
         event.put("type", type);
         for (int i = 0; i < keyValues.length; i += 2) {

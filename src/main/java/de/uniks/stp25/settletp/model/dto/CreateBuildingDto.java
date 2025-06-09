@@ -6,10 +6,11 @@ import de.uniks.stp25.settletp.model.enums.BuildingType;
 import java.util.List;
 
 public record CreateBuildingDto(
-        double x,
-        double y,
-        double z,
-        int side,
-        BuildingEnum type
-){
+    double x,
+    double y,
+    double z,
+    int side,
+    BuildingEnum type
+) {
+
 }
