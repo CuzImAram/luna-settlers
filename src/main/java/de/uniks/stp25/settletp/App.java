@@ -75,23 +75,23 @@ public class App extends FulibFxApp {
             // set the first scene
             super.start(primaryStage);
 
-            //TODO remove this workaround cursor will not be set in headless mode
-            // Attempt to load custom cursor; skip when disabled via system property
-            try {
-                if (!"true".equals(System.getProperty("app.disableCursor"))) {
-                    Image cursorImg = new Image(Objects.requireNonNull(
-                        getClass().getResourceAsStream(
-                            "/de/uniks/stp25/settletp/assets/cursor/cursor.png")));
-                    ImageCursor cursor = new ImageCursor(cursorImg);
-                    primaryStage.getScene().setCursor(cursor);
-                    primaryStage.sceneProperty().addListener((obs, oldScene, newScene) -> {
-                        if (newScene != null) {
-                            newScene.setCursor(cursor);
-                        }
-                    });
-                }
-            } catch (Exception ignored) {
-            }
+//            //TODO remove this workaround cursor will not be set in headless mode
+//            // Attempt to load custom cursor; skip when disabled via system property
+//            try {
+//                if (!"true".equals(System.getProperty("app.disableCursor"))) {
+//                    Image cursorImg = new Image(Objects.requireNonNull(
+//                        getClass().getResourceAsStream(
+//                            "/de/uniks/stp25/settletp/assets/cursor/cursor.png")));
+//                    ImageCursor cursor = new ImageCursor(cursorImg);
+//                    primaryStage.getScene().setCursor(cursor);
+//                    primaryStage.sceneProperty().addListener((obs, oldScene, newScene) -> {
+//                        if (newScene != null) {
+//                            newScene.setCursor(cursor);
+//                        }
+//                    });
+//                }
+//            } catch (Exception ignored) {
+//            }
 
             // stage formatting
             primaryStage.setWidth(900);
