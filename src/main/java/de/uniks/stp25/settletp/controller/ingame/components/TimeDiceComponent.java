@@ -52,13 +52,15 @@ public class TimeDiceComponent extends VBox {
     private static final Duration INITIAL_SHUFFLE_INTERVAL = Duration.millis(
         50); // Start interval
     private static final Duration MAX_SHUFFLE_INTERVAL = Duration.millis(
-        200); // Maximum interval
+        300); // Maximum interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
-        4); // Total animation duration
+        3); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
         90); // Total turn time in sec
+    private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
+        20); // Shuffle loop approx 50fps
 
     // Countdown timer constants and variables
     private Duration currentTime;
@@ -73,6 +75,9 @@ public class TimeDiceComponent extends VBox {
     // Fields for dynamic shuffle interval
     private boolean isShufflingActive = false;
     private long animationStartTimeNanos;
+    // New fields for per-nixie shuffle logic
+    private long[] nixieLastShuffleTimeNanos;
+    private Duration[] nixieStopTimesFromAnimationStart;
 
     /**
      * Constructor for the TimeDiceComponent. This constructor is used by the Dagger dependency
@@ -278,7 +283,16 @@ public class TimeDiceComponent extends VBox {
 
         this.animationStartTimeNanos = System.nanoTime(); // Record animation start time
         isShufflingActive = true; // Set shuffling as active
-        performShuffleStep(); // Start the dynamic shuffle
+
+        // Initialize per-nixie shuffle state
+        nixieLastShuffleTimeNanos = new long[4];
+        Arrays.fill(nixieLastShuffleTimeNanos, this.animationStartTimeNanos);
+        nixieStopTimesFromAnimationStart = new Duration[4];
+        for (int i = 0; i < 4; i++) {
+            nixieStopTimesFromAnimationStart[i] = DURATION_ANIMATION.add(DICE_STOP.multiply(i));
+        }
+
+        performShuffleStep(); // Start the new shuffle loop
 
         PauseTransition pause = getPauseTransition();
         pause.play();
@@ -328,52 +342,47 @@ public class TimeDiceComponent extends VBox {
         }
 
         long nowNanos = System.nanoTime();
-        Duration elapsedTime = Duration.millis(
-            (nowNanos - this.animationStartTimeNanos) / 1_000_000.0);
+        double elapsedTimeOverallMillis = (nowNanos - this.animationStartTimeNanos) / 1_000_000.0;
 
-        shuffleAllDigits(); // Perform one shuffle
+        for (int nixieIndex = 0; nixieIndex < 4; nixieIndex++) {
+            if (!stopped[nixieIndex]) {
+                double actualStopTimeForNixieMillis = nixieStopTimesFromAnimationStart[nixieIndex].toMillis();
 
-        // Calculate the next shuffle delay based on exponential interpolation over DURATION_ANIMATION
-        double AnimationDurationMillis = DURATION_ANIMATION.toMillis();
-        double initialIntervalMillis = INITIAL_SHUFFLE_INTERVAL.toMillis();
-        double maxIntervalMillis = MAX_SHUFFLE_INTERVAL.toMillis();
+                // If current time is past when this nixie should have stopped, skip shuffling it.
+                // The PauseTransition timeline will handle setting its final value.
+                if (elapsedTimeOverallMillis >= actualStopTimeForNixieMillis && actualStopTimeForNixieMillis > 0) {
+                    continue;
+                }
 
-        double progress = 0.0;
-        if (AnimationDurationMillis > 0) { // Avoid division by zero
-            progress = elapsedTime.toMillis() / AnimationDurationMillis;
+                double progressToStop = 0.0;
+                if (actualStopTimeForNixieMillis > 0) { // Avoid division by zero if stop time is 0
+                    progressToStop = elapsedTimeOverallMillis / actualStopTimeForNixieMillis;
+                }
+                progressToStop = Math.max(0.0, Math.min(1.0, progressToStop)); // Clamp progress
+
+                double minIntervalMillis = INITIAL_SHUFFLE_INTERVAL.toMillis();
+                double maxIntervalMillis = MAX_SHUFFLE_INTERVAL.toMillis();
+
+                // Interval calculation: starts fast (minInterval), ends slow (maxInterval)
+                // Formula: MIN * (MAX/MIN)^progress
+                double currentRequiredIntervalMillis = minIntervalMillis * Math.pow(maxIntervalMillis / minIntervalMillis, progressToStop);
+                currentRequiredIntervalMillis = Math.max(1.0, currentRequiredIntervalMillis); // Ensure positive delay
+
+                long timeSinceLastShuffleNanos = nowNanos - nixieLastShuffleTimeNanos[nixieIndex];
+                double timeSinceLastShuffleMillis = timeSinceLastShuffleNanos / 1_000_000.0;
+
+                if (timeSinceLastShuffleMillis >= currentRequiredIntervalMillis) {
+                    loadNixie(nixieIndex, random.nextInt(10));
+                    nixieLastShuffleTimeNanos[nixieIndex] = nowNanos;
+                }
+            }
         }
-        progress = Math.max(0.0, Math.min(1.0, progress)); // Clamp progress to [0, 1]
-
-        // Exponential interpolation for smoother slowing down
-        double calculatedIntervalMillis = initialIntervalMillis * Math.pow(maxIntervalMillis / initialIntervalMillis, progress);
-        Duration nextShuffleDelay = Duration.millis(
-            Math.max(1.0, calculatedIntervalMillis)); // Ensure positive delay
 
         // Schedule the next shuffle step if still active.
         if (isShufflingActive) {
             Timeline nextStepTimeline = new Timeline(
-                new KeyFrame(nextShuffleDelay, e -> performShuffleStep()));
+                new KeyFrame(SHUFFLE_LOOP_INTERVAL, e -> performShuffleStep()));
             nextStepTimeline.play();
-        }
-    }
-
-    /**
-     * Shuffles the digits on all nixie tubes that have not yet been "stopped". For each nixie tube
-     * where its corresponding 'stopped' flag is false, a random digit (0-9) is loaded and
-     * displayed.
-     */
-    private void shuffleAllDigits() {
-        if (!stopped[0]) {
-            loadNixie(0, random.nextInt(10));
-        }
-        if (!stopped[1]) {
-            loadNixie(1, random.nextInt(10));
-        }
-        if (!stopped[2]) {
-            loadNixie(2, random.nextInt(10));
-        }
-        if (!stopped[3]) {
-            loadNixie(3, random.nextInt(10));
         }
     }
 
