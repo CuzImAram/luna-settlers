@@ -141,7 +141,6 @@ public class BurgerMenuComponent extends VBox {
         //  init status label
         prepareStatusLabel();
         prepareAvatarSelection();
-
     }
 
     /**

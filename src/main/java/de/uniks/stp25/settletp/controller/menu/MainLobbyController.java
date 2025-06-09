@@ -16,8 +16,6 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -152,6 +150,7 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void render() {
         app.stage().setMaximized(true);
+        toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
     }
 
@@ -286,10 +285,10 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
-
     private void handleSoundButton(ActionEvent event) {
-        tokenProvider.setMuted(!tokenProvider.isMuted());
-        log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
+        boolean muted = toggleSoundButton.isSelected();
+        tokenProvider.setMuted(muted);
+        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
 

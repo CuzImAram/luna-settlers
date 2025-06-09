@@ -6,8 +6,11 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
+import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
@@ -18,12 +21,14 @@ import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
@@ -31,6 +36,10 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.control.CheckBox;
+import javafx.scene.image.ImageView;
+import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import javax.inject.Inject;
@@ -54,6 +63,8 @@ public class InGameController extends SimpleController {
     @FXML
     public Button chatButton;
     @FXML
+    public StackPane overlayPane;
+    @FXML
     public HBox gameOverlayBox;
     // Pane that hosts the rendered board (formerly mapBox in FXML)
     @FXML
@@ -64,11 +75,44 @@ public class InGameController extends SimpleController {
     public ListView<User> playersList;
     @FXML
     public HBox hudBarBox;
+    @FXML
+    public ImageView chatIcon;
+    @FXML
+    public CheckBox toggleSoundButton;
+    @FXML
+    public ImageView profileImage;
+    @FXML
+    public Label username;
+    @FXML
+    public Label resourceFoodLabel;
+    @FXML
+    public Label resourceBiofiberLabel;
+    @FXML
+    public Label resourceCarbonfiberLabel;
+    @FXML
+    public Label resourceAlloysLabel;
+    @FXML
+    public Label resourceHeliumLabel;
+    @FXML
+    public Label structureHyperlaneLabel;
+    @FXML
+    public Label structureOutpostLabel;
+    @FXML
+    public Label structureStarbaseLabel;
+    @FXML
+    public Label turnLabel;
+    @FXML
+    public Button burgerMenuButton;
+    @FXML
+    public VBox fullScreenVbox;
 
     // -------- Board rendering helpers --------
     @Inject
+    public Provider<HudComponent> hudComponentProvider;
+    @Inject
     public Provider<HexTileComponent> tileComponentProvider;
-
+    @Inject
+    public Provider<TimeDiceComponent> timeDiceComponentProvider;
     @Inject
     public Provider<RoadComponent> roadProvider;
     @Inject
@@ -151,6 +195,15 @@ public class InGameController extends SimpleController {
         setupBoardRendering();
     }
 
+    @OnRender
+    public void renderHud() {
+        HudComponent hudComponent = hudComponentProvider.get();
+        app.initAndRender(hudComponent, Map.of(
+            "parent", fullScreenVbox,
+            "parentOverlay", overlayPane
+        ));
+    }
+
     private void renderBoard() {
         if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
             return;
@@ -164,6 +217,12 @@ public class InGameController extends SimpleController {
             buildingProvider,
             roadProvider
         );
+    }
+
+    @OnRender(1)
+    public void renderTimeDice() {
+        TimeDiceComponent timeDiceComponent = timeDiceComponentProvider.get();
+        app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
     }
 
     // ______ Event and Turn handler ________
@@ -344,3 +403,5 @@ public class InGameController extends SimpleController {
             Comparator.comparing(User::name));
     }
 }
+
+
