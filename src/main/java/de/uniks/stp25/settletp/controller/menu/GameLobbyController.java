@@ -317,7 +317,7 @@ public class GameLobbyController extends SimpleController {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
 
-                app.show("/login/mainLobby/gameLobby/inGame");
+                app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
 
                 // Trigger the backend flag update; result is logged but does not block navigation
                 gameService.updateGame(game._id(), null, null, null, true)

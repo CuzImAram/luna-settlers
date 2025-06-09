@@ -235,6 +235,7 @@ public class InGameController extends SimpleController {
             handleRollDiceForFounding(event);
             eventLogBox.getChildren().remove(button);
         });
+        handleRollDiceForFounding(null);
     }
 
     private void handleRollDiceForFounding(MouseEvent mouseEvent) {
@@ -242,8 +243,9 @@ public class InGameController extends SimpleController {
     }
 
     @OnEvent("founding-settlement-1")
-    private void handleFoundingSettlement1() {
+    private void handleFoundingSettlement1(Map<String, Object> event) {
         currentFoundingAction = "founding-settlement-1";
+        event.get("type"); // Just to ensure the event is processed
         activateSettlementPreview();
     }
 
