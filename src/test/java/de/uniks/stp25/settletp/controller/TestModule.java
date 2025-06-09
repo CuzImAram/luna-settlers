@@ -144,6 +144,7 @@ public class TestModule {
         return mock(UserRepository.class);
     }
 
+
     @Provides
     @Singleton
     TokenProvider tokenProvider() {

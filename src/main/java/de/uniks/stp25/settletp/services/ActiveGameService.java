@@ -66,7 +66,10 @@ public class ActiveGameService {
 
     private void handleExpectedMoves(ExpectedMove expectedMove) {
         if (!expectedMove.players().contains(currentUserId)) {
-            return;
+            EventUtil event = new EventUtil(
+                    "not-my-turn"
+            );
+            eventDispatcher.emit(event.getEvent());
         } else {
             log.info("AGS", "Handling expected move: {}", expectedMove);
             String actionType = expectedMove.action();

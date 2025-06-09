@@ -270,6 +270,11 @@ public class InGameController extends SimpleController {
         activateRoadPreview();
     }
 
+    @OnEvent("not-my-turn")
+    private void handleNotMyTurn() {
+        // TODO : Disable all buttons and interactions not supposed to be used while not my turn
+    }
+
     /* -------------------------- preview support --------------------------- */
     private boolean roadPreviewActive = false;
     private boolean settlementPreviewActive = false;

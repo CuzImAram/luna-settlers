@@ -1,9 +1,7 @@
 package de.uniks.stp25.settletp.controller;
 
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,11 +15,7 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.network.Event;
@@ -30,6 +24,8 @@ import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
+import java.util.function.Predicate;
+
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
@@ -54,6 +50,11 @@ public class GameLobbyControllerTest extends ControllerTest {
     public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
     public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
     public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
+    public Subject<Event<Player>> ownPlayerSubject = BehaviorSubject.create();
+    public Subject<Event<Building>> buildingSubject = BehaviorSubject.create();
+    public Subject<Event<Map>> mapSubject = BehaviorSubject.create();
+    public Subject<Event<State>> stateSubject = BehaviorSubject.create();
+    public Subject<Event<Move>> moveSubject = BehaviorSubject.create();
 
 
     @Override
@@ -104,6 +105,28 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(messagesSubject)
             .when(testComponent.webSocketBus())
             .gameMessageEvents(any(java.util.function.Predicate.class));
+        doReturn(ownPlayerSubject)
+                .when(testComponent.webSocketBus())
+                .playerEvents(any(Predicate.class));
+        doReturn(stateSubject).when(testComponent.webSocketBus())
+                .stateEvents(any(Predicate.class));
+        doReturn(mapSubject)
+                .when(testComponent.webSocketBus())
+                .mapEvents(any(Predicate.class));
+        doReturn(buildingSubject)
+                .when(testComponent.webSocketBus())
+                        .buildingEvents(any(Predicate.class));
+        doReturn(moveSubject)
+                .when(testComponent.webSocketBus())
+                .moveEvents(any(Predicate.class));
+        doReturn(Observable.just(List.of(PLAYER)))
+                .when(testComponent.pioneersRepository())
+                .getPlayers(GAME_1._id());
+        doReturn(Observable.just(new Map(
+            GAME_1._id(), null)))
+            .when(testComponent.pioneersRepository()).getMap(GAME_1._id());
+        doReturn(Observable.just(new State("0","1",  null)))
+            .when(testComponent.pioneersRepository()).getState(GAME_1._id());
 
         // reassign gameCache to use WebSocketBus-based cache
         gameLobbyController.gameCache = new GameCache(
@@ -166,6 +189,10 @@ public class GameLobbyControllerTest extends ControllerTest {
         membersSubject.onNext(new Event<>(
             "games." + GAME_1._id() + ".members.created",
             TestConstants.GAME_1_MEMBER_2
+        ));
+        gameSubject.onNext(new Event<>(
+            "games." + GAME_1._id() + ".updated",
+            GAME_1
         ));
         waitForFxEvents();
         Member readyMember = new Member(
