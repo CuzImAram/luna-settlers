@@ -204,6 +204,26 @@ public class GameLobbyController extends SimpleController {
                 }
             }
         });
+
+        // subscribe to started field of game
+        disposables.subscribe(
+            webSocketBus.gameEvents(evt -> evt.event().equals("games." + game._id() + ".updated"))
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    evt -> {
+                        if (evt.data().started()) {
+                            log.info("GameLobby", "Game has started: {}", evt.data());
+                            app.show("/login/mainLobby/gameLobby/inGame");
+                        }
+                    },
+                    throwable -> {
+                        log.error("GameLobby", "Error subscribing to game started events",
+                            throwable);
+                        ErrorHandler.create().handle(throwable);
+                    }
+                )
+        );
+
     }
 
     private void handleSoundButton(ActionEvent event) {
@@ -329,8 +349,6 @@ public class GameLobbyController extends SimpleController {
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
-
-                app.show("/login/mainLobby/gameLobby/inGame");
 
                 // Trigger the backend flag update; result is logged but does not block navigation
                 gameService.updateGame(game._id(), null, null, null, true)
@@ -469,16 +487,6 @@ public class GameLobbyController extends SimpleController {
         );
         playerContainer.getChildren().addFirst(playerListNode);
         javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
-        // Subscribe to game start events via WebSocketBus (replace old WebSocketClient usage)
-        disposables.subscribe(
-            webSocketBus.gameEvents(evt ->
-                    evt.event().equals("games." + game._id() + ".started"))
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    evt -> app.show("/login/mainLobby/gameLobby/inGame"),
-                    ErrorHandler.create()::handle
-                )
-        );
     }
 
     /**
@@ -564,8 +572,10 @@ public class GameLobbyController extends SimpleController {
      */
     void updateReadyStyle(boolean ready) {
         // display error if color not set
+        boolean readyColor = true;
         if (this.color == null || this.color.equals("null")) {
             ready = false;
+            readyColor = false;
             if (readyErrorLabel != null) {
                 this.readyErrorLabel.setVisible(true);
                 this.readyErrorLabel.setText("You need to choose a color!");
@@ -578,13 +588,17 @@ public class GameLobbyController extends SimpleController {
         // Update text and color immediately
         if (readyButton != null) {
             readyButton.setText(ready ? "Unready" : "Ready");
-            if (ready) {
+            if (!readyColor) {
+                readyButton.setStyle("-fx-text-fill: lightgray;");
+                readyButton.setOpacity(0.5);
+            } else if (ready) {
                 readyButton.setStyle("-fx-text-fill: green;");
+                readyButton.setOpacity(1);
             } else {
                 readyButton.setStyle("-fx-text-fill: #E94C4C");
+                readyButton.setOpacity(1);
             }
         }
     }
 
 }
-
