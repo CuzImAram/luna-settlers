@@ -213,7 +213,7 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame");
+                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
                         }
                     },
                     throwable -> {
@@ -356,13 +356,9 @@ public class GameLobbyController extends SimpleController {
                             game._id(), null, null, null, true)
                         .observeOn(fx_Scheduler)
                         .subscribe(
-                            g -> {
-                                log.info(
-                                    "GameLobby",
-                                    "Game started (flag saved) for {}", g._id());
-                                app.show("/login/mainLobby/gameLobby/inGame",
-                                    Map.of("game", game));
-                            },
+                            g -> log.info(
+                                "GameLobby",
+                                "Game started (flag saved) for {}", g._id()),
                             err -> log.warn(
                                 "GameLobby",
                                 "Could not set started flag: {}", err)

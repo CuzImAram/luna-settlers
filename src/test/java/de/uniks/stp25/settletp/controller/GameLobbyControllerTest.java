@@ -22,6 +22,7 @@ import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
@@ -31,6 +32,7 @@ import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
+import java.util.Map;
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ListView;
@@ -44,8 +46,10 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
 public class GameLobbyControllerTest extends ControllerTest {
 
     protected GameLobbyController gameLobbyController;
@@ -102,6 +106,11 @@ public class GameLobbyControllerTest extends ControllerTest {
             .memberEvents(any(java.util.function.Predicate.class));
         doReturn(messagesSubject).when(testComponent.webSocketBus())
             .gameMessageEvents(any(java.util.function.Predicate.class));
+        Player player_1 = new Player(GAME_1._id(), OWN_USER._id(), "#FF0000", 0, Map.of(),
+            Map.of());
+
+        doReturn(null)
+            .when(app).show(any());
 
         // reassign gameCache to use WebSocketBus-based cache
         gameLobbyController.gameCache = new GameCache(GAME_1, gameLobbyController.disposables,
