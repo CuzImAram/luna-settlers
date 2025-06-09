@@ -114,7 +114,7 @@ public class MainLobbyController extends SimpleController {
 
   public final ObservableList<User> users = FXCollections.observableArrayList();
 
-  public final ObservableList<Game> openGamesList = FXCollections.observableArrayList();
+  public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
   public final ObservableList<Game> runningGamesList = FXCollections.observableArrayList();
 
 
@@ -191,12 +191,12 @@ public class MainLobbyController extends SimpleController {
             .subscribe(
                 gameEvt -> {
                   if (gameEvt.event().contains("created")) {
-                    openGamesList.add(gameEvt.data());
+                    gamesList.add(gameEvt.data());
                   } else if (gameEvt.event().contains("updated")) {
-                    openGamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
-                    openGamesList.add(gameEvt.data());
+                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                    gamesList.add(gameEvt.data());
                   } else if (gameEvt.event().contains("deleted")) {
-                    openGamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
                   }
                 },
                 error -> Dialog.error(error, "updating Games failed")
@@ -224,7 +224,7 @@ public class MainLobbyController extends SimpleController {
             .observeOn(fx_Scheduler)
             .subscribe(
                 gamesRes -> {
-                  this.openGamesList.addAll(gamesRes);
+                  this.gamesList.addAll(gamesRes);
                   log.info("Lobby", "Loaded Games");
                 },
                 error -> log.error("Lobby", error.getMessage())
@@ -250,19 +250,16 @@ public class MainLobbyController extends SimpleController {
 
   @OnRender
   public void renderGames() {
-    openGamesList.removeIf(Game::started);
-    runningGamesList.removeIf(game -> !game.started());
-
     configureListView((App) app,
             openGamesListView,
-            openGamesList,
+            gamesList.filtered(game -> !game.started()),
         game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
             Comparator.comparing(Game::createdAt).reversed()
     );
 
     configureListView((App) app,
             runningGamesListView,
-            runningGamesList,
+            gamesList.filtered(Game::started),
             game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
             Comparator.comparing(Game::createdAt).reversed()
     );
