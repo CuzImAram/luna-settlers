@@ -557,7 +557,6 @@ public class GameLobbyController extends SimpleController {
         }
         // Optimistically update the UI based on the toggled state
         updateReadyStyle(newReady);
-        updateReadyButtonLabel(newReady);
     }
 
     /**
