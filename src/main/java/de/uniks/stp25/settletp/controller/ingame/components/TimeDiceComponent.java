@@ -50,6 +50,8 @@ public class TimeDiceComponent extends VBox {
     // timing constants
     private static final Duration INITIAL_SHUFFLE_INTERVAL = Duration.millis(
         10); // Start interval
+    private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
+        10); // Shuffle loop
     private static final Duration MAX_SHUFFLE_INTERVAL = Duration.millis(
         250); // Maximum interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
@@ -58,8 +60,6 @@ public class TimeDiceComponent extends VBox {
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
         90); // Total turn time in sec
-    private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
-        10); // Shuffle loop
 
     // Countdown timer constants and variables
     private Duration currentTime;
