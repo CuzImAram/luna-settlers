@@ -16,8 +16,6 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -61,7 +59,9 @@ public class MainLobbyController extends SimpleController {
   @FXML
   public ListView<User> playersListView;
   @FXML
-  public ListView<Game> gamesListView;
+  public ListView<Game> openGamesListView;
+  @FXML
+  public ListView<Game> runningGamesListView;
   @FXML
   public StackPane overlayPane;
   @FXML
@@ -74,6 +74,8 @@ public class MainLobbyController extends SimpleController {
   public Button logoutButton;
   @FXML
   public Button burgerMenuButton;
+  @FXML
+  public CheckBox searchButton;
 
   @Inject
   public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -112,7 +114,9 @@ public class MainLobbyController extends SimpleController {
 
   public final ObservableList<User> users = FXCollections.observableArrayList();
 
-  public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
+  public final ObservableList<Game> openGamesList = FXCollections.observableArrayList();
+  public final ObservableList<Game> runningGamesList = FXCollections.observableArrayList();
+
 
   public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
 
@@ -187,12 +191,12 @@ public class MainLobbyController extends SimpleController {
             .subscribe(
                 gameEvt -> {
                   if (gameEvt.event().contains("created")) {
-                    gamesList.add(gameEvt.data());
+                    openGamesList.add(gameEvt.data());
                   } else if (gameEvt.event().contains("updated")) {
-                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
-                    gamesList.add(gameEvt.data());
+                    openGamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                    openGamesList.add(gameEvt.data());
                   } else if (gameEvt.event().contains("deleted")) {
-                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                    openGamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
                   }
                 },
                 error -> Dialog.error(error, "updating Games failed")
@@ -220,7 +224,7 @@ public class MainLobbyController extends SimpleController {
             .observeOn(fx_Scheduler)
             .subscribe(
                 gamesRes -> {
-                  this.gamesList.addAll(gamesRes);
+                  this.openGamesList.addAll(gamesRes);
                   log.info("Lobby", "Loaded Games");
                 },
                 error -> log.error("Lobby", error.getMessage())
@@ -246,11 +250,21 @@ public class MainLobbyController extends SimpleController {
 
   @OnRender
   public void renderGames() {
+    openGamesList.removeIf(Game::started);
+    runningGamesList.removeIf(game -> !game.started());
+
     configureListView((App) app,
-        gamesListView,
-        gamesList,
+            openGamesListView,
+            openGamesList,
         game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
-            Comparator.comparing(Game::started).reversed().thenComparing(Game::createdAt).reversed()
+            Comparator.comparing(Game::createdAt).reversed()
+    );
+
+    configureListView((App) app,
+            runningGamesListView,
+            runningGamesList,
+            game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
+            Comparator.comparing(Game::createdAt).reversed()
     );
   }
 

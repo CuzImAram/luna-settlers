@@ -135,22 +135,22 @@ public class MainLobbyControllerTest extends ControllerTest {
   @Test
   public void testInitialGames() {
     // with no games stubbed, games container should be empty
-    assertEquals(0, mainLobbyController.gamesListView.getItems().size());
+    assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
   }
 
   @Test
   public void testGameCreatedAndDeleted() throws Exception {
     // simulate game created event
-    assertEquals(0, mainLobbyController.gamesListView.getItems().size());
+    assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
     Event<Game> createEvent = new Event<>("games.created", TestConstants.GAME_1);
     Platform.runLater(() -> gamesSubject.onNext(createEvent));
     waitForFxEvents();
-    assertEquals(1, mainLobbyController.gamesListView.getItems().size());
+    assertEquals(1, mainLobbyController.openGamesListView.getItems().size());
     // simulate game deleted event
     Event<Game> deleteEvent = new Event<>("games.deleted", TestConstants.GAME_1);
     Platform.runLater(() -> gamesSubject.onNext(deleteEvent));
     waitForFxEvents();
-    assertEquals(0, mainLobbyController.gamesListView.getItems().size());
+    assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
   }
 
   @Test
@@ -440,7 +440,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     Event<Game> createEvt = new Event<>("games.created", TestConstants.GAME_1);
     Platform.runLater(() -> gamesSubject.onNext(createEvt));
     waitForFxEvents();
-    assertEquals(1, mainLobbyController.gamesListView.getChildrenUnmodifiable().size());
+    assertEquals(1, mainLobbyController.openGamesListView.getChildrenUnmodifiable().size());
     Game updatedGame = new Game(
         TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
         TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(),
@@ -449,8 +449,8 @@ public class MainLobbyControllerTest extends ControllerTest {
     Event<Game> updateEvt = new Event<>("games.updated", updatedGame);
     Platform.runLater(() -> gamesSubject.onNext(updateEvt));
     waitForFxEvents();
-    assertEquals(1, mainLobbyController.gamesListView.getItems().size());
-    Game firstGame = mainLobbyController.gamesListView.getItems().get(0);
+    assertEquals(1, mainLobbyController.openGamesListView.getItems().size());
+    Game firstGame = mainLobbyController.openGamesListView.getItems().get(0);
     assertEquals("newgame", firstGame.name());
   }
 
