@@ -48,73 +48,73 @@ import org.fulib.fx.controller.Subscriber;
 @Singleton
 public abstract class GenericValueCache<T> {
 
-  /**
-   * Holds the latest version of the entity. Can be observed/bound by JavaFX UI code.
-   */
-  public final ObjectProperty<T> item = new SimpleObjectProperty<>();
+    /**
+     * Holds the latest version of the entity. Can be observed/bound by JavaFX UI code.
+     */
+    public final ObjectProperty<T> item = new SimpleObjectProperty<>();
 
-  private final BooleanProperty initialized = new SimpleBooleanProperty(false);
+    private final BooleanProperty initialized = new SimpleBooleanProperty(false);
 
 
-  /**
-   * Returns whether this cache has been initialized with an entity and is ready to use.
-   *
-   * @return true if the cache is initialized, false otherwise
-   */
-  public ReadOnlyBooleanProperty initializedProperty() {
-    return initialized;
-  }
+    /**
+     * Returns whether this cache has been initialized with an entity and is ready to use.
+     *
+     * @return true if the cache is initialized, false otherwise
+     */
+    public ReadOnlyBooleanProperty initializedProperty() {
+        return initialized;
+    }
 
-  /**
-   * Returns the currently cached entity.
-   */
-  public T get() {
-    return item.get();
-  }
+    /**
+     * Returns the currently cached entity.
+     */
+    public T get() {
+        return item.get();
+    }
 
-  /**
-   * Replaces the cached entity. Subclasses may call this when merging incoming WebSocket events.
-   */
-  protected void set(T newValue) {
-    item.set(newValue);
-  }
+    /**
+     * Replaces the cached entity. Subclasses may call this when merging incoming WebSocket events.
+     */
+    protected void set(T newValue) {
+        item.set(newValue);
+    }
 
-  /**
-   * Initializes this cache with the already available entity and wires up WebSocket synchronization
-   * via the WebSocketBus. Should be called once by subclasses.
-   *
-   * @param initialValue initially cached value
-   * @param subscriber   subscriber manages RxJava disposables
-   * @param webSocketBus bus providing event streams
-   */
-  protected void init(T initialValue, Subscriber subscriber, WebSocketBus webSocketBus,
-      Observable<Event<T>> webSocketEvents) {
-    // store given value
-    set(initialValue);
-    initialized.set(true);
+    /**
+     * Initializes this cache with the already available entity and wires up WebSocket
+     * synchronization via the WebSocketBus. Should be called once by subclasses.
+     *
+     * @param initialValue initially cached value
+     * @param subscriber   subscriber manages RxJava disposables
+     * @param webSocketBus bus providing event streams
+     */
+    protected void init(T initialValue, Subscriber subscriber, WebSocketBus webSocketBus,
+        Observable<Event<T>> webSocketEvents) {
+        // store given value
+        set(initialValue);
+        initialized.set(true);
 
-    // derive prefix from a pattern (strip trailing wildcard)
-    String pattern = getWsPattern();
-    String prefix = pattern.endsWith(".*")
-        ? pattern.substring(0, pattern.length() - 2)
-        : pattern;
-    // subscribe to updates via WebSocketBus for this entity
-    Disposable wsDisp = webSocketEvents
-        .observeOn(FulibFxApp.FX_SCHEDULER)
-        .subscribe(this::onWsEvent, err -> System.err.println("WS error: " + err));
-    subscriber.subscribe(wsDisp);
-  }
+        // derive prefix from a pattern (strip trailing wildcard)
+        String pattern = getWsPattern();
+        String prefix = pattern.endsWith(".*")
+            ? pattern.substring(0, pattern.length() - 2)
+            : pattern;
+        // subscribe to updates via WebSocketBus for this entity
+        Disposable wsDisp = webSocketEvents
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(this::onWsEvent, err -> System.err.println("WS error: " + err));
+        subscriber.subscribe(wsDisp);
+    }
 
-  /**
-   * The WebSocket pattern to subscribe to, e.g. {@code "games.<id>.updated"}. Implementations may
-   * access {@link #get()} to build the pattern dynamically from the current entity.
-   */
-  protected abstract String getWsPattern();
+    /**
+     * The WebSocket pattern to subscribe to, e.g. {@code "games.<id>.updated"}. Implementations may
+     * access {@link #get()} to build the pattern dynamically from the current entity.
+     */
+    protected abstract String getWsPattern();
 
-  /**
-   * Callback that is invoked for every WebSocket event received for the subscribed pattern.
-   * Implementations decide how the incoming data is merged into the local state – the default
-   * behavior is often just {@code set(evt.data)}.
-   */
-  protected abstract void onWsEvent(Event<T> evt);
+    /**
+     * Callback that is invoked for every WebSocket event received for the subscribed pattern.
+     * Implementations decide how the incoming data is merged into the local state – the default
+     * behavior is often just {@code set(evt.data)}.
+     */
+    protected abstract void onWsEvent(Event<T> evt);
 }

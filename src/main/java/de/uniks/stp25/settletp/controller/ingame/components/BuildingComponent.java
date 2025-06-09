@@ -113,8 +113,8 @@ public class BuildingComponent extends BoardElementComponent {
      * Configure this component as an already placed building (settlement or city).
      */
     public void configureAsBuilding(BuildingType type,
-                                    double baseSize,
-                                    Color playerColor) {
+        double baseSize,
+        Color playerColor) {
         setBuildingType(type);
         setBaseSize(baseSize);
         this.buildingColor = (playerColor != null) ? playerColor : Color.BEIGE;
@@ -123,7 +123,9 @@ public class BuildingComponent extends BoardElementComponent {
         render();
     }
 
-    /** Convenience overload preserving previous behaviour. */
+    /**
+     * Convenience overload preserving previous behaviour.
+     */
     public void configureAsBuilding(BuildingType type, double baseSize) {
         configureAsBuilding(type, baseSize, null);
     }
@@ -206,9 +208,9 @@ public class BuildingComponent extends BoardElementComponent {
     /* ------------------------------------------------ preview API ------------------------- */
 
     /**
-     * Enables a hover preview that temporarily shows the building in the given color when the
-     * mouse pointer moves over the hitbox. Only has an effect if this component is currently
-     * configured as a hitbox (no building visible).
+     * Enables a hover preview that temporarily shows the building in the given color when the mouse
+     * pointer moves over the hitbox. Only has an effect if this component is currently configured
+     * as a hitbox (no building visible).
      */
     public void enablePreview(Color color, BuildingType type) {
         this.previewEnabled = true;

@@ -195,6 +195,7 @@ public final class BoardRenderer {
 
         // helper containers
         class VertexInfo {
+
             final double x, y; // pixel center
             final int tx, ty, tz; // cube coords of tile
             final int cornerIdx; // 0 or 3
@@ -210,6 +211,7 @@ public final class BoardRenderer {
         }
 
         class EdgeInfo {
+
             final double x, y, orientation; // pixel center & orientation
             final int tx, ty, tz; // cube coords of tile
             final int edgeIdx; // internal edge index (1,3,5)
@@ -293,7 +295,8 @@ public final class BoardRenderer {
                     Alert info = new Alert(Alert.AlertType.INFORMATION);
                     info.setTitle("Edge Info");
                     info.setHeaderText(
-                        String.format("Edge side %d of tile (%d,%d,%d)", apiSide, e.tx, e.ty, e.tz));
+                        String.format("Edge side %d of tile (%d,%d,%d)", apiSide, e.tx, e.ty,
+                            e.tz));
                     info.setContentText(
                         String.format("Cube: (%d,%d,%d)", e.tx, e.ty, e.tz));
                     info.show();
@@ -346,7 +349,8 @@ public final class BoardRenderer {
                     info.setHeaderText(
                         String.format("Corner %d of tile (%d,%d,%d)",
                             v.cornerIdx, v.tx, v.ty, v.tz));
-                    int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(v.cornerIdx);
+                    int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
+                        v.cornerIdx);
                     info.setContentText(String.format("Side: %d", apiSide));
                     info.show();
                 });
@@ -376,7 +380,7 @@ public final class BoardRenderer {
                 Axial axial = new Axial(b.x(), b.z());
                 Point2D tileCenter = HexGridUtil.axialToPixel(axial, hexSize);
                 Point2D center = new Point2D(tileCenter.getX() + offsetX,
-                                              tileCenter.getY() + offsetY);
+                    tileCenter.getY() + offsetY);
 
                 int edgeIdx = HexGridUtil.apiSideToEdgeIndex(b.side());
                 if (edgeIdx < 0) {

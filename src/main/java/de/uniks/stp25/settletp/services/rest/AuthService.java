@@ -17,7 +17,6 @@ public class AuthService {
 
     public static final AppLogger log = AppLogger.of(AuthService.class);
 
-
     final AuthRepository authRepository;
 
     final TokenProvider tokenProvider;

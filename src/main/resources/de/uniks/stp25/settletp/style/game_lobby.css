@@ -1,20 +1,20 @@
 .background {
-  -fx-background-image: url("../assets/backgrounds/background_game_lobby.png");
-  -fx-background-position: top left;
-  -fx-background-size: cover;
+    -fx-background-image: url("../assets/backgrounds/background_game_lobby.png");
+    -fx-background-position: top left;
+    -fx-background-size: cover;
 }
 
 .game-label {
-  -fx-font-family: 'Orbitron';
-  -fx-text-fill: white;
-  -fx-font-size: 48px;
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: white;
+    -fx-font-size: 48px;
 
-  -fx-padding: 20 50 20 50;
-  -fx-background-color: rgba(27, 71, 132, 0.15);
-  -fx-background-radius: 15;
-  -fx-border-radius: 15;
+    -fx-padding: 20 50 20 50;
+    -fx-background-color: rgba(27, 71, 132, 0.15);
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
 
-  -fx-border-color: rgba(30, 52, 70, 0.6);
-  -fx-border-width: 5;
-  -fx-border-style: solid;
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 5;
+    -fx-border-style: solid;
 }
