@@ -235,6 +235,7 @@ public class InGameController extends SimpleController {
             handleRollDiceForFounding(event);
             eventLogBox.getChildren().remove(button);
         });
+        handleRollDiceForFounding(null);
     }
 
     private void handleRollDiceForFounding(MouseEvent mouseEvent) {
@@ -242,8 +243,9 @@ public class InGameController extends SimpleController {
     }
 
     @OnEvent("founding-settlement-1")
-    private void handleFoundingSettlement1() {
+    private void handleFoundingSettlement1(Map<String, Object> event) {
         currentFoundingAction = "founding-settlement-1";
+        event.get("type"); // Just to ensure the event is processed
         activateSettlementPreview();
     }
 
@@ -266,6 +268,11 @@ public class InGameController extends SimpleController {
         currentFoundingAction = "founding-road-2";
         deactivateSettlementPreview();
         activateRoadPreview();
+    }
+
+    @OnEvent("not-my-turn")
+    private void handleNotMyTurn() {
+        // TODO : Disable all buttons and interactions not supposed to be used while not my turn
     }
 
     /* -------------------------- preview support --------------------------- */

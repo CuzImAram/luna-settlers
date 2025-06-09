@@ -11,6 +11,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+
+import org.apache.logging.log4j.core.util.JsonUtils;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
@@ -61,6 +63,7 @@ public class ActiveGameCache {
     }
 
     private void init() {
+        System.out.println("Im called");
         this.subscriber.subscribe(
             this.pioneersService.getPlayers(this.gameId)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -75,7 +78,10 @@ public class ActiveGameCache {
             this.pioneersService.getMap(this.gameId)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    this.map::set,
+                    mapEvt -> {
+                        logger.info("AGC", "Init map in active game cache: {}",mapEvt);
+                        this.map.set(mapEvt);
+                    },
                     throwable -> logger.error(
                         "AGC",
                         "Error fetching map for game {}" + this.gameId,
