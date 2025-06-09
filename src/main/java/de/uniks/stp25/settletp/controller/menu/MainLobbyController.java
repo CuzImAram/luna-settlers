@@ -250,7 +250,7 @@ public class MainLobbyController extends SimpleController {
         gamesListView,
         gamesList,
         game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
-            Comparator.comparing(Game::createdAt).reversed()
+            Comparator.comparing(Game::started).reversed().thenComparing(Game::createdAt).reversed()
     );
   }
 
