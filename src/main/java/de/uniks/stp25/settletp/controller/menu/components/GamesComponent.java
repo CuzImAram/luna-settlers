@@ -65,7 +65,8 @@ public class GamesComponent extends HBox {
   @OnRender
   public void popup() {
     String player = (game.members() == 1) ? " player" : " players";
-    String message = "game " + "open" + "\n with " + game.members() + player;
+    String started = game.started() ? " running" : " open";
+    String message = "game " + started + "\n with " + game.members() + player;
     Tooltip tt = new Tooltip(message);
     Tooltip.install(gameNameLabel, tt);
   }
