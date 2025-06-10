@@ -359,3 +359,15 @@ Text {
     -fx-padding: 8 20;
 }
 
+.search-button {
+  -fx-background-image: url("../assets/icons/magnifying_glass.png");
+  -fx-pref-width: 35px;
+  -fx-pref-height: 35px;
+}
+
+.search-button:selected {
+    -fx-background-image: url("../assets/icons/magnifying_glass.png");
+    -fx-pref-width: 35px;
+    -fx-pref-height: 35px;
+}
+
