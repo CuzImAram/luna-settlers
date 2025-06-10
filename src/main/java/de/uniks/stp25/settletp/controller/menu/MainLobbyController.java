@@ -215,9 +215,18 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void renderGames() {
-        configureListView((App) app, openGamesListView, gamesList.filtered(game -> !game.started()), game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)), Comparator.comparing(Game::createdAt).reversed());
+        configureListView((App) app,
+                openGamesListView,
+                gamesList.filtered(game -> !game.started()),
+                game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
 
-        configureListView((App) app, runningGamesListView, gamesList.filtered(Game::started), game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)), Comparator.comparing(Game::createdAt).reversed());
+        configureListView((App)
+                app,
+                runningGamesListView,
+                gamesList.filtered(Game::started),
+                game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
     }
 
     /**
