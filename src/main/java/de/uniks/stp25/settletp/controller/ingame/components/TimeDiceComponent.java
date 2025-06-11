@@ -58,11 +58,10 @@ public class TimeDiceComponent extends VBox {
     // Constant for nixie countdown step interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
         4); // Total animation duration
-
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
-        1); // Total turn time in sec
+        90); // Total turn time in sec
     // Countdown timer constants and variables
     private Duration currentTime;
     private Timeline countdownTimeline;
