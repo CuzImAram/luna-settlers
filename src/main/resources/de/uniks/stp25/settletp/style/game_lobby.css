@@ -18,3 +18,17 @@
     -fx-border-width: 5;
     -fx-border-style: solid;
 }
+
+.player-color-picker {
+  -fx-font-family: 'Orbitron';
+  -fx-text-fill: white;
+  -fx-font-size: 24px;
+
+  -fx-background-color: #000C42; /* deep space blue */
+  -fx-background-radius: 40;
+  -fx-border-radius: 40;
+
+  -fx-border-color: rgba(255, 255, 255, 0.1);
+  -fx-border-width: 2;
+  -fx-border-style: solid;
+}
