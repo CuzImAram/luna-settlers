@@ -62,12 +62,13 @@ public class TimeDiceComponent extends VBox {
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
-        5); // Total turn time in sec
+        1); // Total turn time in sec
     // Countdown timer constants and variables
     private Duration currentTime;
     private Timeline countdownTimeline;
     private boolean isCountdownRunning = false;
     private boolean diceAnimationCompleted = false;
+    private Timeline animationCompletionWatchdog; // Watchdog for animation completion
 
     // Store last dice values for hover exit
     private int lastDiceVal0, lastDiceVal1, lastDiceVal2, lastDiceVal3;
@@ -318,6 +319,32 @@ public class TimeDiceComponent extends VBox {
 
         PauseTransition pause = getPauseTransition();
         pause.play();
+
+        // Setup and start animation completion watchdog
+        if (animationCompletionWatchdog != null) {
+            animationCompletionWatchdog.stop();
+        }
+        // Max duration: DURATION_ANIMATION + (max stopMultiplier for last nixie, e.g., 4) * DICE_STOP + (max countdown steps, e.g., 9) * COUNTDOWN_STEP_INTERVAL
+        // Using a slightly more generous timeout: DURATION_ANIMATION + 5*DICE_STOP + 10*COUNTDOWN_STEP_INTERVAL
+        // 4s + 5*1s + 10*0.2s = 4s + 5s + 2s = 11s
+        Duration watchdogDelay = DURATION_ANIMATION
+            .add(DICE_STOP.multiply(5))
+            .add(COUNTDOWN_STEP_INTERVAL.multiply(10));
+
+        animationCompletionWatchdog = new Timeline(new KeyFrame(watchdogDelay, event -> {
+            if (!diceAnimationCompleted && clockDice != null && clockDice.isDisabled()) {
+                log.warn("TimeDiceComponent", "Animation completion watchdog triggered. Forcing completion.");
+                completeOverallAnimation(); // This will also stop and nullify the watchdog.
+            } else {
+                // If watchdog fired but conditions not met (e.g., animation completed just in time)
+                // or if completeOverallAnimation was not called, ensure watchdog is cleaned up.
+                if (animationCompletionWatchdog != null) {
+                    animationCompletionWatchdog.stop();
+                    animationCompletionWatchdog = null;
+                }
+            }
+        }));
+        animationCompletionWatchdog.play();
     }
 
     /**
@@ -463,6 +490,12 @@ public class TimeDiceComponent extends VBox {
      * Stops the shuffling loop and marks the animation as completed.
      */
     private void completeOverallAnimation() {
+        // Stop and clear the watchdog timer first
+        if (animationCompletionWatchdog != null) {
+            animationCompletionWatchdog.stop();
+            animationCompletionWatchdog = null;
+        }
+
         isShufflingActive = false; // Stop the shuffling loop
         diceAnimationCompleted = true;
         // hasMouseExitedAfterAnimation = false; // Reset flag // REMOVED
@@ -558,4 +591,3 @@ public class TimeDiceComponent extends VBox {
         }
     }
 }
-
