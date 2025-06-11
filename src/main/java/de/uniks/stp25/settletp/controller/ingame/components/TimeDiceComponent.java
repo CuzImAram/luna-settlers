@@ -137,7 +137,6 @@ public class TimeDiceComponent extends VBox {
                 if (isCountdownRunning) {
                     updateNixieTimeDisplay(currentTime);
                 } else if (diceAnimationCompleted) {
-                    // No longer need to set hasMouseExitedAfterAnimation
                     loadNixie(0, lastDiceVal0);
                     loadNixie(1, lastDiceVal1);
                     loadNixie(2, lastDiceVal2);
@@ -190,7 +189,6 @@ public class TimeDiceComponent extends VBox {
         log.info("TimeDiceComponent: Timer",
             "Initializing and starting countdown from " + TIME_TURN);
         currentTime = TIME_TURN;
-        // hasMouseExitedAfterAnimation = false; // Reset flag // REMOVED
         startOrRestartCountdownLogic();
     }
 
@@ -428,8 +426,6 @@ public class TimeDiceComponent extends VBox {
         for (int nixieIndex = 0; nixieIndex < 4; nixieIndex++) {
             if (!stopped[nixieIndex]) {
                 double actualStopTimeForNixieMillis = nixieStopTimesFromAnimationStart[nixieIndex].toMillis();
-
-                // Removed empty if block that was here
 
                 double progressToStop = 0.0;
                 if (actualStopTimeForNixieMillis > 0) { // Avoid division by zero if stop time is 0
