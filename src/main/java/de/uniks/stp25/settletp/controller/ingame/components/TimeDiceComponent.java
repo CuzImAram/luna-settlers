@@ -68,7 +68,6 @@ public class TimeDiceComponent extends VBox {
     private Timeline countdownTimeline;
     private boolean isCountdownRunning = false;
     private boolean diceAnimationCompleted = false;
-    private boolean hasMouseExitedAfterAnimation = false; // Flag for hover behavior post-animation
 
     // Store last dice values for hover exit
     private int lastDiceVal0, lastDiceVal1, lastDiceVal2, lastDiceVal3;
@@ -117,13 +116,11 @@ public class TimeDiceComponent extends VBox {
                     loadNixie(3, 0);
                 }
             } else if (diceAnimationCompleted) { // If animation is done
-                if (hasMouseExitedAfterAnimation) { // Only show if mouse re-entered after animation
-                    if (underLine != null) {
-                        underLine.setVisible(true); // Show underline
-                    }
-                    updateNixieTimeDisplay(TIME_TURN); // Display TIME_TURN
+                // Always show hover effect if animation is completed and mouse enters
+                if (underLine != null) {
+                    underLine.setVisible(true); // Show underline
                 }
-                // If !hasMouseExitedAfterAnimation, nixies show lastDiceVal and no underline.
+                updateNixieTimeDisplay(TIME_TURN); // Display TIME_TURN
             }
         });
 
@@ -139,7 +136,7 @@ public class TimeDiceComponent extends VBox {
                 if (isCountdownRunning) {
                     updateNixieTimeDisplay(currentTime);
                 } else if (diceAnimationCompleted) {
-                    hasMouseExitedAfterAnimation = true; // Set flag when mouse exits after animation
+                    // No longer need to set hasMouseExitedAfterAnimation
                     loadNixie(0, lastDiceVal0);
                     loadNixie(1, lastDiceVal1);
                     loadNixie(2, lastDiceVal2);
@@ -192,7 +189,7 @@ public class TimeDiceComponent extends VBox {
         log.info("TimeDiceComponent: Timer",
             "Initializing and starting countdown from " + TIME_TURN);
         currentTime = TIME_TURN;
-        hasMouseExitedAfterAnimation = false; // Reset flag
+        // hasMouseExitedAfterAnimation = false; // Reset flag // REMOVED
         startOrRestartCountdownLogic();
     }
 
@@ -468,7 +465,7 @@ public class TimeDiceComponent extends VBox {
     private void completeOverallAnimation() {
         isShufflingActive = false; // Stop the shuffling loop
         diceAnimationCompleted = true;
-        hasMouseExitedAfterAnimation = false; // Reset flag
+        // hasMouseExitedAfterAnimation = false; // Reset flag // REMOVED
         if (clockDice != null) {
             clockDice.setDisable(false); // Enable button when animation is complete
         }
