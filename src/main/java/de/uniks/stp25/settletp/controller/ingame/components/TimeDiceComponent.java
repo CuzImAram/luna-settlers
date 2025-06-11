@@ -53,19 +53,22 @@ public class TimeDiceComponent extends VBox {
     private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
         10); // Shuffle loop
     private static final Duration MAX_SHUFFLE_INTERVAL = Duration.millis(
-        250); // Maximum interval
+        200); // Maximum interval
+    private static final Duration COUNTDOWN_STEP_INTERVAL = MAX_SHUFFLE_INTERVAL;
+    // Constant for nixie countdown step interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
         4); // Total animation duration
 
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
-        90); // Total turn time in sec
+        5); // Total turn time in sec
     // Countdown timer constants and variables
     private Duration currentTime;
     private Timeline countdownTimeline;
     private boolean isCountdownRunning = false;
     private boolean diceAnimationCompleted = false;
+    private boolean hasMouseExitedAfterAnimation = false; // Flag for hover behavior post-animation
 
     // Store last dice values for hover exit
     private int lastDiceVal0, lastDiceVal1, lastDiceVal2, lastDiceVal3;
@@ -100,8 +103,9 @@ public class TimeDiceComponent extends VBox {
         initializeTimerAndStartCountdown();
 
         clockDice.setOnMouseEntered(event -> {
+            isHoveringClockDice = true; // Set hover flag
+
             if (isCountdownRunning) { // Only show hover effect if timer is running
-                isHoveringClockDice = true; // Set hover flag
                 if (underLine != null) {
                     underLine.setVisible(true);
                 }
@@ -112,6 +116,14 @@ public class TimeDiceComponent extends VBox {
                     loadNixie(2, 0);
                     loadNixie(3, 0);
                 }
+            } else if (diceAnimationCompleted) { // If animation is done
+                if (hasMouseExitedAfterAnimation) { // Only show if mouse re-entered after animation
+                    if (underLine != null) {
+                        underLine.setVisible(true); // Show underline
+                    }
+                    updateNixieTimeDisplay(TIME_TURN); // Display TIME_TURN
+                }
+                // If !hasMouseExitedAfterAnimation, nixies show lastDiceVal and no underline.
             }
         });
 
@@ -127,6 +139,7 @@ public class TimeDiceComponent extends VBox {
                 if (isCountdownRunning) {
                     updateNixieTimeDisplay(currentTime);
                 } else if (diceAnimationCompleted) {
+                    hasMouseExitedAfterAnimation = true; // Set flag when mouse exits after animation
                     loadNixie(0, lastDiceVal0);
                     loadNixie(1, lastDiceVal1);
                     loadNixie(2, lastDiceVal2);
@@ -147,6 +160,11 @@ public class TimeDiceComponent extends VBox {
                     ", diceAnimationCompleted=" + diceAnimationCompleted +
                     ", shuffleTimelineStatus=" + shuffleStatus);
 
+            // Deactivate hover effect immediately when countdown is stopped by a click
+            isHoveringClockDice = false;
+            if (underLine != null) {
+                underLine.setVisible(false);
+            }
             if (isCountdownRunning) {
                 log.info("TimeDiceComponent: Countdown",
                     "Stopping countdown and starting dice animation");
@@ -174,6 +192,7 @@ public class TimeDiceComponent extends VBox {
         log.info("TimeDiceComponent: Timer",
             "Initializing and starting countdown from " + TIME_TURN);
         currentTime = TIME_TURN;
+        hasMouseExitedAfterAnimation = false; // Reset flag
         startOrRestartCountdownLogic();
     }
 
@@ -209,6 +228,9 @@ public class TimeDiceComponent extends VBox {
         countdownTimeline.play();
         isCountdownRunning = true;
         diceAnimationCompleted = false; // Reset this flag whenever countdown starts/restarts
+        if (clockDice != null) {
+            clockDice.setDisable(false); // Ensure button is enabled when countdown is running
+        }
         log.info("TimeDiceComponent: Timer",
             "Countdown started/restarted. isCountdownRunning=true, diceAnimationCompleted=false");
     }
@@ -274,6 +296,10 @@ public class TimeDiceComponent extends VBox {
         diceAnimationCompleted = false; // Crucial: ensure this is false when dice animation (re)starts
         log.info("TimeDiceComponent: Dice Animation", "Starting. diceAnimationCompleted=false");
 
+        if (clockDice != null) {
+            clockDice.setDisable(true); // Disable button during animation
+        }
+
         // Hide the line and reset hover flag when animation starts
         if (underLine != null) {
             underLine.setVisible(false);
@@ -313,13 +339,45 @@ public class TimeDiceComponent extends VBox {
             log.info("TimeDiceComponent: Dice Animation",
                 "Initial pause finished, starting nixie stop sequence");
             final int finalSum = random.nextInt(11) + 2; // Sum from 2 to 12
+            int targetNixie2 = finalSum / 10;
+            int targetNixie3 = finalSum % 10;
 
             Timeline stopTimeline = new Timeline();
-            // Stop multipliers are 0, 1, 2, 3 for delays of 0s, 1s, 2s, 3s after PAUSE_DURATION
+
+            // Nixie 0 stops first, target is 0
             addNixieStopToTimeline(stopTimeline, 0, 0, 0, false);
+            // Nixie 1 stops second, target is 0
             addNixieStopToTimeline(stopTimeline, 1, 0, 1, false);
-            addNixieStopToTimeline(stopTimeline, 2, finalSum / 10, 2, false);
-            addNixieStopToTimeline(stopTimeline, 3, finalSum % 10, 3, true); // Last stop
+            // Nixie 2 stops third, target is finalSum / 10
+            int stopMultiplierNixie2 = 2;
+            addNixieStopToTimeline(stopTimeline, 2, targetNixie2, stopMultiplierNixie2, false);
+
+            // Calculate stopMultiplier for Nixie 3 to ensure Nixie 2 finishes before Nixie 3.
+            // The time for a nixie i to finish its countdown, relative to the start of the stopTimeline, is:
+            // FinishTime_i = (stopMultiplier_i * DICE_STOP) + ((9 - target_i) * COUNTDOWN_STEP_INTERVAL)
+            // We need FinishTime_Nixie2 <= FinishTime_Nixie3.
+            // (stopMultiplierNixie2 * DS) + ((9 - targetNixie2) * CSI) <=
+            // (newStopMultiplierNixie3 * DS) + ((9 - targetNixie3) * CSI)
+            // Let newStopMultiplierNixie3 = stopMultiplierNixie2 + effectiveMultiplierN2N3.
+            // So, the delay between start of N2's countdown and start of N3's countdown is effectiveMultiplierN2N3 * DS.
+            // (stopMultiplierNixie2 * DS) + ((9 - targetNixie2) * CSI) <=
+            // ( (stopMultiplierNixie2 + effectiveMultiplierN2N3) * DS) + ((9 - targetNixie3) * CSI)
+            // ((9 - targetNixie2) * CSI) <= (effectiveMultiplierN2N3 * DS) + ((9 - targetNixie3) * CSI)
+            // ((targetNixie3 - targetNixie2) * CSI) <= effectiveMultiplierN2N3 * DS
+            // effectiveMultiplierN2N3 >= (targetNixie3 - targetNixie2) * CSI / DS
+
+            double csiMillis = COUNTDOWN_STEP_INTERVAL.toMillis();
+            double dsMillis = DICE_STOP.toMillis();
+
+            double minEffectiveMultiplier = ((double)targetNixie3 - targetNixie2) * csiMillis / dsMillis;
+
+            // The effective multiplier determines how many DICE_STOP intervals after Nixie 2 starts its countdown,
+            // Nixie 3 will start its countdown. It must be at least 1.
+            int effectiveDiceStopMultiplierN2N3 = Math.max(1, (int)Math.ceil(minEffectiveMultiplier));
+
+            int stopMultiplierNixie3 = stopMultiplierNixie2 + effectiveDiceStopMultiplierN2N3;
+
+            addNixieStopToTimeline(stopTimeline, 3, targetNixie3, stopMultiplierNixie3, true); // Last stop
             stopTimeline.play();
         });
         return pause;
@@ -347,11 +405,7 @@ public class TimeDiceComponent extends VBox {
             if (!stopped[nixieIndex]) {
                 double actualStopTimeForNixieMillis = nixieStopTimesFromAnimationStart[nixieIndex].toMillis();
 
-                // If current time is past when this nixie should have stopped, skip shuffling it.
-                // The PauseTransition timeline will handle setting its final value.
-                if (elapsedTimeOverallMillis >= actualStopTimeForNixieMillis && actualStopTimeForNixieMillis > 0) {
-                    continue;
-                }
+                // Removed empty if block that was here
 
                 double progressToStop = 0.0;
                 if (actualStopTimeForNixieMillis > 0) { // Avoid division by zero if stop time is 0
@@ -386,49 +440,94 @@ public class TimeDiceComponent extends VBox {
     }
 
     /**
-     * Adds a KeyFrame to the given timeline that stops the specified nixie at a certain time, sets
-     * its digit, and optionally stops the shuffle animation if this is the last nixie.
+     * Helper method to store the last dice value for a given nixie position.
+     * @param nixiePos The position of the nixie (0-3).
+     * @param nixieNum The final number displayed on the nixie.
+     */
+    private void storeLastDiceValue(int nixiePos, int nixieNum) {
+        switch (nixiePos) {
+            case 0:
+                lastDiceVal0 = nixieNum;
+                break;
+            case 1:
+                lastDiceVal1 = nixieNum;
+                break;
+            case 2:
+                lastDiceVal2 = nixieNum;
+                break;
+            case 3:
+                lastDiceVal3 = nixieNum;
+                break;
+        }
+    }
+
+    /**
+     * Helper method to complete the overall dice animation.
+     * Stops the shuffling loop and marks the animation as completed.
+     */
+    private void completeOverallAnimation() {
+        isShufflingActive = false; // Stop the shuffling loop
+        diceAnimationCompleted = true;
+        hasMouseExitedAfterAnimation = false; // Reset flag
+        if (clockDice != null) {
+            clockDice.setDisable(false); // Enable button when animation is complete
+        }
+        log.info("TimeDiceComponent: Dice Animation",
+            "All nixies stopped (after countdowns). Dice Animation Complete. Click clock to restart timer. diceAnimationCompleted=true");
+    }
+
+    /**
+     * Adds a KeyFrame to the given timeline that initiates the stopping sequence (countdown)
+     * for the specified nixie.
      *
      * @param timeline       The Timeline to which the KeyFrame will be added.
-     * @param nixiePos       The position index (0-3) of the nixie tube to be stopped.
-     * @param nixieNum       The final digit (0-9) to be displayed on the stopped nixie tube.
+     * @param nixiePos       The position index (0-3) of the nixie tube.
+     * @param nixieNum       The final digit (0-9) to be displayed on the nixie tube after countdown.
      * @param stopMultiplier An integer multiplier for DICE_STOP, determining the delay before this
-     *                       nixie stops.
-     * @param isLastStop     A boolean indicating if this is the last nixie tube to be stopped in
-     *                       the sequence. If true, isShufflingActive is set to false and
-     *                       diceAnimationCompleted to true.
+     *                       nixie begins its stopping sequence.
+     * @param isLastStop     A boolean indicating if this is the last nixie tube in the overall
+     *                       sequence. If true, completing this nixie's countdown will mark the
+     *                       entire dice animation as complete.
      */
     private void addNixieStopToTimeline(Timeline timeline, int nixiePos, int nixieNum,
         int stopMultiplier, boolean isLastStop) {
         timeline.getKeyFrames().add(new KeyFrame(DICE_STOP.multiply(stopMultiplier), ev -> {
-            stopped[nixiePos] = true;
-            loadNixie(nixiePos, nixieNum);
-            log.info("TimeDiceComponent: Nixie Stop",
-                "Nixie " + nixiePos + " stopped at " + nixieNum + ". Stop Multiplier: "
+            stopped[nixiePos] = true; // Stop random shuffling for this nixie immediately
+
+            log.info("TimeDiceComponent: Nixie Countdown Start",
+                "Nixie " + nixiePos + " starting countdown to " + nixieNum + ". Stop Multiplier: "
                     + stopMultiplier);
 
-            // Store the final values for hover exit restoration
-            switch (nixiePos) {
-                case 0:
-                    lastDiceVal0 = nixieNum;
-                    break;
-                case 1:
-                    lastDiceVal1 = nixieNum;
-                    break;
-                case 2:
-                    lastDiceVal2 = nixieNum;
-                    break;
-                case 3:
-                    lastDiceVal3 = nixieNum;
-                    break;
-            }
+            Timeline countdownEffectTimeline = new Timeline();
+            final int startDigit = 9; // Countdown from 9
 
-            if (isLastStop) {
-                isShufflingActive = false; // Stop the shuffling loop
-                diceAnimationCompleted = true;
-                log.info("TimeDiceComponent: Dice Animation",
-                    "All nixies stopped. Dice Animation Complete. Click clock to restart timer. diceAnimationCompleted=true");
+            // Ensure nixieNum is within valid range 0-9 for countdown logic
+            final int targetDigit = Math.max(0, Math.min(9, nixieNum));
+
+            // Loop from startDigit down to targetDigit
+            // If targetDigit is 9, k=0 is the only iteration, currentDigitToShow is 9.
+            // If targetDigit is 0, k goes from 0 to 9, showing 9, 8, ..., 0.
+            for (int k = 0; k <= (startDigit - targetDigit); k++) {
+                final int currentDigitToShow = startDigit - k;
+                Duration delayForThisStep = COUNTDOWN_STEP_INTERVAL.multiply(k);
+
+                KeyFrame kf = new KeyFrame(delayForThisStep, event -> {
+                    loadNixie(nixiePos, currentDigitToShow);
+                    // log.debug("TimeDiceComponent: Nixie Countdown", "Nixie " + nixiePos + " showing " + currentDigitToShow);
+
+                    if (currentDigitToShow == targetDigit) { // This is the final digit for this nixie's countdown
+                        storeLastDiceValue(nixiePos, targetDigit); // Store the actual target digit
+                        log.info("TimeDiceComponent: Nixie " + nixiePos + " Countdown Finished", "Stopped at " + targetDigit);
+
+                        if (isLastStop) {
+                            // This is the last nixie (e.g., nixiePos == 3) AND its countdown has finished.
+                            completeOverallAnimation();
+                        }
+                    }
+                });
+                countdownEffectTimeline.getKeyFrames().add(kf);
             }
+            countdownEffectTimeline.play();
         }));
     }
 
