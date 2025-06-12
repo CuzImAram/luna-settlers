@@ -1,9 +1,4 @@
-.colorable-pane {
-    -fx-background-color: rgba(0, 20, 48, 1);
-    -fx-background-radius: 15;
-    -fx-border-radius: 15;
-
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-border-style: solid;
+.playerCard {
+    -fx-background-image: url("../assets/overlay/player-list-element.png");
+    -fx-background-size: cover;
 }
