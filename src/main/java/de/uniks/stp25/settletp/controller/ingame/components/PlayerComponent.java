@@ -44,7 +44,7 @@ public class PlayerComponent extends StackPane {
     public void renderPlayer() {
         playerNameLabel.setText(user.name());
         playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
-        resourceCountLabel.setText(player.resources().size() + "");
+        resourceCountLabel.setText(player.resources().values().stream().mapToInt(Integer::intValue).sum() + "");
 
         backgroundImage.setEffect(createColorAdjustFromHex(player.color()));
     }
