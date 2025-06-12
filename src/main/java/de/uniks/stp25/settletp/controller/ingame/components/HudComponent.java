@@ -76,9 +76,9 @@ public class HudComponent extends HBox {
     @Inject
     public WebSocketBus webSocketBus;
     @Inject
-    public ber subscriber;
+    public Subscriber subscriber;
     @Inject
-    public er fx_Scheduler;
+    public Scheduler fx_Scheduler;
     @Inject
     public ActiveGameCache activeGameCache;
 
