@@ -124,7 +124,7 @@ public class HudComponent extends HBox {
 
     // --- Resource and Building Display Logic ---
 
-    @OnRender(3) // Runs after other initial rendering
+    @OnRender(0) // Runs after other initial rendering
     public void renderPlayerResourcesAndStructures() {
         User currentUser = tokenProvider.getCurrentUser();
         if (currentUser != null) {
@@ -144,7 +144,10 @@ public class HudComponent extends HBox {
         activeGameCache.getPlayers().addListener((ListChangeListener<Player>) c -> {
             User currentUserFromToken = tokenProvider.getCurrentUser(); // Re-fetch current user
             if (currentUserFromToken == null) {
-                updateResourcesAndStructures(null); // No current user, clear display
+                updateResourcesAndStructures(null); // Clear resources if no user
+                // If user becomes null, avatar/name should also reflect this.
+                // updateAvatarAndName will handle null user appropriately.
+                Platform.runLater(() -> updateAvatarAndName(null));
                 return;
             }
             String currentUserId = currentUserFromToken._id();
@@ -185,6 +188,9 @@ public class HudComponent extends HBox {
 
             if (refreshNeeded) {
                 updateResourcesForCurrentUser(currentUserId);
+                // Also trigger an update for avatar, name, and username color
+                // updateAvatarAndName is already designed to fetch player color from cache
+                Platform.runLater(() -> updateAvatarAndName(currentUserFromToken));
             }
         });
     }
@@ -247,8 +253,36 @@ public class HudComponent extends HBox {
     }
 
     private void updateAvatarAndName(User user) {
-        username.setText(user.name() != null ? user.name() : "Guest");
-        profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
+        username.setText(user != null && user.name() != null ? user.name() : "Guest");
+        profileImage.setImage(user != null ? AvatarCache.get(user.avatar(), 64, 64) : null);
+
+        if (user != null) {
+            String userId = user._id();
+            if (activeGameCache != null && activeGameCache.getPlayers() != null) {
+                activeGameCache.getPlayers().stream()
+                    .filter(p -> p.userId().equals(userId))
+                    .findFirst()
+                    .ifPresentOrElse(
+                        player -> {
+                            if (player.color() != null && !player.color().isEmpty()
+                                    && player.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                                String colorStyle = "-fx-text-fill: " + player.color() + ";";
+                                username.setStyle(colorStyle);
+                            } else {
+                                username.setStyle("");
+                            }
+                        },
+                        () -> {
+                            log.warn("HUD", "Player with userId {} not found in active game players. Keeping default text color.", userId);
+                            username.setStyle("");
+                        }
+                    );
+            } else {
+                username.setStyle("");
+            }
+        } else {
+            username.setStyle("");
+        }
     }
 
     private void subscribeToUserUpdates() {
