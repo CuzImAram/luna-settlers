@@ -26,6 +26,8 @@ import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
 import java.util.function.Predicate;
 
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ListView;
@@ -59,6 +61,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     public Subject<Event<Map>> mapSubject = BehaviorSubject.create();
     public Subject<Event<State>> stateSubject = BehaviorSubject.create();
     public Subject<Event<Move>> moveSubject = BehaviorSubject.create();
+    public ObjectProperty<User> mockCurrentUserProperty = new SimpleObjectProperty<>(OWN_USER);
 
 
     @Override
@@ -70,6 +73,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(Observable.never()).when(testComponent.gameMembersRepository())
                 .getGameMembers(any());
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
+        doReturn(mockCurrentUserProperty).when(testComponent.tokenProvider()).currentUserProperty();
         doReturn(Observable.just(OWN_USER)).when(testComponent.userRepository())
                 .getUserById(OWN_USER._id());
         doReturn(Observable.just(USER_2)).when(testComponent.userRepository())
@@ -586,3 +590,4 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertEquals("", field.getText());
     }
 }
+
