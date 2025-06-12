@@ -7,13 +7,13 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="408.0" type="StackPane" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="408.0" type="StackPane" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/17.0.12" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
     <stylesheets>
         <URL value="@../../../style/player_card.css" />
         <URL value="@../../../style/general.css" />
     </stylesheets>
     <ImageView fx:id="backgroundImage" fitHeight="180.0" fitWidth="408.0" pickOnBounds="true" preserveRatio="true">
-        <Image url="@../../../assets/overlay/player-list-element-inner-bright.png" />
+        <Image url="@../../../assets/overlay/player-list-element-inner-white.png" />
     </ImageView>
     <HBox spacing="10.0">
         <padding>

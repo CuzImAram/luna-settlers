@@ -67,7 +67,8 @@ public class PlayerComponent extends StackPane {
             resourceCountLabel.setText("0");
 
         if(player.color().startsWith("#"))
-            backgroundImage.setEffect(createColorAdjustFromHex(player.color()));
+            createColorAdjustFromHex(backgroundImage, player.color());
+
     }
 
     @OnRender
