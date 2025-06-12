@@ -110,7 +110,9 @@ public class ActiveGameCache {
                         logger.info("AGC", "Init state in active game cache: {}", state);
                         this.state.set(state);
                         this.expectedMove.clear();
-                        this.expectedMove.addAll(state.expectedMoves());
+                        if (state.expectedMoves() != null) {
+                            this.expectedMove.addAll(state.expectedMoves());
+                        }
                     },
                     throwable -> logger.error(
                         "AGC",
