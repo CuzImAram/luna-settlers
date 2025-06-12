@@ -14,7 +14,6 @@ import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.core.Scheduler;
 import java.util.Map;
 import javafx.application.Platform;
-import javafx.collections.ListChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -73,15 +72,15 @@ public class HudComponent extends HBox {
     @Inject
     public TokenProvider tokenProvider;
     @Inject
-    App app;
+    public App app;
     @Inject
-    WebSocketBus webSocketBus;
+    public WebSocketBus webSocketBus;
     @Inject
-    Subscriber subscriber;
+    public ber subscriber;
     @Inject
-    Scheduler fx_Scheduler;
+    public er fx_Scheduler;
     @Inject
-    ActiveGameCache activeGameCache;
+    public ActiveGameCache activeGameCache;
 
     @Param("parentOverlay")
     public StackPane parentStackPane;
@@ -124,91 +123,28 @@ public class HudComponent extends HBox {
 
     // --- Resource and Building Display Logic ---
 
-    @OnRender(0) // Runs after other initial rendering
+    @OnRender(0)
     public void renderPlayerResourcesAndStructures() {
-        User currentUser = tokenProvider.getCurrentUser();
-        if (currentUser != null) {
-            updateResourcesForCurrentUser(currentUser._id());
-        }
-
-        // Listen to TokenProvider: if current user changes, update resources for the new user
-        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            if (newUser != null) {
-                updateResourcesForCurrentUser(newUser._id());
-            } else {
-                updateResourcesAndStructures(null); // Clear resources if no user
+        // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
+        activeGameCache.currentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+            updateResourcesAndStructures(newPlayer);
+            // Also update avatar and name when the current player object changes,
+            // as it might contain updated color or be null.
+            User currentUserFromToken = tokenProvider.getCurrentUser();
+            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id().equals(newPlayer.userId())) {
+                updateAvatarAndName(currentUserFromToken); // User object for avatar/name, Player for color via this method
+            } else if (newPlayer == null) {
+                updateAvatarAndName(null); // Player is null, so user context for avatar/name is also gone
             }
         });
 
-        // Listen to ActiveGameCache.getPlayers() for updates to any player.
-        activeGameCache.getPlayers().addListener((ListChangeListener<Player>) c -> {
-            User currentUserFromToken = tokenProvider.getCurrentUser(); // Re-fetch current user
-            if (currentUserFromToken == null) {
-                updateResourcesAndStructures(null); // Clear resources if no user
-                // If user becomes null, avatar/name should also reflect this.
-                // updateAvatarAndName will handle null user appropriately.
-                Platform.runLater(() -> updateAvatarAndName(null));
-                return;
-            }
-            String currentUserId = currentUserFromToken._id();
-            boolean refreshNeeded = false;
-
-            while (c.next()) {
-                if (c.wasAdded() || c.wasReplaced()) {
-                    for (Player p : c.getAddedSubList()) {
-                        if (p.userId().equals(currentUserId)) {
-                            refreshNeeded = true;
-                            break;
-                        }
-                    }
-                }
-                if (refreshNeeded) break;
-
-                if (c.wasRemoved()) {
-                    for (Player p : c.getRemoved()) {
-                        if (p.userId().equals(currentUserId)) {
-                            refreshNeeded = true;
-                            break;
-                        }
-                    }
-                }
-                if (refreshNeeded) break;
-                // Check for updates in place - if player objects are mutated directly
-                // (ActiveGameCache typically removes and re-adds for updates, so covered by wasReplaced)
-                if (c.wasUpdated()) {
-                    for (int i = c.getFrom(); i < c.getTo(); ++i) {
-                        if (c.getList().get(i).userId().equals(currentUserId)) {
-                            refreshNeeded = true;
-                            break;
-                        }
-                    }
-                }
-                if (refreshNeeded) break;
-            }
-
-            if (refreshNeeded) {
-                updateResourcesForCurrentUser(currentUserId);
-                // Also trigger an update for avatar, name, and username color
-                // updateAvatarAndName is already designed to fetch player color from cache
-                Platform.runLater(() -> updateAvatarAndName(currentUserFromToken));
-            }
-        });
-    }
-    private void updateResourcesForCurrentUser(String userId) {
-        if (userId == null) {
-            updateResourcesAndStructures(null);
-            return;
+        // Initial display based on the current player from the cache
+        updateResourcesAndStructures(activeGameCache.currentPlayerProperty().get());
+        // Initial avatar/name update based on current token and player color
+        User initialUser = tokenProvider.getCurrentUser();
+        if (initialUser != null) {
+            updateAvatarAndName(initialUser);
         }
-        activeGameCache.getPlayers().stream()
-            .filter(p -> p.userId().equals(userId))
-            .findFirst()
-            .ifPresentOrElse(
-                this::updateResourcesAndStructures,
-                () -> {
-                    log.debug("Current user {} not found in active game players. Clearing resource display.", userId);
-                    updateResourcesAndStructures(null);
-                }
-            );
     }
 
     private void updateResourcesAndStructures(Player player) {
@@ -245,10 +181,12 @@ public class HudComponent extends HBox {
 
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        updateAvatarAndName(tokenProvider.getCurrentUser());
-
         tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            Platform.runLater(() -> updateAvatarAndName(newUser));
+            Platform.runLater(() -> {
+                updateAvatarAndName(newUser);
+                // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
+                // which will trigger its own listener in renderPlayerResourcesAndStructures.
+            });
         });
     }
 
