@@ -159,10 +159,11 @@ public class MainLobbyController extends SimpleController {
         searchField.setMaxWidth(Double.MAX_VALUE);
         searchField.setMaxHeight(Double.MAX_VALUE);
 
-        gameHeaderLabel.setFont(new Font(32));
-
         searchField.setVisible(false);
         searchField.setManaged(false);
+
+        gameHeaderLabel.setFont(new Font(32));
+        searchField.getStyleClass().add("searchField");
 
         searchPane.getChildren().addAll(searchField, gameHeaderLabel);
         searchButton.setOnAction(this::handleSearchButton);

@@ -148,4 +148,7 @@ public class ControllerUtil {
         return String.format("#%02X%02X%02X", red, green, blue);
     }
 
+
+    public static <Data> void filterList(String substring) {
+    }
 }
