@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp.model.token;
 
 import de.uniks.stp25.settletp.model.User;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
@@ -9,7 +11,7 @@ public class TokenProvider {
 
     private String accessToken;
     private String refreshToken;
-    private User currentUser;
+    private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser", null); // Changed to ObjectProperty
     private boolean muted = false;
 
 
@@ -23,6 +25,11 @@ public class TokenProvider {
 
 
     public User getCurrentUser() {
+        return currentUser.get(); // Updated getter
+    }
+
+    // Added property accessor
+    public ObjectProperty<User> currentUserProperty() {
         return currentUser;
     }
 
@@ -36,7 +43,7 @@ public class TokenProvider {
 
 
     public void setCurrentUser(User user) {
-        this.currentUser = user;
+        this.currentUser.set(user); // Updated setter
     }
 
 

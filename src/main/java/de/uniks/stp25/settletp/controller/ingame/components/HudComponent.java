@@ -1,12 +1,15 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import io.reactivex.rxjava3.core.Scheduler;
 import java.util.Map;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -19,8 +22,10 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "HudComponent.fxml")
 public class HudComponent extends HBox {
@@ -64,6 +69,12 @@ public class HudComponent extends HBox {
     public TokenProvider tokenProvider;
     @Inject
     App app;
+    @Inject
+    WebSocketBus webSocketBus;
+    @Inject
+    Subscriber subscriber;
+    @Inject
+    Scheduler fx_Scheduler;
 
     @Param("parentOverlay")
     public StackPane parentStackPane;
@@ -77,6 +88,7 @@ public class HudComponent extends HBox {
     @OnRender
     public void render() {
         parentVBox.getChildren().addFirst(this);
+        subscribeToUserUpdates();
     }
 
     @OnRender(1)
@@ -91,16 +103,42 @@ public class HudComponent extends HBox {
 
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        if (tokenProvider.getCurrentUser() != null
-            && tokenProvider.getCurrentUser().avatar() != null) {
-            profileImage.setImage(AvatarCache.get(
-                tokenProvider.getCurrentUser().avatar(),
-                64,
-                64));
+        updateAvatarAndName(tokenProvider.getCurrentUser());
+
+        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
+            Platform.runLater(() -> updateAvatarAndName(newUser));
+        });
+    }
+
+    private void updateAvatarAndName(User user) {
+        username.setText(user.name() != null ? user.name() : "Guest");
+        profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
+    }
+
+    private void subscribeToUserUpdates() {
+        if (tokenProvider.getCurrentUser() == null) {
+            return;
         }
-        username.setText(
-            tokenProvider.getCurrentUser() != null ? tokenProvider.getCurrentUser().name()
-                : "Guest");
+
+        var userEventsObservable = webSocketBus.userEvents(userEvent ->
+            userEvent.data() != null &&
+            tokenProvider.getCurrentUser() != null &&
+            userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
+            userEvent.event().endsWith("updated")
+        );
+
+        if (userEventsObservable != null) {
+            subscriber.subscribe(userEventsObservable
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    userEvent -> {
+                        log.info("WebSocket user update received for current user: {}", userEvent.data().name());
+                        Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
+                    },
+                    error -> log.error("Error in HudComponent user update listener", String.valueOf(error))
+                )
+            );
+        }
     }
 
     @OnRender(2)
@@ -115,4 +153,8 @@ public class HudComponent extends HBox {
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
+    @OnDestroy
+    public void destroy() {
+        subscriber.dispose();
+    }
 }
