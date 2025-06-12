@@ -185,6 +185,8 @@ public class MainLobbyController extends SimpleController {
 
             gameHeaderLabel.setVisible(false);
             gameHeaderLabel.setManaged(false);
+
+            searchField.requestFocus();
         } else {
             searchField.setVisible(false);
             searchField.setManaged(false);
@@ -280,17 +282,17 @@ public class MainLobbyController extends SimpleController {
 
             filterList(filteredList);
 
-            configureListView((App) app,
+            configureListView((App)
+                    app,
                 openGamesListView,
-                filteredList.filtered(Game::started),
+                filteredList.filtered(game -> !game.started()),
                 game -> app.initAndRender(gamesComponentProvider.get(),
                     Map.of("item", game, "overlayPane", overlayPane)),
                 Comparator.comparing(Game::createdAt).reversed());
 
-            configureListView((App)
-                    app,
+            configureListView((App) app,
                 runningGamesListView,
-                filteredList.filtered(game -> !game.started()),
+                filteredList.filtered(Game::started),
                 game -> app.initAndRender(gamesComponentProvider.get(),
                     Map.of("item", game, "overlayPane", overlayPane)),
                 Comparator.comparing(Game::createdAt).reversed());
@@ -430,8 +432,36 @@ public class MainLobbyController extends SimpleController {
     public void filterList(FilteredList<Game> filteredList) {
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
             String filter = newValue.toLowerCase();
-            filteredList.setPredicate(
-                game -> game.name().toLowerCase().contains(filter));
+
+            // Set the filteredList's predicate to both filter by name and respect any started/open criteria
+            filteredList.setPredicate(game ->
+                game.name().toLowerCase().contains(filter)
+            );
+
+            // Update labels using the original list and current filter
+            boolean hasRunningGames = gamesList.stream()
+                .filter(Game::started)
+                .anyMatch(game -> game.name().toLowerCase().contains(filter));
+
+            boolean hasOpenGames = gamesList.stream()
+                .filter(game -> !game.started())
+                .anyMatch(game -> game.name().toLowerCase().contains(filter));
+
+            openLabel.setVisible(hasOpenGames);
+            openLabel.setManaged(hasOpenGames);
+            openGamesListView.setManaged(hasOpenGames);
+
+            runningLabel.setVisible(hasRunningGames);
+            runningLabel.setManaged(hasRunningGames);
+            runningGamesListView.setManaged(hasRunningGames);
+
+            if (hasRunningGames || hasOpenGames) {
+                openGamesListView.setManaged(hasOpenGames);
+                runningGamesListView.setManaged(hasRunningGames);
+            } else {
+                openGamesListView.setManaged(true);
+                runningGamesListView.setManaged(true);
+            }
         });
     }
 }
