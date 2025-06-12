@@ -14,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.paint.Color;
 
 public class ControllerUtil {
@@ -132,6 +133,29 @@ public class ControllerUtil {
                 }
             });
         });
+    }
+
+    /**
+     * Creates a ColorAdjust based on a hex color.
+     * @param hexColor the hex color string (e.g., "#RRGGBB" or "#RRGGBBAA").
+     * @return a ColorAdjust configured to approximate the hex color.
+     */
+    public static ColorAdjust createColorAdjustFromHex(String hexColor) {
+        // Parse the color
+        Color color = Color.web(hexColor);
+
+        // Convert to HSV (Hue, Saturation, Value)
+        double hue = color.getHue() / 360.0; // JavaFX hue range is 0 to 360, convert to -1 to 1
+        double saturation = color.getSaturation(); // Directly use the saturation
+        double brightness = color.getBrightness(); // Directly use the brightness
+
+        // Create ColorAdjust
+        ColorAdjust colorAdjust = new ColorAdjust();
+        colorAdjust.setHue(hue * 2 - 1); // Map [0, 1] to [-1, 1]
+        colorAdjust.setSaturation(saturation);
+        colorAdjust.setBrightness(brightness - 0.5); // Center brightness at 0
+
+        return colorAdjust;
     }
 
     /**

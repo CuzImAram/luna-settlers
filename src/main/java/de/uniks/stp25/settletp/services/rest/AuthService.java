@@ -6,6 +6,7 @@ import de.uniks.stp25.settletp.model.dto.LoginDto;
 import de.uniks.stp25.settletp.model.dto.RefreshDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
+import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.PersistenceManager;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Inject;
@@ -14,6 +15,7 @@ import retrofit2.Response;
 
 public class AuthService {
 
+    public static final AppLogger log = AppLogger.of(AuthService.class);
 
     final AuthRepository authRepository;
 
@@ -36,7 +38,8 @@ public class AuthService {
                 tokenProvider.setAccessToken(loginResult.accessToken());
                 tokenProvider.setRefreshToken(loginResult.refreshToken());
                 tokenProvider.setCurrentUser(loginResult.toUser());
-                System.out.println(loginResult._id());
+                log.info("Login", "User {} logged in successfully with the accessToken {}",
+                    loginResult.name(), loginResult.accessToken());
                 return loginResult;
             }
         );
@@ -69,7 +72,9 @@ public class AuthService {
                 tokenProvider.setAccessToken(loginResult.accessToken());
                 tokenProvider.setRefreshToken(loginResult.refreshToken());
                 tokenProvider.setCurrentUser(loginResult.toUser());
-                System.out.println(loginResult._id());
+                log.info("Login",
+                    "User {} logged in with remember me successfully with the accessToken {}",
+                    loginResult.name(), loginResult.accessToken());
                 return loginResult;
             }
         ).blockingSubscribe();
