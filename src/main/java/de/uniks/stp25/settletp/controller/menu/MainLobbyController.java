@@ -34,11 +34,10 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
+import javafx.scene.control.*;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
 import javafx.util.Duration;
 
 import javax.inject.Inject;
@@ -79,6 +78,11 @@ public class MainLobbyController extends SimpleController {
     public Button burgerMenuButton;
     @FXML
     public CheckBox searchButton;
+    @FXML
+    public StackPane searchPane;
+
+    TextField searchField = new TextField();
+    Label gameHeaderLabel = new Label("Games");
 
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -145,13 +149,42 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void render() {
         app.stage().setMaximized(true);
+
         toggleSoundButton.setOnAction(this::handleSoundButton);
         toggleSoundButton.setSelected(tokenProvider.isMuted());
+    }
+
+    @OnRender
+    public void renderSearch() {
+        searchField.setMaxWidth(Double.MAX_VALUE);
+        searchField.setMaxHeight(Double.MAX_VALUE);
+
+        gameHeaderLabel.setFont(new Font(32));
+
+        searchField.setVisible(false);
+        searchField.setManaged(false);
+
+        searchPane.getChildren().addAll(searchField, gameHeaderLabel);
         searchButton.setOnAction(this::handleSearchButton);
     }
 
     private void handleSearchButton(ActionEvent event) {
-        // TODO: toggle Textfield and Header
+        // Toggle if Label or TextField shows up, when clicking the search-icon
+        boolean search = searchButton.isSelected();
+
+        if (search) {
+            searchField.setVisible(true);
+            searchField.setManaged(true);
+
+            gameHeaderLabel.setVisible(false);
+            gameHeaderLabel.setManaged(false);
+        } else {
+            searchField.setVisible(false);
+            searchField.setManaged(false);
+
+            gameHeaderLabel.setVisible(true);
+            gameHeaderLabel.setManaged(true);
+        }
     }
 
     @OnRender(1)
