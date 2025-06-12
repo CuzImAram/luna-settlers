@@ -2,7 +2,11 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -68,13 +72,15 @@ public class HudComponent extends HBox {
     @Inject
     public TokenProvider tokenProvider;
     @Inject
-    App app;
+    public App app;
     @Inject
-    WebSocketBus webSocketBus;
+    public WebSocketBus webSocketBus;
     @Inject
-    Subscriber subscriber;
+    public Subscriber subscriber;
     @Inject
-    Scheduler fx_Scheduler;
+    public Scheduler fx_Scheduler;
+    @Inject
+    public ActiveGameCache activeGameCache;
 
     @Param("parentOverlay")
     public StackPane parentStackPane;
@@ -91,6 +97,8 @@ public class HudComponent extends HBox {
         subscribeToUserUpdates();
     }
 
+    // --- Burger Menu and Sound Toggle Logic ---
+
     @OnRender(1)
     public void renderBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
@@ -101,18 +109,118 @@ public class HudComponent extends HBox {
         burgerMenuComponent.prepare();
     }
 
+    @OnRender(2)
+    public void renderSoundToggle() {
+        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setOnAction(this::handleSoundButton);
+    }
+
+    private void handleSoundButton(ActionEvent event) {
+        boolean muted = toggleSoundButton.isSelected();
+        tokenProvider.setMuted(muted);
+        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
+    }
+
+    // --- Resource and Building Display Logic ---
+
+    @OnRender(0)
+    public void renderPlayerResourcesAndStructures() {
+        // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
+        activeGameCache.currentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+            updateResourcesAndStructures(newPlayer);
+            // Also update avatar and name when the current player object changes,
+            // as it might contain updated color or be null.
+            User currentUserFromToken = tokenProvider.getCurrentUser();
+            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id().equals(newPlayer.userId())) {
+                updateAvatarAndName(currentUserFromToken); // User object for avatar/name, Player for color via this method
+            } else if (newPlayer == null) {
+                updateAvatarAndName(null); // Player is null, so user context for avatar/name is also gone
+            }
+        });
+
+        // Initial display based on the current player from the cache
+        updateResourcesAndStructures(activeGameCache.currentPlayerProperty().get());
+        // Initial avatar/name update based on current token and player color
+        User initialUser = tokenProvider.getCurrentUser();
+        if (initialUser != null) {
+            updateAvatarAndName(initialUser);
+        }
+    }
+
+    private void updateResourcesAndStructures(Player player) {
+        Platform.runLater(() -> {
+            if (player != null && player.resources() != null && player.remainingBuildings() != null) {
+                Map<Resources, Integer> res = player.resources();
+                Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
+
+                resourceHeliumLabel.setText(String.valueOf(res.getOrDefault(Resources.ORE, 0)));
+                resourceBiofiberLabel.setText(String.valueOf(res.getOrDefault(Resources.WOOL, 0)));
+                resourceCarbonfiberLabel.setText(String.valueOf(res.getOrDefault(Resources.LUMBER, 0)));
+                resourceAlloysLabel.setText(String.valueOf(res.getOrDefault(Resources.BRICK, 0)));
+                resourceFoodLabel.setText(String.valueOf(res.getOrDefault(Resources.GRAIN, 0)));
+
+                structureHyperlaneLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
+                structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
+                structureStarbaseLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
+            } else {
+                // Set to "0" if player or their data is null
+                resourceHeliumLabel.setText("0");
+                resourceBiofiberLabel.setText("0");
+                resourceCarbonfiberLabel.setText("0");
+                resourceAlloysLabel.setText("0");
+                resourceFoodLabel.setText("0");
+
+                structureHyperlaneLabel.setText("0");
+                structureOutpostLabel.setText("0");
+                structureStarbaseLabel.setText("0");
+            }
+        });
+    }
+
+    // --- Avatar and Name Display Logic ---
+
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        updateAvatarAndName(tokenProvider.getCurrentUser());
-
         tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            Platform.runLater(() -> updateAvatarAndName(newUser));
+            Platform.runLater(() -> {
+                updateAvatarAndName(newUser);
+                // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
+                // which will trigger its own listener in renderPlayerResourcesAndStructures.
+            });
         });
     }
 
     private void updateAvatarAndName(User user) {
-        username.setText(user.name() != null ? user.name() : "Guest");
-        profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
+        username.setText(user != null && user.name() != null ? user.name() : "Guest");
+        profileImage.setImage(user != null ? AvatarCache.get(user.avatar(), 64, 64) : null);
+
+        if (user != null) {
+            String userId = user._id();
+            if (activeGameCache != null && activeGameCache.getPlayers() != null) {
+                activeGameCache.getPlayers().stream()
+                    .filter(p -> p.userId().equals(userId))
+                    .findFirst()
+                    .ifPresentOrElse(
+                        player -> {
+                            if (player.color() != null && !player.color().isEmpty()
+                                    && player.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                                String colorStyle = "-fx-text-fill: " + player.color() + ";";
+                                username.setStyle(colorStyle);
+                            } else {
+                                username.setStyle("");
+                            }
+                        },
+                        () -> {
+                            log.warn("HUD", "Player with userId {} not found in active game players. Keeping default text color.", userId);
+                            username.setStyle("");
+                        }
+                    );
+            } else {
+                username.setStyle("");
+            }
+        } else {
+            username.setStyle("");
+        }
     }
 
     private void subscribeToUserUpdates() {
@@ -122,9 +230,9 @@ public class HudComponent extends HBox {
 
         var userEventsObservable = webSocketBus.userEvents(userEvent ->
             userEvent.data() != null &&
-            tokenProvider.getCurrentUser() != null &&
-            userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
-            userEvent.event().endsWith("updated")
+                tokenProvider.getCurrentUser() != null &&
+                userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
+                userEvent.event().endsWith("updated")
         );
 
         if (userEventsObservable != null) {
@@ -141,17 +249,7 @@ public class HudComponent extends HBox {
         }
     }
 
-    @OnRender(2)
-    public void renderSoundToggle() {
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
-        toggleSoundButton.setOnAction(this::handleSoundButton);
-    }
-
-    private void handleSoundButton(ActionEvent event) {
-        boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
-        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
-    }
+    // --- Destroy Logic ---
 
     @OnDestroy
     public void destroy() {
