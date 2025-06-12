@@ -95,10 +95,12 @@ public class HudComponent extends HBox {
     @OnRender
     public void render() {
         parentVBox.getChildren().addFirst(this);
-        // subscribeToUserObjectUpdates(); // Renamed from subscribeToUserUpdates, called in renderAvatarAndName
+        subscribeToUserUpdates();
     }
 
-    @OnRender(1) // Adjust order as necessary, ensuring it's different from other @OnRender methods
+    // --- Burger Menu and Sound Toggle Logic ---
+
+    @OnRender(1)
     public void renderBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
         app.initAndRender(burgerMenuComponent, Map.of(
@@ -108,23 +110,31 @@ public class HudComponent extends HBox {
         burgerMenuComponent.prepare();
     }
 
-    @OnRender(1)
-    private void updateAvatarAndName(User user) {
-        username.setText(user.name() != null ? user.name() : "Guest");
-        profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
+    @OnRender(2)
+    public void renderSoundToggle() {
+        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setOnAction(this::handleSoundButton);
     }
 
-    @OnRender(0) // Adjust order
+    private void handleSoundButton(ActionEvent event) {
+        boolean muted = toggleSoundButton.isSelected();
+        tokenProvider.setMuted(muted);
+        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
+    }
+
+    // --- Resource and Building Display Logic ---
+
+    @OnRender(3) // Runs after other initial rendering
     public void renderPlayerResourcesAndStructures() {
         User currentUser = tokenProvider.getCurrentUser();
         if (currentUser != null) {
-            updateResources(currentUser._id());
+            updateResourcesForCurrentUser(currentUser._id());
         }
 
         // Listen to TokenProvider: if current user changes, update resources for the new user
         tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
             if (newUser != null) {
-                updateResources(newUser._id());
+                updateResourcesForCurrentUser(newUser._id());
             } else {
                 updateResourcesAndStructures(null); // Clear resources if no user
             }
@@ -132,15 +142,15 @@ public class HudComponent extends HBox {
 
         // Listen to ActiveGameCache.getPlayers() for updates to any player.
         activeGameCache.getPlayers().addListener((ListChangeListener<Player>) c -> {
-            if (currentUser == null) {
+            User currentUserFromToken = tokenProvider.getCurrentUser(); // Re-fetch current user
+            if (currentUserFromToken == null) {
                 updateResourcesAndStructures(null); // No current user, clear display
                 return;
             }
-            String currentUserId = currentUser._id();
+            String currentUserId = currentUserFromToken._id();
             boolean refreshNeeded = false;
 
             while (c.next()) {
-                // Check if added players include the current user or if the list was wholly replaced
                 if (c.wasAdded() || c.wasReplaced()) {
                     for (Player p : c.getAddedSubList()) {
                         if (p.userId().equals(currentUserId)) {
@@ -151,18 +161,17 @@ public class HudComponent extends HBox {
                 }
                 if (refreshNeeded) break;
 
-                // Check if removed players include the current user
                 if (c.wasRemoved()) {
                     for (Player p : c.getRemoved()) {
                         if (p.userId().equals(currentUserId)) {
-                            refreshNeeded = true; // Current player removed or part of a replacement
+                            refreshNeeded = true;
                             break;
                         }
                     }
                 }
                 if (refreshNeeded) break;
-                 // Check for updates in place - if player objects are mutated directly
-                // However, ActiveGameCache removes and re-adds, so wasAdded/wasRemoved should cover updates.
+                // Check for updates in place - if player objects are mutated directly
+                // (ActiveGameCache typically removes and re-adds for updates, so covered by wasReplaced)
                 if (c.wasUpdated()) {
                     for (int i = c.getFrom(); i < c.getTo(); ++i) {
                         if (c.getList().get(i).userId().equals(currentUserId)) {
@@ -175,28 +184,11 @@ public class HudComponent extends HBox {
             }
 
             if (refreshNeeded) {
-                updateResources(currentUserId);
+                updateResourcesForCurrentUser(currentUserId);
             }
         });
     }
-
-    private void updateAvatarAndName(User user) {
-        Platform.runLater(() -> {
-            if (user != null) {
-                username.setText(user.name() != null ? user.name() : "Guest");
-                if (user.avatar() != null && !user.avatar().isEmpty()) {
-                    profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
-                } else {
-                    profileImage.setImage(null); // Or a default avatar
-                }
-            } else {
-                username.setText("Guest");
-                profileImage.setImage(null); // Or a default avatar
-            }
-        });
-    }
-
-    private void updateResources(String userId) {
+    private void updateResourcesForCurrentUser(String userId) {
         if (userId == null) {
             updateResourcesAndStructures(null);
             return;
@@ -215,6 +207,7 @@ public class HudComponent extends HBox {
 
     private void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
+            if (player != null && player.resources() != null && player.remainingBuildings() != null) {
                 Map<Resources, Integer> res = player.resources();
                 Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
 
@@ -227,48 +220,64 @@ public class HudComponent extends HBox {
                 structureHyperlaneLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
                 structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
                 structureStarbaseLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
+            } else {
+                // Set to "0" if player or their data is null
+                resourceHeliumLabel.setText("0");
+                resourceBiofiberLabel.setText("0");
+                resourceCarbonfiberLabel.setText("0");
+                resourceAlloysLabel.setText("0");
+                resourceFoodLabel.setText("0");
+
+                structureHyperlaneLabel.setText("0");
+                structureOutpostLabel.setText("0");
+                structureStarbaseLabel.setText("0");
+            }
         });
     }
 
-    // Renamed and modified to take userId for specific subscription
-    private void subscribeToUserObjectUpdates(String currentUserIdToSubscribe) {
-        if (currentUserIdToSubscribe == null) {
+    // --- Avatar and Name Display Logic ---
+
+    @OnRender(1)
+    public void renderAvatarAndNameHud() {
+        updateAvatarAndName(tokenProvider.getCurrentUser());
+
+        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
+            Platform.runLater(() -> updateAvatarAndName(newUser));
+        });
+    }
+
+    private void updateAvatarAndName(User user) {
+        username.setText(user.name() != null ? user.name() : "Guest");
+        profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
+    }
+
+    private void subscribeToUserUpdates() {
+        if (tokenProvider.getCurrentUser() == null) {
             return;
         }
-        // Dispose previous user-specific subscription if any (more robust handling needed if subscriber manages multiple)
-        // For simplicity, assuming this is the main user-specific subscription here or subscriber.dispose() is managed carefully.
 
         var userEventsObservable = webSocketBus.userEvents(userEvent ->
             userEvent.data() != null &&
-            currentUserIdToSubscribe.equals(userEvent.data()._id()) &&
-            userEvent.event().endsWith("updated")
+                tokenProvider.getCurrentUser() != null &&
+                userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
+                userEvent.event().endsWith("updated")
         );
 
         if (userEventsObservable != null) {
-            subscriber.subscribe(userEventsObservable // Make sure to manage this subscription's lifecycle
+            subscriber.subscribe(userEventsObservable
                 .observeOn(fx_Scheduler)
                 .subscribe(
                     userEvent -> {
-                        log.info("WebSocket User object update received for current user: {}", userEvent.data().name());
-                        updateAvatarAndName(userEvent.data());
+                        log.info("WebSocket user update received for current user: {}", userEvent.data().name());
+                        Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
                     },
-                    error -> log.error("Error in HudComponent User object update listener", String.valueOf(error))
+                    error -> log.error("Error in HudComponent user update listener", String.valueOf(error))
                 )
             );
         }
     }
 
-    @OnRender(1)
-    public void renderSoundToggle() {
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
-        toggleSoundButton.setOnAction(this::handleSoundButton);
-    }
-
-    private void handleSoundButton(ActionEvent event) {
-        boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
-        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
-    }
+    // --- Destroy Logic ---
 
     @OnDestroy
     public void destroy() {
