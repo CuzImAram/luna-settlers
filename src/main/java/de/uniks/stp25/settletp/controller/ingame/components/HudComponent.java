@@ -109,26 +109,9 @@ public class HudComponent extends HBox {
     }
 
     @OnRender(1)
-    public void renderAvatarAndName() {
-        User initialUser = tokenProvider.getCurrentUser();
-        updateAvatarAndName(initialUser); // Initial display
-
-        // Listen to TokenProvider for current user changes (login/logout)
-        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            Platform.runLater(() -> {
-                updateAvatarAndName(newUser);
-                if (newUser != null) {
-                    subscribeToUserObjectUpdates(newUser._id()); // Re-subscribe for new user's direct updates
-                } else {
-                    subscriber.dispose(); // Or a more targeted disposal if subscriber manages more
-                }
-            });
-        });
-
-        // Initial subscription for User object updates if a user is already logged in
-        if (initialUser != null) {
-            subscribeToUserObjectUpdates(initialUser._id());
-        }
+    private void updateAvatarAndName(User user) {
+        username.setText(user.name() != null ? user.name() : "Guest");
+        profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
     }
 
     @OnRender(0) // Adjust order
