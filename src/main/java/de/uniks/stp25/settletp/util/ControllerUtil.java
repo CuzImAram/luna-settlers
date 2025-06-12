@@ -8,6 +8,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableSet;
 import javafx.collections.SetChangeListener;
+import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -15,6 +16,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.paint.Color;
+import javax.xml.crypto.Data;
 
 public class ControllerUtil {
 
@@ -146,9 +148,5 @@ public class ControllerUtil {
         int green = (int) (color.getGreen() * 255);
         int blue = (int) (color.getBlue() * 255);
         return String.format("#%02X%02X%02X", red, green, blue);
-    }
-
-
-    public static <Data> void filterList(String substring) {
     }
 }

@@ -13,7 +13,6 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Level;
-import javafx.scene.ImageCursor;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
