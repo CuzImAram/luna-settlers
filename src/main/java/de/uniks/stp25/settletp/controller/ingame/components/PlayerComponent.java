@@ -6,12 +6,17 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import java.util.ArrayList;
+import java.util.List;
+import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -30,6 +35,8 @@ public class PlayerComponent extends StackPane {
     @Inject
     public ActiveGameCache activeGameCache;
 
+    private List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+
 
     @Param("player")
     Player player;
@@ -40,10 +47,20 @@ public class PlayerComponent extends StackPane {
     @Inject
     public PlayerComponent() {}
 
+    @OnInit
+    public void init() {
+        listeners.add(change -> {
+            if(change.getKey().equals(user._id())) {
+                if(change.wasAdded()) user = change.getValueAdded();
+                renderUserInfo();
+            }
+        });
+
+        listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+    }
+
     @OnRender
     public void renderPlayer() {
-        playerNameLabel.setText(user.name());
-        playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
         if(player.resources() != null)
             resourceCountLabel.setText(player.resources().values().stream().mapToInt(Integer::intValue).sum() + "");
         else
@@ -51,6 +68,17 @@ public class PlayerComponent extends StackPane {
 
         if(player.color().startsWith("#"))
             backgroundImage.setEffect(createColorAdjustFromHex(player.color()));
+    }
+
+    @OnRender
+    public void renderUserInfo() {
+        playerNameLabel.setText(user.name());
+        playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
+    }
+
+    @OnDestroy
+    public void destroy() {
+        listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
     }
 
 }
