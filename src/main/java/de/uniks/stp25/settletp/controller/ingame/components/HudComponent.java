@@ -111,17 +111,8 @@ public class HudComponent extends HBox {
     }
 
     private void updateAvatarAndName(User user) {
-        if (user != null) {
-            username.setText(user.name() != null ? user.name() : "Guest");
-            if (user.avatar() != null && !user.avatar().isEmpty()) {
-                profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
-            } else {
-                profileImage.setImage(null);
-            }
-        } else {
-            username.setText("Guest");
-            profileImage.setImage(null);
-        }
+        username.setText(user.name() != null ? user.name() : "Guest");
+        profileImage.setImage(AvatarCache.get(user.avatar(), 64, 64));
     }
 
     private void subscribeToUserUpdates() {
