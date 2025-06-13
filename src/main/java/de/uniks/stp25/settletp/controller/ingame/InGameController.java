@@ -150,31 +150,32 @@ public class InGameController extends SimpleController {
         boardPane.widthProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
         boardPane.heightProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
 
-        if (game != null) {
-            activeGameCache.setGameIDandInit(game._id());
+        if (game == null || !game.started()) {
+            return;
+        }
+        activeGameCache.setGameIDandInit(game._id());
 
-            activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
-                if (newVal != null) {
-                    tiles = newVal.tiles();
-                    renderBoard();
-                }
-            });
-
-            // Re-render board whenever a building gets added/updated/removed so visuals stay in
-            // sync with the authoritative game state.
-            activeGameCache.getBuildings()
-                .addListener((javafx.collections.ListChangeListener<Building>) change -> {
-                    // multiple changes might be batched – a single rerender at the end is enough
-                    while (change.next()) {
-                        // ignore specifics, just rerender after modifications
-                    }
-                    renderBoard();
-                });
-
-            if (activeGameCache.getMap().get() != null) {
-                tiles = activeGameCache.getMap().get().tiles();
+        activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                tiles = newVal.tiles();
                 renderBoard();
             }
+        });
+
+        // Re-render board whenever a building gets added/updated/removed so visuals stay in
+        // sync with the authoritative game state.
+        activeGameCache.getBuildings()
+            .addListener((javafx.collections.ListChangeListener<Building>) change -> {
+                // multiple changes might be batched – a single rerender at the end is enough
+                while (change.next()) {
+                    // ignore specifics, just rerender after modifications
+                }
+                renderBoard();
+            });
+
+        if (activeGameCache.getMap().get() != null) {
+            tiles = activeGameCache.getMap().get().tiles();
+            renderBoard();
         }
     }
 
