@@ -122,6 +122,7 @@ public class MainLobbyController extends SimpleController {
 
     public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
 
+
     public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
 
     @Inject

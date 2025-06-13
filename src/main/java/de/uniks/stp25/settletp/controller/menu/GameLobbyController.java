@@ -213,7 +213,7 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame");
+                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
                         }
                     },
                     throwable -> {
@@ -352,13 +352,20 @@ public class GameLobbyController extends SimpleController {
                 
                 app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
 
-                // Trigger the backend flag update; result is logged but does not block navigation
-                gameService.updateGame(game._id(), null, null, null, true)
-                    .observeOn(fx_Scheduler)
-                    .subscribe(
-                        g -> log.info("GameLobby", "Game started (flag saved) for {}", g._id()),
-                        err -> log.warn("GameLobby", "Could not set started flag: {}", err)
-                    );
+                subscriber.subscribe(
+                    gameService
+                        .updateGame(
+                            game._id(), null, null, null, true)
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                            g -> log.info(
+                                "GameLobby",
+                                "Game started (flag saved) for {}", g._id()),
+                            err -> log.warn(
+                                "GameLobby",
+                                "Could not set started flag: {}", err)
+                        )
+                );
             }
         }
     }

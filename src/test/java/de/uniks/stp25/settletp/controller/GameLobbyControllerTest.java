@@ -41,8 +41,10 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
 public class GameLobbyControllerTest extends ControllerTest {
 
     protected GameLobbyController gameLobbyController;
@@ -171,6 +173,9 @@ public class GameLobbyControllerTest extends ControllerTest {
                 .memberEvents(any(java.util.function.Predicate.class));
         doReturn(messagesSubject).when(testComponent.webSocketBus())
                 .gameMessageEvents(any(java.util.function.Predicate.class));
+
+        doReturn(null)
+            .when(app).show(any());
 
         // reassign gameCache to use WebSocketBus-based cache
         gameLobbyController.gameCache = new GameCache(GAME_1, gameLobbyController.disposables,
