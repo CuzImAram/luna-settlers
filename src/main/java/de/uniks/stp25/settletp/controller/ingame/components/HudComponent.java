@@ -236,32 +236,17 @@ public class HudComponent extends HBox {
         username.setText(user != null && user.name() != null ? user.name() : "Guest");
         profileImage.setImage(user != null ? AvatarCache.get(user.avatar(), 64, 64) : null);
 
-        if (user != null) {
-            String userId = user._id();
-            if (activeGameCache != null && activeGameCache.getPlayers() != null) {
-                activeGameCache.getPlayers().stream()
-                    .filter(p -> p.userId().equals(userId))
-                    .findFirst()
-                    .ifPresentOrElse(
-                        player -> {
-                            if (player.color() != null && !player.color().isEmpty()
-                                    && player.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
-                                String colorStyle = "-fx-text-fill: " + player.color() + ";";
-                                username.setStyle(colorStyle);
-                            } else {
-                                username.setStyle("");
-                            }
-                        },
-                        () -> {
-                            log.warn("HUD", "Player with userId {} not found in active game players. Keeping default text color.", userId);
-                            username.setStyle("");
-                        }
-                    );
+        Player currentPlayer = activeGameCache.currentPlayerProperty().get();
+        if (currentPlayer != null && user != null && currentPlayer.userId().equals(user._id())) {
+            if (currentPlayer.color() != null && !currentPlayer.color().isEmpty()
+                    && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                String colorStyle = "-fx-text-fill: " + currentPlayer.color() + ";";
+                username.setStyle(colorStyle);
             } else {
-                username.setStyle("");
+                username.setStyle(""); // Reset to default if no color or invalid
             }
         } else {
-            username.setStyle("");
+            username.setStyle(""); // Reset to default if no current player or user mismatch
         }
     }
 
