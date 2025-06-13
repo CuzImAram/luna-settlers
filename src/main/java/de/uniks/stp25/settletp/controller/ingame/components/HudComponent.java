@@ -55,7 +55,7 @@ public class HudComponent extends HBox {
     // _______ FXML Elements _____________
     @FXML
     public Button chatButton;
-    private Label chatComponent;
+    private ChatComponent chatComponent;
     private Popup chatPopup = new Popup();
     @FXML
     public ImageView chatIcon;
@@ -549,50 +549,30 @@ public class HudComponent extends HBox {
     @OnRender(4)
     public void render_inGame_chat() {
         // Add a chat component to chatPopup
-//        chatComponent = app.initAndRender(chatComponentProvider.get(),
-//            Map.of("gameID", this.activeGameCache.getGameId()));
-        chatComponent = new Label("Dies ist ein Popup-Label!");
+        chatComponent = app.initAndRender(chatComponentProvider.get(),
+            Map.of("gameID", this.activeGameCache.getGameId()));
         chatPopup.getContent().add(chatComponent);
-//        chatPopup.setAutoHide(true);
+        chatPopup.setAutoHide(true);
 
+        // set popup size to 40% screen width and height
         chatComponent.setPrefWidth(app.stage().getWidth() * 0.4);
         chatComponent.setPrefHeight(app.stage().getHeight() * 0.4);
 
+        // update automatically
         app.stage().widthProperty().addListener(
             (obs, oldVal, newVal) -> chatComponent.setPrefWidth(newVal.doubleValue() * 0.4));
         app.stage().heightProperty().addListener((obs, oldVal, newVal) -> {
             chatComponent.setPrefHeight(newVal.doubleValue() * 0.4);
         });
 
+        // add button event for displaying chat
         chatButton.setOnAction(event -> {
             Bounds bounds = chatButton.localToScreen(chatButton.getBoundsInLocal());
             double x = bounds.getMinX();
             double y = bounds.getMaxY(); // directly below button
-//            System.err.println(chatButton);
-//            System.err.println(chatButton.getScene());
-//            System.err.println(chatButton.getScene().getWindow());
-//            chatPopup.show(chatButton.getScene().getWindow(), x, y);
             chatPopup.show(app.stage(), x, y);
-            System.err.println(
-                "Popup wird bei x= " + x + ", y= " + y + " mit größe " + chatComponent.getWidth()
-                    + " " + chatComponent.getHeight() + " dargestellt. Es hat eine Opazität von "
-                    + chatComponent.getOpacity() + " und sollte sichtbar sein "
-                    + chatComponent.isVisible());
         });
 
-        chatPopup.setOnShowing(event -> {
-            System.out.println("Popup wird angezeigt (beginnt ...)!");
-        });
-        chatPopup.setOnShown(event -> {
-            System.out.println("Popup ist jetzt sichtbar!");
-        });
-
-        chatPopup.setOnHiding(event -> {
-            System.out.println("Popup beginnt zu verschwinden!");
-        });
-        chatPopup.setOnHidden(event -> {
-            System.out.println("Popup wirklich weg!");
-        });
     }
 
     // ___ Destroy Logic ___
