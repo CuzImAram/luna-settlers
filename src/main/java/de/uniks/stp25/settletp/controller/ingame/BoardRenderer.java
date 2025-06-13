@@ -18,6 +18,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.control.Alert;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import javax.inject.Provider;
 
 /**
@@ -263,9 +264,8 @@ public final class BoardRenderer {
         }
 
         // Create road hitboxes for every edge (added first so buildings appear on top)
-        // The road hitbox should be slightly thicker than the corner outlines (~1.5px) but
-        // visually slimmer than before. We aim for roughly 8 % of the hex radius.
-        double roadWidth = hexSize * 0.08;
+        // The road hitbox and lines should use the same width as the hex border
+        double roadWidth = HexTileComponent.BORDER_WIDTH;
         boolean showOutline = false;
 
         // Pre-compute occupied road keys so previews are not shown there

@@ -17,6 +17,11 @@ import org.fulib.fx.annotation.param.Param;
 @Component(view = "HexTileComponent.fxml")
 public class HexTileComponent extends BoardElementComponent {
 
+    /**
+     * width of the hexagon border
+     */
+    public static final double BORDER_WIDTH = 4.0;
+
     @FXML
     private Polygon hexShape;
     @FXML
@@ -78,9 +83,9 @@ public class HexTileComponent extends BoardElementComponent {
         double patternWidth = hexSize * 2;
         double patternHeight = hexSize * 2;
         hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
-        // White border with 5 px width as requested
-        hexShape.setStroke(Color.WHITE);
-        hexShape.setStrokeWidth(2);
+        // Border: grey for fields, white otherwise
+        hexShape.setStroke(Color.GRAY);
+        hexShape.setStrokeWidth(BORDER_WIDTH);
 
         // Number token label
         if (tile.numberToken() > 0) {
