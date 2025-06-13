@@ -402,9 +402,6 @@ public class HudComponent extends HBox {
                 }
 
                 if (label != null && image != null && labelText != null) {
-                    // Always reset style classes first
-                    label.getStyleClass().removeAll("label-insufficient-resources", "label-sufficient-resources");
-
                     Resources resourceType = activeGameCache.getImageToResourceTypeMapCache().get(image);
                     boolean isSufficient = false; // Assume insufficient initially
 
