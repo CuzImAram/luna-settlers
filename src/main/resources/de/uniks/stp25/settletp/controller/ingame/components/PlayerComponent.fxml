@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="408.0" type="StackPane" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/17.0.12" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="408.0" type="StackPane" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
     <stylesheets>
         <URL value="@../../../style/player_card.css" />
         <URL value="@../../../style/general.css" />
@@ -25,14 +25,14 @@
                 <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
                     <Image url="@../../../assets/hud/resource-unknown.png" />
                 </ImageView>
-                <Label fx:id="resourceCountLabel">
+                <Label fx:id="resourceCountLabel" styleClass="size-16">
                     <font>
                         <Font size="16.0" />
                     </font>
                 </Label>
             </HBox>
         </VBox>
-        <Label fx:id="playerNameLabel" HBox.hgrow="ALWAYS">
+        <Label fx:id="playerNameLabel" styleClass="size-24" HBox.hgrow="ALWAYS">
             <font>
                 <Font size="24.0" />
             </font>
