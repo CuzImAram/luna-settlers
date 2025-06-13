@@ -173,5 +173,4 @@ public class ControllerUtil {
         int blue = (int) (color.getBlue() * 255);
         return String.format("#%02X%02X%02X", red, green, blue);
     }
-
 }

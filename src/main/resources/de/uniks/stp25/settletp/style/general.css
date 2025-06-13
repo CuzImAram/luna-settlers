@@ -135,6 +135,16 @@
     -fx-padding: 0 0 0 16;
 }
 
+.searchField {
+    -fx-font-family: 'Orbitron';
+
+    -fx-background-color: transparent;
+
+    -fx-border-style: none;
+
+    -fx-font-size: 32;
+}
+
 @font-face {
     font-family: "Orbitron";
     src: url("../assets/fonts/Orbitron-VariableFont_wght.ttf");
@@ -372,7 +382,7 @@ Text {
 }
 
 .search-button:selected {
-    -fx-background-image: url("../assets/icons/magnifying_glass.png");
+    -fx-background-image: url("../assets/icons/magnifying_glass_select.png");
     -fx-pref-width: 35px;
     -fx-pref-height: 35px;
 }
