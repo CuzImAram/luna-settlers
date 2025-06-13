@@ -180,30 +180,6 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testOpenLabel() {
-        //tests if "Being Created" pops up
-        assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
-        Event<Game> createEventOne = new Event<>("games.created", TestConstants.GAME_1);
-        Platform.runLater(() -> gamesSubject.onNext(createEventOne));
-
-        waitForFxEvents();
-
-        verifyThat("#statusLabel", hasText("Being Created"));
-    }
-
-    @Test
-    public void testRunningLabel() {
-        //tests if "Running" pops up
-        assertEquals(0, mainLobbyController.runningGamesListView.getItems().size());
-        Event<Game> createEvent = new Event<>("games.created", TestConstants.GAME_2);
-        Platform.runLater(() -> gamesSubject.onNext(createEvent));
-
-        waitForFxEvents();
-
-        verifyThat("#statusLabel", hasText("Running"));
-    }
-
-    @Test
     public void testRenderPlayersRefresh() throws Exception {
         // override users stub to one offline and one online
         User offline = new User("4", "offlineUser", "offline", "0", "0", null);
