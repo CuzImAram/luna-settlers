@@ -55,8 +55,8 @@ public class ChatComponent extends VBox {
     @FXML
     private Button sendButton;
 
-    @Param("game")
-    public Game game;
+    @Param("gameID")
+    public String gameID;
 
     private final ObservableList<Message> messages = FXCollections.observableArrayList();
 
@@ -69,7 +69,7 @@ public class ChatComponent extends VBox {
     public void onRender() {
         messages.clear();
         subscriber.subscribe(
-            messageService.getMessages("games", game._id())
+            messageService.getMessages("games", gameID)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     messages::addAll,
@@ -94,17 +94,17 @@ public class ChatComponent extends VBox {
         sendButton.setOnAction(e -> sendMessage());
     }
 
-  @OnRender(1)
-  public void renderMessages() {
-    configureListView((App) app,
-        messageListView,
-        messages,
-        message -> app.initAndRender(messageComponentProvider.get(),
-            Map.of("item", message, "game", game)),
-        Comparator.comparing(Message::createdAt),
-        true
-    );
-  }
+    @OnRender(1)
+    public void renderMessages() {
+        configureListView((App) app,
+            messageListView,
+            messages,
+            message -> app.initAndRender(messageComponentProvider.get(),
+                Map.of("item", message, "gameID", gameID)),
+            Comparator.comparing(Message::createdAt),
+            true
+        );
+    }
 
     @OnDestroy
     public void destroy() {
@@ -121,7 +121,7 @@ public class ChatComponent extends VBox {
         if (content.isEmpty()) {
             return;
         }
-        Disposable d = messageService.createMessage("games", game._id(), content)
+        Disposable d = messageService.createMessage("games", gameID, content)
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(
                 sent -> {

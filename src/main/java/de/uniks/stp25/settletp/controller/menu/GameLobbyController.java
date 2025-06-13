@@ -349,7 +349,7 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setText("Cannot start until all players are ready.");
                 readyErrorLabel.setVisible(true);
             } else if (!allColor) {
-                readyErrorLabel.setText("Cannot start until all players chosen their color.");
+                readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state

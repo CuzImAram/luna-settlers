@@ -22,6 +22,7 @@ import java.util.Random;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
@@ -34,6 +35,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Popup;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -53,6 +55,8 @@ public class HudComponent extends HBox {
     // _______ FXML Elements _____________
     @FXML
     public Button chatButton;
+    private Label chatComponent;
+    private Popup chatPopup = new Popup();
     @FXML
     public ImageView chatIcon;
     @FXML
@@ -100,6 +104,8 @@ public class HudComponent extends HBox {
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
+    public Provider<ChatComponent> chatComponentProvider;
+    @Inject
     public TokenProvider tokenProvider;
     @Inject
     public App app;
@@ -119,16 +125,15 @@ public class HudComponent extends HBox {
     public ActiveGameCache activeGameCache;
 
     /**
-     * Constructor for HudComponent.
-     * Injected by Dagger.
+     * Constructor for HudComponent. Injected by Dagger.
      */
     @Inject
     HudComponent() {
     }
 
     /**
-     * Called when the component is rendered.
-     * Adds the HUD to the parent VBox and subscribes to user updates.
+     * Called when the component is rendered. Adds the HUD to the parent VBox and subscribes to user
+     * updates.
      */
     @OnRender
     public void render() {
@@ -175,8 +180,8 @@ public class HudComponent extends HBox {
     // _____ Resource and Building Display Logic _____
 
     /**
-     * Renders the player's resources and structures.
-     * Sets up listeners to update the display when player data changes.
+     * Renders the player's resources and structures. Sets up listeners to update the display when
+     * player data changes.
      */
     @OnRender(0)
     public void renderPlayerResourcesAndStructures() {
@@ -366,24 +371,19 @@ public class HudComponent extends HBox {
             return;
         }
 
-        var userEventsObservable = webSocketBus.userEvents(userEvent ->
-            userEvent.data() != null &&
-                tokenProvider.getCurrentUser() != null &&
-                userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
-                userEvent.event().endsWith("updated")
-        );
+        var userEventsObservable = webSocketBus.userEvents(
+            userEvent -> userEvent.data() != null && tokenProvider.getCurrentUser() != null
+                && userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id())
+                && userEvent.event().endsWith("updated"));
 
         if (userEventsObservable != null) {
-            subscriber.subscribe(userEventsObservable
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                    userEvent -> {
-                        log.info("WebSocket user update received for current user: {}", userEvent.data().name());
-                        Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
-                    },
-                    error -> log.error("Error in HudComponent user update listener", String.valueOf(error))
-                )
-            );
+            subscriber.subscribe(
+                userEventsObservable.observeOn(fx_Scheduler).subscribe(userEvent -> {
+                    log.info("WebSocket user update received for current user: {}",
+                        userEvent.data().name());
+                    Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
+                }, error -> log.error("Error in HudComponent user update listener",
+                    String.valueOf(error))));
         }
     }
 
@@ -414,7 +414,8 @@ public class HudComponent extends HBox {
      * Helper method to create and install a structured tooltip on a target HBox.
      * The tooltip content consists of multiple resource lines (image + label) stacked vertically.
      * @param targetHBox The HBox node to attach the tooltip to.
-     * @param resources A list of ResourceDetail objects, where each contains the label text and the Image object.
+     * @param resources  A list of ResourceDetail objects, where each contains the label text and
+     *                   the Image object.
      */
     private void setupStructuredTooltip(HBox targetHBox, List<ResourceDetail> resources) {
         // Create the VBox to hold the resource HBoxes (vertical stacking)
@@ -458,7 +459,7 @@ public class HudComponent extends HBox {
      * Helper method to create an HBox containing an ImageView and a Label,
      * mimicking the structure seen in your provided image (horizontal alignment).
      * @param labelText The text for the label (e.g., "1", "2", "3").
-     * @param image The Image object to display.
+     * @param image     The Image object to display.
      * @return An HBox containing the ImageView and Label.
      */
     private HBox createResourceHBox(String labelText, Image image) {
@@ -542,6 +543,58 @@ public class HudComponent extends HBox {
         }
     }
 
+
+    // ___ InGame Chat ___
+
+    @OnRender(4)
+    public void render_inGame_chat() {
+        // Add a chat component to chatPopup
+//        chatComponent = app.initAndRender(chatComponentProvider.get(),
+//            Map.of("gameID", this.activeGameCache.getGameId()));
+        chatComponent = new Label("Dies ist ein Popup-Label!");
+        chatPopup.getContent().add(chatComponent);
+//        chatPopup.setAutoHide(true);
+
+        chatComponent.setPrefWidth(app.stage().getWidth() * 0.4);
+        chatComponent.setPrefHeight(app.stage().getHeight() * 0.4);
+
+        app.stage().widthProperty().addListener(
+            (obs, oldVal, newVal) -> chatComponent.setPrefWidth(newVal.doubleValue() * 0.4));
+        app.stage().heightProperty().addListener((obs, oldVal, newVal) -> {
+            chatComponent.setPrefHeight(newVal.doubleValue() * 0.4);
+        });
+
+        chatButton.setOnAction(event -> {
+            Bounds bounds = chatButton.localToScreen(chatButton.getBoundsInLocal());
+            double x = bounds.getMinX();
+            double y = bounds.getMaxY(); // directly below button
+//            System.err.println(chatButton);
+//            System.err.println(chatButton.getScene());
+//            System.err.println(chatButton.getScene().getWindow());
+//            chatPopup.show(chatButton.getScene().getWindow(), x, y);
+            chatPopup.show(app.stage(), x, y);
+            System.err.println(
+                "Popup wird bei x= " + x + ", y= " + y + " mit größe " + chatComponent.getWidth()
+                    + " " + chatComponent.getHeight() + " dargestellt. Es hat eine Opazität von "
+                    + chatComponent.getOpacity() + " und sollte sichtbar sein "
+                    + chatComponent.isVisible());
+        });
+
+        chatPopup.setOnShowing(event -> {
+            System.out.println("Popup wird angezeigt (beginnt ...)!");
+        });
+        chatPopup.setOnShown(event -> {
+            System.out.println("Popup ist jetzt sichtbar!");
+        });
+
+        chatPopup.setOnHiding(event -> {
+            System.out.println("Popup beginnt zu verschwinden!");
+        });
+        chatPopup.setOnHidden(event -> {
+            System.out.println("Popup wirklich weg!");
+        });
+    }
+
     // ___ Destroy Logic ___
 
     /**
@@ -552,5 +605,4 @@ public class HudComponent extends HBox {
     public void destroy() {
         subscriber.dispose();
     }
-
 }
