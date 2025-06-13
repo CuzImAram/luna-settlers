@@ -435,7 +435,7 @@ public class HudComponent extends HBox {
                     }
 
                     if (isSufficient) {
-                        label.getStyleClass().add("-fx-text-fill: rgba(255, 255, 255, 0.8)");
+                        label.setStyle("-fx-text-fill: rgba(255, 255, 255, 0.8)");
                     } else {
                         label.setStyle("-fx-text-fill: rgba(202, 16, 16, 1)");
                     }
