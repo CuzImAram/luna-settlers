@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Arrays;
 import java.util.Objects;
@@ -17,6 +19,7 @@ import javafx.scene.shape.Line;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.jetbrains.annotations.NotNull;
@@ -38,6 +41,9 @@ public class TimeDiceComponent extends VBox {
     public HBox clockDice;
     @FXML // Added FXML annotation
     public Line underLine;
+
+    @Inject
+    public ActiveGameService activeGameService;
 
     @Param("parent")
     public HBox parentBox;
@@ -84,6 +90,27 @@ public class TimeDiceComponent extends VBox {
      */
     @Inject
     public TimeDiceComponent() {
+    }
+
+    @OnInit
+    public void init() {
+        activeGameService.init();
+        activeGameService.addDispatcher(this);
+    }
+
+    // ______ Event and Turn handler ________
+    @OnEvent("not-my-turn")
+    public void handleNotMyTurn() {
+        // Disable the clock dice when it's not the player's turn
+        clockDice.setDisable(true);
+        log.info("TimeDiceComponent", "Not my turn, disabling clock dice");
+    }
+
+    @OnEvent("founding-roll")
+    public void handleFoundingPhase() {
+        clockDice.setDisable(false);
+        activeGameService.rollDiceForFounding();
+        log.info("TimeDiceComponent", "Founding roll, enabling clock dice");
     }
 
     /**
@@ -154,6 +181,7 @@ public class TimeDiceComponent extends VBox {
                 startAnimation();
             } else if (diceAnimationCompleted) {
                 log.info("TimeDiceComponent: Dice animation", "Completed, restarting countdown");
+                activeGameService.finishTurn();
                 initializeTimerAndStartCountdown();
             } else {
                 // This block handles cases where:

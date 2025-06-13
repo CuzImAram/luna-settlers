@@ -226,22 +226,6 @@ public class InGameController extends SimpleController {
     }
 
     // ______ Event and Turn handler ________
-    @OnEvent("founding-roll")
-    private void handleFoundingRoll() {
-        System.out.println("Founding roll event received");
-        Button button = new Button("Rool Dice");
-        eventLogBox.getChildren().add(button);
-        button.setOnMouseClicked(event -> {
-            handleRollDiceForFounding(event);
-            eventLogBox.getChildren().remove(button);
-        });
-        handleRollDiceForFounding(null);
-    }
-
-    private void handleRollDiceForFounding(MouseEvent mouseEvent) {
-        activeGameService.rollDiceForFounding();
-    }
-
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1(Map<String, Object> event) {
         currentFoundingAction = "founding-settlement-1";
@@ -406,9 +390,18 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderPlayerList() {
         configureListView(app, playersList, players,
-            player -> app.initAndRender(playerComponentProvider.get(), Map.of("player", player, "user", activeGameCache.getUsers().get(player.userId()))),
-            Comparator.comparing(player ->  activeGameCache.getUsers().get(player.userId()).name()));
+            player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                if (user == null) {
+                    log.warn("InGameController", "User for player {} is null, skipping render.", player.userId());
+                    return null; // skip rendering this player
+                }
+                return app.initAndRender(playerComponentProvider.get(), Map.of("player", player, "user", user));
+            },
+            Comparator.comparing(player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                return user != null && user.name() != null ? user.name() : "";
+            })
+        );
     }
 }
-
-
