@@ -13,7 +13,6 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Level;
-import javafx.scene.ImageCursor;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
@@ -126,9 +125,9 @@ public class App extends FulibFxApp {
                 // 1. Update user status to OFFLINE (wait until server confirms)
                 userService.setStatus(tokenProvider.getCurrentUser(), "offline")
                     .blockingSubscribe();
-                log.info("Logout", "Logout successful for user");
+                log.info("Close App", "User set to offline successful");
             } catch (Exception e) {
-                log.warn("Logout", "Could not set status to OFFLINE: {}", e.getMessage());
+                log.warn("Close App", "Could not set status to OFFLINE: {}", e.getMessage());
             }
 
             try {
@@ -137,17 +136,17 @@ public class App extends FulibFxApp {
                     .blockingSubscribe(
                         next -> {
                         },
-                        err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                        err -> log.warn("Close App", "Error while leaving games: {}", err.getMessage())
                     );
-                log.info("Logout", "User left all games");
+                log.info("Close App", "User left all games");
             } catch (Exception e) {
-                log.warn("Logout", "Could not leave games: {}", e.getMessage());
+                log.warn("Close App", "Could not leave games: {}", e.getMessage());
             }
         }
 
         // 3. Close WebSocket connection (also waits for close handshake)
         webSocketBus.dispose();
-        log.info("Logout", "WebSocket bus disposed");
+        log.info("Close App", "WebSocket bus disposed");
 
         LogManager.shutdown();
 
