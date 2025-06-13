@@ -7,7 +7,7 @@ import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.token.TokenProvider; // Added import
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -19,6 +19,14 @@ import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import javafx.scene.image.Image;
+import de.uniks.stp25.settletp.model.ResourceDetail;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import java.util.List;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.ArrayList;
+
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 import javafx.collections.ListChangeListener;
@@ -49,6 +57,13 @@ public class ActiveGameCache {
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
     private final ObjectProperty<Move> move = new SimpleObjectProperty<>();
     private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null);
+
+    // Resource data fields
+    private List<ResourceDetail> outpostResourcesCache;
+    private List<ResourceDetail> hyperlaneResourcesCache;
+    private List<ResourceDetail> starbaseResourcesCache;
+    private java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
+
     // _______ ObservableLists _____
 
     private final ObservableList<Player> players = FXCollections.observableArrayList();
@@ -71,6 +86,7 @@ public class ActiveGameCache {
         this.gameId = gameId;
         init();
         setupCurrentPlayerUpdater();
+        initializeResourceData();
     }
 
     /**
@@ -303,6 +319,48 @@ public class ActiveGameCache {
     }
 
     /**
+     * Initializes resource data like images and required resources for structures.
+     * This should be called after the cache is constructed and services are available if needed.
+     */
+    public void initializeResourceData() {
+        String basePath = "/de/uniks/stp25/settletp/assets/hud/";
+        Image foodImage = new Image(getClass().getResource(basePath + "resource-food.png").toExternalForm());
+        Image bioFiberImage = new Image(getClass().getResource(basePath + "resource-biofiber.png").toExternalForm());
+        Image carbonFiberImage = new Image(getClass().getResource(basePath + "resource-carbonfiber.png").toExternalForm());
+        Image alloysImage = new Image(getClass().getResource(basePath + "resource-alloys.png").toExternalForm());
+        Image heliumImage = new Image(getClass().getResource(basePath + "resource-helium.png").toExternalForm());
+
+        // Populate the map
+        imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization
+        imageToResourceTypeMapCache.put(foodImage, Resources.GRAIN);
+        imageToResourceTypeMapCache.put(bioFiberImage, Resources.WOOL);
+        imageToResourceTypeMapCache.put(carbonFiberImage, Resources.LUMBER);
+        imageToResourceTypeMapCache.put(alloysImage, Resources.BRICK);
+        imageToResourceTypeMapCache.put(heliumImage, Resources.ORE);
+
+        // --- Outpost Tooltip Data ---
+        outpostResourcesCache = new ArrayList<>(Arrays.asList(
+            new ResourceDetail("1", foodImage),
+            new ResourceDetail("1", bioFiberImage),
+            new ResourceDetail("1", carbonFiberImage),
+            new ResourceDetail("1", alloysImage)
+        ));
+
+        // --- Hyperlane Tooltip Data ---
+        hyperlaneResourcesCache = new ArrayList<>(Arrays.asList(
+            new ResourceDetail("1", carbonFiberImage),
+            new ResourceDetail("1", alloysImage)
+        ));
+
+        // --- Starbase Tooltip Data ---
+        starbaseResourcesCache = new ArrayList<>(Arrays.asList(
+            new ResourceDetail("2", foodImage),
+            new ResourceDetail("3", heliumImage)
+        ));
+        logger.info("AGC", "Initialized resource data (images, lists) in cache.");
+    }
+
+    /**
      * Returns the list of buildings in the current game.
      *
      * @return ObservableList of Building
@@ -400,7 +458,45 @@ public class ActiveGameCache {
         buildings.clear();
         expectedMove.clear();
 
+        // Clear resource data
+        if (outpostResourcesCache != null) outpostResourcesCache.clear();
+        if (hyperlaneResourcesCache != null) hyperlaneResourcesCache.clear();
+        if (starbaseResourcesCache != null) starbaseResourcesCache.clear();
+        imageToResourceTypeMapCache.clear();
+
         subscriber.dispose();
+    }
+
+    /**
+     * Gets the cached list of resources required for an outpost.
+     * @return A list of ResourceDetail objects for outposts.
+     */
+    public List<ResourceDetail> getOutpostResourcesCache() {
+        return outpostResourcesCache;
+    }
+
+    /**
+     * Gets the cached list of resources required for a hyperlane.
+     * @return A list of ResourceDetail objects for hyperlanes.
+     */
+    public List<ResourceDetail> getHyperlaneResourcesCache() {
+        return hyperlaneResourcesCache;
+    }
+
+    /**
+     * Gets the cached list of resources required for a starbase.
+     * @return A list of ResourceDetail objects for starbases.
+     */
+    public List<ResourceDetail> getStarbaseResourcesCache() {
+        return starbaseResourcesCache;
+    }
+
+    /**
+     * Gets the cached mapping from Image objects to Resources enum types.
+     * @return A map where keys are Image objects and values are Resources enums.
+     */
+    public java.util.Map<Image, Resources> getImageToResourceTypeMapCache() {
+        return imageToResourceTypeMapCache;
     }
 
     /**

@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -12,11 +11,9 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import javafx.collections.ListChangeListener;
-import javafx.scene.image.Image;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
@@ -40,9 +37,6 @@ public class ActiveGameService {
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
-    private List<ResourceDetail> outpostResources;
-    private List<ResourceDetail> hyperlaneResources;
-    private List<ResourceDetail> starbaseResources;
     // _______ ObservableLists _____
 
     /**
@@ -75,7 +69,6 @@ public class ActiveGameService {
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
             System.out.println(newValue);
         });
-        initializeRessourceRecord();
     }
 
     // Handles expected moves based on the current game state and player.
@@ -281,63 +274,5 @@ public class ActiveGameService {
                 }
             )
         );
-    }
-
-    // _____ Resource Record Initialization ___________
-
-    //TODO: ADD SERVER RESOURCE COUNT
-
-    // Initializes the records for resources needed for different structures.
-    private void initializeRessourceRecord() {
-        String basePath = "/de/uniks/stp25/settletp/assets/hud/";
-        Image foodImage = new Image(getClass().getResource(basePath + "resource-food.png").toExternalForm());
-        Image bioFiberImage = new Image(getClass().getResource(basePath + "resource-biofiber.png").toExternalForm());
-        Image carbonFiberImage = new Image(getClass().getResource(basePath + "resource-carbonfiber.png").toExternalForm());
-        Image alloysImage = new Image(getClass().getResource(basePath + "resource-alloys.png").toExternalForm());
-        Image heliumImage = new Image(getClass().getResource(basePath + "resource-helium.png").toExternalForm());
-
-        // --- Outpost Tooltip Data ---
-        outpostResources = Arrays.asList(
-            new ResourceDetail("1", foodImage),
-            new ResourceDetail("1", bioFiberImage),
-            new ResourceDetail("1", carbonFiberImage),
-            new ResourceDetail("1", alloysImage)
-        );
-
-        // --- Hyperlane Tooltip Data ---
-        hyperlaneResources = Arrays.asList(
-            new ResourceDetail("1", carbonFiberImage),
-            new ResourceDetail("1", alloysImage)
-        );
-
-        // --- Starbase Tooltip Data ---
-        starbaseResources = Arrays.asList(
-            new ResourceDetail("2", foodImage),
-            new ResourceDetail("3", heliumImage)
-        );
-    }
-
-    /**
-     * Gets the list of resources required for an outpost.
-     * @return A list of ResourceDetail objects for outposts.
-     */
-    public List<ResourceDetail> getOutpostResources() {
-        return outpostResources;
-    }
-
-    /**
-     * Gets the list of resources required for a hyperlane.
-     * @return A list of ResourceDetail objects for hyperlanes.
-     */
-    public List<ResourceDetail> getHyperlaneResources() {
-        return hyperlaneResources;
-    }
-
-    /**
-     * Gets the list of resources required for a starbase.
-     * @return A list of ResourceDetail objects for starbases.
-     */
-    public List<ResourceDetail> getStarbaseResources() {
-        return starbaseResources;
     }
 }

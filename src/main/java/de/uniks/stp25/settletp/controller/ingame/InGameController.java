@@ -195,13 +195,13 @@ public class InGameController extends SimpleController {
         setupBoardRendering();
     }
 
-    @OnRender
+    @OnRender(3)
     public void renderHud() {
         HudComponent hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
             "parent", fullScreenVbox,
             "parentOverlay", overlayPane,
-            "activeGameService", activeGameService
+            "activeGameCache", activeGameCache
         ));
     }
 

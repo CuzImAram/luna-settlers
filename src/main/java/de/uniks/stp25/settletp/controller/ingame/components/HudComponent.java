@@ -10,7 +10,6 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.core.Scheduler;
@@ -38,6 +37,7 @@ import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
+import javafx.scene.Node;
 
 @Component(view = "HudComponent.fxml")
 public class HudComponent extends HBox {
@@ -80,6 +80,11 @@ public class HudComponent extends HBox {
     @FXML
     public HBox structureStarbaseHbox;
 
+    // Store Tooltip instances for dynamic updates
+    private Tooltip outpostTooltip;
+    private Tooltip hyperlaneTooltip;
+    private Tooltip starbaseTooltip;
+
     // _______ Injects _____________
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -93,16 +98,14 @@ public class HudComponent extends HBox {
     public Subscriber subscriber;
     @Inject
     public Scheduler fx_Scheduler;
-    @Inject
-    public ActiveGameCache activeGameCache;
 
     // _______ Params _____________
     @Param("parentOverlay")
     public StackPane parentStackPane;
     @Param("parent")
     public VBox parentVBox;
-    @Param("activeGameService")
-    public ActiveGameService activeGameService;
+    @Param("activeGameCache")
+    public ActiveGameCache activeGameCache;
 
     /**
      * Constructor for HudComponent.
@@ -163,19 +166,25 @@ public class HudComponent extends HBox {
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
         activeGameCache.currentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+            // updateResourcesAndStructures is already called within its own Platform.runLater
+            // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-            // Also update avatar and name when the current player object changes,
-            // as it might contain updated color or be null.
-            User currentUserFromToken = tokenProvider.getCurrentUser();
-            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id().equals(newPlayer.userId())) {
-                updateAvatarAndName(currentUserFromToken); // User object for avatar/name, Player for color via this method
-            } else if (newPlayer == null) {
-                updateAvatarAndName(null); // Player is null, so user context for avatar/name is also gone
-            }
+
+            // Avatar and Name update also needs to be on FX thread if newPlayer might affect it.
+            Platform.runLater(() -> {
+                User currentUserFromToken = tokenProvider.getCurrentUser();
+                if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id().equals(newPlayer.userId())) {
+                    updateAvatarAndName(currentUserFromToken);
+                } else if (newPlayer == null) {
+                    updateAvatarAndName(null);
+                }
+            });
         });
 
         // Initial display based on the current player from the cache
-        updateResourcesAndStructures(activeGameCache.currentPlayerProperty().get());
+        Player initialPlayer = activeGameCache.currentPlayerProperty().get();
+        updateResourcesAndStructures(initialPlayer); // This will now also trigger initial tooltip styling
+
         // Initial avatar/name update based on current token and player color
         User initialUser = tokenProvider.getCurrentUser();
         if (initialUser != null) {
@@ -199,6 +208,11 @@ public class HudComponent extends HBox {
                 structureHyperlaneLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
                 structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
                 structureStarbaseLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
+
+                // After updating main HUD, refresh tooltip styles
+                if (outpostTooltip != null) updateTooltipResourceStyles(outpostTooltip, player);
+                if (hyperlaneTooltip != null) updateTooltipResourceStyles(hyperlaneTooltip, player);
+                if (starbaseTooltip != null) updateTooltipResourceStyles(starbaseTooltip, player);
             } else {
                 // Set to "0" if player or their data is null
                 resourceHeliumLabel.setText("0");
@@ -279,15 +293,24 @@ public class HudComponent extends HBox {
 
     // ___ Tooltip Initialization for Structures ___
 
-    //TODO: ADD SERVER RESOURCE COUNT
     /**
      * Initializes the tooltips for structure HBoxes.
      */
     @OnRender(3)
     public void initializePopUp() {
-        setupStructuredTooltip(structureOutpostHbox, activeGameService.getOutpostResources());
-        setupStructuredTooltip(structureHyperlaneHbox, activeGameService.getHyperlaneResources());
-        setupStructuredTooltip(structureStarbaseHbox, activeGameService.getStarbaseResources());
+        // Ensure resource data is available before setting up tooltips
+        if (activeGameCache.getOutpostResourcesCache() == null ||
+            activeGameCache.getHyperlaneResourcesCache() == null ||
+            activeGameCache.getStarbaseResourcesCache() == null ||
+            activeGameCache.getImageToResourceTypeMapCache().isEmpty()) {
+            log.warn("HUD", "Attempting to initialize tooltips in initializePopUp, but resource data in ActiveGameCache appears uninitialized. Deferring or skipping.");
+            // Optionally, schedule a retry or listen for an event indicating data readiness
+            return;
+        }
+        log.info("HUD", "Proceeding with tooltip initialization in initializePopUp.");
+        setupStructuredTooltip(structureOutpostHbox, activeGameCache.getOutpostResourcesCache());
+        setupStructuredTooltip(structureHyperlaneHbox, activeGameCache.getHyperlaneResourcesCache());
+        setupStructuredTooltip(structureStarbaseHbox, activeGameCache.getStarbaseResourcesCache());
     }
 
     /**
@@ -303,18 +326,33 @@ public class HudComponent extends HBox {
         tooltipContent.setPadding(new Insets(10)); // Add some padding around the content
 
         // Add each resource line to the tooltip content VBox
-        for (ResourceDetail resource : resources) {
-            tooltipContent.getChildren().add(createResourceHBox(resource.getLabelText(), resource.getImage()));
+        if (resources != null) { // Null check for resources is fine to keep
+            for (ResourceDetail resource : resources) {
+                tooltipContent.getChildren().add(createResourceHBox(resource.getLabelText(), resource.getImage()));
+            }
         }
 
         // Create the Tooltip
-        Tooltip tooltip = new Tooltip();
-        tooltip.setGraphic(tooltipContent); // Set the VBox as the graphic content
-        tooltip.setShowDelay(Duration.millis(10)); // Show quickly
-        tooltip.getStyleClass().add("tooltip-resources");
+        Tooltip currentTooltip = new Tooltip();
+        currentTooltip.setGraphic(tooltipContent);
+        currentTooltip.setShowDelay(Duration.millis(10));
+        currentTooltip.getStyleClass().add("tooltip-resources");
+
+        // Store the tooltip instance
+        if (targetHBox == structureOutpostHbox) {
+            outpostTooltip = currentTooltip;
+        } else if (targetHBox == structureHyperlaneHbox) {
+            hyperlaneTooltip = currentTooltip;
+        } else if (targetHBox == structureStarbaseHbox) {
+            starbaseTooltip = currentTooltip;
+        }
 
         // Install the Tooltip on the target HBox
-        Tooltip.install(targetHBox, tooltip);
+        Tooltip.install(targetHBox, currentTooltip);
+
+        // Initial styling attempt for the newly created tooltip
+        // This ensures that if currentPlayer is already available, the tooltip is styled correctly from the start.
+        updateTooltipResourceStyles(currentTooltip, activeGameCache.currentPlayerProperty().get());
     }
 
     /**
@@ -334,8 +372,76 @@ public class HudComponent extends HBox {
 
         Label label = new Label(labelText);
 
+        // Remove Platform.runLater from here; styling is now handled by updateTooltipResourceStyles
+        // which is called when player data changes or tooltip is created.
+
         resourceBox.getChildren().addAll(imageView, label);
         return resourceBox;
+    }
+
+    // New helper method to update styles for all labels within a tooltip's graphic
+    private void updateTooltipResourceStyles(Tooltip tooltip, Player currentPlayer) {
+        if (tooltip == null || tooltip.getGraphic() == null) {
+            return;
+        }
+        // Assuming the graphic is the HBox we set in setupStructuredTooltip
+        if (!(tooltip.getGraphic() instanceof HBox tooltipContentHBox)) {
+            return;
+        }
+
+        for (Node node : tooltipContentHBox.getChildren()) {
+            // Each child of tooltipContentHBox is a resourceBox (HBox)
+            if (node instanceof HBox resourceBox) {
+                Label label = null;
+                Image image = null;
+                String labelText = null;
+
+                // Find the ImageView and Label within the resourceBox
+                for (Node item : resourceBox.getChildren()) {
+                    if (item instanceof ImageView iv) {
+                        image = iv.getImage();
+                    } else if (item instanceof Label l) {
+                        label = l;
+                        labelText = l.getText();
+                    }
+                }
+
+                if (label != null && image != null && labelText != null) {
+                    // Always reset style classes first
+                    label.getStyleClass().removeAll("label-insufficient-resources", "label-sufficient-resources");
+
+                    Resources resourceType = activeGameCache.getImageToResourceTypeMapCache().get(image);
+                    boolean isSufficient = false; // Assume insufficient initially
+
+                    int requiredAmount = 0;
+                    try {
+                        requiredAmount = Integer.parseInt(labelText);
+                    } catch (NumberFormatException e) {
+                        log.warn("HUD", "Tooltip: Could not parse required amount '{}' for resource: {}. Marking as insufficient.", labelText, resourceType, e);
+                        // isSufficient remains false
+                    }
+
+                    if (resourceType != null && currentPlayer != null && currentPlayer.resources() != null && currentPlayer.resources().containsKey(resourceType)) {
+                        if (requiredAmount <= 0) {
+                            isSufficient = true;
+                        } else {
+                            int currentAmount = currentPlayer.resources().get(resourceType);
+                            if (currentAmount >= requiredAmount) {
+                                isSufficient = true;
+                            }
+                        }
+                    } else if (requiredAmount <= 0) {
+                        isSufficient = true;
+                    }
+
+                    if (isSufficient) {
+                        label.getStyleClass().add("-fx-text-fill: rgba(255, 255, 255, 0.8)");
+                    } else {
+                        label.setStyle("-fx-text-fill: rgba(202, 16, 16, 1)");
+                    }
+                }
+            }
+        }
     }
 
     // ___ Destroy Logic ___
@@ -349,3 +455,4 @@ public class HudComponent extends HBox {
         subscriber.dispose();
     }
 }
+
