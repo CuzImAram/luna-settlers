@@ -38,7 +38,7 @@ public class ActiveGameCache {
     @Inject
     Subscriber subscriber;
     @Inject
-    TokenProvider tokenProvider; // Injected TokenProvider
+    TokenProvider tokenProvider;
 
     // _______ Fields ______________
 
@@ -48,7 +48,7 @@ public class ActiveGameCache {
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
     private final ObjectProperty<Move> move = new SimpleObjectProperty<>();
-    private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null); // Added currentPlayer property
+    private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null);
     // _______ ObservableLists _____
 
     private final ObservableList<Player> players = FXCollections.observableArrayList();
@@ -70,9 +70,13 @@ public class ActiveGameCache {
         clean();
         this.gameId = gameId;
         init();
-        setupCurrentPlayerUpdater(); // Call new method to setup currentPlayer updates
+        setupCurrentPlayerUpdater();
     }
 
+    /**
+     * Initializes the cache by subscribing to player, map, and state updates
+     * for the current game. Populates users and sets up WebSocket connections.
+     */
     private void init() {
         System.out.println("Im called");
         this.subscriber.subscribe(
@@ -82,7 +86,7 @@ public class ActiveGameCache {
                     playerEvent -> {
                         this.players.setAll(playerEvent);
                         populateUsersFromPlayers();
-                        updateCurrentPlayer(); // Update currentPlayer after initial load
+                        updateCurrentPlayer();
                         logger.info("AGC", "Init player in active game cache");
                     }
                 )
@@ -124,21 +128,26 @@ public class ActiveGameCache {
         setWebSocketConnection();
     }
 
+    /**
+     * Populates the users map with User objects for all players in the current game.
+     */
     private void populateUsersFromPlayers() {
         this.subscriber.subscribe(
             this.userService.getUsers()
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     userEvent -> {
-                        userEvent.stream().filter(u -> players.stream().anyMatch(p -> p.userId().equals(u._id()))).forEach(u -> {
-                            this.users.put(u._id(), u);
-                        });
+                        userEvent.stream().filter(u -> players.stream().anyMatch(p -> p.userId().equals(u._id()))).forEach(u -> this.users.put(u._id(), u));
                         logger.info("AGC", "Init Users in active game cache");
                     }
                 )
         );
     }
 
+    /**
+     * Sets up WebSocket subscriptions for player, user, building, map, state, and move events
+     * to keep the cache in sync with real-time updates.
+     */
     private void setWebSocketConnection() {
         subscriber.subscribe(
             this.webSocketBus.playerEvents(
@@ -155,19 +164,19 @@ public class ActiveGameCache {
                                 .noneMatch(existing -> existing.userId().equals(p.userId()))) {
                                 players.add(p);
                                 users.put(p.userId(), userService.getUserById(p.userId()).blockingFirst());
-                                updateCurrentPlayer(); // Update currentPlayer on player created
+                                updateCurrentPlayer();
                             }
                         }
                         if (playerEvent.event().endsWith("updated")) {
                             Player p = playerEvent.data();
                             players.removeIf(existing -> existing.userId().equals(p.userId()));
                             players.add(p);
-                            updateCurrentPlayer(); // Update currentPlayer on player updated
+                            updateCurrentPlayer();
                         }
                         if (playerEvent.event().endsWith("deleted")) {
                             players.removeIf(
                                 existing -> existing.userId().equals(playerEvent.data().userId()));
-                            updateCurrentPlayer(); // Update currentPlayer on player deleted
+                            updateCurrentPlayer();
                         }
                     }
                 )
@@ -293,43 +302,91 @@ public class ActiveGameCache {
         );
     }
 
+    /**
+     * Returns the list of buildings in the current game.
+     *
+     * @return ObservableList of Building
+     */
     public ObservableList<Building> getBuildings() {
         return buildings;
     }
 
+    /**
+     * Returns the list of expected moves in the current game state.
+     *
+     * @return ObservableList of ExpectedMove
+     */
     public ObservableList<ExpectedMove> getExpectedMove() {
         return expectedMove;
     }
 
+    /**
+     * Returns the list of players in the current game.
+     *
+     * @return ObservableList of Player
+     */
     public ObservableList<Player> getPlayers() {
         return players;
     }
 
+    /**
+     * Returns the map of user IDs to User objects for the current game.
+     *
+     * @return ObservableMap of user IDs to User
+     */
     public ObservableMap<String, User> getUsers() {
         return users;
     }
 
+    /**
+     * Returns the property representing the current game map.
+     *
+     * @return ObjectProperty of Map
+     */
     public ObjectProperty<Map> getMap() {
         return map;
     }
 
+    /**
+     * Returns the property representing the current move in the game.
+     *
+     * @return ObjectProperty of Move
+     */
     public ObjectProperty<Move> getMove() {
         return move;
     }
 
+    /**
+     * Returns the property representing the current game state.
+     *
+     * @return ObjectProperty of State
+     */
     public ObjectProperty<State> getState() {
         return state;
     }
 
-    // Added getter for currentPlayer property
+    /**
+     * Returns the property representing the current player.
+     *
+     * @return ObjectProperty of Player
+     */
     public ObjectProperty<Player> currentPlayerProperty() {
         return currentPlayer;
     }
 
+    /**
+     * Returns the current game ID.
+     *
+     * @return the game ID as a String
+     */
     public String getGameId() {
         return gameId;
     }
 
+    /**
+     * Cleans the cache by resetting all properties and clearing all lists and maps.
+     * Disposes of all active subscriptions.
+     */
     private void clean() {
         gameId = null;
         // Reset property values but keep property instances intact
@@ -346,7 +403,10 @@ public class ActiveGameCache {
         subscriber.dispose();
     }
 
-    // New method to update the currentPlayer based on TokenProvider and players list
+    /**
+     * Updates the currentPlayer property based on the currently logged-in user.
+     * If the user is not found among the players, sets currentPlayer to null.
+     */
     private void updateCurrentPlayer() {
         User currentUserFromToken = tokenProvider.getCurrentUser();
         if (currentUserFromToken == null) {
@@ -358,12 +418,15 @@ public class ActiveGameCache {
             .filter(p -> p.userId().equals(currentUserId))
             .findFirst()
             .ifPresentOrElse(
-                player -> currentPlayer.set(player),
+                currentPlayer::set,
                 () -> currentPlayer.set(null)
             );
     }
 
-    // New method to set up listeners for currentPlayer updates
+    /**
+     * Sets up listeners to update the currentPlayer property whenever
+     * the logged-in user or the players list changes.
+     */
     private void setupCurrentPlayerUpdater() {
         // Listen to TokenProvider for changes in the logged-in user
         tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> updateCurrentPlayer());

@@ -155,6 +155,12 @@
     -fx-text-fill: white;
 }
 
+.label-outline {
+    -fx-font-family: 'Orbitron';
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(one-pass-box, black, 2, 0.1, 0, 0);
+}
+
 .text {
     -fx-font-family: 'Orbitron';
     -fx-fill: white;
