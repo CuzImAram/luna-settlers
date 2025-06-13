@@ -192,6 +192,14 @@ public class MainLobbyController extends SimpleController {
             searchField.setVisible(false);
             searchField.setManaged(false);
 
+            openGamesListView.setManaged(true);
+            openLabel.setVisible(true);
+            openLabel.setManaged(true);
+
+            runningGamesListView.setManaged(true);
+            runningLabel.setVisible(true);
+            runningLabel.setManaged(true);
+
             gameHeaderLabel.setVisible(true);
             gameHeaderLabel.setManaged(true);
         }
