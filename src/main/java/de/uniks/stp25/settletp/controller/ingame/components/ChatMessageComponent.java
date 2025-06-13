@@ -153,7 +153,11 @@ public class ChatMessageComponent extends HBox {
     }
 
     private void update_Style() {
-        senderLabel.setText(user.name());
+        if (user != null) {
+            senderLabel.setText(user.name());
+        } else {
+            senderLabel.setText("");
+        }
         if (color != null && !color.equals("null")) {
             senderLabel.setStyle("-fx-text-fill: " + color + ";");
         } else {
