@@ -150,6 +150,7 @@ public class HudComponent extends HBox {
 
     /**
      * Renders the burger menu component.
+     * Initializes and prepares the burger menu in the HUD.
      */
     @OnRender(1)
     public void renderBurgerMenu() {
@@ -163,6 +164,7 @@ public class HudComponent extends HBox {
 
     /**
      * Renders the sound toggle button and sets its initial state.
+     * Also sets up the event handler for toggling sound.
      */
     @OnRender(2)
     public void renderSoundToggle() {
@@ -170,7 +172,10 @@ public class HudComponent extends HBox {
         toggleSoundButton.setOnAction(this::handleSoundButton);
     }
 
-    // Handles the action of the sound toggle button.
+    /**
+     * Handles the action of the sound toggle button.
+     * Updates the mute state in the token provider.
+     */
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
         tokenProvider.setMuted(muted);
@@ -213,7 +218,11 @@ public class HudComponent extends HBox {
         }
     }
 
-    // Updates the display of resources and structures based on player data.
+    /**
+     * Updates the display of resources and structures based on player data.
+     * Also handles showing change tooltips and updating previous values.
+     * @param player The current player whose data is displayed
+     */
     private void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
             if (player != null && player.resources() != null && player.remainingBuildings() != null) {
@@ -273,6 +282,9 @@ public class HudComponent extends HBox {
 
     /**
      * Checks for a change in value and shows a change tooltip if needed.
+     * @param label The label to show the tooltip for
+     * @param newAmount The new value
+     * @param oldAmount The previous value
      */
     private void checkAndShowChangeTooltip(Label label, int newAmount, int oldAmount) {
         int change = newAmount - oldAmount;
@@ -283,6 +295,8 @@ public class HudComponent extends HBox {
 
     /**
      * Shows a tooltip indicating the change amount.
+     * @param targetLabel The label to show the tooltip for
+     * @param changeAmount The amount of change to display
      */
     private void showChangeTooltip(Label targetLabel, int changeAmount) {
         Tooltip changeTooltip = new Tooltip((changeAmount > 0 ? "+" : "") + changeAmount);
@@ -333,7 +347,10 @@ public class HudComponent extends HBox {
         });
     }
 
-    // Updates the avatar and username display.
+    /**
+     * Updates the avatar and username display.
+     * @param user The user whose avatar and name to display
+     */
     private void updateAvatarAndName(User user) {
         username.setText(user != null && user.name() != null ? user.name() : "Guest");
         profileImage.setImage(user != null ? AvatarCache.get(user.avatar(), 64, 64) : null);
@@ -352,7 +369,10 @@ public class HudComponent extends HBox {
         }
     }
 
-    // Subscribes to WebSocket events for user updates.
+    /**
+     * Subscribes to WebSocket events for user updates.
+     * Updates the avatar and name when the current user is updated.
+     */
     private void subscribeToUserUpdates() {
         if (tokenProvider.getCurrentUser() == null) {
             return;
@@ -383,6 +403,7 @@ public class HudComponent extends HBox {
 
     /**
      * Initializes the tooltips for structure HBoxes.
+     * Sets up the tooltips for outpost, hyperlane, and starbase structures.
      */
     @OnRender(3)
     public void initializeToolTip() {
@@ -404,7 +425,6 @@ public class HudComponent extends HBox {
     /**
      * Helper method to create and install a structured tooltip on a target HBox.
      * The tooltip content consists of multiple resource lines (image + label) stacked vertically.
-     *
      * @param targetHBox The HBox node to attach the tooltip to.
      * @param resources A list of ResourceDetail objects, where each contains the label text and the Image object.
      */
@@ -467,7 +487,12 @@ public class HudComponent extends HBox {
         return resourceBox;
     }
 
-    // Helper method to update styles for all labels within a tooltip's graphic
+    /**
+     * Helper method to update styles for all labels within a tooltip's graphic.
+     * Colors the label based on whether the player has enough resources.
+     * @param tooltip The tooltip whose labels to update
+     * @param currentPlayer The current player for resource comparison
+     */
     private void updateTooltipResourceStyles(Tooltip tooltip, Player currentPlayer) {
         if (tooltip == null || tooltip.getGraphic() == null) {
             return;
