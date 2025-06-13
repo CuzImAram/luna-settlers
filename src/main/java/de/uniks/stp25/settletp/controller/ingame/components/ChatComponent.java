@@ -59,6 +59,7 @@ public class ChatComponent extends VBox {
     public String gameID;
 
     private final ObservableList<Message> messages = FXCollections.observableArrayList();
+    private boolean transparentBackground;
 
     @Inject
     public ChatComponent() {
@@ -100,7 +101,7 @@ public class ChatComponent extends VBox {
             messageListView,
             messages,
             message -> app.initAndRender(messageComponentProvider.get(),
-                Map.of("item", message, "gameID", gameID)),
+                Map.of("item", message, "gameID", gameID, "chatComponent", this)),
             Comparator.comparing(Message::createdAt),
             true
         );
@@ -131,4 +132,13 @@ public class ChatComponent extends VBox {
         subscriber.subscribe(d);
         messageField.clear();
     }
+
+    public void setTransparentBackground() {
+        this.transparentBackground = true;
+    }
+
+    public boolean getTransparentBackground() {
+        return this.transparentBackground;
+    }
+
 }
