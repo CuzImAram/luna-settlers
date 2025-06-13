@@ -350,8 +350,6 @@ public class HudComponent extends HBox {
         // Install the Tooltip on the target HBox
         Tooltip.install(targetHBox, currentTooltip);
 
-        // Initial styling attempt for the newly created tooltip
-        // This ensures that if currentPlayer is already available, the tooltip is styled correctly from the start.
         updateTooltipResourceStyles(currentTooltip, activeGameCache.currentPlayerProperty().get());
     }
 
@@ -372,14 +370,11 @@ public class HudComponent extends HBox {
 
         Label label = new Label(labelText);
 
-        // Remove Platform.runLater from here; styling is now handled by updateTooltipResourceStyles
-        // which is called when player data changes or tooltip is created.
-
         resourceBox.getChildren().addAll(imageView, label);
         return resourceBox;
     }
 
-    // New helper method to update styles for all labels within a tooltip's graphic
+    // Helper method to update styles for all labels within a tooltip's graphic
     private void updateTooltipResourceStyles(Tooltip tooltip, Player currentPlayer) {
         if (tooltip == null || tooltip.getGraphic() == null) {
             return;
