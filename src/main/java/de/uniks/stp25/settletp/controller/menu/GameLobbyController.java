@@ -213,7 +213,7 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
+                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", evt.data()));
                         }
                     },
                     throwable -> {
@@ -347,11 +347,7 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setText("Cannot start until all players chosen their color.");
                 readyErrorLabel.setVisible(true);
             } else {
-                // proceed to in-game view immediately for responsive UI, update the game state
-                // asynchronously in the background. The unit tests assert the navigation only.
-                
-                app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
-
+                // proceed to in-game view only after server-side started flag (map loading delayed)
                 subscriber.subscribe(
                     gameService
                         .updateGame(
