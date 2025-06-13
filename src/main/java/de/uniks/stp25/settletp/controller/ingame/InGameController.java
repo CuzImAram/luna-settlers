@@ -200,7 +200,8 @@ public class InGameController extends SimpleController {
         HudComponent hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
             "parent", fullScreenVbox,
-            "parentOverlay", overlayPane
+            "parentOverlay", overlayPane,
+            "activeGameService", activeGameService
         ));
     }
 

@@ -403,6 +403,10 @@ public class ActiveGameCache {
         subscriber.dispose();
     }
 
+    /**
+     * Updates the currentPlayer property based on the currently logged-in user.
+     * If the user is not found among the players, sets currentPlayer to null.
+     */
     private void updateCurrentPlayer() {
         User currentUserFromToken = tokenProvider.getCurrentUser();
         if (currentUserFromToken == null) {
@@ -419,6 +423,10 @@ public class ActiveGameCache {
             );
     }
 
+    /**
+     * Sets up listeners to update the currentPlayer property whenever
+     * the logged-in user or the players list changes.
+     */
     private void setupCurrentPlayerUpdater() {
         // Listen to TokenProvider for changes in the logged-in user
         tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> updateCurrentPlayer());

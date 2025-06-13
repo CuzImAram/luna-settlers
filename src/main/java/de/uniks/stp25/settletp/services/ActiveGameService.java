@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -11,9 +12,11 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import javafx.collections.ListChangeListener;
+import javafx.scene.image.Image;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
@@ -37,14 +40,24 @@ public class ActiveGameService {
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
+    private List<ResourceDetail> outpostResources;
+    private List<ResourceDetail> hyperlaneResources;
+    private List<ResourceDetail> starbaseResources;
     // _______ ObservableLists _____
 
-
+    /**
+     * Constructor for ActiveGameService.
+     * Injected by Dagger.
+     */
     @Inject
     public ActiveGameService() {
     }
 
-
+    /**
+     * Initializes the ActiveGameService.
+     * Sets up listeners for game moves and expected moves.
+     * Initializes resource records.
+     */
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
         currentUserId = tokenProvider.getCurrentUser()._id();
@@ -62,8 +75,10 @@ public class ActiveGameService {
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
             System.out.println(newValue);
         });
+        initializeRessourceRecord();
     }
 
+    // Handles expected moves based on the current game state and player.
     private void handleExpectedMoves(ExpectedMove expectedMove) {
         if (!expectedMove.players().contains(currentUserId)) {
             EventUtil event = new EventUtil(
@@ -107,6 +122,7 @@ public class ActiveGameService {
 
     }
 
+    // Emits an event for the next game action.
     private void handleNextEvent(String action) {
         EventUtil event = new EventUtil(
             action,
@@ -118,6 +134,7 @@ public class ActiveGameService {
         this.eventDispatcher.emit(event.getEvent());
     }
 
+    // Emits an event for the next founding phase action.
     private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
         EventUtil event = new EventUtil(
             actionEvt,
@@ -128,10 +145,19 @@ public class ActiveGameService {
         this.eventDispatcher.emit(event.getEvent());
     }
 
+    /**
+     * Registers a listener object with the event dispatcher.
+     * @param listener The listener object to register.
+     */
     public void addDispatcher(Object listener) {
         eventDispatcher.register(listener);
     }
 
+    /**
+     * Sends a move to the server to create a building.
+     * @param action The action type for the move.
+     * @param building The DTO containing building information.
+     */
     public void createBuilding(String action, CreateBuildingDto building) {
         log.info("AGS", "Creating building with action: {}, building: {}", action, building);
         this.pioneersService.move(
@@ -148,6 +174,7 @@ public class ActiveGameService {
         );
     }
 
+    // Emits an event when a move is expected.
     private void expectedMove(Move move) {
         EventUtil eventUtil = new EventUtil(
             "init",
@@ -160,6 +187,9 @@ public class ActiveGameService {
         eventDispatcher.emit(eventUtil.getEvent());
     }
 
+    /**
+     * Sends a move to the server to roll the dice during the founding phase.
+     */
     public void rollDiceForFounding() {
         subscriber.subscribe(
             this.pioneersService.move(
@@ -179,6 +209,14 @@ public class ActiveGameService {
 
     // _______ Functions _____________
 
+    /**
+     * Sends a move to the server to create a building at the specified coordinates and side.
+     * @param x The x-coordinate.
+     * @param y The y-coordinate.
+     * @param z The z-coordinate.
+     * @param side The side of the hex.
+     * @param buildingType The type of building to create.
+     */
     public void createBuilding(
         int x,
         int y,
@@ -205,6 +243,9 @@ public class ActiveGameService {
         );
     }
 
+    /**
+     * Sends a move to the server to roll the dice.
+     */
     public void rollDice() {
         subscriber.subscribe(
             this.pioneersService.move(
@@ -222,6 +263,9 @@ public class ActiveGameService {
         );
     }
 
+    /**
+     * Sends a move to the server to finish the current player's turn.
+     */
     public void finishTurn() {
         subscriber.subscribe(
             this.pioneersService.move(
@@ -237,5 +281,63 @@ public class ActiveGameService {
                 }
             )
         );
+    }
+
+    // _____ Resource Record Initialization ___________
+
+    //TODO: ADD SERVER RESOURCE COUNT
+
+    // Initializes the records for resources needed for different structures.
+    private void initializeRessourceRecord() {
+        String basePath = "/de/uniks/stp25/settletp/assets/hud/";
+        Image foodImage = new Image(getClass().getResource(basePath + "resource-food.png").toExternalForm());
+        Image bioFiberImage = new Image(getClass().getResource(basePath + "resource-biofiber.png").toExternalForm());
+        Image carbonFiberImage = new Image(getClass().getResource(basePath + "resource-carbonfiber.png").toExternalForm());
+        Image alloysImage = new Image(getClass().getResource(basePath + "resource-alloys.png").toExternalForm());
+        Image heliumImage = new Image(getClass().getResource(basePath + "resource-helium.png").toExternalForm());
+
+        // --- Outpost Tooltip Data ---
+        outpostResources = Arrays.asList(
+            new ResourceDetail("1", foodImage),
+            new ResourceDetail("1", bioFiberImage),
+            new ResourceDetail("1", carbonFiberImage),
+            new ResourceDetail("1", alloysImage)
+        );
+
+        // --- Hyperlane Tooltip Data ---
+        hyperlaneResources = Arrays.asList(
+            new ResourceDetail("1", carbonFiberImage),
+            new ResourceDetail("1", alloysImage)
+        );
+
+        // --- Starbase Tooltip Data ---
+        starbaseResources = Arrays.asList(
+            new ResourceDetail("2", foodImage),
+            new ResourceDetail("3", heliumImage)
+        );
+    }
+
+    /**
+     * Gets the list of resources required for an outpost.
+     * @return A list of ResourceDetail objects for outposts.
+     */
+    public List<ResourceDetail> getOutpostResources() {
+        return outpostResources;
+    }
+
+    /**
+     * Gets the list of resources required for a hyperlane.
+     * @return A list of ResourceDetail objects for hyperlanes.
+     */
+    public List<ResourceDetail> getHyperlaneResources() {
+        return hyperlaneResources;
+    }
+
+    /**
+     * Gets the list of resources required for a starbase.
+     * @return A list of ResourceDetail objects for starbases.
+     */
+    public List<ResourceDetail> getStarbaseResources() {
+        return starbaseResources;
     }
 }

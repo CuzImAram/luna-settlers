@@ -3,26 +3,34 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.core.Scheduler;
+import java.util.List;
 import java.util.Map;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
@@ -36,8 +44,7 @@ public class HudComponent extends HBox {
 
     public static final AppLogger log = AppLogger.of(HudComponent.class);
 
-    @FXML
-    public HBox hudBarBox;
+    // _______ FXML Elements _____________
     @FXML
     public Button chatButton;
     @FXML
@@ -66,7 +73,14 @@ public class HudComponent extends HBox {
     public Label structureStarbaseLabel;
     @FXML
     public Button burgerMenuButton;
+    @FXML
+    public HBox structureOutpostHbox;
+    @FXML
+    public HBox structureHyperlaneHbox;
+    @FXML
+    public HBox structureStarbaseHbox;
 
+    // _______ Injects _____________
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
@@ -82,23 +96,37 @@ public class HudComponent extends HBox {
     @Inject
     public ActiveGameCache activeGameCache;
 
+    // _______ Params _____________
     @Param("parentOverlay")
     public StackPane parentStackPane;
     @Param("parent")
     public VBox parentVBox;
+    @Param("activeGameService")
+    public ActiveGameService activeGameService;
 
+    /**
+     * Constructor for HudComponent.
+     * Injected by Dagger.
+     */
     @Inject
     HudComponent() {
     }
 
+    /**
+     * Called when the component is rendered.
+     * Adds the HUD to the parent VBox and subscribes to user updates.
+     */
     @OnRender
     public void render() {
         parentVBox.getChildren().addFirst(this);
         subscribeToUserUpdates();
     }
 
-    // --- Burger Menu and Sound Toggle Logic ---
+    // _____ Burger Menu and Sound Toggle Logic _____
 
+    /**
+     * Renders the burger menu component.
+     */
     @OnRender(1)
     public void renderBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
@@ -109,20 +137,28 @@ public class HudComponent extends HBox {
         burgerMenuComponent.prepare();
     }
 
+    /**
+     * Renders the sound toggle button and sets its initial state.
+     */
     @OnRender(2)
     public void renderSoundToggle() {
         toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
     }
 
+    // Handles the action of the sound toggle button.
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
         tokenProvider.setMuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
-    // --- Resource and Building Display Logic ---
+    // _____ Resource and Building Display Logic _____
 
+    /**
+     * Renders the player's resources and structures.
+     * Sets up listeners to update the display when player data changes.
+     */
     @OnRender(0)
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
@@ -147,6 +183,7 @@ public class HudComponent extends HBox {
         }
     }
 
+    // Updates the display of resources and structures based on player data.
     private void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
             if (player != null && player.resources() != null && player.remainingBuildings() != null) {
@@ -177,8 +214,12 @@ public class HudComponent extends HBox {
         });
     }
 
-    // --- Avatar and Name Display Logic ---
+    // ___ Avatar and Name Display Logic _____
 
+    /**
+     * Renders the avatar and name in the HUD.
+     * Sets up a listener to update the display when the current user changes.
+     */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
         tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
@@ -190,6 +231,7 @@ public class HudComponent extends HBox {
         });
     }
 
+    // Updates the avatar and username display.
     private void updateAvatarAndName(User user) {
         username.setText(user != null && user.name() != null ? user.name() : "Guest");
         profileImage.setImage(user != null ? AvatarCache.get(user.avatar(), 64, 64) : null);
@@ -223,6 +265,7 @@ public class HudComponent extends HBox {
         }
     }
 
+    // Subscribes to WebSocket events for user updates.
     private void subscribeToUserUpdates() {
         if (tokenProvider.getCurrentUser() == null) {
             return;
@@ -249,8 +292,73 @@ public class HudComponent extends HBox {
         }
     }
 
-    // --- Destroy Logic ---
+    // ___ Tooltip Initialization for Structures ___
 
+    //TODO: ADD SERVER RESOURCE COUNT
+    /**
+     * Initializes the tooltips for structure HBoxes.
+     */
+    @OnRender(3)
+    public void initializePopUp() {
+        setupStructuredTooltip(structureOutpostHbox, activeGameService.getOutpostResources());
+        setupStructuredTooltip(structureHyperlaneHbox, activeGameService.getHyperlaneResources());
+        setupStructuredTooltip(structureStarbaseHbox, activeGameService.getStarbaseResources());
+    }
+
+    /**
+     * Helper method to create and install a structured tooltip on a target HBox.
+     * The tooltip content consists of multiple resource lines (image + label) stacked vertically.
+     *
+     * @param targetHBox The HBox node to attach the tooltip to.
+     * @param resources A list of ResourceDetail objects, where each contains the label text and the Image object.
+     */
+    private void setupStructuredTooltip(HBox targetHBox, List<ResourceDetail> resources) {
+        // Create the VBox to hold the resource HBoxes (vertical stacking)
+        HBox tooltipContent = new HBox(5); // 5 pixels spacing between resource rows
+        tooltipContent.setPadding(new Insets(10)); // Add some padding around the content
+
+        // Add each resource line to the tooltip content VBox
+        for (ResourceDetail resource : resources) {
+            tooltipContent.getChildren().add(createResourceHBox(resource.getLabelText(), resource.getImage()));
+        }
+
+        // Create the Tooltip
+        Tooltip tooltip = new Tooltip();
+        tooltip.setGraphic(tooltipContent); // Set the VBox as the graphic content
+        tooltip.setShowDelay(Duration.millis(10)); // Show quickly
+        tooltip.getStyleClass().add("tooltip-resources");
+
+        // Install the Tooltip on the target HBox
+        Tooltip.install(targetHBox, tooltip);
+    }
+
+    /**
+     * Helper method to create an HBox containing an ImageView and a Label,
+     * mimicking the structure seen in your provided image (horizontal alignment).
+     * @param labelText The text for the label (e.g., "1", "2", "3").
+     * @param image The Image object to display.
+     * @return An HBox containing the ImageView and Label.
+     */
+    private HBox createResourceHBox(String labelText, Image image) {
+        HBox resourceBox = new HBox(5); // 5 pixels spacing between image and label
+        resourceBox.setAlignment(Pos.CENTER_LEFT); // Align content to the center-left
+
+        ImageView imageView = new ImageView(image); // Use the provided Image directly
+        imageView.setFitWidth(32); // Set desired image width
+        imageView.setPreserveRatio(true); // Maintain aspect ratio
+
+        Label label = new Label(labelText);
+
+        resourceBox.getChildren().addAll(imageView, label);
+        return resourceBox;
+    }
+
+    // ___ Destroy Logic ___
+
+    /**
+     * Called when the component is destroyed.
+     * Disposes of any subscriptions.
+     */
     @OnDestroy
     public void destroy() {
         subscriber.dispose();
