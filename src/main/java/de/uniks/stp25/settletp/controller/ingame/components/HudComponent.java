@@ -50,7 +50,7 @@ public class HudComponent extends HBox {
     @FXML
     public Button chatButton;
     private ChatComponent chatComponent;
-    private Popup chatPopup = new Popup();
+    private final Popup chatPopup = new Popup();
     @FXML
     public ImageView chatIcon;
     @FXML
@@ -356,7 +356,12 @@ public class HudComponent extends HBox {
         chatComponent = app.initAndRender(chatComponentProvider.get(),
             Map.of("gameID", this.activeGameCache.getGameId()));
         chatPopup.getContent().add(chatComponent);
+
+        // set popup to auto disapeare
         chatPopup.setAutoHide(true);
+
+        // change style of chat bubbles
+        chatComponent.setTransparentBackground();
 
         // set popup size to 40% screen width and height
         chatComponent.setPrefWidth(app.stage().getWidth() * 0.4);

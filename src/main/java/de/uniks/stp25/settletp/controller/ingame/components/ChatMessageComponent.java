@@ -55,6 +55,8 @@ public class ChatMessageComponent extends HBox {
     public Message message;
     @Param("gameID")
     public String gameID;
+    @Param("chatComponent")
+    public ChatComponent chatComponent;
 
     private String color;
     private User user;
@@ -124,6 +126,10 @@ public class ChatMessageComponent extends HBox {
             getChildren().addAll(messageBox, spacer);
         }
 
+        if (this.chatComponent.getTransparentBackground()) {
+            this.changeStyle();
+        }
+
     }
 
     @OnDestroy
@@ -164,6 +170,18 @@ public class ChatMessageComponent extends HBox {
             senderLabel.setStyle("-fx-text-fill: white;");
         }
         messageText.setText(message.body());
+
+        if (this.chatComponent.getTransparentBackground()) {
+            this.changeStyle();
+        }
+    }
+
+    public void changeStyle() {
+        // remove box around message
+        this.messageBox.setStyle(
+            "-fx-background-color: transparent; -fx-border-color: transparent");
+        // remove time label
+        this.timeLabel.setVisible(false);
     }
 
 }
