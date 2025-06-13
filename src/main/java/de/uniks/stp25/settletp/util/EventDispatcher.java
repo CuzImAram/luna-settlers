@@ -2,14 +2,21 @@ package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Singleton
 public class EventDispatcher {
 
+    @Inject
+    public EventDispatcher() {
+        // Default constructor for dependency injection
+    }
     private final Map<String, List<MethodInvoker>> handlers = new HashMap<>();
 
     public void register(Object listener) {

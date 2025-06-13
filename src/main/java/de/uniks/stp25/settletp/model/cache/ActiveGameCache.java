@@ -1,13 +1,7 @@
 package de.uniks.stp25.settletp.model.cache;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.token.TokenProvider; // Added import
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -43,7 +37,7 @@ public class ActiveGameCache {
     // _______ Fields ______________
 
     private String gameId = null;
-
+    private final ObjectProperty<Player> ownPlayer = new SimpleObjectProperty<>();
     // Always keep non-null property references so listeners can be attached safely
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
@@ -125,6 +119,13 @@ public class ActiveGameCache {
                     )
                 )
         );
+        setUser();
+        for(Player p : this.players) {
+            if(p.userId().equals(tokenProvider.getCurrentUser()._id())){
+                this.ownPlayer.set(p);
+                logger.info("AGC", "Own player set in active game cache: {}", p);
+            }
+        }
         setWebSocketConnection();
     }
 
@@ -383,10 +384,10 @@ public class ActiveGameCache {
         return gameId;
     }
 
-    /**
-     * Cleans the cache by resetting all properties and clearing all lists and maps.
-     * Disposes of all active subscriptions.
-     */
+    public Player getOwnPlayer() {
+        return ownPlayer.get();
+    }
+
     private void clean() {
         gameId = null;
         // Reset property values but keep property instances intact

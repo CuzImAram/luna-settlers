@@ -35,8 +35,9 @@ public class ActiveGameService {
     TokenProvider tokenProvider;
     @Inject
     Subscriber subscriber;
+    @Inject
+    EventDispatcher eventDispatcher;
     // _______ Fields ______________
-    EventDispatcher eventDispatcher = new EventDispatcher();
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
@@ -111,7 +112,7 @@ public class ActiveGameService {
                 }
                 case "roll" -> {
                     log.info("AGS", "Rolling dice expected, rolling...");
-                    handleNextEvent("build");
+                    handleNextEvent("roll");
                 }
                 case "build" -> {
                     log.info("AGS", "Building expected, creating building...");
@@ -127,8 +128,7 @@ public class ActiveGameService {
         EventUtil event = new EventUtil(
             action,
             Map.of(
-                "gameId", activeGameCache.getGameId(),
-                "userId", currentUserId
+                    "player", activeGameCache.getOwnPlayer()
             )
         );
         this.eventDispatcher.emit(event.getEvent());
@@ -138,9 +138,8 @@ public class ActiveGameService {
     private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
         EventUtil event = new EventUtil(
             actionEvt,
-            Map.of(
-                "expectedMove", expectedMove
-            )
+                "expectedMove", expectedMove,
+                "test", "hi"
         );
         this.eventDispatcher.emit(event.getEvent());
     }

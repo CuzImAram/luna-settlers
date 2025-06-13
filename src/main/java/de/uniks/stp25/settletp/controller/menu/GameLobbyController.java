@@ -349,8 +349,6 @@ public class GameLobbyController extends SimpleController {
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
-                
-                app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
 
                 subscriber.subscribe(
                     gameService

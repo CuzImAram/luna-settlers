@@ -43,7 +43,7 @@ public class TimeDiceComponent extends VBox {
     public Line underLine;
 
     @Inject
-    public ActiveGameService activeGameService;
+    ActiveGameService activeGameService;
 
     @Param("parent")
     public HBox parentBox;
