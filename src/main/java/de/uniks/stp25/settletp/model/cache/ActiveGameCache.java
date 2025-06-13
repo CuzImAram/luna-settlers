@@ -49,7 +49,6 @@ public class ActiveGameCache {
     TokenProvider tokenProvider;
 
     // _______ Fields ______________
-
     private String gameId = null;
 
     // Always keep non-null property references so listeners can be attached safely
@@ -65,12 +64,10 @@ public class ActiveGameCache {
     private java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
 
     // _______ ObservableLists _____
-
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     private final ObservableMap<String ,User> users = FXCollections.observableHashMap();
-
 
     @Inject
     public ActiveGameCache() {

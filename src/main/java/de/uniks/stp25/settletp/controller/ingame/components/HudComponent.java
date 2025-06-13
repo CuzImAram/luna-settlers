@@ -13,6 +13,7 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.core.Scheduler;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javafx.application.Platform;
@@ -38,6 +39,7 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 import javafx.scene.Node;
+import javafx.animation.PauseTransition;
 
 @Component(view = "HudComponent.fxml")
 public class HudComponent extends HBox {
@@ -84,6 +86,9 @@ public class HudComponent extends HBox {
     private Tooltip outpostTooltip;
     private Tooltip hyperlaneTooltip;
     private Tooltip starbaseTooltip;
+
+    // Store previous resource values for diff tooltip
+    private Map<Resources, Integer> previousResources;
 
     // _______ Injects _____________
     @Inject
@@ -196,14 +201,23 @@ public class HudComponent extends HBox {
     private void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
             if (player != null && player.resources() != null && player.remainingBuildings() != null) {
-                Map<Resources, Integer> res = player.resources();
+                Map<Resources, Integer> newResources = player.resources();
                 Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
 
-                resourceHeliumLabel.setText(String.valueOf(res.getOrDefault(Resources.ORE, 0)));
-                resourceBiofiberLabel.setText(String.valueOf(res.getOrDefault(Resources.WOOL, 0)));
-                resourceCarbonfiberLabel.setText(String.valueOf(res.getOrDefault(Resources.LUMBER, 0)));
-                resourceAlloysLabel.setText(String.valueOf(res.getOrDefault(Resources.BRICK, 0)));
-                resourceFoodLabel.setText(String.valueOf(res.getOrDefault(Resources.GRAIN, 0)));
+                // Show resource change tooltips
+                if (previousResources != null) {
+                    checkAndShowResourceTooltip(resourceHeliumLabel, Resources.ORE, newResources.getOrDefault(Resources.ORE, 0), previousResources.getOrDefault(Resources.ORE, 0));
+                    checkAndShowResourceTooltip(resourceBiofiberLabel, Resources.WOOL, newResources.getOrDefault(Resources.WOOL, 0), previousResources.getOrDefault(Resources.WOOL, 0));
+                    checkAndShowResourceTooltip(resourceCarbonfiberLabel, Resources.LUMBER, newResources.getOrDefault(Resources.LUMBER, 0), previousResources.getOrDefault(Resources.LUMBER, 0));
+                    checkAndShowResourceTooltip(resourceAlloysLabel, Resources.BRICK, newResources.getOrDefault(Resources.BRICK, 0), previousResources.getOrDefault(Resources.BRICK, 0));
+                    checkAndShowResourceTooltip(resourceFoodLabel, Resources.GRAIN, newResources.getOrDefault(Resources.GRAIN, 0), previousResources.getOrDefault(Resources.GRAIN, 0));
+                }
+
+                resourceHeliumLabel.setText(String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
+                resourceBiofiberLabel.setText(String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
+                resourceCarbonfiberLabel.setText(String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
+                resourceAlloysLabel.setText(String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
+                resourceFoodLabel.setText(String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
 
                 structureHyperlaneLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
                 structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
@@ -213,6 +227,10 @@ public class HudComponent extends HBox {
                 if (outpostTooltip != null) updateTooltipResourceStyles(outpostTooltip, player);
                 if (hyperlaneTooltip != null) updateTooltipResourceStyles(hyperlaneTooltip, player);
                 if (starbaseTooltip != null) updateTooltipResourceStyles(starbaseTooltip, player);
+
+                // Update previous resources
+                previousResources = new HashMap<>(newResources); // Use a copy
+
             } else {
                 // Set to "0" if player or their data is null
                 resourceHeliumLabel.setText("0");
@@ -224,9 +242,42 @@ public class HudComponent extends HBox {
                 structureHyperlaneLabel.setText("0");
                 structureOutpostLabel.setText("0");
                 structureStarbaseLabel.setText("0");
+                previousResources = null; // Reset if player data is null
             }
         });
     }
+
+    private void checkAndShowResourceTooltip(Label label, Resources resourceType, int newAmount, int oldAmount) {
+        int change = newAmount - oldAmount;
+        if (change != 0) {
+            showResourceChangeTooltip(label, change);
+        }
+    }
+
+    private void showResourceChangeTooltip(Label targetLabel, int changeAmount) {
+        Tooltip changeTooltip = new Tooltip((changeAmount > 0 ? "+" : "") + changeAmount);
+        changeTooltip.getStyleClass().add("tooltip-resources"); // Apply the specified style
+
+        // Position the tooltip. Showing it relative to the screen or scene might be more reliable.
+        // For simplicity, we'll try to show it near the label.
+        // JavaFX Tooltip positioning can be tricky; this might need adjustment.
+        // We show it at the label's position.
+        // The tooltip will be shown relative to the top-left of the targetLabel.
+        // Adjustments might be needed for better visual positioning (e.g., to the right of the label).
+        // Consider using targetLabel.localToScreen(targetLabel.getBoundsInLocal()) to get screen coordinates.
+        // For now, let's use a simple show that positions it near the node.
+
+        // Get screen coordinates of the label to position the tooltip
+        javafx.geometry.Point2D screenCoords = targetLabel.localToScreen(targetLabel.getLayoutBounds().getMaxX(), targetLabel.getLayoutBounds().getMinY());
+
+        changeTooltip.show(targetLabel.getScene().getWindow(), screenCoords.getX() + 5, screenCoords.getY() - changeTooltip.getHeight() / 2);
+
+
+        PauseTransition delay = new PauseTransition(Duration.seconds(3));
+        delay.setOnFinished(event -> changeTooltip.hide());
+        delay.play();
+    }
+
 
     // ___ Avatar and Name Display Logic _____
 
