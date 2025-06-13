@@ -145,6 +145,7 @@ public class ControllerUtil {
     public static void createColorAdjustFromHex(ImageView imageView,String hexColor) {
         // Parse the color
         Color color = Color.web(hexColor);
+        color = new Color(color.getRed(), color.getGreen(), color.getBlue(), 0.8).darker();
 
         ColorInput colorInput = new ColorInput(
             0, 0, // Start position
@@ -153,8 +154,8 @@ public class ControllerUtil {
         );
 
         // Create a Blend effect to combine the image with the tint
-        Blend blend = new Blend(BlendMode.MULTIPLY);
-        blend.setBottomInput(colorInput);
+        Blend blend = new Blend(BlendMode.SRC_ATOP);
+        blend.setTopInput(colorInput);
 
         imageView.setEffect(blend); // Apply the Blend effect to the ImageView
     }
