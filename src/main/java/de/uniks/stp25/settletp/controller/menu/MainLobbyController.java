@@ -32,13 +32,12 @@ import java.util.Map;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
+import javafx.scene.control.*;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
 import javafx.util.Duration;
 
 import javax.inject.Inject;
@@ -50,7 +49,6 @@ import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
 
 @Title("Luna Settlers")
@@ -78,7 +76,16 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public Button burgerMenuButton;
     @FXML
+    public Label openLabel;
+    @FXML
+    public Label runningLabel;
+    @FXML
     public CheckBox searchButton;
+    @FXML
+    public StackPane searchPane;
+
+    TextField searchField = new TextField();
+    Label gameHeaderLabel = new Label("Games");
 
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -94,8 +101,6 @@ public class MainLobbyController extends SimpleController {
     @Inject
     Provider<DirectMessageComponent> directMessageComponentProvider;
 
-    @Inject
-    FxFor fxFor;
     @Inject
     public TokenProvider tokenProvider;
 
@@ -140,25 +145,71 @@ public class MainLobbyController extends SimpleController {
     public void initController() {
         super.init();
         // stage formatting
-        disposables.subscribe(this.userService.updateUser(tokenProvider.getCurrentUser()._id(), null, "online", null, null).observeOn(fx_Scheduler).subscribe(user -> log.info("Login", "Set status to online for user: {}", user._id()), throwable -> log.error("Login", "Failed to update user", throwable)));
+        disposables.subscribe(
+            this.userService.updateUser(tokenProvider.getCurrentUser()._id(), null, "online", null,
+                null).observeOn(fx_Scheduler).subscribe(
+                user -> log.info("Login", "Set status to online for user: {}", user._id()),
+                throwable -> log.error("Login", "Failed to update user", throwable)));
     }
 
     @OnRender
     public void render() {
         app.stage().setMaximized(true);
+
         toggleSoundButton.setOnAction(this::handleSoundButton);
         toggleSoundButton.setSelected(tokenProvider.isMuted());
+    }
+
+    @OnRender
+    public void renderSearch() {
+        searchField.setMaxWidth(Double.MAX_VALUE);
+        searchField.setMaxHeight(Double.MAX_VALUE);
+
+        searchField.setVisible(false);
+        searchField.setManaged(false);
+
+        gameHeaderLabel.setFont(new Font(32));
+        searchField.getStyleClass().add("searchField");
+
+        searchPane.getChildren().addAll(searchField, gameHeaderLabel);
         searchButton.setOnAction(this::handleSearchButton);
     }
 
     private void handleSearchButton(ActionEvent event) {
-        // TODO: toggle Textfield and Header
+        // Toggle if Label or TextField shows up, when clicking the search-icon
+        boolean search = searchButton.isSelected();
+        renderGames();
+
+        if (search) {
+            searchField.setVisible(true);
+            searchField.setManaged(true);
+
+            gameHeaderLabel.setVisible(false);
+            gameHeaderLabel.setManaged(false);
+
+            searchField.requestFocus();
+        } else {
+            searchField.setVisible(false);
+            searchField.setManaged(false);
+
+            openGamesListView.setManaged(true);
+            openLabel.setVisible(true);
+            openLabel.setManaged(true);
+
+            runningGamesListView.setManaged(true);
+            runningLabel.setVisible(true);
+            runningLabel.setManaged(true);
+
+            gameHeaderLabel.setVisible(true);
+            gameHeaderLabel.setManaged(true);
+        }
     }
 
     @OnRender(1)
     public void prepareBurgerMenu() {
         burgerMenuComponent = burgerMenuComponentProvider.get();
-        app.initAndRender(burgerMenuComponent, Map.of("parent", overlayPane, "button", burgerMenuButton));
+        app.initAndRender(burgerMenuComponent,
+            Map.of("parent", overlayPane, "button", burgerMenuButton));
         burgerMenuComponent.prepare();
     }
 
@@ -177,47 +228,84 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void connectGamesToWS() {
-        subscriber.subscribe(this.webSocketBus.gameEvents(gameEvent -> gameEvent.data() != null).observeOn(fx_Scheduler).subscribe(gameEvt -> {
-            if (gameEvt.event().contains("created")) {
-                gamesList.add(gameEvt.data());
-            } else if (gameEvt.event().contains("updated")) {
-                gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
-                gamesList.add(gameEvt.data());
-            } else if (gameEvt.event().contains("deleted")) {
-                gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
-            }
-        }, error -> Dialog.error(error, "updating Games failed")));
+        subscriber.subscribe(this.webSocketBus.gameEvents(gameEvent -> gameEvent.data() != null)
+            .observeOn(fx_Scheduler).subscribe(gameEvt -> {
+                if (gameEvt.event().contains("created")) {
+                    gamesList.add(gameEvt.data());
+                } else if (gameEvt.event().contains("updated")) {
+                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                    gamesList.add(gameEvt.data());
+                } else if (gameEvt.event().contains("deleted")) {
+                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
+                }
+            }, error -> Dialog.error(error, "updating Games failed")));
     }
 
     @OnInit
     public void initFriends() {
-        subscriber.subscribe(this.friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "requested").observeOn(fx_Scheduler).subscribe(friendList::addAll));
+        subscriber.subscribe(
+            this.friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "requested")
+                .observeOn(fx_Scheduler).subscribe(friendList::addAll));
     }
 
 
     @OnInit
     public void initGames() {
-        subscriber.subscribe(this.gameService.getGames().observeOn(fx_Scheduler).subscribe(gamesRes -> {
+        subscriber.subscribe(
+            this.gameService.getGames().observeOn(fx_Scheduler).subscribe(gamesRes -> {
                     this.gamesList.addAll(gamesRes);
                     log.info("Lobby", "Loaded Games");
                 }, error -> log.error("Lobby", error.getMessage())
 
-        ));
+            ));
     }
 
     @OnInit
     public void initUsers() {
-        subscriber.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(usersRes -> {
-            this.users.addAll(usersRes);
-            log.info("Lobby", "Loaded Users");
-        }, error -> log.error("Lobby", error.getMessage())));
+        subscriber.subscribe(
+            this.userService.getUsers().observeOn(fx_Scheduler).subscribe(usersRes -> {
+                this.users.addAll(usersRes);
+                log.info("Lobby", "Loaded Users");
+            }, error -> log.error("Lobby", error.getMessage())));
     }
 
     @OnRender
     public void renderGames() {
-        configureListView((App) app, openGamesListView, gamesList.filtered(game -> !game.started()), game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)), Comparator.comparing(Game::createdAt).reversed());
+        if (!searchButton.isSelected()) {
+            configureListView((App) app,
+                openGamesListView,
+                gamesList.filtered(game -> !game.started()),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
 
-        configureListView((App) app, runningGamesListView, gamesList.filtered(Game::started), game -> app.initAndRender(gamesComponentProvider.get(), Map.of("item", game, "overlayPane", overlayPane)), Comparator.comparing(Game::createdAt).reversed());
+            configureListView((App)
+                    app,
+                runningGamesListView,
+                gamesList.filtered(Game::started),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
+        } else {
+            FilteredList<Game> filteredList = new FilteredList<>(gamesList);
+
+            filterList(filteredList);
+
+            configureListView((App)
+                    app,
+                openGamesListView,
+                filteredList.filtered(game -> !game.started()),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
+
+            configureListView((App) app,
+                runningGamesListView,
+                filteredList.filtered(Game::started),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
+        }
     }
 
     /**
@@ -225,7 +313,11 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void renderPlayers() {
-        configureListView((App) app, playersListView, users, user -> app.initAndRender(playersComponentProvider.get(), Map.of("player", user, "friends", friendList)), Comparator.comparing(User::status, Comparator.reverseOrder()).thenComparing((u1, u2) -> u1.name().compareToIgnoreCase(u2.name())));
+        configureListView((App) app, playersListView, users,
+            user -> app.initAndRender(playersComponentProvider.get(),
+                Map.of("player", user, "friends", friendList)),
+            Comparator.comparing(User::status, Comparator.reverseOrder())
+                .thenComparing((u1, u2) -> u1.name().compareToIgnoreCase(u2.name())));
     }
 
 
@@ -234,7 +326,9 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void connectPlayersToWS() {
-        subscriber.subscribe(this.webSocketBus.userEvents(userEvent -> userEvent.data() != null).observeOn(fx_Scheduler).subscribe(this::updateUserList, error -> Dialog.error(error, "updating player failed")));
+        subscriber.subscribe(this.webSocketBus.userEvents(userEvent -> userEvent.data() != null)
+            .observeOn(fx_Scheduler).subscribe(this::updateUserList,
+                error -> Dialog.error(error, "updating player failed")));
     }
 
     private void handleSoundButton(ActionEvent event) {
@@ -261,17 +355,19 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * logs the player out, wenn the logout button is pressed.
+     * logs the player out, when the logout button is pressed.
      */
     @FXML
     public void handleLogoutButton() {
         //will be done in future UserManagementService
         JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
         Disposable dis = authService.logout().observeOn(fx_Scheduler).subscribe(response -> {
-            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline").observeOn(fx_Scheduler).subscribe(response2 -> app.show("/login/login"), error2 -> {
-                Dialog.error(error2, "set Offline failed");
-                app.show("/login/login");
-            });
+            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                .observeOn(fx_Scheduler)
+                .subscribe(response2 -> app.show("/login/login"), error2 -> {
+                    Dialog.error(error2, "set Offline failed");
+                    app.show("/login/login");
+                });
             disposables.subscribe(dis2);
         }, error -> {
             Dialog.error(error, "logout failed");
@@ -280,12 +376,15 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * gets the players friends from the server, sorts and puts them in the local frindlist
+     * gets the players friends from the server, sorts and puts them in the local friendlist
      * variable
      */
     @OnRender
     public void getFriends() {
-        disposables.subscribe(friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted").observeOn(fx_Scheduler).subscribe(friendList::addAll, error -> Dialog.error(error, "loading friends failed")));
+        disposables.subscribe(
+            friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
+                .observeOn(fx_Scheduler).subscribe(friendList::addAll,
+                    error -> Dialog.error(error, "loading friends failed")));
     }
 
     /**
@@ -293,24 +392,27 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender(2)
     public void connectFriendToWS() {
-        disposables.subscribe(this.webSocketBus.friendEvents(friendEvent -> friendEvent.data() != null).observeOn(fx_Scheduler).subscribe(evt -> {
+        disposables.subscribe(
+            this.webSocketBus.friendEvents(friendEvent -> friendEvent.data() != null)
+                .observeOn(fx_Scheduler).subscribe(evt -> {
 
-            if (evt.event().contains("created")) {
-                friendList.add(evt.data());
-            } else if (evt.event().contains("updated")) {
-                for (int i = 0; i < friendList.size(); i++) {
-                    if (evt.data()._id().equals(friendList.get(i)._id())) {
-                        friendList.set(i, evt.data());
+                    if (evt.event().contains("created")) {
+                        friendList.add(evt.data());
+                    } else if (evt.event().contains("updated")) {
+                        for (int i = 0; i < friendList.size(); i++) {
+                            if (evt.data()._id().equals(friendList.get(i)._id())) {
+                                friendList.set(i, evt.data());
+                            }
+                        }
+                    } else if (evt.event().contains("deleted")) {
+                        friendList.removeIf(friend -> evt.data()._id().equals(friend._id()));
                     }
-                }
-            } else if (evt.event().contains("deleted")) {
-                friendList.removeIf(friend -> evt.data()._id().equals(friend._id()));
-            }
-        }, error -> Dialog.error(error, "updating friends failed")));
+                }, error -> Dialog.error(error, "updating friends failed")));
     }
 
     /**
-     * returns true if the provided user has a requested or accepted friendrequest with the player.
+     * returns true if the provided user has a requested or accepted friend-request with the
+     * player.
      */
     public boolean isFriend(User user) {
         for (Friend friend : friendList) {
@@ -330,5 +432,45 @@ public class MainLobbyController extends SimpleController {
         } else if (userEvt.event().contains("deleted")) {
             users.removeIf(user -> user._id().equals(userEvt.data()._id()));
         }
+    }
+
+    /**
+     *
+     * filter after the substring in the searchField and updates with upcoming games
+     */
+    public void filterList(FilteredList<Game> filteredList) {
+        searchField.textProperty().addListener((observable, oldValue, newValue) -> {
+            String filter = newValue.toLowerCase();
+
+            // Set the filteredList's predicate to both filter by name and respect any started/open criteria
+            filteredList.setPredicate(game ->
+                game.name().toLowerCase().contains(filter)
+            );
+
+            // Update labels using the original list and current filter
+            boolean hasRunningGames = gamesList.stream()
+                .filter(Game::started)
+                .anyMatch(game -> game.name().toLowerCase().contains(filter));
+
+            boolean hasOpenGames = gamesList.stream()
+                .filter(game -> !game.started())
+                .anyMatch(game -> game.name().toLowerCase().contains(filter));
+
+            openLabel.setVisible(hasOpenGames);
+            openLabel.setManaged(hasOpenGames);
+            openGamesListView.setManaged(hasOpenGames);
+
+            runningLabel.setVisible(hasRunningGames);
+            runningLabel.setManaged(hasRunningGames);
+            runningGamesListView.setManaged(hasRunningGames);
+
+            if (hasRunningGames || hasOpenGames) {
+                openGamesListView.setManaged(hasOpenGames);
+                runningGamesListView.setManaged(hasRunningGames);
+            } else {
+                openGamesListView.setManaged(true);
+                runningGamesListView.setManaged(true);
+            }
+        });
     }
 }

@@ -1,6 +1,13 @@
 package de.uniks.stp25.settletp.model.cache;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Map;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.token.TokenProvider; // Added import
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -9,12 +16,12 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.ObservableMap;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-
-import org.apache.logging.log4j.core.util.JsonUtils;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
+import javafx.collections.ListChangeListener;
 
 @Singleton
 public class ActiveGameCache {
@@ -30,6 +37,8 @@ public class ActiveGameCache {
     UserService userService;
     @Inject
     Subscriber subscriber;
+    @Inject
+    TokenProvider tokenProvider; // Injected TokenProvider
 
     // _______ Fields ______________
 
@@ -39,12 +48,13 @@ public class ActiveGameCache {
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
     private final ObjectProperty<Move> move = new SimpleObjectProperty<>();
+    private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null); // Added currentPlayer property
     // _______ ObservableLists _____
 
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
-    private final ObservableList<User> users = FXCollections.observableArrayList();
+    private final ObservableMap<String ,User> users = FXCollections.observableHashMap();
 
 
     @Inject
@@ -60,6 +70,7 @@ public class ActiveGameCache {
         clean();
         this.gameId = gameId;
         init();
+        setupCurrentPlayerUpdater(); // Call new method to setup currentPlayer updates
     }
 
     private void init() {
@@ -70,7 +81,9 @@ public class ActiveGameCache {
                 .subscribe(
                     playerEvent -> {
                         this.players.setAll(playerEvent);
-                        logger.info("AGC", "Initplayer in active game cache");
+                        populateUsersFromPlayers();
+                        updateCurrentPlayer(); // Update currentPlayer after initial load
+                        logger.info("AGC", "Init player in active game cache");
                     }
                 )
         );
@@ -97,7 +110,9 @@ public class ActiveGameCache {
                         logger.info("AGC", "Init state in active game cache: {}", state);
                         this.state.set(state);
                         this.expectedMove.clear();
-                        this.expectedMove.addAll(state.expectedMoves());
+                        if (state.expectedMoves() != null) {
+                            this.expectedMove.addAll(state.expectedMoves());
+                        }
                     },
                     throwable -> logger.error(
                         "AGC",
@@ -106,19 +121,22 @@ public class ActiveGameCache {
                     )
                 )
         );
-        setUser();
         setWebSocketConnection();
     }
 
-    private void setUser() {
-        for (Player player : players) {
-            userService.getUserById(player.userId())
+    private void populateUsersFromPlayers() {
+        this.subscriber.subscribe(
+            this.userService.getUsers()
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    users::add,
-                    Throwable::printStackTrace
-                );
-        }
+                    userEvent -> {
+                        userEvent.stream().filter(u -> players.stream().anyMatch(p -> p.userId().equals(u._id()))).forEach(u -> {
+                            this.users.put(u._id(), u);
+                        });
+                        logger.info("AGC", "Init Users in active game cache");
+                    }
+                )
+        );
     }
 
     private void setWebSocketConnection() {
@@ -136,19 +154,46 @@ public class ActiveGameCache {
                             if (players.stream()
                                 .noneMatch(existing -> existing.userId().equals(p.userId()))) {
                                 players.add(p);
+                                users.put(p.userId(), userService.getUserById(p.userId()).blockingFirst());
+                                updateCurrentPlayer(); // Update currentPlayer on player created
                             }
                         }
                         if (playerEvent.event().endsWith("updated")) {
                             Player p = playerEvent.data();
                             players.removeIf(existing -> existing.userId().equals(p.userId()));
                             players.add(p);
+                            updateCurrentPlayer(); // Update currentPlayer on player updated
                         }
                         if (playerEvent.event().endsWith("deleted")) {
                             players.removeIf(
                                 existing -> existing.userId().equals(playerEvent.data().userId()));
+                            updateCurrentPlayer(); // Update currentPlayer on player deleted
                         }
                     }
                 )
+        );
+
+        subscriber.subscribe(
+            this.webSocketBus.userEvents(
+                userEvent -> userEvent.data() != null
+                && players.stream().anyMatch(p -> p.userId().equals(userEvent.data()._id()))
+            )
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(
+                userEvent -> {
+                    logger.info("AGC", "got userEvent " + userEvent.event());
+                    if(userEvent.event().endsWith("created"))
+                        users.put(userEvent.data()._id(), userEvent.data());
+                    if (userEvent.event().endsWith("updated")) {
+                        User u = userEvent.data();
+                        users.remove(u._id());
+                        users.put(u._id(), u);
+                    }
+                    if (userEvent.event().endsWith("deleted")) {
+                        users.remove(userEvent.data()._id());
+                    }
+                }
+            )
         );
 
         subscriber.subscribe(
@@ -260,6 +305,10 @@ public class ActiveGameCache {
         return players;
     }
 
+    public ObservableMap<String, User> getUsers() {
+        return users;
+    }
+
     public ObjectProperty<Map> getMap() {
         return map;
     }
@@ -272,6 +321,11 @@ public class ActiveGameCache {
         return state;
     }
 
+    // Added getter for currentPlayer property
+    public ObjectProperty<Player> currentPlayerProperty() {
+        return currentPlayer;
+    }
+
     public String getGameId() {
         return gameId;
     }
@@ -282,11 +336,39 @@ public class ActiveGameCache {
         map.set(null);
         state.set(null);
         move.set(null);
+        currentPlayer.set(null); // Clear currentPlayer on clean
 
         players.clear();
+        users.clear();
         buildings.clear();
         expectedMove.clear();
 
         subscriber.dispose();
+    }
+
+    // New method to update the currentPlayer based on TokenProvider and players list
+    private void updateCurrentPlayer() {
+        User currentUserFromToken = tokenProvider.getCurrentUser();
+        if (currentUserFromToken == null) {
+            currentPlayer.set(null);
+            return;
+        }
+        String currentUserId = currentUserFromToken._id();
+        players.stream()
+            .filter(p -> p.userId().equals(currentUserId))
+            .findFirst()
+            .ifPresentOrElse(
+                player -> currentPlayer.set(player),
+                () -> currentPlayer.set(null)
+            );
+    }
+
+    // New method to set up listeners for currentPlayer updates
+    private void setupCurrentPlayerUpdater() {
+        // Listen to TokenProvider for changes in the logged-in user
+        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> updateCurrentPlayer());
+
+        // Listen to changes in the players list
+        players.addListener((ListChangeListener<Player>) c -> updateCurrentPlayer());
     }
 }

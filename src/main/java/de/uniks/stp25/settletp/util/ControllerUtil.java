@@ -14,6 +14,10 @@ import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.effect.Blend;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorInput;
+import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
 
 public class ControllerUtil {
@@ -135,6 +139,28 @@ public class ControllerUtil {
     }
 
     /**
+     * Tints the ImageView
+     * @param hexColor the hex color string (e.g., "#RRGGBB" or "#RRGGBBAA").
+     */
+    public static void createColorAdjustFromHex(ImageView imageView,String hexColor) {
+        // Parse the color
+        Color color = Color.web(hexColor);
+        color = new Color(color.getRed(), color.getGreen(), color.getBlue(), 0.8).darker();
+
+        ColorInput colorInput = new ColorInput(
+            0, 0, // Start position
+            imageView.getFitWidth(), imageView.getFitHeight(), // Width and height match the image
+            color
+        );
+
+        // Create a Blend effect to combine the image with the tint
+        Blend blend = new Blend(BlendMode.SRC_ATOP);
+        blend.setTopInput(colorInput);
+
+        imageView.setEffect(blend); // Apply the Blend effect to the ImageView
+    }
+
+    /**
      * Darkens a hex color
      *
      * @param originalColor Hex color to darken
@@ -147,5 +173,4 @@ public class ControllerUtil {
         int blue = (int) (color.getBlue() * 255);
         return String.format("#%02X%02X%02X", red, green, blue);
     }
-
 }

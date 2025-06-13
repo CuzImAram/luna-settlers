@@ -10,10 +10,9 @@ import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
-import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -21,25 +20,23 @@ import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.AvatarCache;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.VBox;
 import javafx.scene.layout.StackPane;
-import javafx.scene.control.CheckBox;
-import javafx.scene.image.ImageView;
-import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import javax.inject.Inject;
@@ -72,7 +69,7 @@ public class InGameController extends SimpleController {
     @FXML
     public VBox eventLogBox;
     @FXML
-    public ListView<User> playersList;
+    public ListView<Player> playersList;
     @FXML
     public HBox hudBarBox;
     @FXML
@@ -110,6 +107,8 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<HudComponent> hudComponentProvider;
     @Inject
+    public Provider<PlayerComponent> playerComponentProvider;
+    @Inject
     public Provider<HexTileComponent> tileComponentProvider;
     @Inject
     public Provider<TimeDiceComponent> timeDiceComponentProvider;
@@ -132,7 +131,7 @@ public class InGameController extends SimpleController {
     @Param("game")
     public Game game;
 
-    ObservableList<User> players = FXCollections.observableArrayList();
+    ObservableList<Player> players = FXCollections.observableArrayList();
 
     @Inject
     App app;
@@ -186,6 +185,7 @@ public class InGameController extends SimpleController {
         activeGameService.init();
         activeGameService.addDispatcher(this);
         // TODO: Add players to set
+        players = activeGameCache.getPlayers();
     }
 
     // Ensure boardPane is available (injected) before we register listeners
@@ -226,22 +226,6 @@ public class InGameController extends SimpleController {
     }
 
     // ______ Event and Turn handler ________
-    @OnEvent("founding-roll")
-    private void handleFoundingRoll() {
-        System.out.println("Founding roll event received");
-        Button button = new Button("Rool Dice");
-        eventLogBox.getChildren().add(button);
-        button.setOnMouseClicked(event -> {
-            handleRollDiceForFounding(event);
-            eventLogBox.getChildren().remove(button);
-        });
-        handleRollDiceForFounding(null);
-    }
-
-    private void handleRollDiceForFounding(MouseEvent mouseEvent) {
-        activeGameService.rollDiceForFounding();
-    }
-
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1(Map<String, Object> event) {
         currentFoundingAction = "founding-settlement-1";
@@ -406,9 +390,18 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderPlayerList() {
         configureListView(app, playersList, players,
-            user -> app.initAndRender(new PlayerComponent(), Map.of("user", user)),
-            Comparator.comparing(User::name));
+            player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                if (user == null) {
+                    log.warn("InGameController", "User for player {} is null, skipping render.", player.userId());
+                    return null; // skip rendering this player
+                }
+                return app.initAndRender(playerComponentProvider.get(), Map.of("player", player, "user", user));
+            },
+            Comparator.comparing(player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                return user != null && user.name() != null ? user.name() : "";
+            })
+        );
     }
 }
-
-

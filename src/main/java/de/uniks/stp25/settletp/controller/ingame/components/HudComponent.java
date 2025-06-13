@@ -1,12 +1,19 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import io.reactivex.rxjava3.core.Scheduler;
 import java.util.Map;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -19,8 +26,10 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "HudComponent.fxml")
 public class HudComponent extends HBox {
@@ -63,7 +72,15 @@ public class HudComponent extends HBox {
     @Inject
     public TokenProvider tokenProvider;
     @Inject
-    App app;
+    public App app;
+    @Inject
+    public WebSocketBus webSocketBus;
+    @Inject
+    public Subscriber subscriber;
+    @Inject
+    public Scheduler fx_Scheduler;
+    @Inject
+    public ActiveGameCache activeGameCache;
 
     @Param("parentOverlay")
     public StackPane parentStackPane;
@@ -77,7 +94,10 @@ public class HudComponent extends HBox {
     @OnRender
     public void render() {
         parentVBox.getChildren().addFirst(this);
+        subscribeToUserUpdates();
     }
+
+    // --- Burger Menu and Sound Toggle Logic ---
 
     @OnRender(1)
     public void renderBurgerMenu() {
@@ -87,20 +107,6 @@ public class HudComponent extends HBox {
             "button", burgerMenuButton
         ));
         burgerMenuComponent.prepare();
-    }
-
-    @OnRender(1)
-    public void renderAvatarAndNameHud() {
-        if (tokenProvider.getCurrentUser() != null
-            && tokenProvider.getCurrentUser().avatar() != null) {
-            profileImage.setImage(AvatarCache.get(
-                tokenProvider.getCurrentUser().avatar(),
-                64,
-                64));
-        }
-        username.setText(
-            tokenProvider.getCurrentUser() != null ? tokenProvider.getCurrentUser().name()
-                : "Guest");
     }
 
     @OnRender(2)
@@ -115,4 +121,138 @@ public class HudComponent extends HBox {
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
+    // --- Resource and Building Display Logic ---
+
+    @OnRender(0)
+    public void renderPlayerResourcesAndStructures() {
+        // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
+        activeGameCache.currentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+            updateResourcesAndStructures(newPlayer);
+            // Also update avatar and name when the current player object changes,
+            // as it might contain updated color or be null.
+            User currentUserFromToken = tokenProvider.getCurrentUser();
+            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id().equals(newPlayer.userId())) {
+                updateAvatarAndName(currentUserFromToken); // User object for avatar/name, Player for color via this method
+            } else if (newPlayer == null) {
+                updateAvatarAndName(null); // Player is null, so user context for avatar/name is also gone
+            }
+        });
+
+        // Initial display based on the current player from the cache
+        updateResourcesAndStructures(activeGameCache.currentPlayerProperty().get());
+        // Initial avatar/name update based on current token and player color
+        User initialUser = tokenProvider.getCurrentUser();
+        if (initialUser != null) {
+            updateAvatarAndName(initialUser);
+        }
+    }
+
+    private void updateResourcesAndStructures(Player player) {
+        Platform.runLater(() -> {
+            if (player != null && player.resources() != null && player.remainingBuildings() != null) {
+                Map<Resources, Integer> res = player.resources();
+                Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
+
+                resourceHeliumLabel.setText(String.valueOf(res.getOrDefault(Resources.ORE, 0)));
+                resourceBiofiberLabel.setText(String.valueOf(res.getOrDefault(Resources.WOOL, 0)));
+                resourceCarbonfiberLabel.setText(String.valueOf(res.getOrDefault(Resources.LUMBER, 0)));
+                resourceAlloysLabel.setText(String.valueOf(res.getOrDefault(Resources.BRICK, 0)));
+                resourceFoodLabel.setText(String.valueOf(res.getOrDefault(Resources.GRAIN, 0)));
+
+                structureHyperlaneLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
+                structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
+                structureStarbaseLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
+            } else {
+                // Set to "0" if player or their data is null
+                resourceHeliumLabel.setText("0");
+                resourceBiofiberLabel.setText("0");
+                resourceCarbonfiberLabel.setText("0");
+                resourceAlloysLabel.setText("0");
+                resourceFoodLabel.setText("0");
+
+                structureHyperlaneLabel.setText("0");
+                structureOutpostLabel.setText("0");
+                structureStarbaseLabel.setText("0");
+            }
+        });
+    }
+
+    // --- Avatar and Name Display Logic ---
+
+    @OnRender(1)
+    public void renderAvatarAndNameHud() {
+        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
+            Platform.runLater(() -> {
+                updateAvatarAndName(newUser);
+                // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
+                // which will trigger its own listener in renderPlayerResourcesAndStructures.
+            });
+        });
+    }
+
+    private void updateAvatarAndName(User user) {
+        username.setText(user != null && user.name() != null ? user.name() : "Guest");
+        profileImage.setImage(user != null ? AvatarCache.get(user.avatar(), 64, 64) : null);
+
+        if (user != null) {
+            String userId = user._id();
+            if (activeGameCache != null && activeGameCache.getPlayers() != null) {
+                activeGameCache.getPlayers().stream()
+                    .filter(p -> p.userId().equals(userId))
+                    .findFirst()
+                    .ifPresentOrElse(
+                        player -> {
+                            if (player.color() != null && !player.color().isEmpty()
+                                    && player.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                                String colorStyle = "-fx-text-fill: " + player.color() + ";";
+                                username.setStyle(colorStyle);
+                            } else {
+                                username.setStyle("");
+                            }
+                        },
+                        () -> {
+                            log.warn("HUD", "Player with userId {} not found in active game players. Keeping default text color.", userId);
+                            username.setStyle("");
+                        }
+                    );
+            } else {
+                username.setStyle("");
+            }
+        } else {
+            username.setStyle("");
+        }
+    }
+
+    private void subscribeToUserUpdates() {
+        if (tokenProvider.getCurrentUser() == null) {
+            return;
+        }
+
+        var userEventsObservable = webSocketBus.userEvents(userEvent ->
+            userEvent.data() != null &&
+                tokenProvider.getCurrentUser() != null &&
+                userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
+                userEvent.event().endsWith("updated")
+        );
+
+        if (userEventsObservable != null) {
+            subscriber.subscribe(userEventsObservable
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    userEvent -> {
+                        log.info("WebSocket user update received for current user: {}", userEvent.data().name());
+                        Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
+                    },
+                    error -> log.error("Error in HudComponent user update listener", String.valueOf(error))
+                )
+            );
+        }
+    }
+
+    // --- Destroy Logic ---
+
+    @OnDestroy
+    public void destroy() {
+        subscriber.dispose();
+    }
 }
