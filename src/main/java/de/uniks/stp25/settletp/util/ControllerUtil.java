@@ -14,7 +14,10 @@ import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
-import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.Blend;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorInput;
+import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
 
 public class ControllerUtil {
@@ -136,26 +139,25 @@ public class ControllerUtil {
     }
 
     /**
-     * Creates a ColorAdjust based on a hex color.
+     * Tints the ImageView
      * @param hexColor the hex color string (e.g., "#RRGGBB" or "#RRGGBBAA").
-     * @return a ColorAdjust configured to approximate the hex color.
      */
-    public static ColorAdjust createColorAdjustFromHex(String hexColor) {
+    public static void createColorAdjustFromHex(ImageView imageView,String hexColor) {
         // Parse the color
         Color color = Color.web(hexColor);
+        color = new Color(color.getRed(), color.getGreen(), color.getBlue(), 0.8).darker();
 
-        // Convert to HSV (Hue, Saturation, Value)
-        double hue = color.getHue() / 360.0; // JavaFX hue range is 0 to 360, convert to -1 to 1
-        double saturation = color.getSaturation(); // Directly use the saturation
-        double brightness = color.getBrightness(); // Directly use the brightness
+        ColorInput colorInput = new ColorInput(
+            0, 0, // Start position
+            imageView.getFitWidth(), imageView.getFitHeight(), // Width and height match the image
+            color
+        );
 
-        // Create ColorAdjust
-        ColorAdjust colorAdjust = new ColorAdjust();
-        colorAdjust.setHue(hue * 2 - 1); // Map [0, 1] to [-1, 1]
-        colorAdjust.setSaturation(saturation);
-        colorAdjust.setBrightness(brightness - 0.5); // Center brightness at 0
+        // Create a Blend effect to combine the image with the tint
+        Blend blend = new Blend(BlendMode.SRC_ATOP);
+        blend.setTopInput(colorInput);
 
-        return colorAdjust;
+        imageView.setEffect(blend); // Apply the Blend effect to the ImageView
     }
 
     /**
