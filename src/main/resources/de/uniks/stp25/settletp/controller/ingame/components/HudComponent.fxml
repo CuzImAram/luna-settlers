@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.text.Font?>
 
-<fx:root alignment="CENTER" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10" styleClass="hudpane" stylesheets="@../../../style/general.css" type="javafx.scene.layout.HBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.HudComponent">
+<fx:root alignment="CENTER" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10" styleClass="hudpane" stylesheets="@../../../style/general.css" type="javafx.scene.layout.HBox" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.HudComponent">
     <children>
         <Button fx:id="chatButton" maxHeight="49.18" maxWidth="49.18" minHeight="49.18" minWidth="49.18" prefHeight="49.18" prefWidth="49.18" style="-fx-background-color: transparent;">
             <graphic>
@@ -21,9 +21,6 @@
                     </image>
                 </ImageView>
             </graphic>
-            <HBox.margin>
-                <Insets left="10.0" />
-            </HBox.margin>
         </Button>
         <CheckBox fx:id="toggleSoundButton" maxHeight="49.18" maxWidth="49.18" minHeight="49.18" minWidth="49.18" mnemonicParsing="false" prefHeight="49.18" prefWidth="49.18" styleClass="mute-Button" />
         <Region HBox.hgrow="ALWAYS" />
@@ -186,4 +183,3 @@
         </Button>
     </children>
 </fx:root>
-

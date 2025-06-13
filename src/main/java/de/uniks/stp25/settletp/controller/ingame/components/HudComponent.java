@@ -19,6 +19,7 @@ import java.util.Map;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -30,6 +31,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Popup;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -47,6 +49,8 @@ public class HudComponent extends HBox {
     // _______ FXML Elements _____________
     @FXML
     public Button chatButton;
+    private Label chatComponent;
+    private Popup chatPopup = new Popup();
     @FXML
     public ImageView chatIcon;
     @FXML
@@ -84,6 +88,8 @@ public class HudComponent extends HBox {
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
+    public Provider<ChatComponent> chatComponentProvider;
+    @Inject
     public TokenProvider tokenProvider;
     @Inject
     public App app;
@@ -105,16 +111,15 @@ public class HudComponent extends HBox {
     public ActiveGameService activeGameService;
 
     /**
-     * Constructor for HudComponent.
-     * Injected by Dagger.
+     * Constructor for HudComponent. Injected by Dagger.
      */
     @Inject
     HudComponent() {
     }
 
     /**
-     * Called when the component is rendered.
-     * Adds the HUD to the parent VBox and subscribes to user updates.
+     * Called when the component is rendered. Adds the HUD to the parent VBox and subscribes to user
+     * updates.
      */
     @OnRender
     public void render() {
@@ -130,10 +135,8 @@ public class HudComponent extends HBox {
     @OnRender(1)
     public void renderBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
-        app.initAndRender(burgerMenuComponent, Map.of(
-            "parent", parentStackPane,
-            "button", burgerMenuButton
-        ));
+        app.initAndRender(burgerMenuComponent,
+            Map.of("parent", parentStackPane, "button", burgerMenuButton));
         burgerMenuComponent.prepare();
     }
 
@@ -156,8 +159,8 @@ public class HudComponent extends HBox {
     // _____ Resource and Building Display Logic _____
 
     /**
-     * Renders the player's resources and structures.
-     * Sets up listeners to update the display when player data changes.
+     * Renders the player's resources and structures. Sets up listeners to update the display when
+     * player data changes.
      */
     @OnRender(0)
     public void renderPlayerResourcesAndStructures() {
@@ -167,10 +170,13 @@ public class HudComponent extends HBox {
             // Also update avatar and name when the current player object changes,
             // as it might contain updated color or be null.
             User currentUserFromToken = tokenProvider.getCurrentUser();
-            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id().equals(newPlayer.userId())) {
-                updateAvatarAndName(currentUserFromToken); // User object for avatar/name, Player for color via this method
+            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id()
+                .equals(newPlayer.userId())) {
+                updateAvatarAndName(
+                    currentUserFromToken); // User object for avatar/name, Player for color via this method
             } else if (newPlayer == null) {
-                updateAvatarAndName(null); // Player is null, so user context for avatar/name is also gone
+                updateAvatarAndName(
+                    null); // Player is null, so user context for avatar/name is also gone
             }
         });
 
@@ -186,19 +192,24 @@ public class HudComponent extends HBox {
     // Updates the display of resources and structures based on player data.
     private void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
-            if (player != null && player.resources() != null && player.remainingBuildings() != null) {
+            if (player != null && player.resources() != null
+                && player.remainingBuildings() != null) {
                 Map<Resources, Integer> res = player.resources();
                 Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
 
                 resourceHeliumLabel.setText(String.valueOf(res.getOrDefault(Resources.ORE, 0)));
                 resourceBiofiberLabel.setText(String.valueOf(res.getOrDefault(Resources.WOOL, 0)));
-                resourceCarbonfiberLabel.setText(String.valueOf(res.getOrDefault(Resources.LUMBER, 0)));
+                resourceCarbonfiberLabel.setText(
+                    String.valueOf(res.getOrDefault(Resources.LUMBER, 0)));
                 resourceAlloysLabel.setText(String.valueOf(res.getOrDefault(Resources.BRICK, 0)));
                 resourceFoodLabel.setText(String.valueOf(res.getOrDefault(Resources.GRAIN, 0)));
 
-                structureHyperlaneLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
-                structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
-                structureStarbaseLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
+                structureHyperlaneLabel.setText(
+                    String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
+                structureOutpostLabel.setText(
+                    String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
+                structureStarbaseLabel.setText(
+                    String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
             } else {
                 // Set to "0" if player or their data is null
                 resourceHeliumLabel.setText("0");
@@ -217,8 +228,8 @@ public class HudComponent extends HBox {
     // ___ Avatar and Name Display Logic _____
 
     /**
-     * Renders the avatar and name in the HUD.
-     * Sets up a listener to update the display when the current user changes.
+     * Renders the avatar and name in the HUD. Sets up a listener to update the display when the
+     * current user changes.
      */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
@@ -239,7 +250,7 @@ public class HudComponent extends HBox {
         Player currentPlayer = activeGameCache.currentPlayerProperty().get();
         if (currentPlayer != null && user != null && currentPlayer.userId().equals(user._id())) {
             if (currentPlayer.color() != null && !currentPlayer.color().isEmpty()
-                    && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
                 String colorStyle = "-fx-text-fill: " + currentPlayer.color() + ";";
                 username.setStyle(colorStyle);
             } else {
@@ -256,30 +267,26 @@ public class HudComponent extends HBox {
             return;
         }
 
-        var userEventsObservable = webSocketBus.userEvents(userEvent ->
-            userEvent.data() != null &&
-                tokenProvider.getCurrentUser() != null &&
-                userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
-                userEvent.event().endsWith("updated")
-        );
+        var userEventsObservable = webSocketBus.userEvents(
+            userEvent -> userEvent.data() != null && tokenProvider.getCurrentUser() != null
+                && userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id())
+                && userEvent.event().endsWith("updated"));
 
         if (userEventsObservable != null) {
-            subscriber.subscribe(userEventsObservable
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                    userEvent -> {
-                        log.info("WebSocket user update received for current user: {}", userEvent.data().name());
-                        Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
-                    },
-                    error -> log.error("Error in HudComponent user update listener", String.valueOf(error))
-                )
-            );
+            subscriber.subscribe(
+                userEventsObservable.observeOn(fx_Scheduler).subscribe(userEvent -> {
+                    log.info("WebSocket user update received for current user: {}",
+                        userEvent.data().name());
+                    Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
+                }, error -> log.error("Error in HudComponent user update listener",
+                    String.valueOf(error))));
         }
     }
 
     // ___ Tooltip Initialization for Structures ___
 
     //TODO: ADD SERVER RESOURCE COUNT
+
     /**
      * Initializes the tooltips for structure HBoxes.
      */
@@ -291,11 +298,12 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Helper method to create and install a structured tooltip on a target HBox.
-     * The tooltip content consists of multiple resource lines (image + label) stacked vertically.
+     * Helper method to create and install a structured tooltip on a target HBox. The tooltip
+     * content consists of multiple resource lines (image + label) stacked vertically.
      *
      * @param targetHBox The HBox node to attach the tooltip to.
-     * @param resources A list of ResourceDetail objects, where each contains the label text and the Image object.
+     * @param resources  A list of ResourceDetail objects, where each contains the label text and
+     *                   the Image object.
      */
     private void setupStructuredTooltip(HBox targetHBox, List<ResourceDetail> resources) {
         // Create the VBox to hold the resource HBoxes (vertical stacking)
@@ -304,7 +312,8 @@ public class HudComponent extends HBox {
 
         // Add each resource line to the tooltip content VBox
         for (ResourceDetail resource : resources) {
-            tooltipContent.getChildren().add(createResourceHBox(resource.getLabelText(), resource.getImage()));
+            tooltipContent.getChildren()
+                .add(createResourceHBox(resource.getLabelText(), resource.getImage()));
         }
 
         // Create the Tooltip
@@ -318,10 +327,11 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Helper method to create an HBox containing an ImageView and a Label,
-     * mimicking the structure seen in your provided image (horizontal alignment).
+     * Helper method to create an HBox containing an ImageView and a Label, mimicking the structure
+     * seen in your provided image (horizontal alignment).
+     *
      * @param labelText The text for the label (e.g., "1", "2", "3").
-     * @param image The Image object to display.
+     * @param image     The Image object to display.
      * @return An HBox containing the ImageView and Label.
      */
     private HBox createResourceHBox(String labelText, Image image) {
@@ -338,11 +348,61 @@ public class HudComponent extends HBox {
         return resourceBox;
     }
 
+    // ___ InGame Chat ___
+
+    @OnRender(4)
+    public void render_inGame_chat() {
+        // Add a chat component to chatPopup
+//        chatComponent = app.initAndRender(chatComponentProvider.get(),
+//            Map.of("gameID", this.activeGameCache.getGameId()));
+        chatComponent = new Label("Dies ist ein Popup-Label!");
+        chatPopup.getContent().add(chatComponent);
+//        chatPopup.setAutoHide(true);
+
+        chatComponent.setPrefWidth(app.stage().getWidth() * 0.4);
+        chatComponent.setPrefHeight(app.stage().getHeight() * 0.4);
+
+        app.stage().widthProperty().addListener(
+            (obs, oldVal, newVal) -> chatComponent.setPrefWidth(newVal.doubleValue() * 0.4));
+        app.stage().heightProperty().addListener((obs, oldVal, newVal) -> {
+            chatComponent.setPrefHeight(newVal.doubleValue() * 0.4);
+        });
+
+        chatButton.setOnAction(event -> {
+            Bounds bounds = chatButton.localToScreen(chatButton.getBoundsInLocal());
+            double x = bounds.getMinX();
+            double y = bounds.getMaxY(); // directly below button
+//            System.err.println(chatButton);
+//            System.err.println(chatButton.getScene());
+//            System.err.println(chatButton.getScene().getWindow());
+//            chatPopup.show(chatButton.getScene().getWindow(), x, y);
+            chatPopup.show(app.stage(), x, y);
+            System.err.println(
+                "Popup wird bei x= " + x + ", y= " + y + " mit größe " + chatComponent.getWidth()
+                    + " " + chatComponent.getHeight() + " dargestellt. Es hat eine Opazität von "
+                    + chatComponent.getOpacity() + " und sollte sichtbar sein "
+                    + chatComponent.isVisible());
+        });
+
+        chatPopup.setOnShowing(event -> {
+            System.out.println("Popup wird angezeigt (beginnt ...)!");
+        });
+        chatPopup.setOnShown(event -> {
+            System.out.println("Popup ist jetzt sichtbar!");
+        });
+
+        chatPopup.setOnHiding(event -> {
+            System.out.println("Popup beginnt zu verschwinden!");
+        });
+        chatPopup.setOnHidden(event -> {
+            System.out.println("Popup wirklich weg!");
+        });
+    }
+
     // ___ Destroy Logic ___
 
     /**
-     * Called when the component is destroyed.
-     * Disposes of any subscriptions.
+     * Called when the component is destroyed. Disposes of any subscriptions.
      */
     @OnDestroy
     public void destroy() {

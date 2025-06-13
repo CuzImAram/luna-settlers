@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
@@ -42,88 +41,88 @@ public class ChatMessageComponent extends HBox {
     @FXML
     private Label timeLabel;
 
-  @Inject
-  public Subscriber subscriber;
-  @Inject
-  public WebSocketBus webSocketBus;
-  @Inject
-  public TokenProvider tokenProvider;
-  @Inject
-  public UserService userService;
-  @Inject
-  public GameMembersService gameMembersService;
-  @Param("item")
-  public Message message;
-  @Param("game")
-  public Game game;
+    @Inject
+    public Subscriber subscriber;
+    @Inject
+    public WebSocketBus webSocketBus;
+    @Inject
+    public TokenProvider tokenProvider;
+    @Inject
+    public UserService userService;
+    @Inject
+    public GameMembersService gameMembersService;
+    @Param("item")
+    public Message message;
+    @Param("gameID")
+    public String gameID;
 
-  private String color;
-  private User user;
+    private String color;
+    private User user;
 
     @Inject
     public ChatMessageComponent() {
     }
 
-  @OnRender
-  public void renderMessage() {
-    // Resolve sender name via user cache (fallback to ID)
-    String senderId = message.sender();
-    subscriber.subscribe(
-        userService.getUserById(senderId).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(user -> {
-          this.user = user;
-          this.update_Style();
-        }));
-    // resolve game member color
-    subscriber.subscribe(
-        gameMembersService.getGameMemberById(this.game._id(), senderId)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(member -> {
-              this.color = member.color();
-              this.update_Style();
-            }));
-
-    // subscribe to all member changes
-    subscriber.subscribe(
-        webSocketBus.memberEvents(ev -> ev.event().contains(game._id()))
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(ev -> {
-              Member changed = ev.data();
-              // check if this is the member of this message
-              if (changed.userId().equals(senderId)) {
-                this.color = changed.color();
+    @OnRender
+    public void renderMessage() {
+        // Resolve sender name via user cache (fallback to ID)
+        String senderId = message.sender();
+        subscriber.subscribe(
+            userService.getUserById(senderId).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(user -> {
+                this.user = user;
                 this.update_Style();
-              }
-            })
-    );
+            }));
+        // resolve game member color
+        subscriber.subscribe(
+            gameMembersService.getGameMemberById(this.gameID, senderId)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(member -> {
+                    this.color = member.color();
+                    this.update_Style();
+                }));
 
-    // Format creation time to HH:mm:ss
-    String createdAt = message.createdAt();
-    String formattedTime;
-    try {
-      Instant instant = Instant.parse(createdAt);
-      formattedTime = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
-          .format(instant);
-    } catch (DateTimeParseException e) {
-      formattedTime = createdAt;
-    }
-    timeLabel.setText(formattedTime);
-    getChildren().clear();
-    // Bind widths relative to chat container (parent region)
-    if (getParent() instanceof Region) {
-      bindToParent();
-    } else {
-      parentProperty().addListener((obs, oldP, newP) -> {
-        if (newP instanceof Region) {
-          bindToParent();
+        // subscribe to all member changes
+        subscriber.subscribe(
+            webSocketBus.memberEvents(ev -> ev.event().contains(gameID))
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(ev -> {
+                    Member changed = ev.data();
+                    // check if this is the member of this message
+                    if (changed.userId().equals(senderId)) {
+                        this.color = changed.color();
+                        this.update_Style();
+                    }
+                })
+        );
+
+        // Format creation time to HH:mm:ss
+        String createdAt = message.createdAt();
+        String formattedTime;
+        try {
+            Instant instant = Instant.parse(createdAt);
+            formattedTime = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
+                .format(instant);
+        } catch (DateTimeParseException e) {
+            formattedTime = createdAt;
         }
-      });
-    }
-    String ownUserId = tokenProvider.getCurrentUser()._id();
-    if (ownUserId.equals(message.sender())) {
-      getChildren().addAll(spacer, messageBox);
-    } else {
-      getChildren().addAll(messageBox, spacer);
-    }
+        timeLabel.setText(formattedTime);
+        getChildren().clear();
+        // Bind widths relative to chat container (parent region)
+        if (getParent() instanceof Region) {
+            bindToParent();
+        } else {
+            parentProperty().addListener((obs, oldP, newP) -> {
+                if (newP instanceof Region) {
+                    bindToParent();
+                }
+            });
+        }
+        String ownUserId = tokenProvider.getCurrentUser()._id();
+        if (ownUserId.equals(message.sender())) {
+            getChildren().addAll(spacer, messageBox);
+        } else {
+            getChildren().addAll(messageBox, spacer);
+        }
 
     }
 
@@ -132,35 +131,35 @@ public class ChatMessageComponent extends HBox {
         subscriber.dispose();
     }
 
-  /**
-   * Bind this component's width and its message box relative to the parent container width.
-   */
-  private void bindToParent() {
-    Parent p = getParent();
-    if (!(p instanceof Region container)) {
-      return;
+    /**
+     * Bind this component's width and its message box relative to the parent container width.
+     */
+    private void bindToParent() {
+        Parent p = getParent();
+        if (!(p instanceof Region container)) {
+            return;
+        }
+        // ChatMessageComponent width = container width
+        this.prefWidthProperty().unbind();
+        this.prefWidthProperty().bind(container.widthProperty());
+        // Message box ~70% of ChatMessageComponent width
+        messageBox.prefWidthProperty().unbind();
+        messageBox.prefWidthProperty().bind(this.prefWidthProperty().multiply(0.7));
+        messageBox.maxWidthProperty().unbind();
+        messageBox.maxWidthProperty().bind(messageBox.prefWidthProperty());
+        // Wrap text within the message box (accounting for padding)
+        messageText.wrappingWidthProperty().unbind();
+        messageText.wrappingWidthProperty().bind(messageBox.prefWidthProperty().subtract(20));
     }
-    // ChatMessageComponent width = container width
-    this.prefWidthProperty().unbind();
-    this.prefWidthProperty().bind(container.widthProperty());
-    // Message box ~70% of ChatMessageComponent width
-    messageBox.prefWidthProperty().unbind();
-    messageBox.prefWidthProperty().bind(this.prefWidthProperty().multiply(0.7));
-    messageBox.maxWidthProperty().unbind();
-    messageBox.maxWidthProperty().bind(messageBox.prefWidthProperty());
-    // Wrap text within the message box (accounting for padding)
-    messageText.wrappingWidthProperty().unbind();
-    messageText.wrappingWidthProperty().bind(messageBox.prefWidthProperty().subtract(20));
-  }
 
-  private void update_Style() {
-    senderLabel.setText(user.name());
-    if (color != null && !color.equals("null")) {
-      senderLabel.setStyle("-fx-text-fill: " + color + ";");
-    } else {
-      senderLabel.setStyle("-fx-text-fill: white;");
+    private void update_Style() {
+        senderLabel.setText(user.name());
+        if (color != null && !color.equals("null")) {
+            senderLabel.setStyle("-fx-text-fill: " + color + ";");
+        } else {
+            senderLabel.setStyle("-fx-text-fill: white;");
+        }
+        messageText.setText(message.body());
     }
-    messageText.setText(message.body());
-  }
 
 }

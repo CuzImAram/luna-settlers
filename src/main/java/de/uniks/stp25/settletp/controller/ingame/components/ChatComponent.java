@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
@@ -55,8 +54,8 @@ public class ChatComponent extends VBox {
     @FXML
     private Button sendButton;
 
-    @Param("game")
-    public Game game;
+    @Param("gameID")
+    public String gameID;
 
     private final ObservableList<Message> messages = FXCollections.observableArrayList();
 
@@ -69,7 +68,7 @@ public class ChatComponent extends VBox {
     public void onRender() {
         messages.clear();
         subscriber.subscribe(
-            messageService.getMessages("games", game._id())
+            messageService.getMessages("games", gameID)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     messages::addAll,
@@ -78,7 +77,7 @@ public class ChatComponent extends VBox {
         );
         // WebSocket synchronization
         subscriber.subscribe(this.webSocketBus.gameMessageEvents(
-                gameMsgEvent -> gameMsgEvent.event().contains(this.game._id()))
+                gameMsgEvent -> gameMsgEvent.event().contains(this.gameID))
             .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(this::handleEvent, this::handleError)
         );
         // Send on Enter or button click
@@ -86,17 +85,17 @@ public class ChatComponent extends VBox {
         sendButton.setOnAction(e -> sendMessage());
     }
 
-  @OnRender(1)
-  public void renderMessages() {
-    configureListView((App) app,
-        messageListView,
-        messages,
-        message -> app.initAndRender(messageComponentProvider.get(),
-            Map.of("item", message, "game", game)),
-        Comparator.comparing(Message::createdAt),
-        true
-    );
-  }
+    @OnRender(1)
+    public void renderMessages() {
+        configureListView((App) app,
+            messageListView,
+            messages,
+            message -> app.initAndRender(messageComponentProvider.get(),
+                Map.of("item", message, "gameID", gameID)),
+            Comparator.comparing(Message::createdAt),
+            true
+        );
+    }
 
     @OnDestroy
     public void destroy() {
@@ -134,7 +133,7 @@ public class ChatComponent extends VBox {
         if (content.isEmpty()) {
             return;
         }
-        Disposable d = messageService.createMessage("games", game._id(), content)
+        Disposable d = messageService.createMessage("games", gameID, content)
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(
                 sent -> {
