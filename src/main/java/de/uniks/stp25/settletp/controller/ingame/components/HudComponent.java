@@ -12,14 +12,18 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import io.reactivex.rxjava3.core.Scheduler;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -82,6 +86,16 @@ public class HudComponent extends HBox {
     @FXML
     public HBox structureStarbaseHbox;
 
+    //TODO: Remove this after SHOWCASE TEAMMEETING
+    @FXML
+    public Button testButtonAdd;
+    @FXML
+    public Button testButtonSub;
+    @FXML
+    public Button testButtonAddB;
+    @FXML
+    public Button testButtonSubB;
+
     // Store Tooltip instances for dynamic updates
     private Tooltip outpostTooltip;
     private Tooltip hyperlaneTooltip;
@@ -89,6 +103,8 @@ public class HudComponent extends HBox {
 
     // Store previous resource values for diff tooltip
     private Map<Resources, Integer> previousResources;
+    // Store previous building values for diff tooltip
+    private Map<BuildingEnum, Integer> previousBuildings;
 
     // _______ Injects _____________
     @Inject
@@ -204,15 +220,6 @@ public class HudComponent extends HBox {
                 Map<Resources, Integer> newResources = player.resources();
                 Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
 
-                // Show resource change tooltips
-                if (previousResources != null) {
-                    checkAndShowResourceTooltip(resourceHeliumLabel, Resources.ORE, newResources.getOrDefault(Resources.ORE, 0), previousResources.getOrDefault(Resources.ORE, 0));
-                    checkAndShowResourceTooltip(resourceBiofiberLabel, Resources.WOOL, newResources.getOrDefault(Resources.WOOL, 0), previousResources.getOrDefault(Resources.WOOL, 0));
-                    checkAndShowResourceTooltip(resourceCarbonfiberLabel, Resources.LUMBER, newResources.getOrDefault(Resources.LUMBER, 0), previousResources.getOrDefault(Resources.LUMBER, 0));
-                    checkAndShowResourceTooltip(resourceAlloysLabel, Resources.BRICK, newResources.getOrDefault(Resources.BRICK, 0), previousResources.getOrDefault(Resources.BRICK, 0));
-                    checkAndShowResourceTooltip(resourceFoodLabel, Resources.GRAIN, newResources.getOrDefault(Resources.GRAIN, 0), previousResources.getOrDefault(Resources.GRAIN, 0));
-                }
-
                 resourceHeliumLabel.setText(String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
                 resourceBiofiberLabel.setText(String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
                 resourceCarbonfiberLabel.setText(String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
@@ -223,13 +230,29 @@ public class HudComponent extends HBox {
                 structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
                 structureStarbaseLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
 
+                // Show resource change tooltips
+                if (previousResources != null) {
+                    checkAndShowChangeTooltip(resourceHeliumLabel, newResources.getOrDefault(Resources.ORE, 0), previousResources.getOrDefault(Resources.ORE, 0));
+                    checkAndShowChangeTooltip(resourceBiofiberLabel, newResources.getOrDefault(Resources.WOOL, 0), previousResources.getOrDefault(Resources.WOOL, 0));
+                    checkAndShowChangeTooltip(resourceCarbonfiberLabel, newResources.getOrDefault(Resources.LUMBER, 0), previousResources.getOrDefault(Resources.LUMBER, 0));
+                    checkAndShowChangeTooltip(resourceAlloysLabel, newResources.getOrDefault(Resources.BRICK, 0), previousResources.getOrDefault(Resources.BRICK, 0));
+                    checkAndShowChangeTooltip(resourceFoodLabel, newResources.getOrDefault(Resources.GRAIN, 0), previousResources.getOrDefault(Resources.GRAIN, 0));
+                }
+                // Show structure change tooltips
+                if (previousBuildings != null) {
+                    checkAndShowChangeTooltip(structureHyperlaneLabel, buildings.getOrDefault(BuildingEnum.ROAD, 0), previousBuildings.getOrDefault(BuildingEnum.ROAD, 0));
+                    checkAndShowChangeTooltip(structureOutpostLabel, buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0), previousBuildings.getOrDefault(BuildingEnum.SETTLEMENT, 0));
+                    checkAndShowChangeTooltip(structureStarbaseLabel, buildings.getOrDefault(BuildingEnum.CITY, 0), previousBuildings.getOrDefault(BuildingEnum.CITY, 0));
+                }
+
                 // After updating main HUD, refresh tooltip styles
                 if (outpostTooltip != null) updateTooltipResourceStyles(outpostTooltip, player);
                 if (hyperlaneTooltip != null) updateTooltipResourceStyles(hyperlaneTooltip, player);
                 if (starbaseTooltip != null) updateTooltipResourceStyles(starbaseTooltip, player);
 
-                // Update previous resources
+                // Update previous resources and buildings
                 previousResources = new HashMap<>(newResources); // Use a copy
+                previousBuildings = new HashMap<>(buildings);
 
             } else {
                 // Set to "0" if player or their data is null
@@ -243,41 +266,55 @@ public class HudComponent extends HBox {
                 structureOutpostLabel.setText("0");
                 structureStarbaseLabel.setText("0");
                 previousResources = null; // Reset if player data is null
+                previousBuildings = null;
             }
         });
     }
 
-    private void checkAndShowResourceTooltip(Label label, Resources resourceType, int newAmount, int oldAmount) {
+    /**
+     * Checks for a change in value and shows a change tooltip if needed.
+     */
+    private void checkAndShowChangeTooltip(Label label, int newAmount, int oldAmount) {
         int change = newAmount - oldAmount;
         if (change != 0) {
-            showResourceChangeTooltip(label, change);
+            showChangeTooltip(label, change);
         }
     }
 
-    private void showResourceChangeTooltip(Label targetLabel, int changeAmount) {
+    /**
+     * Shows a tooltip indicating the change amount.
+     */
+    private void showChangeTooltip(Label targetLabel, int changeAmount) {
         Tooltip changeTooltip = new Tooltip((changeAmount > 0 ? "+" : "") + changeAmount);
-        changeTooltip.getStyleClass().add("tooltip-resources"); // Apply the specified style
+        changeTooltip.getStyleClass().add("tooltip-resources");
 
-        // Position the tooltip. Showing it relative to the screen or scene might be more reliable.
-        // For simplicity, we'll try to show it near the label.
-        // JavaFX Tooltip positioning can be tricky; this might need adjustment.
-        // We show it at the label's position.
-        // The tooltip will be shown relative to the top-left of the targetLabel.
-        // Adjustments might be needed for better visual positioning (e.g., to the right of the label).
-        // Consider using targetLabel.localToScreen(targetLabel.getBoundsInLocal()) to get screen coordinates.
-        // For now, let's use a simple show that positions it near the node.
+        // Get the bottom center of the label in screen coordinates
+        Point2D labelBottomCenter = targetLabel.localToScreen(
+            targetLabel.getLayoutBounds().getMinX() + targetLabel.getWidth() / 2,
+            targetLabel.getLayoutBounds().getMaxY()
+        );
 
-        // Get screen coordinates of the label to position the tooltip
-        javafx.geometry.Point2D screenCoords = targetLabel.localToScreen(targetLabel.getLayoutBounds().getMaxX(), targetLabel.getLayoutBounds().getMinY());
+        // Show the tooltip at the bottom center of the label (initial X is just labelBottomCenter.getX())
+        changeTooltip.show(
+            targetLabel.getScene().getWindow(),
+            labelBottomCenter.getX(),
+            labelBottomCenter.getY() + 5
+        );
 
-        changeTooltip.show(targetLabel.getScene().getWindow(), screenCoords.getX() + 5, screenCoords.getY() - changeTooltip.getHeight() / 2);
+        // After the tooltip is shown, move it so its center (not top left) is at the label's bottom center
+        Platform.runLater(() -> {
+            double tooltipWidth = changeTooltip.getWidth();
+            double textWidth = changeTooltip.getGraphic() == null ? changeTooltip.getWidth() : changeTooltip.getGraphic().getBoundsInParent().getWidth();
+            // If the tooltip has a graphic, use its width, else fallback to tooltip width
+            double centerOffset = textWidth > 0 ? textWidth / 2 : tooltipWidth / 2;
+            changeTooltip.setX(labelBottomCenter.getX() - centerOffset);
+            ControllerUtil.fadeInTooltip(changeTooltip);
+        });
 
-
-        PauseTransition delay = new PauseTransition(Duration.seconds(3));
-        delay.setOnFinished(event -> changeTooltip.hide());
+        PauseTransition delay = new PauseTransition(Duration.seconds(2));
+        delay.setOnFinished(event -> ControllerUtil.fadeOutTooltip(changeTooltip, changeTooltip::hide));
         delay.play();
     }
-
 
     // ___ Avatar and Name Display Logic _____
 
@@ -348,7 +385,7 @@ public class HudComponent extends HBox {
      * Initializes the tooltips for structure HBoxes.
      */
     @OnRender(3)
-    public void initializePopUp() {
+    public void initializeToolTip() {
         // Ensure resource data is available before setting up tooltips
         if (activeGameCache.getOutpostResourcesCache() == null ||
             activeGameCache.getHyperlaneResourcesCache() == null ||
@@ -400,6 +437,11 @@ public class HudComponent extends HBox {
 
         // Install the Tooltip on the target HBox
         Tooltip.install(targetHBox, currentTooltip);
+
+        // Fade in when shown
+        currentTooltip.setOnShowing(e -> ControllerUtil.fadeInTooltip(currentTooltip));
+        // Fade out when hidden
+        currentTooltip.setOnHiding(e -> ControllerUtil.fadeOutTooltip(currentTooltip, null));
 
         updateTooltipResourceStyles(currentTooltip, activeGameCache.currentPlayerProperty().get());
     }
@@ -497,5 +539,75 @@ public class HudComponent extends HBox {
     public void destroy() {
         subscriber.dispose();
     }
-}
 
+    //TODO: Remove this after SHOWCASE TEAMMEETING
+
+    @OnRender(4)
+    public void setupTestButtons() {
+        if (testButtonAdd != null) {
+            testButtonAdd.setOnAction(e -> modifyCurrentPlayerResources(1));
+        }
+        if (testButtonSub != null) {
+            testButtonSub.setOnAction(e -> modifyCurrentPlayerResources(-1));
+        }
+        if (testButtonAddB != null) {
+            testButtonAddB.setOnAction(e -> modifyCurrentPlayerBuildings(1));
+        }
+        if (testButtonSubB != null) {
+            testButtonSubB.setOnAction(e -> modifyCurrentPlayerBuildings(-1));
+        }
+    }
+
+    private void modifyCurrentPlayerResources(int delta) {
+        Player player = activeGameCache.currentPlayerProperty().get();
+        if (player == null || player.resources() == null) return;
+        Map<Resources, Integer> newResources = new HashMap<>(player.resources());
+        List<Resources> newResourcesList = Arrays.asList(
+            Resources.ORE, Resources.WOOL
+        );
+        Random random = new Random();
+        for (Resources res : newResourcesList) {
+            if (res == Resources.UNKOWN) continue;
+            int oldVal = newResources.getOrDefault(res, 0);
+            int randomAmount = random.nextInt(5) + 1; // random number between 1 and 5
+            int newVal = delta > 0 ? oldVal + randomAmount : Math.max(0, oldVal - randomAmount);
+            newResources.put(res, newVal);
+        }
+        Player updated = new Player(
+            player.gameId(),
+            player.userId(),
+            player.color(),
+            player.foundingRoll(),
+            newResources,
+            player.remainingBuildings()
+        );
+        // Update the current player in the cache
+        activeGameCache.currentPlayerProperty().set(updated);
+    }
+
+    private void modifyCurrentPlayerBuildings(int delta) {
+        Player player = activeGameCache.currentPlayerProperty().get();
+        if (player == null || player.remainingBuildings() == null) return;
+        Map<BuildingEnum, Integer> newBuildings = new HashMap<>(player.remainingBuildings());
+        List<BuildingEnum> buildingList = Arrays.asList(
+            BuildingEnum.ROAD, BuildingEnum.SETTLEMENT, BuildingEnum.CITY
+        );
+        Random random = new Random();
+        for (BuildingEnum b : buildingList) {
+            int oldVal = newBuildings.getOrDefault(b, 0);
+            int randomAmount = random.nextInt(2) + 1; // random number between 1 and 2
+            int newVal = delta > 0 ? oldVal + randomAmount : Math.max(0, oldVal - randomAmount);
+            newBuildings.put(b, newVal);
+        }
+        Player updated = new Player(
+            player.gameId(),
+            player.userId(),
+            player.color(),
+            player.foundingRoll(),
+            player.resources(),
+            newBuildings
+        );
+        // Update the current player in the cache
+        activeGameCache.currentPlayerProperty().set(updated);
+    }
+}
