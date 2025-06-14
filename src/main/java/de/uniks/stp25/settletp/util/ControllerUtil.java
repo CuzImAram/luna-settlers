@@ -30,6 +30,7 @@ public class ControllerUtil {
 
     /**
      * @param event    Event to subscribe changes
+     * @param onEvent  What to do for all events (e.g. log message)
      * @param onAdd    What to do, if a create Event is sent
      * @param onUpdate What to do, if an update Event is sent
      * @param onRemove What to do, if a remove Event is sent
@@ -38,10 +39,11 @@ public class ControllerUtil {
      * @return Disposable to dispose
      */
     public static <T> Disposable subscribeEvent(Observable<Event<T>> event,
-        Consumer<Event<T>> onAdd, Consumer<Event<T>> onUpdate, Consumer<Event<T>> onRemove,
-        Consumer<Throwable> onError) {
+        Consumer<Event<T>> onEvent, Consumer<Event<T>> onAdd, Consumer<Event<T>> onUpdate,
+        Consumer<Event<T>> onRemove, Consumer<Throwable> onError) {
         return event.observeOn(FulibFxApp.FX_SCHEDULER).subscribe(evt -> {
                 if (evt != null && evt.data() != null) {
+                    onEvent.accept(evt);
                     if (evt.event().contains("created")) {
                         onAdd.accept(evt);
                     } else if (evt.event().contains("updated")) {
@@ -52,6 +54,22 @@ public class ControllerUtil {
                 }
             }, onError::accept
         );
+    }
+
+    /**
+     * @param event    Event to subscribe changes
+     * @param onAdd    What to do, if a create Event is sent
+     * @param onUpdate What to do, if an update Event is sent
+     * @param onRemove What to do, if a remove Event is sent
+     * @param onError  What to do, if an error occurs
+     * @param <T>      EventType (e.g. User, Game)
+     * @return Disposable to dispose
+     */
+    public static <T> Disposable subscribeEvent(Observable<Event<T>> event,
+        Consumer<Event<T>> onAdd, Consumer<Event<T>> onUpdate, Consumer<Event<T>> onRemove,
+        Consumer<Throwable> onError) {
+        return subscribeEvent(event, evt -> {
+        }, onAdd, onUpdate, onRemove, onError);
     }
 
     /**
