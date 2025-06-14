@@ -37,6 +37,7 @@ public class ActiveGameService {
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
+    private record NeighborCheck(int q, int r, int side) {}
     // _______ ObservableLists _____
 
     /**
@@ -66,7 +67,6 @@ public class ActiveGameService {
                 log.info("AGS", "Expected move changed: {}", first);
             }
         });
-        initializeRessourceRecord();
     }
 
     // Handles expected moves based on the current game state and player.
@@ -208,13 +208,80 @@ public class ActiveGameService {
         );
     }
 
-    public void getBuildingHitBoxes(BuildingEnum buildingType){
-        switch (buildingType) {
-            case CITY -> {}
-            case ROAD -> {}
-            case SETTLEMENT -> {}
-        }
+    public boolean validateRoadPlacement(
+            int x,
+            int y,
+            int z,
+            int side,
+            BuildingEnum buildingType
+    ) {
+        if (buildingType != BuildingEnum.ROAD) return false;
+
+        int q = x;
+        int r = z;
+
+        List<NeighborCheck> neighborChecks = List.of(
+                new NeighborCheck(q + 1, r - 1, side + 3),
+                new NeighborCheck(q + 1, r,     side + 4),  // +1 r, +3 side → +1 r = (r-1)+1
+                new NeighborCheck(q + 1, r - 1, side + 4),  // reuse q+1, r-1 with +4
+                new NeighborCheck(q,     r + 1, side - 3),
+                new NeighborCheck(q,     r + 1, side + 8),  // -3 + 11 = +8
+                new NeighborCheck(q + 1, r,     side + 4)   // r+1 -1 = r → already done above
+        );
+
+        String ownPlayerId = activeGameCache.getOwnPlayer().userId();
+
+        return activeGameCache.getBuildings().stream().anyMatch(building ->
+                neighborChecks.stream().anyMatch(nc ->
+                        building.x() == nc.q() &&
+                                building.z() == nc.r() &&
+                                building.side() == (nc.side() % 6 + 6) % 6 && // normalize side
+                                building.owner().equals(ownPlayerId)
+                )
+        );
     }
+
+
+    public boolean validateBuildingPlacement(
+            int x,
+            int y,
+            int z,
+            int side,
+            BuildingEnum buildingType
+    ) {
+        if(!(buildingType.equals(BuildingEnum.CITY) || buildingType.equals(BuildingEnum.SETTLEMENT))) {
+            return false;
+        }
+        int q = x;
+        int r = z;
+
+        List<NeighborCheck> conflictingPositions = switch (side) {
+            case 0 -> List.of(
+                    new NeighborCheck(q + 1, r - 2, 6),
+                    new NeighborCheck(q + 1, r - 1, 6),
+                    new NeighborCheck(q,     r - 1, 6)
+            );
+            case 6 -> List.of(
+                    new NeighborCheck(q,     r + 1, 0),
+                    new NeighborCheck(q - 1, r + 1, 0),
+                    new NeighborCheck(q - 1, r,     0)
+            );
+            default -> List.of(); // No conflicts for other sides
+        };
+
+        for (Building building : activeGameCache.getBuildings()) {
+            for (NeighborCheck conflict : conflictingPositions) {
+                if (building.x() == conflict.q() &&
+                        building.z() == conflict.r() &&
+                        building.side() == conflict.side()) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
 
 
 
@@ -235,6 +302,10 @@ public class ActiveGameService {
         int side,
         BuildingEnum buildingType
     ) {
+        if(!validateBuildingPlacement(x, y, z, side, buildingType) && !buildingType.equals(BuildingEnum.ROAD)) {
+            log.error("AGS", "Invalid building placement at coordinates: {}, {}, {}, side: {}, type: {}", x, y, z, side, buildingType);
+            return;
+        }
         subscriber.subscribe(
             this.pioneersService.move(
                     this.activeGameCache.getGameId(),

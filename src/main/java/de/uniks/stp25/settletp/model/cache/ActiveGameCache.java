@@ -516,6 +516,10 @@ public class ActiveGameCache {
             );
     }
 
+    public Player getOwnPlayer() {
+        return ownPlayer.get();
+    }
+
     /**
      * Sets up listeners to update the currentPlayer property whenever the logged-in user or the
      * players list changes.
