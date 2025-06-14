@@ -434,7 +434,6 @@ public class MainLobbyController extends SimpleController {
 
 
     /**
-     *
      * filter after the substring in the searchField and updates with upcoming games
      */
     public void filterList(FilteredList<Game> filteredList) {

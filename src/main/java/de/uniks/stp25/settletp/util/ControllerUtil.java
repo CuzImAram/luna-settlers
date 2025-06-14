@@ -44,11 +44,9 @@ public class ControllerUtil {
                 if (evt != null && evt.data() != null) {
                     if (evt.event().contains("created")) {
                         onAdd.accept(evt);
-                    }
-                    if (evt.event().contains("updated")) {
+                    } else if (evt.event().contains("updated")) {
                         onUpdate.accept(evt);
-                    }
-                    if (evt.event().contains("deleted")) {
+                    } else if (evt.event().contains("deleted")) {
                         onRemove.accept(evt);
                     }
                 }

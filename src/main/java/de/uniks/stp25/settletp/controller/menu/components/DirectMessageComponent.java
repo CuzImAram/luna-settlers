@@ -241,7 +241,8 @@ public class DirectMessageComponent extends AnchorPane {
         }
         subscriber.subscribe(
             subscribeEvent(
-                this.webSocketBus.messageEvents(messageEvent -> messageEvent.event().contains(this.groupID)),
+                this.webSocketBus.messageEvents(
+                    messageEvent -> messageEvent.event().contains(this.groupID)),
                 addEvt -> {
                     if (messages.stream().noneMatch(m -> m._id().equals(addEvt.data()._id()))) {
                         Platform.runLater(() -> {
@@ -254,7 +255,8 @@ public class DirectMessageComponent extends AnchorPane {
                                 });
 
                             } catch (IllegalArgumentException e) {
-                                logger.error("Tried to add duplicate message: {}", addEvt.data()._id());
+                                logger.error("Tried to add duplicate message: {}",
+                                    addEvt.data()._id());
                             }
                         });
                     }

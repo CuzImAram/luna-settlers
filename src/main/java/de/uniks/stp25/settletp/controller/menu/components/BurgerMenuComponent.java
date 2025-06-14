@@ -425,10 +425,9 @@ public class BurgerMenuComponent extends VBox {
                     },
                     removeEvt -> friends.removeIf(f -> f._id().equals(removeEvt.data()._id())),
                     error -> log.error("WS", "WebSocket error", error)
-                    )
+                )
             );
         }
-
 
         var messageEventsObservable = this.webSocketBus.messageEvents(
             messageEvent -> messageEvent.event().endsWith("created"));

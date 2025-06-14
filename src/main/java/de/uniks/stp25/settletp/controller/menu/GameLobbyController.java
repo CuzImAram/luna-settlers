@@ -163,7 +163,8 @@ public class GameLobbyController extends SimpleController {
                 .orElse(null);
         }, throwable -> ErrorHandler.create().handle(throwable)));
         disposables.subscribe(
-            subscribeEvent(this.webSocketBus.memberEvents(memberEvent -> memberEvent.event().contains(this.game._id())),
+            subscribeEvent(this.webSocketBus.memberEvents(
+                    memberEvent -> memberEvent.event().contains(this.game._id())),
                 addEvt -> {
                     if (!playerList.contains(addEvt.data())) {
                         playerList.add(addEvt.data());
@@ -192,7 +193,8 @@ public class GameLobbyController extends SimpleController {
                     }
                 },
                 error -> {
-                    log.error("GameLobby", "GameLobbyController.manageMemberList: WebSocket error: {}",
+                    log.error("GameLobby",
+                        "GameLobbyController.manageMemberList: WebSocket error: {}",
                         error);
                     ErrorHandler.create().handle(error);
                 }
@@ -215,7 +217,8 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", evt.data()));
+                            app.show("/login/mainLobby/gameLobby/inGame",
+                                Map.of("game", evt.data()));
                         }
                     },
                     throwable -> {
