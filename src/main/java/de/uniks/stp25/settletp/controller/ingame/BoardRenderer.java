@@ -384,7 +384,7 @@ public final class BoardRenderer {
                 } else {
                     // edgeIdx 0,2,4 → use neighbour tile in that direction and the opposite edge
                     // (edgeIdx + 3) % 6, which is guaranteed to be in {1,3,5}
-                    int dir = edgeIdx;
+                    int dir = Math.floorMod(1 - edgeIdx, 6); // neighbor direction matching this edge
                     de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
                         new de.uniks.stp25.settletp.util.HexGridUtil.Axial(info.tile.x(),
                             info.tile.z());

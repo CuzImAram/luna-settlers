@@ -178,13 +178,31 @@ public final class BoardRendererOptimized {
         for (Pos p : positions) {
             Point2D center = new Point2D(p.cx + offsetX, p.cy + offsetY);
             Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
-            for (int edgeIdx : new int[]{1, 3, 5}) {
+            for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
                 int apiSide = HexGridUtil.edgeIndexToApiSide(edgeIdx);
+
+                int targetEdgeIdx = edgeIdx;
+                int tx = p.tile.x();
+                int ty = -tx - p.tile.z();
+                int tz = p.tile.z();
+
                 if (apiSide < 0) {
-                    continue;
+                    // remap to neighbour so we use opposite valid edge index (1,3,5)
+                    targetEdgeIdx = (edgeIdx + 3) % 6; // opposite
+                    apiSide = HexGridUtil.edgeIndexToApiSide(targetEdgeIdx);
+                    if (apiSide < 0) {
+                        continue; // should not happen
+                    }
+
+                    int dir = Math.floorMod(1 - edgeIdx, 6);
+                    HexGridUtil.Axial axial = new HexGridUtil.Axial(p.tile.x(), p.tile.z());
+                    HexGridUtil.Axial neighbour = HexGridUtil.getNeighbors(axial).get(dir);
+                    tx = neighbour.q;
+                    tz = neighbour.r;
+                    ty = -tx - tz;
                 }
 
-                String edgeKey = edgeKey(p.tile.x(), p.tile.y(), p.tile.z(), apiSide);
+                String edgeKey = edgeKey(tx, ty, tz, apiSide);
                 usedEdgeKeys.add(edgeKey);
 
                 // obtain or create component
@@ -230,6 +248,9 @@ public final class BoardRendererOptimized {
                     }
                     rc.setLayoutX(edgeCenter.getX());
                     rc.setLayoutY(edgeCenter.getY());
+
+                    // store tile coords + side as in original renderer so controller previews work
+                    rc.setUserData(new int[]{tx, ty, tz, apiSide});
                 }
             }
         }
