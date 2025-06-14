@@ -369,7 +369,19 @@ public class InGameController extends SimpleController {
                         "founding-road-1";
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
-                    deactivateRoadPreview();
+
+                    // Optimistisch sofort anzeigen: konfigurieren als sichtbare Straße
+                    // Zeige vorhandene Vorschau als permanente Straße
+                    rc.setShowRoad(true);
+                    rc.render();
+
+                    // Deaktivieren der übrigen Previews, damit keine weitere Straße gewählt werden
+                    roadPreviewActive = false;
+                    for (javafx.scene.Node n2 : boardPane.getChildren()) {
+                        if (n2 instanceof RoadComponent rcOther && rcOther != rc) {
+                            rcOther.disablePreview();
+                        }
+                    }
                     evt.consume();
                 });
                 enabled++;
@@ -379,6 +391,17 @@ public class InGameController extends SimpleController {
     }
 
     private void deactivateRoadPreview() {
+        deactivateRoadPreview(true);
+    }
+
+    /**
+     * Disables all road previews.
+     *
+     * @param rerender If {@code true}, the board is re-rendered afterwards to remove any remaining
+     *                 preview outlines. Set to {@code false} when an optimistic road visualisation
+     *                 was drawn so the board remains unchanged until the server update arrives.
+     */
+    private void deactivateRoadPreview(boolean rerender) {
         if (!roadPreviewActive) {
             return;
         }
@@ -390,8 +413,10 @@ public class InGameController extends SimpleController {
         }
         log.info("Preview", "Road preview disabled");
 
-        // Trigger a rerender without the preview visuals so the board state is clean.
-        renderBoard();
+        if (rerender) {
+            // Trigger a rerender without the preview visuals so the board state is clean.
+            renderBoard();
+        }
     }
 
     private void activateSettlementPreview() {
