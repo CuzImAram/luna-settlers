@@ -137,7 +137,7 @@ public class GameLobbyController extends SimpleController {
     public void render() {
         toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
-        app.stage().setMaximized(true);
+        //app.stage().setMaximized(true);
     }
 
     @OnInit
@@ -213,7 +213,8 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", evt.data()));
+                            app.show("/login/mainLobby/gameLobby/inGame",
+                                Map.of("game", evt.data()));
                         }
                     },
                     throwable -> {
@@ -291,19 +292,20 @@ public class GameLobbyController extends SimpleController {
                             // Nur senden, falls eine gültige Farbe vorliegt (nicht null)
                             String usedColor = this.color != null ? this.color : m.color();
                             if (usedColor == null || usedColor.isBlank()) {
-                                log.warn("GameLobbyController", "Kein gültiger Farbwert für Member-Patch, überspringe Update");
+                                log.warn("GameLobbyController",
+                                    "Kein gültiger Farbwert für Member-Patch, überspringe Update");
                                 return;
                             }
                             disposables.subscribe(
                                 gameMembersService.updateGameMember(
-                                    newVal._id(),
-                                    currentUserId,
-                                    new UpdateMemberDto(true, usedColor)
-                                )
-                                .subscribe(
-                                    updated -> {/* noop – wird per WebSocket-Event aktualisiert */},
-                                    ErrorHandler.create()::handle
-                                )
+                                        newVal._id(),
+                                        currentUserId,
+                                        new UpdateMemberDto(true, usedColor)
+                                    )
+                                    .subscribe(
+                                        updated -> {/* noop – wird per WebSocket-Event aktualisiert */},
+                                        ErrorHandler.create()::handle
+                                    )
                             );
                         });
                 }

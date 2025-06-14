@@ -106,7 +106,7 @@ public class RoadComponent extends BoardElementComponent {
     private void attachPreviewHandlers() {
         // attach only once
         if (getOnMouseEntered() == null) {
-            logger.debug("Preview", "Attaching hover handlers for preview (component-wide)");
+            //logger.debug("Preview", "Attaching hover handlers for preview (component-wide)");
 
             setOnMouseEntered(e -> {
                 if (previewEnabled && !showRoad) {

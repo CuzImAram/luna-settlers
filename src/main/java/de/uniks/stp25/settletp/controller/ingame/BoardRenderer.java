@@ -231,53 +231,169 @@ public final class BoardRenderer {
         Map<String, VertexInfo> vertices = new HashMap<>();
         List<EdgeInfo> edges = new ArrayList<>();
 
+        // Helper to ensure unique edge hitboxes only once for each board edge
+        java.util.Set<String> edgeKeys = new java.util.HashSet<>();
+
         for (RenderInfo info : renderInfos) {
             double cx = info.cx + offsetX;
             double cy = info.cy + offsetY;
 
             Point2D center = new Point2D(cx, cy);
 
-            // --- vertices (corners 0 and 3 swapped) ---
+            /* ------------------------------- vertices ----------------------------------- */
+            // Handle all six corners but map them so that every unique board vertex is represented
+            // exactly once using a valid API side (0 or 6). Depending on the corner, this may
+            // require referencing one of the adjacent hexes (which might be outside the loaded
+            // tile list) so that the chosen corner index is either 0 (top) or 3 (bottom).
+
             javafx.geometry.Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
-            for (int ci : new int[]{0, 3}) {
-                javafx.geometry.Point2D corner = corners[ci];
+
+            for (int cornerIdx = 0; cornerIdx < 6; cornerIdx++) {
+                javafx.geometry.Point2D corner = corners[cornerIdx];
                 double vx = corner.getX();
                 double vy = corner.getY();
                 String key = String.format("%d_%d", Math.round(vx), Math.round(vy));
+
+                // Already processed via another tile -> skip
+                if (vertices.containsKey(key)) {
+                    continue;
+                }
+
+                // Determine which tile coordinate and corner index (0 or 3) to use so that the
+                // resulting side value is valid (0 or 6).
+                int targetCornerIdx; // 0 or 3
+                int targetTileX, targetTileY, targetTileZ;
+
+                if (cornerIdx == 0 || cornerIdx == 3) {
+                    // Already valid – keep current tile and corner index
+                    targetCornerIdx = cornerIdx;
+                    targetTileX = info.tile.x();
+                    targetTileY = info.tile.y();
+                    targetTileZ = info.tile.z();
+                } else {
+                    // Map other corner indices to a neighbouring tile where the same vertex is
+                    // represented as top (0) or bottom (3).
+
+                    // Offsets for axial coordinates (q,r) in clockwise order starting at East (0)
+                    de.uniks.stp25.settletp.util.HexGridUtil.Axial[] dirs =
+                        new de.uniks.stp25.settletp.util.HexGridUtil.Axial[]{
+                            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(+1, 0),  // 0: E
+                            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(+1, -1), // 1: NE
+                            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(0, -1),  // 2: NW
+                            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(-1, 0),  // 3: W
+                            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(-1, +1), // 4: SW
+                            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(0, +1)   // 5: SE
+                        };
+
+                    // Determine neighbour direction + target corner based on the current corner
+                    // index. The mapping was derived empirically so that each vertex ends up with
+                    // a valid API side (0 or 6).
+                    int dir;  // neighbour direction index 0..5
+                    if (cornerIdx == 1) {
+                        dir = 5;            // SE
+                        targetCornerIdx = 3; // bottom
+                    } else if (cornerIdx == 2) {
+                        dir = 1;            // NE
+                        targetCornerIdx = 0; // top
+                    } else if (cornerIdx == 4) {
+                        dir = 2;            // NW
+                        targetCornerIdx = 0; // top
+                    } else { // cornerIdx == 5
+                        dir = 4;            // SW
+                        targetCornerIdx = 3; // bottom
+                    }
+
+                    de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+                        new de.uniks.stp25.settletp.util.HexGridUtil.Axial(info.tile.x(),
+                            info.tile.z());
+                    de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
+                        de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(dir);
+
+                    int tx = neighbour.q;
+                    int tz = neighbour.r;
+                    int ty = -tx - tz;
+
+                    targetTileX = tx;
+                    targetTileY = ty;
+                    targetTileZ = tz;
+                }
+
                 vertices.putIfAbsent(key,
-                    new VertexInfo(vx, vy,
-                        info.tile.x(), info.tile.y(), info.tile.z(), ci));
+                    new VertexInfo(vx, vy, targetTileX, targetTileY, targetTileZ, targetCornerIdx));
             }
 
-            // --- edges (only own three: 3,7,11 o'clock internal indices 1,3,5) ---
-            for (int edgeIdx : new int[]{1, 3, 5}) {
+            /* ------------------------------- edges -------------------------------------- */
+            // Handle all six edges but map them so that each unique road position is represented
+            // exactly once using a valid API side (3, 7, or 11). Similar to the vertex handling
+            // above, this may require referencing the neighbouring tile for the “invalid” edge
+            // indices 0, 2, 4.
+
+            for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
                 Point2D edgeCenter = HexGridUtil.getEdgeCenter(center, hexSize, edgeIdx);
                 double ex = edgeCenter.getX();
                 double ey = edgeCenter.getY();
 
+                // Use the two adjacent corners to derive the line orientation (regardless of which
+                // tile/edgeIndex will finally be used for the userData).
                 Point2D a = corners[edgeIdx];
                 Point2D b = corners[(edgeIdx + 1) % 6];
                 double orientation = Math.toDegrees(
                     Math.atan2(b.getY() - a.getY(), b.getX() - a.getX()));
 
                 // Slightly move the edge center outward along its normal so the road preview and
-                // placed road line lie perfectly centered on the visible hex border. Necessary
-                // mainly for the slanted edges (edgeIdx 3 & 5).
+                // placed road line lie perfectly centred on the visible hex border. This mirrors
+                // the previous behaviour where adjustments were only required for edgeIdx 3 & 5.
+                // We keep the same logic for those two indices so the visual appearance stays
+                // unchanged.
                 if (edgeIdx == 3 || edgeIdx == 5) {
                     double normalX = -Math.sin(Math.toRadians(orientation));
                     double normalY = Math.cos(Math.toRadians(orientation));
                     double shift = HexTileComponent.BORDER_WIDTH / 2.0;
-                    // For edgeIdx 3 (11 o'clock) the outward normal points towards the border –
-                    // we need the inverse direction to move the road towards the tile centre so it
-                    // visually overlaps the hex outline instead of sitting next to it.
                     if (edgeIdx == 3) {
                         shift = -shift;
                     }
                     ex += normalX * shift;
                     ey += normalY * shift;
                 }
+
+                // Determine which tile coordinate and edge index (1,3,5) to use.
+                int targetEdgeIdx;
+                int targetTileX, targetTileY, targetTileZ;
+
+                if (edgeIdx == 1 || edgeIdx == 3 || edgeIdx == 5) {
+                    // Already valid – keep current tile
+                    targetEdgeIdx = edgeIdx;
+                    targetTileX = info.tile.x();
+                    targetTileY = info.tile.y();
+                    targetTileZ = info.tile.z();
+                } else {
+                    // edgeIdx 0,2,4 → use neighbour tile in that direction and the opposite edge
+                    // (edgeIdx + 3) % 6, which is guaranteed to be in {1,3,5}
+                    int dir = edgeIdx;
+                    de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+                        new de.uniks.stp25.settletp.util.HexGridUtil.Axial(info.tile.x(),
+                            info.tile.z());
+                    de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
+                        de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(dir);
+
+                    int tx = neighbour.q;
+                    int tz = neighbour.r;
+                    int ty = -tx - tz;
+
+                    targetTileX = tx;
+                    targetTileY = ty;
+                    targetTileZ = tz;
+                    targetEdgeIdx = (edgeIdx + 3) % 6; // now 1,3,5
+                }
+
+                // Deduplicate – if we already added an edge at this pixel centre, skip.
+                String eKey = String.format("%d_%d", Math.round(ex), Math.round(ey));
+                if (!edgeKeys.add(eKey)) {
+                    continue;
+                }
+
                 edges.add(new EdgeInfo(ex, ey, orientation,
-                    info.tile.x(), info.tile.y(), info.tile.z(), edgeIdx));
+                    targetTileX, targetTileY, targetTileZ, targetEdgeIdx));
             }
         }
 

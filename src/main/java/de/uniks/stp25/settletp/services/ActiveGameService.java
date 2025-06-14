@@ -4,10 +4,10 @@ import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.ArrayList;
@@ -150,9 +150,11 @@ public class ActiveGameService {
         ).blockingSubscribe(
             move -> {
                 log.info("AGS", "Building created successfully");
+                Dialog.success("Building", "Building created successfully: {}", building);
             },
             throwable -> {
                 log.error("AGS", "Error creating building: {}", throwable);
+                Dialog.error(throwable, "Error creating building: " + building);
             }
         );
     }
@@ -187,32 +189,6 @@ public class ActiveGameService {
     }
 
     // _______ Functions _____________
-
-    public void createBuilding(
-        int x,
-        int y,
-        int z,
-        int side,
-        BuildingEnum buildingType
-    ) {
-        subscriber.subscribe(
-            this.pioneersService.move(
-                    this.activeGameCache.getGameId(),
-                    "build",
-                    new CreateBuildingDto(x, y, z, side, buildingType
-                    )
-                )
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    move -> {
-                        log.info("AGS", "Building created successfully: {}", move);
-                    },
-                    throwable -> {
-                        log.error("AGS", "Error creating building: {}", throwable);
-                    }
-                )
-        );
-    }
 
     public void rollDice() {
         subscriber.subscribe(
