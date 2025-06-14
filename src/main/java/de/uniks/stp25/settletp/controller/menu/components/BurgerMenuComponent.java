@@ -1,9 +1,10 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+
 import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.AuthService;
@@ -385,11 +386,24 @@ public class BurgerMenuComponent extends VBox {
 
         if (userEventsObservable != null) {
             subscriber.subscribe(
-                userEventsObservable
-                    .observeOn(fx_Scheduler)
-                    .subscribe(this::handleUserEvent,
-                        error -> log.error("Error in user update listener", String.valueOf(error))
-                    )
+                subscribeEvent(
+                    userEventsObservable,
+                    addEvt -> {
+                        if (users.stream().noneMatch(u -> u._id().equals(addEvt.data()._id()))) {
+                            users.add(addEvt.data());
+                        }
+                    },
+                    updateEvt -> {
+                        for (int i = 0; i < users.size(); i++) {
+                            if (users.get(i)._id().equals(updateEvt.data()._id())) {
+                                users.set(i, updateEvt.data());
+                                break;
+                            }
+                        }
+                    },
+                    removeEvt -> users.removeIf(u -> u._id().equals(removeEvt.data()._id())),
+                    error -> log.error("Error in user update listener", String.valueOf(error))
+                )
             );
         }
 
@@ -398,12 +412,23 @@ public class BurgerMenuComponent extends VBox {
 
         if (friendEventsObservable != null) {
             subscriber.subscribe(
-                friendEventsObservable
-                    .observeOn(fx_Scheduler)
-                    .subscribe(this::handleFriendEvent
+                subscribeEvent(
+                    friendEventsObservable,
+                    addEvt -> {
+                        if (friends.stream().noneMatch(f -> f._id().equals(addEvt.data()._id()))) {
+                            friends.add(addEvt.data());
+                        }
+                    },
+                    updateEvt -> {
+                        friends.removeIf(f -> f._id().equals(updateEvt.data()._id()));
+                        friends.add(updateEvt.data());
+                    },
+                    removeEvt -> friends.removeIf(f -> f._id().equals(removeEvt.data()._id())),
+                    error -> log.error("WS", "WebSocket error", error)
                     )
             );
         }
+
 
         var messageEventsObservable = this.webSocketBus.messageEvents(
             messageEvent -> messageEvent.event().endsWith("created"));
@@ -535,54 +560,6 @@ public class BurgerMenuComponent extends VBox {
 
             friendListComponent.prepare();
             friendListComponent.setButtons();
-        }
-    }
-
-    private void handleUserEvent(Event<User> user) {
-        if (user == null || user.data() == null) {
-            return;
-        }
-        if (user.event().contains("created")) {
-            boolean exists = users.stream()
-                .anyMatch(u -> u._id().equals(user.data()._id()));
-            if (!exists) {
-                users.add(user.data());
-            }
-        }
-        if (user.event().contains("updated")) {
-            for (int i = 0; i < users.size(); i++) {
-                if (users.get(i)._id().equals(user.data()._id())) {
-                    users.set(i, user.data());
-                    break;
-                }
-            }
-        }
-        if (user.event().contains("deleted")) {
-            users.removeIf(u -> u._id().equals(user.data()._id()));
-        }
-    }
-
-    private void handleFriendEvent(Event<Friend> friendEvent) {
-        if (friendEvent == null || friendEvent.data() == null) {
-            return;
-        }
-
-        if (friendEvent.event().contains("created")) {
-            boolean exists = friends.stream()
-                .anyMatch(f -> f._id().equals(friendEvent.data()._id()));
-            if (!exists) {
-                friends.add(friendEvent.data());
-            }
-        }
-        if (friendEvent.event().contains("updated")) {
-            // remove the old entry and add the updated one to fire proper
-            // ListChange events that also trigger FilteredList refresh in
-            // FriendListComponent.
-            friends.removeIf(f -> f._id().equals(friendEvent.data()._id()));
-            friends.add(friendEvent.data());
-        }
-        if (friendEvent.event().contains("deleted")) {
-            friends.removeIf(f -> f._id().equals(friendEvent.data()._id()));
         }
     }
 }
