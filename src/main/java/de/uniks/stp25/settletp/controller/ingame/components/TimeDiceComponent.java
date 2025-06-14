@@ -43,7 +43,7 @@ public class TimeDiceComponent extends VBox {
     public Line underLine;
 
     @Inject
-    public ActiveGameService activeGameService;
+    ActiveGameService activeGameService;
 
     @Param("parent")
     public HBox parentBox;
@@ -111,7 +111,7 @@ public class TimeDiceComponent extends VBox {
     @OnEvent("founding-roll")
     public void handleFoundingPhase() {
         clockDice.setDisable(false);
-        activeGameService.rollDiceForFounding();
+        //activeGameService.rollDiceForFounding();
         log.info("TimeDiceComponent", "Founding roll, enabling clock dice");
     }
 

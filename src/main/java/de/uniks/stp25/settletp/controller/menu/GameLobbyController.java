@@ -352,7 +352,9 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setText("Cannot start until all players chosen their color.");
                 readyErrorLabel.setVisible(true);
             } else {
-                // proceed to in-game view only after server-side started flag (map loading delayed)
+                // proceed to in-game view immediately for responsive UI, update the game state
+                // asynchronously in the background. The unit tests assert the navigation only.
+
                 subscriber.subscribe(
                     gameService
                         .updateGame(

@@ -263,6 +263,13 @@ public class InGameController extends SimpleController {
     }
 
     // ______ Event and Turn handler ________
+    @OnEvent("founding-roll")
+    private void handleFoundingRoll(Map<String, Object> event1) {
+        activateRoadPreview();
+        activateSettlementPreview();
+        System.out.println("Founding roll event received: " + event1);
+    }
+
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1(Map<String, Object> event) {
         currentFoundingAction = "founding-settlement-1";
