@@ -11,6 +11,8 @@ import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
+import de.uniks.stp25.settletp.controller.ingame.BoardRendererOptimized;
+import de.uniks.stp25.settletp.controller.ingame.BoardRenderer;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
@@ -166,11 +168,13 @@ public class InGameController extends SimpleController {
         // sync with the authoritative game state.
         activeGameCache.getBuildings()
             .addListener((javafx.collections.ListChangeListener<Building>) change -> {
-                // multiple changes might be batched – a single rerender at the end is enough
+                // Ein Render-Aufruf am Ende genügt.  Verwenden Platform.runLater, um sicherzustellen,
+                // dass mögliche nachfolgende ListChangeEvents (z. B. zuerst "created", dann
+                // "updated") gebündelt sind und BoardRenderer nur einmal läuft.
                 while (change.next()) {
-                    // ignore specifics, just rerender after modifications
+                    // intentionally empty – we only need the notification
                 }
-                renderBoard();
+                javafx.application.Platform.runLater(this::renderBoard);
             });
 
         if (activeGameCache.getMap().get() != null) {
@@ -226,6 +230,7 @@ public class InGameController extends SimpleController {
                     int side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-road-1";
+                    log.info("Place", "Request road ({},{},{}) side {} action {}", x, y, z, side, action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
                     // Once the user has placed the road, we can disable the preview.
@@ -236,7 +241,10 @@ public class InGameController extends SimpleController {
                 roadProvider
             );
         } else {
-            BoardRenderer.renderBoard(
+            // Use optimised renderer that keeps a persistent node cache so the scene graph is
+            // only updated where necessary. Greatly reduces render time when merely player
+            // resources or turn changes happen.
+            BoardRendererOptimized.renderBoard(
                 boardPane,
                 tiles,
                 activeGameCache.getBuildings(),
@@ -420,6 +428,7 @@ public class InGameController extends SimpleController {
                         cornerIdx);
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-settlement-1";
+                    log.info("Place", "Request settlement ({},{},{}) side {} action {}", x, y, z, side, action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
                     deactivateSettlementPreview();

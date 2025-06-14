@@ -173,6 +173,8 @@ public class RoadComponent extends BoardElementComponent {
     public void setInteractHandler(
         javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
         this.interactHandler = handler;
+        // Re-render so that the handler is attached to the (potentially new) hitboxLine.
+        render();
     }
 
     @Override

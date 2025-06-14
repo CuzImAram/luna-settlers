@@ -90,6 +90,10 @@ public class BuildingComponent extends BoardElementComponent {
     public void setInteractHandler(
         javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
         this.interactHandler = handler;
+        // Re-render so that the new handler gets attached to the (potentially newly created)
+        // hitbox shape.  Without this, handlers set *after* the last render call (e.g. by
+        // InGameController's preview setup) would never be invoked.
+        render();
     }
 
     public void setShowBuilding(boolean show) {
