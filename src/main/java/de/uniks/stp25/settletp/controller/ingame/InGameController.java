@@ -415,7 +415,6 @@ public class InGameController extends SimpleController {
                     return app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move));
                 },
                 Comparator.comparing(Move::createdAt));
-        // TODO: create eventMessages
     }
 
 }
