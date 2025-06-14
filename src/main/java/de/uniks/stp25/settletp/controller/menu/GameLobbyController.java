@@ -217,8 +217,7 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame",
-                                Map.of("game", evt.data()));
+                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
                         }
                     },
                     throwable -> {
@@ -480,7 +479,9 @@ public class GameLobbyController extends SimpleController {
         // Add a chat component to left side and let it grow to fill
         var chatNode = app.initAndRender(
             chatComponentProvider.get(),
-            Map.of("game", game)
+            Map.of("gameID", game._id(),
+                "notifyForNewMessages", (Runnable) () -> {
+                })
         );
         chatContainer.getChildren().add(chatNode);
         javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
