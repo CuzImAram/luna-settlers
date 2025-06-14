@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
@@ -13,7 +14,6 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.AuthService;
@@ -25,24 +25,24 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
-
 import java.util.Comparator;
 import java.util.Map;
-
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.util.Duration;
-
 import javax.inject.Inject;
 import javax.inject.Provider;
-
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
@@ -228,17 +228,18 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void connectGamesToWS() {
-        subscriber.subscribe(this.webSocketBus.gameEvents(gameEvent -> gameEvent.data() != null)
-            .observeOn(fx_Scheduler).subscribe(gameEvt -> {
-                if (gameEvt.event().contains("created")) {
-                    gamesList.add(gameEvt.data());
-                } else if (gameEvt.event().contains("updated")) {
-                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
-                    gamesList.add(gameEvt.data());
-                } else if (gameEvt.event().contains("deleted")) {
-                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
-                }
-            }, error -> Dialog.error(error, "updating Games failed")));
+        subscriber.subscribe(
+            subscribeEvent(
+                this.webSocketBus.gameEvents(gameEvent -> gameEvent.data() != null),
+                addEvt -> gamesList.add(addEvt.data()),
+                updateEvt -> {
+                    gamesList.removeIf(game -> game._id().equals(updateEvt.data()._id()));
+                    gamesList.add(updateEvt.data());
+                },
+                removeEvt -> gamesList.removeIf(game -> game._id().equals(removeEvt.data()._id())),
+                error -> Dialog.error(error, "updating Games failed")
+            )
+        );
     }
 
     @OnInit
@@ -326,9 +327,18 @@ public class MainLobbyController extends SimpleController {
      */
     @OnRender
     public void connectPlayersToWS() {
-        subscriber.subscribe(this.webSocketBus.userEvents(userEvent -> userEvent.data() != null)
-            .observeOn(fx_Scheduler).subscribe(this::updateUserList,
-                error -> Dialog.error(error, "updating player failed")));
+        subscriber.subscribe(
+            subscribeEvent(
+                this.webSocketBus.userEvents(userEvent -> userEvent.data() != null),
+                addEvt -> users.add(addEvt.data()),
+                updateEvt -> {
+                    users.removeIf(user -> user._id().equals(updateEvt.data()._id()));
+                    users.add(updateEvt.data());
+                },
+                removeEvt -> users.removeIf(user -> user._id().equals(removeEvt.data()._id())),
+                error -> Dialog.error(error, "updating player failed")
+            )
+        );
     }
 
     private void handleSoundButton(ActionEvent event) {
@@ -393,21 +403,20 @@ public class MainLobbyController extends SimpleController {
     @OnRender(2)
     public void connectFriendToWS() {
         disposables.subscribe(
-            this.webSocketBus.friendEvents(friendEvent -> friendEvent.data() != null)
-                .observeOn(fx_Scheduler).subscribe(evt -> {
-
-                    if (evt.event().contains("created")) {
-                        friendList.add(evt.data());
-                    } else if (evt.event().contains("updated")) {
-                        for (int i = 0; i < friendList.size(); i++) {
-                            if (evt.data()._id().equals(friendList.get(i)._id())) {
-                                friendList.set(i, evt.data());
-                            }
+            subscribeEvent(
+                this.webSocketBus.friendEvents(friendEvent -> friendEvent.data() != null),
+                evt -> friendList.add(evt.data()),
+                evt -> {
+                    for (int i = 0; i < friendList.size(); i++) {
+                        if (evt.data()._id().equals(friendList.get(i)._id())) {
+                            friendList.set(i, evt.data());
                         }
-                    } else if (evt.event().contains("deleted")) {
-                        friendList.removeIf(friend -> evt.data()._id().equals(friend._id()));
                     }
-                }, error -> Dialog.error(error, "updating friends failed")));
+                },
+                evt -> friendList.removeIf(friend -> evt.data()._id().equals(friend._id())),
+                error -> Dialog.error(error, "updating friends failed")
+            )
+        );
     }
 
     /**
@@ -423,16 +432,6 @@ public class MainLobbyController extends SimpleController {
         return false;
     }
 
-    private void updateUserList(Event<User> userEvt) {
-        if (userEvt.event().contains("created")) {
-            users.add(userEvt.data());
-        } else if (userEvt.event().contains("updated")) {
-            users.removeIf(user -> user._id().equals(userEvt.data()._id()));
-            users.add(userEvt.data());
-        } else if (userEvt.event().contains("deleted")) {
-            users.removeIf(user -> user._id().equals(userEvt.data()._id()));
-        }
-    }
 
     /**
      *
