@@ -333,13 +333,41 @@ public final class BoardRendererOptimized {
         for (Pos p : positions) {
             Point2D center = new Point2D(p.cx + offsetX, p.cy + offsetY);
             Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
-            int ty = -p.tile.x() - p.tile.z();
-            for (int cornerIdx : new int[]{0, 3}) { // same swapped corners as original
-                Point2D corner = corners[cornerIdx];
+            int baseTy = -p.tile.x() - p.tile.z();
+
+            for (int ci = 0; ci < 6; ci++) {
+                Point2D corner = corners[ci];
                 String pixKey = Math.round(corner.getX()) + "_" + Math.round(corner.getY());
-                vertexInfos.computeIfAbsent(pixKey,
-                    k -> new VertexInfo(corner.getX(), corner.getY(), p.tile.x(), ty, p.tile.z(),
-                        cornerIdx));
+
+                if (vertexInfos.containsKey(pixKey)) {
+                    continue;
+                }
+
+                int targetCornerIdx;
+                int tx, ty, tz;
+
+                if (ci == 0 || ci == 3) {
+                    targetCornerIdx = ci;
+                    tx = p.tile.x();
+                    ty = baseTy;
+                    tz = p.tile.z();
+                } else {
+                    // map to neighbour so corner idx is 0 (top) or 3 (bottom)
+                    int dir;
+                    if (ci == 1) { dir = 5; targetCornerIdx = 3; } // SE, bottom
+                    else if (ci == 2) { dir = 1; targetCornerIdx = 0; } // NE, top
+                    else if (ci == 4) { dir = 2; targetCornerIdx = 0; } // NW, top
+                    else { /* ci == 5 */ dir = 4; targetCornerIdx = 3; } // SW, bottom
+
+                    HexGridUtil.Axial axial = new HexGridUtil.Axial(p.tile.x(), p.tile.z());
+                    HexGridUtil.Axial neighbour = HexGridUtil.getNeighbors(axial).get(dir);
+                    tx = neighbour.q;
+                    tz = neighbour.r;
+                    ty = -tx - tz;
+                }
+
+                vertexInfos.put(pixKey,
+                    new VertexInfo(corner.getX(), corner.getY(), tx, ty, tz, targetCornerIdx));
             }
         }
 

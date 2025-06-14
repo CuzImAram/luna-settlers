@@ -187,6 +187,21 @@ public final class BoardRenderer {
             comp.setLayoutX(info.cx + offsetX - hexSize);
             comp.setLayoutY(info.cy + offsetY - hexSize);
             boardPane.getChildren().add(comp);
+
+            // --- DEV MODE: add coordinate label below the tile centre -----------------
+            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+                javafx.scene.text.Text txt = new javafx.scene.text.Text(
+                    String.format("(%d,%d,%d)", info.tile.x(), info.tile.y(), info.tile.z()));
+                txt.setMouseTransparent(true);
+                txt.setStyle("-fx-font-size: 9px; -fx-fill: white;");
+                // Center horizontally below tile number token
+                txt.applyCss();
+                double w = txt.getLayoutBounds().getWidth();
+                double h = txt.getLayoutBounds().getHeight();
+                txt.setLayoutX(info.cx + offsetX - w / 2);
+                txt.setLayoutY(info.cy + offsetY + hexSize * 0.55 + h / 2);
+                boardPane.getChildren().add(txt);
+            }
         }
 
         /* ----------------------------------------------------
@@ -467,6 +482,20 @@ public final class BoardRenderer {
             });
 
             boardPane.getChildren().add(rc);
+
+            // DEV MODE: coordinate label for road edge
+            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+                javafx.scene.text.Text txt = new javafx.scene.text.Text(
+                    String.format("(%d,%d,%d|%d)", e.tx, e.ty, e.tz, apiSide));
+                txt.setMouseTransparent(true);
+                txt.setStyle("-fx-font-size: 8px; -fx-fill: yellow;");
+                txt.applyCss();
+                double w = txt.getLayoutBounds().getWidth();
+                double h = txt.getLayoutBounds().getHeight();
+                txt.setLayoutX(e.x - w / 2);
+                txt.setLayoutY(e.y + h / 2); // center vertically on edge centre
+                boardPane.getChildren().add(txt);
+            }
         }
 
         // Create building hitboxes for every vertex – added after roads so they render above
@@ -491,6 +520,20 @@ public final class BoardRenderer {
                 });
             }
             boardPane.getChildren().add(bc);
+
+            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+                int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(v.cornerIdx);
+                javafx.scene.text.Text txt = new javafx.scene.text.Text(
+                    String.format("(%d,%d,%d|%d)", v.tx, v.ty, v.tz, apiSide));
+                txt.setMouseTransparent(true);
+                txt.setStyle("-fx-font-size: 8px; -fx-fill: cyan;");
+                txt.applyCss();
+                double w = txt.getLayoutBounds().getWidth();
+                double h = txt.getLayoutBounds().getHeight();
+                txt.setLayoutX(v.x - w / 2);
+                txt.setLayoutY(v.y + h / 2);
+                boardPane.getChildren().add(txt);
+            }
         }
 
         /* ----------------------------------------------------
