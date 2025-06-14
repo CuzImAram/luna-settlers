@@ -16,9 +16,11 @@ import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
+
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -35,8 +37,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
+
 import javax.inject.Inject;
 import javax.inject.Provider;
+
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
@@ -63,7 +67,7 @@ public class InGameController extends SimpleController {
     @FXML
     public Pane boardPane;
     @FXML
-    public ListView<EventMessageComponent> eventLogList;
+    public ListView<Move> eventLogList;
     @FXML
     public ListView<Player> playersList;
     @FXML
@@ -112,6 +116,8 @@ public class InGameController extends SimpleController {
     public Provider<RoadComponent> roadProvider;
     @Inject
     public Provider<BuildingComponent> buildingProvider;
+    @Inject
+    public Provider<EventMessageComponent> eventMessageComponentProvider;
 
     @Inject
     public ActiveGameCache activeGameCache;
@@ -160,13 +166,13 @@ public class InGameController extends SimpleController {
             // Re-render board whenever a building gets added/updated/removed so visuals stay in
             // sync with the authoritative game state.
             activeGameCache.getBuildings()
-                .addListener((javafx.collections.ListChangeListener<Building>) change -> {
-                    // multiple changes might be batched – a single rerender at the end is enough
-                    while (change.next()) {
-                        // ignore specifics, just rerender after modifications
-                    }
-                    renderBoard();
-                });
+                    .addListener((javafx.collections.ListChangeListener<Building>) change -> {
+                        // multiple changes might be batched – a single rerender at the end is enough
+                        while (change.next()) {
+                            // ignore specifics, just rerender after modifications
+                        }
+                        renderBoard();
+                    });
 
             if (activeGameCache.getMap().get() != null) {
                 tiles = activeGameCache.getMap().get().tiles();
@@ -196,9 +202,9 @@ public class InGameController extends SimpleController {
     public void renderHud() {
         HudComponent hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
-            "parent", fullScreenVbox,
-            "parentOverlay", overlayPane,
-            "activeGameService", activeGameService
+                "parent", fullScreenVbox,
+                "parentOverlay", overlayPane,
+                "activeGameService", activeGameService
         ));
     }
 
@@ -207,13 +213,13 @@ public class InGameController extends SimpleController {
             return;
         }
         BoardRenderer.renderBoard(
-            boardPane,
-            tiles,
-            activeGameCache.getBuildings(),
-            activeGameCache.getPlayers(),
-            tileComponentProvider,
-            buildingProvider,
-            roadProvider
+                boardPane,
+                tiles,
+                activeGameCache.getBuildings(),
+                activeGameCache.getPlayers(),
+                tileComponentProvider,
+                buildingProvider,
+                roadProvider
         );
     }
 
@@ -283,14 +289,14 @@ public class InGameController extends SimpleController {
         if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
             String myId = tokenProvider.getCurrentUser()._id();
             activeGameCache.getPlayers().stream()
-                .filter(p -> myId.equals(p.userId()))
-                .findFirst()
-                .ifPresent(p -> {
-                    try {
-                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
-                    } catch (IllegalArgumentException ignored) {
-                    }
-                });
+                    .filter(p -> myId.equals(p.userId()))
+                    .findFirst()
+                    .ifPresent(p -> {
+                        try {
+                            ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                        } catch (IllegalArgumentException ignored) {
+                        }
+                    });
         }
         int enabled = 0;
         for (javafx.scene.Node n : boardPane.getChildren()) {
@@ -301,9 +307,9 @@ public class InGameController extends SimpleController {
                     int[] data = (int[]) rc.getUserData();
                     int x = data[0], y = data[1], z = data[2], side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-road-1";
+                            "founding-road-1";
                     activeGameService.createBuilding(action,
-                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
+                            new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
                     deactivateRoadPreview();
                     evt.consume();
                 });
@@ -340,14 +346,14 @@ public class InGameController extends SimpleController {
         if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
             String myId = tokenProvider.getCurrentUser()._id();
             activeGameCache.getPlayers().stream()
-                .filter(p -> myId.equals(p.userId()))
-                .findFirst()
-                .ifPresent(p -> {
-                    try {
-                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
-                    } catch (IllegalArgumentException ignored) {
-                    }
-                });
+                    .filter(p -> myId.equals(p.userId()))
+                    .findFirst()
+                    .ifPresent(p -> {
+                        try {
+                            ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                        } catch (IllegalArgumentException ignored) {
+                        }
+                    });
         }
         int enabled = 0;
         for (javafx.scene.Node n : boardPane.getChildren()) {
@@ -358,11 +364,11 @@ public class InGameController extends SimpleController {
                     int[] data = (int[]) bc.getUserData();
                     int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
                     int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
-                        cornerIdx);
+                            cornerIdx);
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-settlement-1";
+                            "founding-settlement-1";
                     activeGameService.createBuilding(action,
-                        new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+                            new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
                     deactivateSettlementPreview();
                     evt.consume();
                 });
@@ -388,18 +394,28 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderPlayerList() {
         configureListView(app, playersList, players,
-            player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                if (user == null) {
-                    log.warn("InGameController", "User for player {} is null, skipping render.", player.userId());
-                    return null; // skip rendering this player
-                }
-                return app.initAndRender(playerComponentProvider.get(), Map.of("player", player, "user", user));
-            },
-            Comparator.comparing(player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                return user != null && user.name() != null ? user.name() : "";
-            })
+                player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    if (user == null) {
+                        log.warn("InGameController", "User for player {} is null, skipping render.", player.userId());
+                        return null; // skip rendering this player
+                    }
+                    return app.initAndRender(playerComponentProvider.get(), Map.of("player", player, "user", user));
+                },
+                Comparator.comparing(player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    return user != null && user.name() != null ? user.name() : "";
+                })
         );
     }
+
+    @OnRender(1)
+    public void renderEventLog() {
+        configureListView(app, eventLogList, moves, move -> {
+                    return app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move));
+                },
+                Comparator.comparing(Move::createdAt));
+        // TODO: create eventMessages
+    }
+
 }
