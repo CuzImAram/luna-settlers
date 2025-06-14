@@ -242,10 +242,8 @@ public class InGameController extends SimpleController {
                 roadProvider
             );
         } else {
-            // Use optimised renderer that keeps a persistent node cache so the scene graph is
-            // only updated where necessary. Greatly reduces render time when merely player
-            // resources or turn changes happen.
-            BoardRendererOptimized.renderBoard(
+            // Einfacher Renderer ohne Vorschaumodus (kein Preview, kein Cache)
+            BoardRenderer.renderBoard(
                 boardPane,
                 tiles,
                 activeGameCache.getBuildings(),
