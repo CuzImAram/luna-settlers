@@ -7,18 +7,31 @@ import com.google.gson.annotations.SerializedName;
 
 public enum TileType {
     @SerializedName("desert")
-    DESERT,
+    DESERT("tile-center-black-hole-square.png"),
     @SerializedName("fields")
-    FIELDS,
+    FIELDS("tile-gaia-planet-square.png"),
     @SerializedName("hills")
-    HILLS,
+    HILLS("tile-asteroids-square.png"),
     @SerializedName("mountains")
-    MOUNTAINS,
+    MOUNTAINS("tile-moon-square.png"),
     @SerializedName("forest")
-    FOREST,
+    FOREST("tile-carbon-nebula-square.png"),
     @SerializedName("pasture")
-    PASTURE;
+    PASTURE("tile-space-whales-square.png");
 
+
+    private final String assetFileName;
+
+    TileType(String assetFileName) {
+        this.assetFileName = assetFileName;
+    }
+
+    /**
+     * @return the associated tile image filename under assets/map/tiles
+     */
+    public String getAssetFileName() {
+        return assetFileName;
+    }
 
     // jackson output
     @JsonValue

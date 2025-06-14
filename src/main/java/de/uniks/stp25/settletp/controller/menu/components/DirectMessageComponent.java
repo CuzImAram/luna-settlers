@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Group;
@@ -238,47 +240,38 @@ public class DirectMessageComponent extends AnchorPane {
             return;
         }
         subscriber.subscribe(
-            this.webSocketBus.messageEvents(
-                    messageEvent -> messageEvent.event().contains(this.groupID))
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(msgEvt -> {
-                    if (msgEvt == null) {
-                        return;
-                    }
+            subscribeEvent(
+                this.webSocketBus.messageEvents(
+                    messageEvent -> messageEvent.event().contains(this.groupID)),
+                addEvt -> {
+                    if (messages.stream().noneMatch(m -> m._id().equals(addEvt.data()._id()))) {
+                        Platform.runLater(() -> {
+                            try {
+                                messages.add(addEvt.data());
+                                Platform.runLater(() -> {
+                                    scrollPane.applyCss();
+                                    scrollPane.layout();
+                                    scrollPane.setVvalue(1.0);
+                                });
 
-                    if (msgEvt.event().endsWith(".created")) {
-                        boolean alreadyPresent = messages.stream()
-                            .anyMatch(m -> m._id().equals(msgEvt.data()._id()));
-
-                        if (!alreadyPresent) {
-                            Platform.runLater(() -> {
-                                try {
-                                    messages.add(msgEvt.data());
-                                    Platform.runLater(() -> {
-                                        scrollPane.applyCss();
-                                        scrollPane.layout();
-                                        scrollPane.setVvalue(1.0);
-                                    });
-
-                                } catch (IllegalArgumentException e) {
-                                    logger.error("Tried to add duplicate message: {}",
-                                        msgEvt.data()._id());
-                                }
-                            });
-                        }
-                    } else if (msgEvt.event().endsWith(".updated")) {
-                        for (int i = 0; i < messages.size(); i++) {
-                            if (messages.get(i)._id().equals(msgEvt.data()._id())) {
-                                messages.set(i, msgEvt.data());
-                                break;
+                            } catch (IllegalArgumentException e) {
+                                logger.error("Tried to add duplicate message: {}",
+                                    addEvt.data()._id());
                             }
-                        }
-                    } else if (msgEvt.event().endsWith(".deleted")) {
-                        messages.removeIf(m -> m._id().equals(msgEvt.data()._id()));
-                    } else {
-                        logger.warn("Unknown event: {}", msgEvt.event());
+                        });
                     }
-                }, Throwable::printStackTrace)
+                },
+                updateEvt -> {
+                    for (int i = 0; i < messages.size(); i++) {
+                        if (messages.get(i)._id().equals(updateEvt.data()._id())) {
+                            messages.set(i, updateEvt.data());
+                            break;
+                        }
+                    }
+                },
+                removeEvt -> messages.removeIf(m -> m._id().equals(removeEvt.data()._id())),
+                Throwable::printStackTrace
+            )
         );
     }
 

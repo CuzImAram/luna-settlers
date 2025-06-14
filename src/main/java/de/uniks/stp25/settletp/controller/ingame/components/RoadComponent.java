@@ -12,7 +12,12 @@ import javafx.scene.shape.Line;
 public class RoadComponent extends BoardElementComponent {
 
     private double length = 30;
-    private double width = 6;
+    /**
+     * Thickness (stroke width) of the road line.  Named differently than the JavaFX layout width
+     * property to avoid accidental overwrites triggered by the layout system (which previously led
+     * to gigantic preview strokes).
+     */
+    private double thickness = 6;
     private double orientationDeg = 0;
 
     private final Line roadLine = new Line();
@@ -44,18 +49,20 @@ public class RoadComponent extends BoardElementComponent {
         getChildren().addAll(roadLine, hitboxLine);
         // keep local coordinates exact
         hitboxLine.setManaged(false);
+        hitboxLine.setPickOnBounds(true);
         roadLine.setManaged(false);
 
-        // Only painted lines should capture clicks, not bounding box
-        setPickOnBounds(false);
+        // Allow StackPane itself to capture hover events across its bounding box so preview works
+        // reliably. Clicks remain bound to the hitboxLine only.
+        setPickOnBounds(true);
     }
 
     public void setLength(double len) {
         this.length = len;
     }
 
-    public void setWidth(double w) {
-        this.width = w;
+    public void setStrokeThickness(double t) {
+        this.thickness = t;
     }
 
     public void setOrientationDeg(double deg) {
@@ -98,16 +105,18 @@ public class RoadComponent extends BoardElementComponent {
 
     private void attachPreviewHandlers() {
         // attach only once
-        if (hitboxLine.getOnMouseEntered() == null) {
-            logger.debug("Preview", "Attaching hover handlers for preview");
-            hitboxLine.setOnMouseEntered(e -> {
+        if (getOnMouseEntered() == null) {
+            logger.debug("Preview", "Attaching hover handlers for preview (component-wide)");
+
+            setOnMouseEntered(e -> {
                 if (previewEnabled && !showRoad) {
                     roadLine.setStroke(previewColor);
-                    roadLine.setStrokeWidth(width);
+                    roadLine.setStrokeWidth(thickness);
                     roadLine.setOpacity(1.0);
                 }
             });
-            hitboxLine.setOnMouseExited(e -> {
+
+            setOnMouseExited(e -> {
                 if (previewEnabled && !showRoad) {
                     roadLine.setStroke(Color.TRANSPARENT);
                 }
@@ -125,10 +134,10 @@ public class RoadComponent extends BoardElementComponent {
     /**
      * Configure this component to act as an edge hitbox (no road visible).
      */
-    public void configureAsHitbox(double length, double width, double orientationDeg,
+    public void configureAsHitbox(double length, double strokeWidth, double orientationDeg,
         boolean showOutline) {
         setLength(length);
-        setWidth(width);
+        setStrokeThickness(strokeWidth);
         setOrientationDeg(orientationDeg);
         setShowRoad(false);
         setShowHitbox(showOutline);
@@ -139,11 +148,11 @@ public class RoadComponent extends BoardElementComponent {
      * Configure this component as a visible road.
      */
     public void configureAsRoad(double length,
-        double width,
+        double strokeWidth,
         double orientationDeg,
         Color playerColor) {
         setLength(length);
-        setWidth(width);
+        setStrokeThickness(strokeWidth);
         setOrientationDeg(orientationDeg);
         this.roadColor = (playerColor != null) ? playerColor : Color.SIENNA;
         setShowRoad(true);
@@ -154,8 +163,8 @@ public class RoadComponent extends BoardElementComponent {
     /**
      * Convenience overload preserving previous behaviour (falls back to default color).
      */
-    public void configureAsRoad(double length, double width, double orientationDeg) {
-        configureAsRoad(length, width, orientationDeg, null);
+    public void configureAsRoad(double length, double strokeWidth, double orientationDeg) {
+        configureAsRoad(length, strokeWidth, orientationDeg, null);
     }
 
     /**
@@ -182,7 +191,7 @@ public class RoadComponent extends BoardElementComponent {
         roadLine.setEndY(0);
 
         /* ---------------------------- style hitbox ------------------------------------ */
-        hitboxLine.setStrokeWidth(width + 2);
+        hitboxLine.setStrokeWidth(thickness + 6); // enlarge hitbox area for easier hovering
         if (showHitbox) {
             hitboxLine.setStroke(Color.WHITE);
             hitboxLine.setOpacity(1.0); // visible solid white bar for debugging
@@ -193,7 +202,7 @@ public class RoadComponent extends BoardElementComponent {
         /* ---------------------------- style road -------------------------------------- */
         if (showRoad) {
             roadLine.setStroke(roadColor);
-            roadLine.setStrokeWidth(width);
+            roadLine.setStrokeWidth(thickness);
             roadLine.setOpacity(1.0);
         } else {
             roadLine.setStroke(Color.TRANSPARENT);
@@ -210,6 +219,8 @@ public class RoadComponent extends BoardElementComponent {
         roadLine.getTransforms().add(rot2);
 
         // Minimal footprint – origin at edge midpoint
+        // Minimal footprint at the road's midpoint keeps positioning exact. For picking we rely on
+        // hitboxLine.setPickOnBounds(true) together with an increased stroke width (thickness+6).
         setPrefSize(1, 1);
 
         // Ensure hitbox line stays on top for visible outline
