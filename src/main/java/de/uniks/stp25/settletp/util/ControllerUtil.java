@@ -1,7 +1,11 @@
 package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.network.Event;
+import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -19,8 +23,28 @@ import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.ColorInput;
 import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
+import org.fulib.fx.FulibFxApp;
 
 public class ControllerUtil {
+
+
+    /**
+     * @param event Event to subscribe changes
+     * @param onAdd What to do, if a create Event is sent
+     * @param onUpdate What to do, if an update Event is sent
+     * @param onRemove What to do, if a remove Event is sent
+     * @param onError What to do, if an error occurs
+     * @param <T> EventType (e.g. User, Game)
+     * @return Disposable to dispose
+     */
+    public static <T> Disposable subscribeEvent(Observable<Event<T>> event, Consumer<Event<T>> onAdd, Consumer<Event<T>> onUpdate, Consumer<Event<T>> onRemove, Consumer<Throwable> onError) {
+        return event.observeOn(FulibFxApp.FX_SCHEDULER).subscribe(evt -> {
+                if(evt.event().contains("created")) onAdd.accept(evt);
+                if(evt.event().contains("updated")) onUpdate.accept(evt);
+                if(evt.event().contains("deleted")) onRemove.accept(evt);
+            }, onError::accept
+        );
+    }
 
     /**
      * Configures a Listview to display and update the Contents of the passed list
