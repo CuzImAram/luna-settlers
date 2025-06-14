@@ -265,18 +265,9 @@ public class InGameController extends SimpleController {
     // ______ Event and Turn handler ________
     @OnEvent("founding-roll")
     private void handleFoundingRoll(Map<String, Object> event1) {
-        System.out.println("Founding roll event received");
-        System.out.println(event1.get("test"));
-        Button button = new Button("Rool Dice");
-        eventLogBox.getChildren().add(button);
-        button.setOnMouseClicked(event -> {
-            handleRollDiceForFounding(event);
-            eventLogBox.getChildren().remove(button);
-        });
-    }
-
-    private void handleRollDiceForFounding(MouseEvent mouseEvent) {
-        activeGameService.rollDiceForFounding();
+        activateRoadPreview();
+        activateSettlementPreview();
+        System.out.println("Founding roll event received: " + event1);
     }
 
     @OnEvent("founding-settlement-1")

@@ -199,6 +199,28 @@ public class ActiveGameService {
         );
     }
 
+    public Map<String, String> getGameStateLabel() {
+        State currentGameState = activeGameCache.getState().get();
+        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
+        String currentPlayerName = activeGameCache.getUsers().get(currentPlayerId).name();
+        String currentAction = currentGameState.expectedMoves().getFirst().action();
+
+        return Map.of(
+                "name", currentPlayerName,
+                "action", currentAction
+        );
+    }
+
+    public void getBuildingHitBoxes(BuildingEnum buildingType){
+        switch (buildingType) {
+            case CITY -> {}
+            case ROAD -> {}
+            case SETTLEMENT -> {}
+        }
+    }
+
+
+
     // _______ Functions _____________
 
     /**

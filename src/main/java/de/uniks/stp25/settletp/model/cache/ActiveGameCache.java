@@ -49,9 +49,9 @@ public class ActiveGameCache {
     TokenProvider tokenProvider;
 
     // _______ Fields ______________
-
     private String gameId = null;
     private final ObjectProperty<Player> ownPlayer = new SimpleObjectProperty<>();
+    private final ObjectProperty<Integer> lastRoll = new SimpleObjectProperty<>(null);
     // Always keep non-null property references so listeners can be attached safely
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
@@ -65,7 +65,6 @@ public class ActiveGameCache {
     private java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
 
     // _______ ObservableLists _____
-
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
@@ -94,7 +93,6 @@ public class ActiveGameCache {
      * for the current game. Populates users and sets up WebSocket connections.
      */
     private void init() {
-        System.out.println("Im called");
         this.subscriber.subscribe(
             this.pioneersService.getPlayers(this.gameId)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -141,7 +139,6 @@ public class ActiveGameCache {
                     )
                 )
         );
-        setUser();
         for(Player p : this.players) {
             if(p.userId().equals(tokenProvider.getCurrentUser()._id())){
                 this.ownPlayer.set(p);
@@ -314,6 +311,7 @@ public class ActiveGameCache {
                         logger.info("AGC", "got moveEvent " + moveEvent.event());
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
+                            this.lastRoll.set(moveEvent.data().roll());
                         }
                     },
                     throwable -> logger.error(
