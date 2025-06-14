@@ -4,14 +4,10 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
@@ -67,7 +63,7 @@ public class InGameController extends SimpleController {
     @FXML
     public Pane boardPane;
     @FXML
-    public VBox eventLogBox;
+    public ListView<EventMessageComponent> eventLogList;
     @FXML
     public ListView<Player> playersList;
     @FXML
@@ -132,6 +128,7 @@ public class InGameController extends SimpleController {
     public Game game;
 
     ObservableList<Player> players = FXCollections.observableArrayList();
+    ObservableList<Move> moves = FXCollections.observableArrayList();
 
     @Inject
     App app;
