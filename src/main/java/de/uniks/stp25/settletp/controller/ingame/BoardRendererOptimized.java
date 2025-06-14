@@ -223,6 +223,7 @@ public final class BoardRendererOptimized {
                     if (occupied) {
                         Color ownerCol = ownerColors.getOrDefault(findOwner(buildings, edgeKey),
                             Color.GREY);
+                        log.info("Road", "Render placed road  key={}  edgeIdx={}  orientation={}", edgeKey, edgeIdx, String.format("%.1f", orientation));
                         rc.configureAsRoad(roadLen, roadWidth, orientation, ownerCol);
                     } else {
                         rc.configureAsHitbox(roadLen, roadWidth, orientation, false);

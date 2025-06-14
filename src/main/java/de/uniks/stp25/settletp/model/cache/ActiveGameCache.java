@@ -206,6 +206,10 @@ public class ActiveGameCache {
                     buildingEvent -> {
                         logger.info("AGC", "got buildingEvent " + buildingEvent.event());
                         if (buildingEvent.event().endsWith("created")) {
+                            if (buildingEvent.data().type() == de.uniks.stp25.settletp.model.enums.BuildingEnum.ROAD) {
+                                logger.info("Road", "BuildingEvent  type=ROAD  x={} y={} z={} side={}",
+                                    buildingEvent.data().x(), buildingEvent.data().y(), buildingEvent.data().z(), buildingEvent.data().side());
+                            }
                             buildings.add(buildingEvent.data());
                         }
                         if (buildingEvent.event().endsWith("updated")) {

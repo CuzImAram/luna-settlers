@@ -230,7 +230,7 @@ public class InGameController extends SimpleController {
                     int side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-road-1";
-                    log.info("Place", "Request road ({},{},{}) side {} action {}", x, y, z, side, action);
+                    log.info("Road", "Send move  x={} y={} z={} side={} action={}", x, y, z, side, action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
                     // Once the user has placed the road, we can disable the preview.
