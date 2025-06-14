@@ -1,7 +1,11 @@
 package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.network.Event;
+import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -19,8 +23,54 @@ import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.ColorInput;
 import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
+import org.fulib.fx.FulibFxApp;
 
 public class ControllerUtil {
+
+
+    /**
+     * @param event    Event to subscribe changes
+     * @param onEvent  What to do for all events (e.g. log message)
+     * @param onAdd    What to do, if a create Event is sent
+     * @param onUpdate What to do, if an update Event is sent
+     * @param onRemove What to do, if a remove Event is sent
+     * @param onError  What to do, if an error occurs
+     * @param <T>      EventType (e.g. User, Game)
+     * @return Disposable to dispose
+     */
+    public static <T> Disposable subscribeEvent(Observable<Event<T>> event,
+        Consumer<Event<T>> onEvent, Consumer<Event<T>> onAdd, Consumer<Event<T>> onUpdate,
+        Consumer<Event<T>> onRemove, Consumer<Throwable> onError) {
+        return event.observeOn(FulibFxApp.FX_SCHEDULER).subscribe(evt -> {
+                if (evt != null && evt.data() != null) {
+                    onEvent.accept(evt);
+                    if (evt.event().contains("created")) {
+                        onAdd.accept(evt);
+                    } else if (evt.event().contains("updated")) {
+                        onUpdate.accept(evt);
+                    } else if (evt.event().contains("deleted")) {
+                        onRemove.accept(evt);
+                    }
+                }
+            }, onError::accept
+        );
+    }
+
+    /**
+     * @param event    Event to subscribe changes
+     * @param onAdd    What to do, if a create Event is sent
+     * @param onUpdate What to do, if an update Event is sent
+     * @param onRemove What to do, if a remove Event is sent
+     * @param onError  What to do, if an error occurs
+     * @param <T>      EventType (e.g. User, Game)
+     * @return Disposable to dispose
+     */
+    public static <T> Disposable subscribeEvent(Observable<Event<T>> event,
+        Consumer<Event<T>> onAdd, Consumer<Event<T>> onUpdate, Consumer<Event<T>> onRemove,
+        Consumer<Throwable> onError) {
+        return subscribeEvent(event, evt -> {
+        }, onAdd, onUpdate, onRemove, onError);
+    }
 
     /**
      * Configures a Listview to display and update the Contents of the passed list
@@ -66,17 +116,17 @@ public class ControllerUtil {
                 super.updateItem(data, empty);
 
                 if (empty || data == null) {
-                  if (graphicNode != null) {
-                    app.destroy(graphicNode);
-                  }
+                    if (graphicNode != null) {
+                        app.destroy(graphicNode);
+                    }
                     graphicNode = null;
                     this.data = null;
                     setGraphic(null);
                 } else {
                     if (this.data != data) {
-                      if (graphicNode != null) {
-                        app.destroy(graphicNode);
-                      }
+                        if (graphicNode != null) {
+                            app.destroy(graphicNode);
+                        }
                         this.data = data;
                         graphicNode = createNode.apply(data);
                     }
@@ -108,12 +158,12 @@ public class ControllerUtil {
         final ObservableList<Data> list = FXCollections.observableArrayList(set);
 
         set.addListener((SetChangeListener<Data>) change -> {
-          if (change.wasAdded()) {
-            list.add(change.getElementAdded());
-          }
-          if (change.wasRemoved()) {
-            list.remove(change.getElementRemoved());
-          }
+            if (change.wasAdded()) {
+                list.add(change.getElementAdded());
+            }
+            if (change.wasRemoved()) {
+                list.remove(change.getElementRemoved());
+            }
         });
 
         return list;
@@ -140,9 +190,10 @@ public class ControllerUtil {
 
     /**
      * Tints the ImageView
+     *
      * @param hexColor the hex color string (e.g., "#RRGGBB" or "#RRGGBBAA").
      */
-    public static void createColorAdjustFromHex(ImageView imageView,String hexColor) {
+    public static void createColorAdjustFromHex(ImageView imageView, String hexColor) {
         // Parse the color
         Color color = Color.web(hexColor);
         color = new Color(color.getRed(), color.getGreen(), color.getBlue(), 0.8).darker();
