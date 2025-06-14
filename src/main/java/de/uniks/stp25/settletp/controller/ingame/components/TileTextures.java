@@ -54,56 +54,31 @@ final class TileTextures {
      * @return the paint that textures the tile at the given size
      */
     static Paint forType(TileType type, double width, double height) {
-        return placeholder(width, height);
-    }
-
-    /**
-     * Temporary placeholder texture that simply shows the <code>backup.png</code> asset regardless
-     * of the tile type. This is used while the proper hexagon textures are under construction.
-     */
-    static Paint placeholder(double width, double height) {
-        String path = BASE_PATH + "backup.png";
+        String path = BASE_PATH + type.getAssetFileName();
         Image img = new Image(TileTextures.class.getResourceAsStream(path), 0, 0, true, true);
         if (img.isError()) {
             return javafx.scene.paint.Color.GRAY;
         }
-
-        // Calculate scale so the image covers the target area without distortion ("cover" mode).
         double imgW = img.getWidth();
         double imgH = img.getHeight();
         if (imgW <= 0 || imgH <= 0) {
             return new ImagePattern(img, 0, 0, 1, 1, true);
         }
-
         double scale = Math.max(width / imgW, height / imgH);
         double scaledW = imgW * scale;
         double scaledH = imgH * scale;
-
         double offsetX = (width - scaledW) / 2;
         double offsetY = (height - scaledH) / 2;
-
-        // proportional=false -> absolute coordinates; image will be cropped rather than stretched
         return new ImagePattern(img, offsetX, offsetY, scaledW, scaledH, false);
     }
 
-    private static Paint loadPattern(TileType type) {
-        String filename = switch (type) {
-            case DESERT -> "tile-center-black-hole.png";
-            case FIELDS -> "tile-gaia-planet.png";
-            case HILLS -> "tile-asteroids.png";
-            case MOUNTAINS -> "tile-moon.png";
-            case FOREST -> "tile-carbon-nebula.png";
-            case PASTURE -> "tile-space-whales.png";
-        };
 
-        String path = BASE_PATH + filename;
+    private static Paint loadPattern(TileType type) {
+        String path = BASE_PATH + type.getAssetFileName();
         Image img = new Image(TileTextures.class.getResourceAsStream(path));
         if (img.isError()) {
-            // In case the image cannot be loaded, fall back to a neutral colour
             return javafx.scene.paint.Color.GRAY;
         }
-
-        // Create an ImagePattern that fits one image into the entire shape (no repetition)
         return new ImagePattern(img, 0, 0, 1, 1, true);
     }
 }

@@ -213,7 +213,7 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
+                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", evt.data()));
                         }
                     },
                     throwable -> {
