@@ -116,6 +116,10 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<BuildingComponent> buildingProvider;
 
+    /* -------------------- new geometry / binding service -------------------- */
+    @Inject
+    public de.uniks.stp25.settletp.services.BoardGeometryService geometryService;
+
     @Inject
     public ActiveGameCache activeGameCache;
 
@@ -125,6 +129,25 @@ public class InGameController extends SimpleController {
     private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
 
     private PauseTransition resizeDebounce;
+
+    private void updateHexSizeBinding() {
+        if (geometryService == null) {
+            return;
+        }
+        int radius = 2;
+        int cols = radius * 2 + 1;
+        int rows = cols;
+
+        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
+        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
+
+        double hexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight)
+            * de.uniks.stp25.settletp.services.BoardGeometryService.SIZE_FACTOR;
+        if (hexSize < 10) {
+            hexSize = 10;
+        }
+        geometryService.hexSizeProperty().set(hexSize);
+    }
 
 
     @Param("game")
@@ -144,10 +167,16 @@ public class InGameController extends SimpleController {
 
     private void setupBoardRendering() {
         resizeDebounce = new PauseTransition(Duration.millis(200));
-        resizeDebounce.setOnFinished(evt -> renderBoard());
+        resizeDebounce.setOnFinished(evt -> {
+            updateHexSizeBinding();
+            renderBoard();
+        });
 
         boardPane.widthProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
         boardPane.heightProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
+
+        // initial compute
+        updateHexSizeBinding();
 
         if (game == null || !game.started()) {
             return;
@@ -239,7 +268,8 @@ public class InGameController extends SimpleController {
                 },
                 tileComponentProvider,
                 buildingProvider,
-                roadProvider
+                roadProvider,
+                geometryService.hexSizeProperty().get()
             );
         } else {
             // Use optimised renderer that keeps a persistent node cache so the scene graph is
@@ -252,7 +282,8 @@ public class InGameController extends SimpleController {
                 activeGameCache.getPlayers(),
                 tileComponentProvider,
                 buildingProvider,
-                roadProvider
+                roadProvider,
+                geometryService.hexSizeProperty().get()
             );
         }
 

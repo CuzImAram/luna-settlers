@@ -57,6 +57,12 @@ public final class BoardRendererOptimized {
      * Public API (same parameters as original renderer, but without preview-specific args)
      * ---------------------------------------------------------------- */
 
+    /**
+     * Convenience overload that keeps the original public API by automatically calculating the
+     * hex size from the pane dimensions.  Delegates to the new primary method that takes an
+     * explicit {@code hexSize} parameter so the caller can ensure that the same size is used for
+     * both geometry calculations and the visual tile components.
+     */
     public static void renderBoard(
         Pane boardPane,
         List<Tile> tiles,
@@ -65,6 +71,37 @@ public final class BoardRendererOptimized {
         Provider<HexTileComponent> tileProvider,
         Provider<BuildingComponent> buildingProvider,
         Provider<RoadComponent> roadProvider
+    ) {
+        int radius = 2;
+        int cols = radius * 2 + 1;
+        int rows = cols;
+
+        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
+        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
+
+        double autoHexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight);
+        if (autoHexSize < 5) {
+            autoHexSize = 5;
+        }
+
+        renderBoard(boardPane, tiles, buildings, players,
+            tileProvider, buildingProvider, roadProvider,
+            autoHexSize);
+    }
+
+    /* ------------------------------------------------------------------
+     * Primary public API (explicit hex size)
+     * ---------------------------------------------------------------- */
+
+    public static void renderBoard(
+        Pane boardPane,
+        List<Tile> tiles,
+        List<Building> buildings,
+        List<Player> players,
+        Provider<HexTileComponent> tileProvider,
+        Provider<BuildingComponent> buildingProvider,
+        Provider<RoadComponent> roadProvider,
+        double hexSize
     ) {
         if (tiles == null || tiles.isEmpty() || boardPane.getWidth() <= 0
             || boardPane.getHeight() <= 0) {
@@ -75,15 +112,6 @@ public final class BoardRendererOptimized {
 
         /* ----------------------------- layout maths ------------------------------ */
         int radius = 2;
-        int cols = radius * 2 + 1;
-        int rows = cols;
-
-        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
-        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
-        double hexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight) * 0.9;
-        if (hexSize < 5) {
-            hexSize = 5;
-        }
         double hexWidth = Math.sqrt(3) * hexSize;
 
         class Pos {
@@ -158,7 +186,7 @@ public final class BoardRendererOptimized {
 
         /* ----------------------------- edge hitboxes + roads -------------------- */
         double roadLen = hexSize;
-        double roadWidth = HexTileComponent.BORDER_WIDTH;
+        double roadWidth = HexTileComponent.strokeWidth(hexSize);
 
         Map<String, Color> ownerColors = ownerColor(players);
 

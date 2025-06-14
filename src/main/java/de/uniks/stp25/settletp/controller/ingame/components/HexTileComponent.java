@@ -18,9 +18,23 @@ import org.fulib.fx.annotation.param.Param;
 public class HexTileComponent extends BoardElementComponent {
 
     /**
-     * width of the hexagon border
+     * Relative width of the hexagon border (stroke) in relation to the hex size. A value of
+     * {@code 0.1} means the stroke is 10 % of the distance from the centre to a corner. The visual
+     * width therefore scales with the overall tile size so adjacent hexagons always touch each
+     * other without leaving visible gaps, regardless of how small the board is rendered.
      */
-    public static final double BORDER_WIDTH = 4.0;
+    public static final double BORDER_FRACTION = 0.1;
+
+    /**
+     * Convenience helper that converts the current hex size to a suitable stroke width.
+     */
+    public static double strokeWidth(double hexSize) {
+        double w = hexSize * BORDER_FRACTION;
+        if (w < 0.5) {
+            return 0.5; // minimal visible width
+        }
+        return w;
+    }
 
     @FXML
     private Polygon hexShape;
@@ -83,9 +97,9 @@ public class HexTileComponent extends BoardElementComponent {
         double patternWidth = hexSize * 2;
         double patternHeight = hexSize * 2;
         hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
-        // Border: grey for fields, white otherwise
+        // Border: grey for fields, white otherwise – width scales with hex size
         hexShape.setStroke(Color.GRAY);
-        hexShape.setStrokeWidth(BORDER_WIDTH);
+        hexShape.setStrokeWidth(strokeWidth(hexSize));
 
         // Number token label
         if (tile.numberToken() > 0) {

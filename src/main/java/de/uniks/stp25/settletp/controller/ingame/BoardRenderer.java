@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Tile;
@@ -46,6 +45,13 @@ public final class BoardRenderer {
      * stays in sync with the server via WebSocket updates. Every invocation recreates the complete
      * board so callers can simply call this method again whenever the list changes.
      */
+    /**
+     * Convenience overload that derives the hex size automatically from the available pane size –
+     * this preserves the previous public API for callers that are not yet migrated to the new
+     * {@code BoardGeometryService}.  Internally delegates to the new variant that receives the
+     * exact hex size explicitly so both the layout calculation and the tile components use the
+     * exact same value.
+     */
     public static void renderBoard(Pane boardPane,
         List<Tile> tiles,
         List<de.uniks.stp25.settletp.model.Building> buildings,
@@ -53,14 +59,36 @@ public final class BoardRenderer {
         Provider<HexTileComponent> tileProvider,
         Provider<BuildingComponent> buildingProvider,
         Provider<RoadComponent> roadProvider) {
-        // default call without preview
+
+        int radius = 2;
+        int cols = radius * 2 + 1;
+        int rows = cols;
+
+        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
+        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
+
+        double autoHexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight);
+        if (autoHexSize < 5) {
+            autoHexSize = 5;
+        }
+
+        // default call without preview using the calculated hex size
         renderBoard(boardPane, tiles, buildings, players,
             false, null, null,
-            tileProvider, buildingProvider, roadProvider);
+            tileProvider, buildingProvider, roadProvider,
+            autoHexSize);
     }
 
     /**
      * Extended renderBoard that supports an optional hover preview for roads.
+     */
+    /**
+     * Primary render method that operates on an explicit hex size.  Callers are expected to ensure
+     * that the supplied {@code hexSize} is also propagated to all tile components (either via the
+     * new {@link de.uniks.stp25.settletp.services.BoardGeometryService} binding or by invoking
+     * {@link HexTileComponent#setHexSize(double)} before {@link HexTileComponent#render()} is
+     * called).  This guarantees that the visual size of each tile matches the logical positions
+     * calculated here so no visible gaps occur.
      */
     public static void renderBoard(Pane boardPane,
         List<Tile> tiles,
@@ -71,7 +99,8 @@ public final class BoardRenderer {
         java.util.function.Consumer<int[]> roadClickHandler,
         Provider<HexTileComponent> tileProvider,
         Provider<BuildingComponent> buildingProvider,
-        Provider<RoadComponent> roadProvider) {
+        Provider<RoadComponent> roadProvider,
+        double hexSize) {
         boardPane.getChildren().clear();
 
         log.info("Render", "Board with {} tiles, {} buildings, {} players",
@@ -112,21 +141,6 @@ public final class BoardRenderer {
         }
 
         int radius = 2;
-        // Board radius of the standard Catan map is 2. The number of columns / rows is
-        // therefore 5 (radius * 2 + 1). We use this to estimate a suitable hex size that fits
-        // into the current Pane. The exact same logic as before is retained – only the variable
-        // names were adapted to emphasise their meaning.
-
-        int cols = radius * 2 + 1;
-        int rows = cols;
-
-        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
-        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
-
-        double hexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight) * 0.9;
-        if (hexSize < 5) {
-            hexSize = 5;
-        }
         double hexWidth = Math.sqrt(3) * hexSize;
 
         class RenderInfo {
@@ -363,7 +377,7 @@ public final class BoardRenderer {
                 if (edgeIdx == 3 || edgeIdx == 5) {
                     double normalX = -Math.sin(Math.toRadians(orientation));
                     double normalY = Math.cos(Math.toRadians(orientation));
-                    double shift = HexTileComponent.BORDER_WIDTH / 2.0;
+                    double shift = HexTileComponent.strokeWidth(hexSize) / 2.0;
                     if (edgeIdx == 3) {
                         shift = -shift;
                     }
@@ -415,7 +429,7 @@ public final class BoardRenderer {
         // Create road hitboxes for every edge (added first so buildings appear on top)
         // The road hitbox and lines should use the same width as the hex border
         double roadLength = hexSize; // keep previous length (radius) as visual line length
-        double roadWidth = HexTileComponent.BORDER_WIDTH;
+        double roadWidth = HexTileComponent.strokeWidth(hexSize);
         boolean showOutline = false;
 
         // Pre-compute occupied road keys so previews are not shown there
@@ -574,7 +588,7 @@ public final class BoardRenderer {
                 if (edgeIdx == 3 || edgeIdx == 5) {
                     double normalX2 = -Math.sin(Math.toRadians(orientation2));
                     double normalY2 = Math.cos(Math.toRadians(orientation2));
-                    double shift2 = HexTileComponent.BORDER_WIDTH / 2.0;
+                    double shift2 = HexTileComponent.strokeWidth(hexSize) / 2.0;
                     if (edgeIdx == 3) {
                         shift2 = -shift2;
                     }
@@ -634,5 +648,40 @@ public final class BoardRenderer {
                 boardPane.getChildren().add(bcPlaced);
             }
         }
+    }
+
+    /* ------------------------------------------------------------------
+     * Backwards-compatibility: original extended renderBoard signature without explicit hexSize.
+     * Internally forwards to the new superset API using an auto-calculated size so existing code
+     * continues to compile without modification.
+     * ---------------------------------------------------------------- */
+
+    public static void renderBoard(Pane boardPane,
+        List<Tile> tiles,
+        List<de.uniks.stp25.settletp.model.Building> buildings,
+        java.util.List<de.uniks.stp25.settletp.model.Player> players,
+        boolean enableRoadPreview,
+        javafx.scene.paint.Color previewColor,
+        java.util.function.Consumer<int[]> roadClickHandler,
+        Provider<HexTileComponent> tileProvider,
+        Provider<BuildingComponent> buildingProvider,
+        Provider<RoadComponent> roadProvider) {
+
+        int radius = 2;
+        int cols = radius * 2 + 1;
+        int rows = cols;
+
+        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
+        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
+
+        double autoHexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight);
+        if (autoHexSize < 5) {
+            autoHexSize = 5;
+        }
+
+        renderBoard(boardPane, tiles, buildings, players,
+            enableRoadPreview, previewColor, roadClickHandler,
+            tileProvider, buildingProvider, roadProvider,
+            autoHexSize);
     }
 }
