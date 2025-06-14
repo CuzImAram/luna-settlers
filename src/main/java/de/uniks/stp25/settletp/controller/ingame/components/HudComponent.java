@@ -86,16 +86,6 @@ public class HudComponent extends HBox {
     @FXML
     public HBox structureStarbaseHbox;
 
-    //TODO: Remove this after SHOWCASE TEAMMEETING
-    @FXML
-    public Button testButtonAdd;
-    @FXML
-    public Button testButtonSub;
-    @FXML
-    public Button testButtonAddB;
-    @FXML
-    public Button testButtonSubB;
-
     // Store Tooltip instances for dynamic updates
     private Tooltip outpostTooltip;
     private Tooltip hyperlaneTooltip;
@@ -565,74 +555,4 @@ public class HudComponent extends HBox {
         subscriber.dispose();
     }
 
-    //TODO: Remove this after SHOWCASE TEAMMEETING
-
-    @OnRender(4)
-    public void setupTestButtons() {
-        if (testButtonAdd != null) {
-            testButtonAdd.setOnAction(e -> modifyCurrentPlayerResources(1));
-        }
-        if (testButtonSub != null) {
-            testButtonSub.setOnAction(e -> modifyCurrentPlayerResources(-1));
-        }
-        if (testButtonAddB != null) {
-            testButtonAddB.setOnAction(e -> modifyCurrentPlayerBuildings(1));
-        }
-        if (testButtonSubB != null) {
-            testButtonSubB.setOnAction(e -> modifyCurrentPlayerBuildings(-1));
-        }
-    }
-
-    private void modifyCurrentPlayerResources(int delta) {
-        Player player = activeGameCache.currentPlayerProperty().get();
-        if (player == null || player.resources() == null) return;
-        Map<Resources, Integer> newResources = new HashMap<>(player.resources());
-        List<Resources> newResourcesList = Arrays.asList(
-            Resources.ORE, Resources.WOOL
-        );
-        Random random = new Random();
-        for (Resources res : newResourcesList) {
-            if (res == Resources.UNKOWN) continue;
-            int oldVal = newResources.getOrDefault(res, 0);
-            int randomAmount = random.nextInt(5) + 1; // random number between 1 and 5
-            int newVal = delta > 0 ? oldVal + randomAmount : Math.max(0, oldVal - randomAmount);
-            newResources.put(res, newVal);
-        }
-        Player updated = new Player(
-            player.gameId(),
-            player.userId(),
-            player.color(),
-            player.foundingRoll(),
-            newResources,
-            player.remainingBuildings()
-        );
-        // Update the current player in the cache
-        activeGameCache.currentPlayerProperty().set(updated);
-    }
-
-    private void modifyCurrentPlayerBuildings(int delta) {
-        Player player = activeGameCache.currentPlayerProperty().get();
-        if (player == null || player.remainingBuildings() == null) return;
-        Map<BuildingEnum, Integer> newBuildings = new HashMap<>(player.remainingBuildings());
-        List<BuildingEnum> buildingList = Arrays.asList(
-            BuildingEnum.ROAD, BuildingEnum.SETTLEMENT, BuildingEnum.CITY
-        );
-        Random random = new Random();
-        for (BuildingEnum b : buildingList) {
-            int oldVal = newBuildings.getOrDefault(b, 0);
-            int randomAmount = random.nextInt(2) + 1; // random number between 1 and 2
-            int newVal = delta > 0 ? oldVal + randomAmount : Math.max(0, oldVal - randomAmount);
-            newBuildings.put(b, newVal);
-        }
-        Player updated = new Player(
-            player.gameId(),
-            player.userId(),
-            player.color(),
-            player.foundingRoll(),
-            player.resources(),
-            newBuildings
-        );
-        // Update the current player in the cache
-        activeGameCache.currentPlayerProperty().set(updated);
-    }
 }
