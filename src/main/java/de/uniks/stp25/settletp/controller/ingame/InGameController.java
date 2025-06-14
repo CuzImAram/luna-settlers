@@ -1,4 +1,3 @@
-
 package de.uniks.stp25.settletp.controller.ingame;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
@@ -11,8 +10,6 @@ import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
-import de.uniks.stp25.settletp.controller.ingame.BoardRendererOptimized;
-import de.uniks.stp25.settletp.controller.ingame.BoardRenderer;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
@@ -168,12 +165,7 @@ public class InGameController extends SimpleController {
         // sync with the authoritative game state.
         activeGameCache.getBuildings()
             .addListener((javafx.collections.ListChangeListener<Building>) change -> {
-                // Ein Render-Aufruf am Ende genügt.  Verwenden Platform.runLater, um sicherzustellen,
-                // dass mögliche nachfolgende ListChangeEvents (z. B. zuerst "created", dann
-                // "updated") gebündelt sind und BoardRenderer nur einmal läuft.
-                while (change.next()) {
-                    // intentionally empty – we only need the notification
-                }
+                // Direkt neu rendern, sobald die Gebäude-Liste sich ändert (z.B. neue Straße)
                 javafx.application.Platform.runLater(this::renderBoard);
             });
 
@@ -185,10 +177,18 @@ public class InGameController extends SimpleController {
 
     @OnInit
     public void init() {
-        app.stage().setMaximized(true);
-        app.stage().setFullScreen(true);
+        //app.stage().setMaximized(true);
+        //app.stage().setFullScreen(true);
         activeGameService.init();
         activeGameService.addDispatcher(this);
+        // Refresh playersList, wenn User-Daten nachgeladen werden
+        activeGameCache.getUsers().addListener(
+            (javafx.collections.MapChangeListener<String, de.uniks.stp25.settletp.model.User>) change -> {
+                if (playersList != null) {
+                    javafx.application.Platform.runLater(playersList::refresh);
+                }
+            }
+        );
         // TODO: Add players to set
         players = activeGameCache.getPlayers();
     }
@@ -230,7 +230,8 @@ public class InGameController extends SimpleController {
                     int side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-road-1";
-                    log.info("Road", "Send move  x={} y={} z={} side={} action={}", x, y, z, side, action);
+                    log.info("Road", "Send move  x={} y={} z={} side={} action={}", x, y, z, side,
+                        action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
                     // Once the user has placed the road, we can disable the preview.
@@ -428,7 +429,8 @@ public class InGameController extends SimpleController {
                         cornerIdx);
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-settlement-1";
-                    log.info("Place", "Request settlement ({},{},{}) side {} action {}", x, y, z, side, action);
+                    log.info("Place", "Request settlement ({},{},{}) side {} action {}", x, y, z,
+                        side, action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
                     deactivateSettlementPreview();
@@ -455,20 +457,35 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderPlayerList() {
-        configureListView(app, playersList, players,
+        // Nur rendern, wenn alle User-Daten für die Spieler geladen sind
+        if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
+            log.info(
+                "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
+                activeGameCache.getUsers().size(), players.size()
+            );
+            return;
+        }
+        configureListView(
+            app,
+            playersList,
+            players,
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
-                    log.warn("InGameController", "User for player {} is null, skipping render.",
-                        player.userId());
-                    return null; // skip rendering this player
+                    return null;
                 }
-                return app.initAndRender(playerComponentProvider.get(),
-                    Map.of("player", player, "user", user));
+                return app.initAndRender(
+                    playerComponentProvider.get(),
+                    Map.of(
+                        "player", player,
+                        "user", user
+                    )
+                );
             },
             Comparator.comparing(player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
-                return user != null && user.name() != null ? user.name() : "";
+                String name = user != null ? user.name() : null;
+                return name != null ? name : "";
             })
         );
     }

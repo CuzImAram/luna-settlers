@@ -66,42 +66,51 @@ public class ActiveGameService {
 
     private void handleExpectedMoves(ExpectedMove expectedMove) {
         if (!expectedMove.players().contains(currentUserId)) {
-            EventUtil event = new EventUtil(
-                    "not-my-turn"
-            );
-            eventDispatcher.emit(event.getEvent());
-        } else {
-            log.info("AGS", "Handling expected move: {}", expectedMove);
-            String actionType = expectedMove.action();
-            switch (actionType) {
-                case "founding-roll" -> {
-                    log.info("AGS", "Founding roll expected, rolling dice...");
-                    handleNextFoundingEvent(expectedMove, "founding-roll");
-                }
-                case "founding-settlement-1" -> {
-                    log.info("AGS", "Founding settlement step 1 expected, handling...");
-                    handleNextFoundingEvent(expectedMove, "founding-settlement-1");
-                }
-                case "founding-settlement-2" -> {
-                    log.info("AGS", "Founding settlement step 2 expected, handling...");
-                    handleNextFoundingEvent(expectedMove, "founding-settlement-2");
-                }
-                case "founding-road-1" -> {
-                    log.info("AGS", "Founding road step 1 expected, handling...");
-                    handleNextFoundingEvent(expectedMove, "founding-road-1");
-                }
-                case "founding-road-2" -> {
-                    log.info("AGS", "Founding road step 2 expected, handling...");
-                    handleNextFoundingEvent(expectedMove, "founding-road-2");
-                }
-                case "roll" -> {
-                    log.info("AGS", "Rolling dice expected, rolling...");
-                    handleNextEvent("build");
-                }
-                case "build" -> {
-                    log.info("AGS", "Building expected, creating building...");
-                    handleNextEvent("build");
-                }
+            // Nicht mein Zug
+            eventDispatcher.emit(new EventUtil("not-my-turn").getEvent());
+            return;
+        }
+        String actionType = expectedMove.action();
+        // Doppelte Gründungs-Schritte überspringen (rein durch HTTP/WS Duplikate)
+        if (actionType.startsWith("founding-") && finishedFoundingSteps.contains(actionType)) {
+            return;
+        }
+        log.info("AGS", "Handling expected move: {}", expectedMove);
+        // Nach Handling verhindern wir weitere Duplikate
+        if (actionType.startsWith("founding-")) {
+            finishedFoundingSteps.add(actionType);
+        }
+        switch (actionType) {
+            case "founding-roll" -> {
+                log.info("AGS", "Founding roll expected, rolling dice...");
+                handleNextFoundingEvent(expectedMove, "founding-roll");
+            }
+            case "founding-settlement-1" -> {
+                log.info("AGS", "Founding settlement step 1 expected, handling...");
+                handleNextFoundingEvent(expectedMove, "founding-settlement-1");
+            }
+            case "founding-settlement-2" -> {
+                log.info("AGS", "Founding settlement step 2 expected, handling...");
+                handleNextFoundingEvent(expectedMove, "founding-settlement-2");
+            }
+            case "founding-road-1" -> {
+                log.info("AGS", "Founding road step 1 expected, handling...");
+                handleNextFoundingEvent(expectedMove, "founding-road-1");
+            }
+            case "founding-road-2" -> {
+                log.info("AGS", "Founding road step 2 expected, handling...");
+                handleNextFoundingEvent(expectedMove, "founding-road-2");
+            }
+            case "roll" -> {
+                // Nach Gründungsphase: hier startet normale Runde
+                log.info("AGS", "Rolling dice expected, rolling...");
+                handleNextEvent("roll");
+                // Gründungs-Schritte zurücksetzen
+                finishedFoundingSteps.clear();
+            }
+            case "build" -> {
+                log.info("AGS", "Building expected, creating building...");
+                handleNextEvent("build");
             }
         }
 
