@@ -72,7 +72,6 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
 
-
     @Inject
     public ActiveGameCache() {
     }

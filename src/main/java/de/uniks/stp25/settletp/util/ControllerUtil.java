@@ -18,6 +18,9 @@ import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.control.Tooltip;
+import javafx.animation.FadeTransition;
+import javafx.util.Duration;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.ColorInput;
@@ -223,5 +226,29 @@ public class ControllerUtil {
         int green = (int) (color.getGreen() * 255);
         int blue = (int) (color.getBlue() * 255);
         return String.format("#%02X%02X%02X", red, green, blue);
+    }
+
+    public static void fadeInTooltip(Tooltip tooltip) {
+        if (tooltip.getScene() != null && tooltip.getScene().getRoot() != null) {
+            tooltip.getScene().getRoot().setOpacity(0);
+            FadeTransition fadeIn = new FadeTransition(Duration.millis(250), tooltip.getScene().getRoot());
+            fadeIn.setFromValue(0);
+            fadeIn.setToValue(1);
+            fadeIn.play();
+        }
+    }
+
+    public static void fadeOutTooltip(Tooltip tooltip, Runnable onFinished) {
+        if (tooltip.getScene() != null && tooltip.getScene().getRoot() != null) {
+            FadeTransition fadeOut = new FadeTransition(Duration.millis(250), tooltip.getScene().getRoot());
+            fadeOut.setFromValue(1);
+            fadeOut.setToValue(0);
+            fadeOut.setOnFinished(e -> {
+                if (onFinished != null) onFinished.run();
+            });
+            fadeOut.play();
+        } else {
+            if (onFinished != null) onFinished.run();
+        }
     }
 }
