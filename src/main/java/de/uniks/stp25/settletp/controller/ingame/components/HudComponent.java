@@ -16,6 +16,7 @@ import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.core.Scheduler;
 import java.util.List;
 import java.util.Map;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -109,6 +110,7 @@ public class HudComponent extends HBox {
     public VBox parentVBox;
     @Param("activeGameService")
     public ActiveGameService activeGameService;
+    private final PauseTransition chatTimer = new PauseTransition(Duration.seconds(10));
 
     /**
      * Constructor for HudComponent. Injected by Dagger.
@@ -350,18 +352,36 @@ public class HudComponent extends HBox {
 
     // ___ InGame Chat ___
 
+    public void handleNewMessages() {
+        // only switch to chat preview if chat isn't open
+        if (!chatPopup.isShowing()) {
+            Bounds bounds = chatButton.localToScreen(chatButton.getBoundsInLocal());
+            double x =
+                bounds.getMinX() + 2; // add two pixels so macos can render the popup correctly
+            double y = bounds.getMaxY(); // directly below button
+            // set popup to stay when opened by external message
+            chatPopup.setAutoHide(false);
+            // disable chat bar
+            chatComponent.setRenderWithoutChatBar(true);
+            chatPopup.show(app.stage(), x, y);
+            // start timer for vanishing popup after 10 seconds
+            chatTimer.play();
+        }
+    }
+
     @OnRender(4)
     public void render_inGame_chat() {
         // Add a chat component to chatPopup
         chatComponent = app.initAndRender(chatComponentProvider.get(),
-            Map.of("gameID", this.activeGameCache.getGameId()));
+            Map.of("gameID", this.activeGameCache.getGameId(), "notifyForNewMessages",
+                (Runnable) this::handleNewMessages));
         chatPopup.getContent().add(chatComponent);
-
-        // set popup to auto disapeare
-        chatPopup.setAutoHide(true);
 
         // change style of chat bubbles
         chatComponent.setTransparentBackground();
+
+        // configure chat timer to close popup
+        chatTimer.setOnFinished(e -> chatPopup.hide());
 
         // set popup size to 40% screen width and height
         chatComponent.setPrefWidth(app.stage().getWidth() * 0.4);
@@ -377,11 +397,28 @@ public class HudComponent extends HBox {
         // add button event for displaying chat
         chatButton.setOnAction(event -> {
             Bounds bounds = chatButton.localToScreen(chatButton.getBoundsInLocal());
-            double x = bounds.getMinX();
+            double x =
+                bounds.getMinX() + 2; // add two pixels so macos can render the popup correctly
             double y = bounds.getMaxY(); // directly below button
+            // set popup to auto disapeare when opened by button
+            chatPopup.setAutoHide(true);
+            // enable chat bar
+            chatComponent.setRenderWithoutChatBar(false);
+            // stop automatically vanishing the chat preview
+            chatTimer.stop();
             chatPopup.show(app.stage(), x, y);
         });
 
+        // always display chat bar if chat is clicked
+        chatComponent.setOnMouseClicked(event -> {
+                // set popup to auto disapeare when opened by button
+                chatPopup.setAutoHide(true);
+                // enable chat bar
+                chatComponent.setRenderWithoutChatBar(false);
+                // stop automatically vanishing the chat preview
+                chatTimer.stop();
+            }
+        );
     }
 
     // ___ Destroy Logic ___

@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.function.BooleanSupplier;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -27,7 +28,7 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
 
-@Component(view = "ChatMessage.fxml")
+@Component(view = "ChatMessageComponent.fxml")
 public class ChatMessageComponent extends HBox {
 
     @FXML
@@ -55,8 +56,8 @@ public class ChatMessageComponent extends HBox {
     public Message message;
     @Param("gameID")
     public String gameID;
-    @Param("chatComponent")
-    public ChatComponent chatComponent;
+    @Param("layout")
+    public BooleanSupplier style;
 
     private String color;
     private User user;
@@ -108,27 +109,9 @@ public class ChatMessageComponent extends HBox {
             formattedTime = createdAt;
         }
         timeLabel.setText(formattedTime);
-        getChildren().clear();
-        // Bind widths relative to chat container (parent region)
-        if (getParent() instanceof Region) {
-            bindToParent();
-        } else {
-            parentProperty().addListener((obs, oldP, newP) -> {
-                if (newP instanceof Region) {
-                    bindToParent();
-                }
-            });
-        }
-        String ownUserId = tokenProvider.getCurrentUser()._id();
-        if (ownUserId.equals(message.sender())) {
-            getChildren().addAll(spacer, messageBox);
-        } else {
-            getChildren().addAll(messageBox, spacer);
-        }
 
-        if (this.chatComponent.getTransparentBackground()) {
-            this.changeStyle();
-        }
+        // update style
+        this.update_Style();
 
     }
 
@@ -159,11 +142,40 @@ public class ChatMessageComponent extends HBox {
     }
 
     private void update_Style() {
+
+        getChildren().clear();
+        // Bind widths relative to chat container (parent region)
+        if (getParent() instanceof Region) {
+            bindToParent();
+        } else {
+            parentProperty().addListener((obs, oldP, newP) -> {
+                if (newP instanceof Region) {
+                    bindToParent();
+                }
+            });
+        }
+        // format positioning
+        if (this.style.getAsBoolean()) {
+            // draw for inGameChat
+            getChildren().addAll(senderLabel, messageText);
+        } else {
+            // draw for gameLobbyChat
+            String ownUserId = tokenProvider.getCurrentUser()._id();
+            if (ownUserId.equals(message.sender())) {
+                getChildren().addAll(spacer, messageBox);
+            } else {
+                getChildren().addAll(messageBox, spacer);
+            }
+        }
+
+        // set username
         if (user != null) {
             senderLabel.setText(user.name());
         } else {
             senderLabel.setText("");
         }
+
+        // set user color
         if (color != null && !color.equals("null")) {
             senderLabel.setStyle("-fx-text-fill: " + color + ";");
         } else {
@@ -171,17 +183,14 @@ public class ChatMessageComponent extends HBox {
         }
         messageText.setText(message.body());
 
-        if (this.chatComponent.getTransparentBackground()) {
-            this.changeStyle();
-        }
-    }
+        if (this.style.getAsBoolean()) {
 
-    public void changeStyle() {
-        // remove box around message
-        this.messageBox.setStyle(
-            "-fx-background-color: transparent; -fx-border-color: transparent");
-        // remove time label
-        this.timeLabel.setVisible(false);
+            // remove box around message
+            this.messageBox.setStyle(
+                "-fx-background-color: transparent; -fx-border-color: transparent");
+            // remove time label
+            this.timeLabel.setVisible(false);
+        }
     }
 
 }

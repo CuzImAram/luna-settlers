@@ -477,7 +477,9 @@ public class GameLobbyController extends SimpleController {
         // Add a chat component to left side and let it grow to fill
         var chatNode = app.initAndRender(
             chatComponentProvider.get(),
-            Map.of("gameID", game._id())
+            Map.of("gameID", game._id(),
+                "notifyForNewMessages", (Runnable) () -> {
+                })
         );
         chatContainer.getChildren().add(chatNode);
         javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);

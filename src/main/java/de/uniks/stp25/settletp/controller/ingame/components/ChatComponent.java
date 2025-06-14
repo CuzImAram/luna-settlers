@@ -11,6 +11,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -56,6 +57,10 @@ public class ChatComponent extends VBox {
 
     @Param("gameID")
     public String gameID;
+    //    @Param("renderWithoutChatBar")
+//    public BooleanSupplier renderWithoutChatBar;
+    @Param("notifyForNewMessages")
+    public Runnable notifyForNewMessages;
 
     private final ObservableList<Message> messages = FXCollections.observableArrayList();
     private boolean transparentBackground;
@@ -84,6 +89,9 @@ public class ChatComponent extends VBox {
         // Send on Enter or button click
         messageField.setOnAction(e -> sendMessage());
         sendButton.setOnAction(e -> sendMessage());
+
+        // set own opacity to 1% so clicks can be intercepted
+        this.setStyle("-fx-background-color: rgba(0,0,0,0.01)");
     }
 
     @OnRender(1)
@@ -92,7 +100,8 @@ public class ChatComponent extends VBox {
             messageListView,
             messages,
             message -> app.initAndRender(messageComponentProvider.get(),
-                Map.of("item", message, "gameID", gameID, "chatComponent", this)),
+                Map.of("item", message, "gameID", gameID, "layout",
+                    (BooleanSupplier) this::getTransparentBackground)),
             Comparator.comparing(Message::createdAt),
             true
         );
@@ -111,6 +120,8 @@ public class ChatComponent extends VBox {
         Message m = evt.data();
         if (evtName.endsWith(".created")) {
             messages.add(m);
+            // notify so new message is received
+            this.notifyForNewMessages.run();
         } else if (evtName.endsWith(".updated")) {
             messages.removeIf(x -> x._id().equals(m._id()));
             messages.add(m);
@@ -147,6 +158,12 @@ public class ChatComponent extends VBox {
 
     public void setTransparentBackground() {
         this.transparentBackground = true;
+    }
+
+    public void setRenderWithoutChatBar(boolean dontRender) {
+        // change display state of chatBar dynamically
+        this.messageField.setVisible(!dontRender);
+        this.sendButton.setVisible(!dontRender);
     }
 
     public boolean getTransparentBackground() {
