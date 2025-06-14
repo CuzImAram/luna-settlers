@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -67,9 +66,7 @@ public class ActiveGameService {
                 log.info("AGS", "Expected move changed: {}", first);
             }
         });
-        activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
-            System.out.println(newValue);
-        });
+        initializeRessourceRecord();
     }
 
     // Handles expected moves based on the current game state and player.
