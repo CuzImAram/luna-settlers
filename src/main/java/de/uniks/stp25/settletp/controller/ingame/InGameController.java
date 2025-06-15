@@ -209,14 +209,39 @@ public class InGameController extends SimpleController {
             return false;
         });
 
+        // Helper: map ownerId -> colour for quick lookup
+        java.util.Map<String, Color> ownerColors = new java.util.HashMap<>();
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p == null || p.userId() == null) {
+                continue;
+            }
+            try {
+                ownerColors.put(p.userId(), Color.web(
+                    (p.color() == null || p.color().isBlank()) ? "#ff0000" : p.color()));
+            } catch (IllegalArgumentException ex) {
+                ownerColors.put(p.userId(), Color.RED);
+            }
+        }
+
+        double buildingBase = geometryService.hexSizeProperty().get() * 0.28;
+
         for (Building b : vertices) {
-            if (!vertexNodes.containsKey(b)) {
-                BuildingComponent bc = buildingProvider.get();
-                bc.building = b;
-                bc.render();
+            BuildingComponent bc = vertexNodes.get(b);
+            if (bc == null) {
+                bc = buildingProvider.get();
                 vertexNodes.put(b, bc);
                 boardPane.getChildren().add(bc);
             }
+
+            bc.building = b;
+
+            // Determine building type (settlement / city)
+            BuildingType bt = (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
+
+            Color col = ownerColors.getOrDefault(b.owner(), Color.GREY);
+
+            bc.configureAsBuilding(bt, buildingBase, col);
+            bc.toFront();
         }
     }
 
