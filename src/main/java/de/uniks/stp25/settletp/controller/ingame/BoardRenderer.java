@@ -18,6 +18,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.control.Alert;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import javax.inject.Provider;
 
 /**
@@ -253,19 +254,37 @@ public final class BoardRenderer {
                 Point2D edgeCenter = HexGridUtil.getEdgeCenter(center, hexSize, edgeIdx);
                 double ex = edgeCenter.getX();
                 double ey = edgeCenter.getY();
+
                 Point2D a = corners[edgeIdx];
                 Point2D b = corners[(edgeIdx + 1) % 6];
                 double orientation = Math.toDegrees(
                     Math.atan2(b.getY() - a.getY(), b.getX() - a.getX()));
+
+                // Slightly move the edge center outward along its normal so the road preview and
+                // placed road line lie perfectly centered on the visible hex border. Necessary
+                // mainly for the slanted edges (edgeIdx 3 & 5).
+                if (edgeIdx == 3 || edgeIdx == 5) {
+                    double normalX = -Math.sin(Math.toRadians(orientation));
+                    double normalY = Math.cos(Math.toRadians(orientation));
+                    double shift = HexTileComponent.BORDER_WIDTH / 2.0;
+                    // For edgeIdx 3 (11 o'clock) the outward normal points towards the border –
+                    // we need the inverse direction to move the road towards the tile centre so it
+                    // visually overlaps the hex outline instead of sitting next to it.
+                    if (edgeIdx == 3) {
+                        shift = -shift;
+                    }
+                    ex += normalX * shift;
+                    ey += normalY * shift;
+                }
                 edges.add(new EdgeInfo(ex, ey, orientation,
                     info.tile.x(), info.tile.y(), info.tile.z(), edgeIdx));
             }
         }
 
         // Create road hitboxes for every edge (added first so buildings appear on top)
-        // The road hitbox should be slightly thicker than the corner outlines (~1.5px) but
-        // visually slimmer than before. We aim for roughly 8 % of the hex radius.
-        double roadWidth = hexSize * 0.08;
+        // The road hitbox and lines should use the same width as the hex border
+        double roadLength = hexSize; // keep previous length (radius) as visual line length
+        double roadWidth = HexTileComponent.BORDER_WIDTH;
         boolean showOutline = false;
 
         // Pre-compute occupied road keys so previews are not shown there
@@ -284,7 +303,7 @@ public final class BoardRenderer {
             boolean validRoad = apiSide >= 0;
 
             RoadComponent rc = roadProvider.get();
-            rc.configureAsHitbox(hexSize, roadWidth, e.orientation, showOutline);
+            rc.configureAsHitbox(roadLength, roadWidth, e.orientation, showOutline);
             rc.setLayoutX(e.x);
             rc.setLayoutY(e.y);
             rc.setUserData(new int[]{e.tx, e.ty, e.tz, apiSide});
@@ -393,10 +412,20 @@ public final class BoardRenderer {
                     Math.atan2(b2.getY() - a2.getY(), b2.getX() - a2.getX())
                 );
                 Point2D edgeCenter2 = HexGridUtil.getEdgeCenter(center, hexSize, edgeIdx);
+                if (edgeIdx == 3 || edgeIdx == 5) {
+                    double normalX2 = -Math.sin(Math.toRadians(orientation2));
+                    double normalY2 = Math.cos(Math.toRadians(orientation2));
+                    double shift2 = HexTileComponent.BORDER_WIDTH / 2.0;
+                    if (edgeIdx == 3) {
+                        shift2 = -shift2;
+                    }
+                    edgeCenter2 = new Point2D(edgeCenter2.getX() + normalX2 * shift2,
+                        edgeCenter2.getY() + normalY2 * shift2);
+                }
 
                 RoadComponent rc = roadProvider.get();
                 Color ownerColor = ownerColorMap.getOrDefault(b.owner(), Color.GREY);
-                rc.configureAsRoad(hexSize, roadWidth, orientation2, ownerColor);
+                rc.configureAsRoad(roadLength, roadWidth, orientation2, ownerColor);
                 rc.setLayoutX(edgeCenter2.getX());
                 rc.setLayoutY(edgeCenter2.getY());
                 // Attach click handler to show road information on demand

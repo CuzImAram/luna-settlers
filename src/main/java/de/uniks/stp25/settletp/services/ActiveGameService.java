@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -32,11 +31,13 @@ public class ActiveGameService {
     TokenProvider tokenProvider;
     @Inject
     Subscriber subscriber;
+    @Inject
+    EventDispatcher eventDispatcher;
     // _______ Fields ______________
-    EventDispatcher eventDispatcher = new EventDispatcher();
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
+    private record NeighborCheck(int q, int r, int side) {}
     // _______ ObservableLists _____
 
     /**
@@ -65,9 +66,6 @@ public class ActiveGameService {
                 handleExpectedMoves(first);
                 log.info("AGS", "Expected move changed: {}", first);
             }
-        });
-        activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
-            System.out.println(newValue);
         });
     }
 
@@ -104,7 +102,7 @@ public class ActiveGameService {
                 }
                 case "roll" -> {
                     log.info("AGS", "Rolling dice expected, rolling...");
-                    handleNextEvent("build");
+                    handleNextEvent("roll");
                 }
                 case "build" -> {
                     log.info("AGS", "Building expected, creating building...");
@@ -120,8 +118,7 @@ public class ActiveGameService {
         EventUtil event = new EventUtil(
             action,
             Map.of(
-                "gameId", activeGameCache.getGameId(),
-                "userId", currentUserId
+                    "player", activeGameCache.getOwnPlayer()
             )
         );
         this.eventDispatcher.emit(event.getEvent());
@@ -131,9 +128,8 @@ public class ActiveGameService {
     private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
         EventUtil event = new EventUtil(
             actionEvt,
-            Map.of(
-                "expectedMove", expectedMove
-            )
+                "expectedMove", expectedMove,
+                "test", "hi"
         );
         this.eventDispatcher.emit(event.getEvent());
     }
@@ -200,6 +196,95 @@ public class ActiveGameService {
         );
     }
 
+    public Map<String, String> getGameStateLabel() {
+        State currentGameState = activeGameCache.getState().get();
+        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
+        String currentPlayerName = activeGameCache.getUsers().get(currentPlayerId).name();
+        String currentAction = currentGameState.expectedMoves().getFirst().action();
+
+        return Map.of(
+                "name", currentPlayerName,
+                "action", currentAction
+        );
+    }
+
+    public boolean validateRoadPlacement(
+            int x,
+            int y,
+            int z,
+            int side,
+            BuildingEnum buildingType
+    ) {
+        if (buildingType != BuildingEnum.ROAD) return false;
+
+        int q = x;
+        int r = z;
+
+        List<NeighborCheck> neighborChecks = List.of(
+                new NeighborCheck(q + 1, r - 1, side + 3),
+                new NeighborCheck(q + 1, r,     side + 4),  // +1 r, +3 side → +1 r = (r-1)+1
+                new NeighborCheck(q + 1, r - 1, side + 4),  // reuse q+1, r-1 with +4
+                new NeighborCheck(q,     r + 1, side - 3),
+                new NeighborCheck(q,     r + 1, side + 8),  // -3 + 11 = +8
+                new NeighborCheck(q + 1, r,     side + 4)   // r+1 -1 = r → already done above
+        );
+
+        String ownPlayerId = activeGameCache.getOwnPlayer().userId();
+
+        return activeGameCache.getBuildings().stream().anyMatch(building ->
+                neighborChecks.stream().anyMatch(nc ->
+                        building.x() == nc.q() &&
+                                building.z() == nc.r() &&
+                                building.side() == (nc.side() % 6 + 6) % 6 && // normalize side
+                                building.owner().equals(ownPlayerId)
+                )
+        );
+    }
+
+
+    public boolean validateBuildingPlacement(
+            int x,
+            int y,
+            int z,
+            int side,
+            BuildingEnum buildingType
+    ) {
+        if(!(buildingType.equals(BuildingEnum.CITY) || buildingType.equals(BuildingEnum.SETTLEMENT))) {
+            return false;
+        }
+        int q = x;
+        int r = z;
+
+        List<NeighborCheck> conflictingPositions = switch (side) {
+            case 0 -> List.of(
+                    new NeighborCheck(q + 1, r - 2, 6),
+                    new NeighborCheck(q + 1, r - 1, 6),
+                    new NeighborCheck(q,     r - 1, 6)
+            );
+            case 6 -> List.of(
+                    new NeighborCheck(q,     r + 1, 0),
+                    new NeighborCheck(q - 1, r + 1, 0),
+                    new NeighborCheck(q - 1, r,     0)
+            );
+            default -> List.of(); // No conflicts for other sides
+        };
+
+        for (Building building : activeGameCache.getBuildings()) {
+            for (NeighborCheck conflict : conflictingPositions) {
+                if (building.x() == conflict.q() &&
+                        building.z() == conflict.r() &&
+                        building.side() == conflict.side()) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+
+
+
     // _______ Functions _____________
 
     /**
@@ -217,6 +302,10 @@ public class ActiveGameService {
         int side,
         BuildingEnum buildingType
     ) {
+        if(!validateBuildingPlacement(x, y, z, side, buildingType) && !buildingType.equals(BuildingEnum.ROAD)) {
+            log.error("AGS", "Invalid building placement at coordinates: {}, {}, {}, side: {}, type: {}", x, y, z, side, buildingType);
+            return;
+        }
         subscriber.subscribe(
             this.pioneersService.move(
                     this.activeGameCache.getGameId(),
