@@ -932,15 +932,16 @@ public class InGameController extends SimpleController {
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
 
-                    // Optimistisch sofort anzeigen: konfigurieren als sichtbare Straße
-                    // Zeige vorhandene Vorschau als permanente Straße
-                    rc.setShowRoad(true);
-                    rc.render();
-
-                    // Die Straße ist jetzt dauerhaft platziert – die Hover‐Vorschau kann daher
-                    // für dieses Element deaktiviert werden, um doppelte Linien und flackernde
-                    // Effekte zu verhindern.
+                    /*
+                     * Wir warten jetzt, bis der Server die neue Straße bestätigt und sie über
+                     * das reguläre Model-Update in der ObservableList erscheint.  Kein
+                     * sofortiges („optimistisches“) Zeichnen mehr, damit Position und Farbe erst
+                     * gesetzt werden, wenn die Spiel-Logik die tatsächliche Koordinate kennt.
+                     */
                     rc.disablePreview();
+                    // Entferne temporäre Hitbox aus dem Board, die endgültige Straße kommt
+                    // später über das Model-Update herein.
+                    boardPane.getChildren().remove(rc);
 
                     // Deaktivieren der übrigen Previews, damit keine weitere Straße gewählt werden
                     roadPreviewActive = false;
@@ -1166,8 +1167,8 @@ public class InGameController extends SimpleController {
                             BuildingEnum.ROAD));
 
                     rc.disablePreview();
-                    rc.setShowRoad(true);
-                    rc.render();
+                    // Vorschau‐Hitbox aus der Scene entfernen, auf Antwort warten.
+                    boardPane.getChildren().remove(rc);
                     deactivateRoadPreview(false);
                     evt.consume();
                 });
@@ -1218,23 +1219,19 @@ public class InGameController extends SimpleController {
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
 
-                    /* -------------------------------------------------------------
-                     * Optimistische Darstellung & Hover-Deaktivierung
-                     * ----------------------------------------------------------- */
-
-                    // 1) Vorschau für dieses Feld endgültig ausschalten, damit spätere Hover
-                    //    nicht mehr die platzierte Siedlung verdecken.
+                    /*
+                     * Kein optimistisches Zeichnen mehr: Wir warten, bis der Server das neue
+                     * Settlement bestätigt und es über das normale Model-Update auf dem Board
+                     * erscheint.  Daher nur die Vorschau deaktivieren und aus dem Preview-Modus
+                     * aussteigen.
+                     */
                     bc.disablePreview();
+                    // Entferne die temporäre Hitbox aus dem Board – das endgültige Settlement
+                    // wird nach Serverbestätigung regulär gerendert.
+                    boardPane.getChildren().remove(bc);
 
-                    // 2) Siedlung sofort sichtbar machen (tinted in Spielerfarbe) – so spart
-                    //    man die Wartezeit bis zum Server-Update und vermeidet das scheinbare
-                    //    „Verschwinden“ unmittelbar nach dem Klick.
-                    double buildingBase = geometryService.hexSizeProperty().get() * 0.28;
-                    bc.configureAsBuilding(BuildingType.SETTLEMENT, buildingBase, ownColor.get());
-                    bc.toFront();
-
-                    // 3) Alle übrigen Siedlungs-Previews deaktivieren, damit keine weiteren
-                    //    Cursor-Hover mehr aktiv sind.
+                    // Alle übrigen Vorschau-Nodes ebenfalls abschalten, damit der Nutzer nicht
+                    // versehentlich mehrere Siedlungen auswählt.
                     deactivateSettlementPreview();
 
                     evt.consume();
@@ -1345,9 +1342,8 @@ public class InGameController extends SimpleController {
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
 
                     bc.disablePreview();
-                    double buildingBase = geometryService.hexSizeProperty().get() * 0.28;
-                    bc.configureAsBuilding(BuildingType.SETTLEMENT, buildingBase, previewColor);
-                    bc.toFront();
+                    // Entferne temporäre Hitbox – endgültiges Settlement kommt per Server.
+                    boardPane.getChildren().remove(bc);
 
                     deactivateSettlementPreview();
                     evt.consume();
