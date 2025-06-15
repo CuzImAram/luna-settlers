@@ -7,7 +7,8 @@ import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.token.TokenProvider; // Added import
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -206,6 +207,37 @@ public class ActiveGameCache {
                     buildingEvent -> {
                         logger.info("AGC", "got buildingEvent " + buildingEvent.event());
                         if (buildingEvent.event().endsWith("created")) {
+                            // Remove any optimistic placeholder OR any already present version of
+                            // the *same logical* building before adding the authoritative
+                            // instance. For roads, the same physical road can be referenced by
+                            // two adjacent tiles with different cube coordinates.  Therefore, we
+                            // must de-duplicate not only by the exact (x,y,z,side) tuple but by
+                            // the canonical road identity shared by both representations.  This
+                            // avoids the situation where two road components with slightly
+                            // different coordinates are rendered on top of each other.
+
+                            buildings.removeIf(existing -> {
+                                // Fast path: identical record (previous optimistic placeholder)
+                                boolean identical = existing.x() == buildingEvent.data().x()
+                                    && existing.y() == buildingEvent.data().y()
+                                    && existing.z() == buildingEvent.data().z()
+                                    && existing.side() == buildingEvent.data().side()
+                                    && existing.type() == buildingEvent.data().type();
+
+                                if (identical) {
+                                    return true;
+                                }
+
+                                // For roads we also remove an entry that represents the same
+                                // physical road but from the neighbour tile.
+                                if (existing.type() == BuildingEnum.ROAD && buildingEvent.data().type() == BuildingEnum.ROAD) {
+                                    String canonicalExisting = canonicalRoadKey(existing);
+                                    String canonicalIncoming = canonicalRoadKey(buildingEvent.data());
+                                    return canonicalExisting.equals(canonicalIncoming);
+                                }
+
+                                return false;
+                            });
                             if (buildingEvent.data().type() == de.uniks.stp25.settletp.model.enums.BuildingEnum.ROAD) {
                                 logger.info("Road", "BuildingEvent  type=ROAD  x={} y={} z={} side={}",
                                     buildingEvent.data().x(), buildingEvent.data().y(), buildingEvent.data().z(), buildingEvent.data().side());
@@ -323,6 +355,53 @@ public class ActiveGameCache {
 
     public ObjectProperty<State> getState() {
         return state;
+    }
+
+    /**
+     * Returns a canonical identifier for a road that is identical irrespective of which of the two
+     * adjacent tiles is used to specify it. The algorithm mirrors the one used in
+     * BoardRendererOptimized so that the same physical road is always mapped to the same key.
+     *
+     * @param b Building instance (road or other).
+     * @return Canonical key string.
+     */
+    public static String canonicalRoadKey(de.uniks.stp25.settletp.model.Building b) {
+        if (b == null) {
+            return "";
+        }
+
+        // For non-road types, the exact tuple is unique already.
+        if (b.type() != BuildingEnum.ROAD) {
+            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+        }
+
+        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(b.side());
+        if (edgeIdx < 0) {
+            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+        }
+
+        // Current tile (axial)
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(b.x(), b.z());
+
+        // Neighbouring tile sharing the road
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
+            de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
+
+        int nx = neighbour.q;
+        int nz = neighbour.r;
+        int ny = -nx - nz;
+
+        String a = b.x() + "," + b.y() + "," + b.z();
+        String bCoord = nx + "," + ny + "," + nz;
+
+        if (a.compareTo(bCoord) > 0) {
+            String tmp = a;
+            a = bCoord;
+            bCoord = tmp;
+        }
+
+        return a + "|" + bCoord;
     }
 
     // Added getter for currentPlayer property

@@ -279,7 +279,7 @@ public class HexGridUtil {
      * o'clock (cornerIndex 4) 10  → 10 o'clock (cornerIndex 5)
      * <p>
      * The REST API defines side 0 at 12 o'clock and increases clockwise in steps of 2. Our internal
-     * corner index, however, starts at 6 o'clock (bottom) and increases clockwise. Therefore the
+     * corner index, however, starts at 6 o'clock (bottom) and increases clockwise. Therefore, the
      * indices are rotated by 3 positions (180°).
      * <p>
      * API side  →  internal cornerIdx 0  →  3 2  →  4 4  →  5 6  →  0 8  →  1 10  →  2
@@ -339,6 +339,53 @@ public class HexGridUtil {
             case 3 -> 11;
             case 5 -> 7;
             default -> -1;
+        };
+    }
+
+    /* ------------------------------------------------------------------------
+     * Convenience helpers for rendering roads – centralised here so renderers
+     * can stay lightweight and consistent.
+     * --------------------------------------------------------------------- */
+
+    /**
+     * Returns the midpoint of a road (edge) in pixel coordinates. For the three
+     * renderbaren Kanten 1, 3 und 5 (3-, 11- und 7-Uhr) wird der Mittelpunkt um
+     * die halbe Straßenbreite nach innen verschoben, damit die Straße genau
+     * innerhalb des Hexfeldes liegt und nicht über die Nachbarfelder hinausragt.
+     */
+    public static Point2D roadCenter(Point2D hexCenter,
+                                     double size,
+                                     int edgeIdx,
+                                     double roadWidth) {
+        Point2D edgeCenter = getEdgeCenter(hexCenter, size, edgeIdx);
+
+        // Für die 3 zeichnbaren Kanten liegt edgeIdx immer ungerade (1,3,5)
+        if (edgeIdx == 1 || edgeIdx == 3 || edgeIdx == 5) {
+            double dx = hexCenter.getX() - edgeCenter.getX();
+            double dy = hexCenter.getY() - edgeCenter.getY();
+            double len = Math.hypot(dx, dy);
+            if (len > 0.0001) {
+                double factor = (roadWidth / 2.0) / len;
+                edgeCenter = new Point2D(edgeCenter.getX() + dx * factor,
+                    edgeCenter.getY() + dy * factor);
+            }
+        }
+        return edgeCenter;
+    }
+
+    /**
+     * Returns the rotation angle (degrees) for a given edge index so that a
+     * horizontal line (local X-Achse) aligns with the road direction.
+     */
+    public static double roadOrientationDeg(int edgeIdx) {
+        return switch (Math.floorMod(edgeIdx, 6)) {
+            case 0 -> -30;
+            case 1 -> -90;
+            case 2 -> -150;
+            case 3 -> 150;
+            case 4 -> 90;
+            case 5 -> 30;
+            default -> 0;
         };
     }
 

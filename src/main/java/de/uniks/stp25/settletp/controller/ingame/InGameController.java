@@ -16,6 +16,7 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import javafx.collections.transformation.FilteredList;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
@@ -122,6 +123,22 @@ public class InGameController extends SimpleController {
 
     @Inject
     public ActiveGameCache activeGameCache;
+
+    // Observable Sichten auf die Building-Liste – bereit für fxFor im FXML
+    public FilteredList<Building> roads;
+    public FilteredList<Building> vertices;
+
+    @FXML
+    public void initialize() {
+        // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
+        // und @Inject-Injektionen erfolgt sind.
+        if (activeGameCache != null) {
+            roads = new FilteredList<>(activeGameCache.getBuildings(),
+                b -> b.type() == BuildingEnum.ROAD);
+            vertices = new FilteredList<>(activeGameCache.getBuildings(),
+                b -> b.type() != BuildingEnum.ROAD);
+        }
+    }
 
     @Inject
     ActiveGameService activeGameService;
@@ -242,49 +259,24 @@ public class InGameController extends SimpleController {
         if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
             return;
         }
+        // Einheitlicher Weg: immer den optimierten Renderer verwenden. Dieser legt für alle
+        // Kanten unsichtbare Road-Hitboxen an, sodass die bestehende Preview-Logik (enablePreview)
+        // weiterhin funktioniert, egal ob eine Vorschau aktiv ist oder nicht.
+        BoardRendererOptimized.renderBoard(
+            boardPane,
+            tiles,
+            activeGameCache.getBuildings(),
+            activeGameCache.getPlayers(),
+            tileComponentProvider,
+            buildingProvider,
+            roadProvider,
+            geometryService.hexSizeProperty().get()
+        );
+
+        // Re-attach preview listeners because the renderer recreated the node instances and
+        // therefore wiped previous interact handlers.
         if (roadPreviewActive) {
-            // Use extended renderBoard that already creates preview-enabled road hitboxes so the
-            // preview survives every automatic rerender (window resize, websocket update, ...).
-            BoardRenderer.renderBoard(
-                boardPane,
-                tiles,
-                activeGameCache.getBuildings(),
-                activeGameCache.getPlayers(),
-                true,                                       // enable road preview
-                roadPreviewColor,
-                data -> {
-                    int x = data[0];
-                    int y = data[1];
-                    int z = data[2];
-                    int side = data[3];
-                    String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-road-1";
-                    log.info("Road", "Send move  x={} y={} z={} side={} action={}", x, y, z, side,
-                        action);
-                    activeGameService.createBuilding(action,
-                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
-                    // Once the user has placed the road, we can disable the preview.
-                    deactivateRoadPreview();
-                },
-                tileComponentProvider,
-                buildingProvider,
-                roadProvider,
-                geometryService.hexSizeProperty().get()
-            );
-        } else {
-            // Use optimised renderer that keeps a persistent node cache so the scene graph is
-            // only updated where necessary. Greatly reduces render time when merely player
-            // resources or turn changes happen.
-            BoardRendererOptimized.renderBoard(
-                boardPane,
-                tiles,
-                activeGameCache.getBuildings(),
-                activeGameCache.getPlayers(),
-                tileComponentProvider,
-                buildingProvider,
-                roadProvider,
-                geometryService.hexSizeProperty().get()
-            );
+            activateRoadPreview();
         }
 
         // After every board re-render we must re-attach the settlement preview handlers because
@@ -406,6 +398,11 @@ public class InGameController extends SimpleController {
                     rc.setShowRoad(true);
                     rc.render();
 
+                    // Die Straße ist jetzt dauerhaft platziert – die Hover‐Vorschau kann daher
+                    // für dieses Element deaktiviert werden, um doppelte Linien und flackernde
+                    // Effekte zu verhindern.
+                    rc.disablePreview();
+
                     // Deaktivieren der übrigen Previews, damit keine weitere Straße gewählt werden
                     roadPreviewActive = false;
                     for (javafx.scene.Node n2 : boardPane.getChildren()) {
@@ -413,6 +410,9 @@ public class InGameController extends SimpleController {
                             rcOther.disablePreview();
                         }
                     }
+
+
+
                     evt.consume();
                 });
                 enabled++;
@@ -489,7 +489,26 @@ public class InGameController extends SimpleController {
                         side, action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+
+                    /* -------------------------------------------------------------
+                     * Optimistische Darstellung & Hover-Deaktivierung
+                     * ----------------------------------------------------------- */
+
+                    // 1) Vorschau für dieses Feld endgültig ausschalten, damit spätere Hover
+                    //    nicht mehr die platzierte Siedlung verdecken.
+                    bc.disablePreview();
+
+                    // 2) Siedlung sofort sichtbar machen (tinted in Spielerfarbe) – so spart
+                    //    man die Wartezeit bis zum Server-Update und vermeidet das scheinbare
+                    //    „Verschwinden“ unmittelbar nach dem Klick.
+                    double buildingBase = geometryService.hexSizeProperty().get() * 0.28;
+                    bc.configureAsBuilding(BuildingType.SETTLEMENT, buildingBase, ownColor.get());
+                    bc.toFront();
+
+                    // 3) Alle übrigen Siedlungs-Previews deaktivieren, damit keine weiteren
+                    //    Cursor-Hover mehr aktiv sind.
                     deactivateSettlementPreview();
+
                     evt.consume();
                 });
                 enabled++;

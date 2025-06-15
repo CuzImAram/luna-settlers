@@ -3,6 +3,8 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
+import org.fulib.fx.annotation.param.Param;
+import de.uniks.stp25.settletp.model.Building;
 
 /**
  * Road rendered as a line with adjustable length and orientation. A thick stroke visualizes road
@@ -37,6 +39,10 @@ public class RoadComponent extends BoardElementComponent {
     /* --- visualisation flags -------------------------------------------------------------- */
     private boolean showHitbox = false;
     private boolean showRoad = false;
+
+    // Model reference for fxFor binding (not yet in active use)
+    @Param("building")
+    public Building building;
 
     /**
      * Interaction handler for hitbox clicks

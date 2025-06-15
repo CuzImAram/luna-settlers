@@ -11,6 +11,8 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.PixelWriter;
 import javax.inject.Inject;
+import org.fulib.fx.annotation.param.Param;
+import de.uniks.stp25.settletp.model.Building;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -47,6 +49,11 @@ public class BuildingComponent extends BoardElementComponent {
     private Color previewColor = Color.DARKGRAY;
     private BuildingType previewType = BuildingType.NONE;
     private boolean showHitboxOriginal = false;
+
+    // Preparation for fxFor: model reference injected via @Param so the component can determine
+    // its own position and appearance without requiring an external renderer.
+    @Param("building")
+    public Building building;
 
     /**
      * Fill colour used to visualise this building when {@link #showBuilding} is enabled. The colour
