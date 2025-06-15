@@ -1,0 +1,31 @@
+package de.uniks.stp25.settletp.mocking;
+
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.dto.UpdateFriendDto;
+import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
+import io.reactivex.rxjava3.core.Observable;
+import java.util.List;
+
+public class TestFriendsRepository implements FriendsRepository {
+
+    @Override
+    public Observable<List<Friend>> getFriends(String from, String status) {
+        return null;
+    }
+
+    @Override
+    public Observable<Friend> requestFriend(String from, String to) {
+        return null;
+    }
+
+    @Override
+    public Observable<Friend> updateFriendStatus(String from, String to,
+        UpdateFriendDto updateFriendDto) {
+        return null;
+    }
+
+    @Override
+    public Observable<Friend> deleteFriend(String from, String to) {
+        return null;
+    }
+}
