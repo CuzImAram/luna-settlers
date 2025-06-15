@@ -13,17 +13,17 @@ import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.Comparator;
 import java.util.HashMap;
-import de.uniks.stp25.settletp.model.Building;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
@@ -41,7 +41,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -121,6 +120,13 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<BuildingComponent> buildingProvider;
 
+    /* -------------------- Fulib FxFor support -------------------- */
+    @javax.inject.Inject
+    public org.fulib.fx.constructs.forloop.FxFor fxFor;
+
+    @javax.inject.Inject
+    public org.fulib.fx.controller.Subscriber subscriber;
+
     /* -------------------- new geometry / binding service -------------------- */
     @Inject
     public de.uniks.stp25.settletp.services.BoardGeometryService geometryService;
@@ -156,18 +162,34 @@ public class InGameController extends SimpleController {
                 b -> b.type() != BuildingEnum.ROAD);
 
             // Bind listeners to (re)render components when lists change
-            roads.addListener(
-                (javafx.collections.ListChangeListener<Building>) c -> updateRoadComponents());
+
+            // Central rendering via FxFor – automatic updates when list changes. Manual listener
+            // no longer required.
             vertices.addListener(
                 (javafx.collections.ListChangeListener<Building>) c -> updateVertexComponents());
+
+            // Keep internal roadNodes map in sync with building list so updateAllPositions works
+            roads.addListener((javafx.collections.ListChangeListener<Building>) change -> {
+                while (change.next()) {
+                    if (change.wasRemoved()) {
+                        for (Building rem : change.getRemoved()) {
+                            roadNodes.remove(rem);
+                        }
+                    }
+                }
+            });
 
             // Tiles
             activeGameCache.getTiles().addListener(
                 (javafx.collections.ListChangeListener<de.uniks.stp25.settletp.model.Tile>) c -> updateTileComponents());
 
             // initial komponenten anlegen
+
+            // Tiles and vertices remain manual for now; roads are rendered via FxFor
             updateTileComponents();
-            updateRoadComponents();
+
+            setupRoadFxFor();
+
             updateVertexComponents();
         }
 
@@ -207,7 +229,8 @@ public class InGameController extends SimpleController {
             hexSize = 30; // fallback default
         }
         double roadLen = hexSize;
-        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(hexSize);
+        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(
+            hexSize);
 
         boolean anyChange = false;
 
@@ -226,7 +249,8 @@ public class InGameController extends SimpleController {
 
             int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
                 b.side(), b.x(), b.y(), b.z());
-            double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx);
+            double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(
+                edgeIdx);
             Color col = ownerColors.getOrDefault(b.owner(), Color.SIENNA);
 
             // Always (re)configure to ensure showRoad flag & color are correct
@@ -281,7 +305,8 @@ public class InGameController extends SimpleController {
             bc.building = b;
 
             // Determine building type (settlement / city)
-            BuildingType bt = (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
+            BuildingType bt =
+                (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
 
             Color col = ownerColors.getOrDefault(b.owner(), Color.GREY);
 
@@ -291,10 +316,10 @@ public class InGameController extends SimpleController {
             if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
                 int sideDbg = b.side();
                 javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                    String.format("V(%d,%d,%d) s%d", b.x(), b.y(), b.z(), sideDbg));
+                    String.format("V(%d,%d) s%d", b.x(), b.z(), sideDbg));
                 lbl.getProperties().put("devLabel", Boolean.TRUE);
                 lbl.setMouseTransparent(true);
-                lbl.setStyle("-fx-font-size: 10px; -fx-fill: cyan;");
+                lbl.setStyle("-fx-font-size: 14px; -fx-fill: cyan;");
                 lbl.applyCss();
                 double lw = lbl.getLayoutBounds().getWidth();
                 double lh = lbl.getLayoutBounds().getHeight();
@@ -303,6 +328,9 @@ public class InGameController extends SimpleController {
                 boardPane.getChildren().add(lbl);
             }
         }
+
+        // Ensure roads remain on top after vertices were (re)created.
+        roadNodes.values().forEach(javafx.scene.Node::toFront);
     }
 
     /* ----------------------------- Tiles -------------------------------------- */
@@ -383,10 +411,10 @@ public class InGameController extends SimpleController {
 
             if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
                 javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                    String.format("T(%d,%d,%d)", t.x(), -t.x() - t.z(), t.z()));
+                    String.format("T(%d,%d)", t.x(), t.z()));
                 lbl.getProperties().put("devLabel", Boolean.TRUE);
                 lbl.setMouseTransparent(true);
-                lbl.setStyle("-fx-font-size: 9px; -fx-fill: white;");
+                lbl.setStyle("-fx-font-size: 13px; -fx-fill: white;");
                 lbl.applyCss();
                 double lw = lbl.getLayoutBounds().getWidth();
                 double lh = lbl.getLayoutBounds().getHeight();
@@ -401,32 +429,25 @@ public class InGameController extends SimpleController {
             hexSize);
         double roadLen = hexSize;
         roadNodes.forEach((b, rc) -> {
-            javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(b.x(), b.z()), hexSize);
-            tileCenter = new javafx.geometry.Point2D(tileCenter.getX() + offsetX,
-                tileCenter.getY() + offsetY);
-            int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
-                b.side(), b.x(), b.y(), b.z());
-            javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
-                tileCenter, hexSize, edgeIdx, roadWidth);
+            RoadLayout lay = computeRoadLayout(b.x(), b.y(), b.z(), b.side(), hexSize, roadWidth);
+
             rc.setLength(roadLen);
             rc.setStrokeThickness(roadWidth);
-            rc.setOrientationDeg(
-                de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx));
-            rc.setLayoutX(edgeCenter.getX());
-            rc.setLayoutY(edgeCenter.getY());
+            rc.setOrientationDeg(lay.orientationDeg());
+            rc.setLayoutX(lay.centerX() + offsetX);
+            rc.setLayoutY(lay.centerY() + offsetY);
 
             if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
                 javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                    String.format("R(%d,%d,%d) s%d", b.x(), b.y(), b.z(), b.side()));
+                    String.format("R(%d,%d) s%d", b.x(), b.z(), b.side()));
                 lbl.getProperties().put("devLabel", Boolean.TRUE);
                 lbl.setMouseTransparent(true);
-                lbl.setStyle("-fx-font-size: 10px; -fx-fill: yellow;");
+                lbl.setStyle("-fx-font-size: 14px; -fx-fill: yellow;");
                 lbl.applyCss();
                 double lw = lbl.getLayoutBounds().getWidth();
                 double lh = lbl.getLayoutBounds().getHeight();
-                lbl.setLayoutX(edgeCenter.getX() - lw / 2);
-                lbl.setLayoutY(edgeCenter.getY() - lh / 2);
+                lbl.setLayoutX(lay.centerX() + offsetX - lw / 2);
+                lbl.setLayoutY(lay.centerY() + offsetY - lh / 2);
                 boardPane.getChildren().add(lbl);
             }
         });
@@ -446,6 +467,9 @@ public class InGameController extends SimpleController {
             bc.setLayoutX(corner.getX() + offsetX);
             bc.setLayoutY(corner.getY() + offsetY);
         });
+
+        // Ensure roads stay on top of all other board elements.
+        roadNodes.values().forEach(javafx.scene.Node::toFront);
     }
 
     private double computeOptimalHexSize() {
@@ -460,10 +484,18 @@ public class InGameController extends SimpleController {
             double f = de.uniks.stp25.settletp.util.HexGridUtil.SQRT3 * t.x() +
                 (de.uniks.stp25.settletp.util.HexGridUtil.SQRT3 / 2) * t.z();
             double g = 1.5 * t.z();
-            if (f < minF) minF = f;
-            if (f > maxF) maxF = f;
-            if (g < minG) minG = g;
-            if (g > maxG) maxG = g;
+            if (f < minF) {
+                minF = f;
+            }
+            if (f > maxF) {
+                maxF = f;
+            }
+            if (g < minG) {
+                minG = g;
+            }
+            if (g > maxG) {
+                maxG = g;
+            }
         }
         double sqrt3 = Math.sqrt(3.0);
         double widthFactor = (maxF - minF) + sqrt3;
@@ -483,6 +515,127 @@ public class InGameController extends SimpleController {
     private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
 
     private PauseTransition resizeDebounce;
+
+    /* ------------------------------------------------ FxFor rendering for roads ------------------ */
+
+    private void setupRoadFxFor() {
+        if (fxFor == null || subscriber == null) {
+            // injection failed, fall back to manual rendering (legacy path)
+            updateRoadComponents();
+            return;
+        }
+
+        // Clear any previously rendered road nodes from old bindings
+        boardPane.getChildren().removeIf(node -> node instanceof RoadComponent);
+        roadNodes.clear();
+
+        // Helper: provider is already injected. Parameter map: pass the Building model instance so
+        // that RoadComponent.building is automatically injected via @Param("building")
+        java.util.Map<String, Object> paramBase = java.util.Collections.emptyMap();
+
+        // Create FxFor binding – every Building in 'roads' list spawns a dedicated RoadComponent
+        // which we then configure in the update-callback.
+        try {
+            io.reactivex.rxjava3.disposables.Disposable disposable = fxFor.of(
+                boardPane,               // parent container
+                roads,                    // observable list (FilteredList)
+                roadProvider,             // component provider
+                paramBase,                // additional params – none required (building injected)
+                (node, building) -> updateRoadRendering((RoadComponent) node, building)
+            ).disposable();
+
+            subscriber.subscribe(disposable);
+        } catch (Exception ex) {
+            log.error("FxFor", "Failed to create road binding – falling back to manual render", ex);
+            updateRoadComponents();
+        }
+    }
+
+    /**
+     * Apply colour, length, orientation and z-order to the given RoadComponent so that appearance
+     * matches game state. Invoked by the FxFor update callback for every list change.
+     */
+    private void updateRoadRendering(RoadComponent rc, Building b) {
+        if (b == null || rc == null) {
+            return;
+        }
+
+        // Link model ↔ component & store mapping for later position update
+        rc.building = b;
+        roadNodes.put(b, rc);
+
+        // Determine player colour
+        java.util.Map<String, javafx.scene.paint.Color> ownerColors = new java.util.HashMap<>();
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p == null || p.userId() == null) {
+                continue;
+            }
+            try {
+                ownerColors.put(p.userId(), javafx.scene.paint.Color.web(
+                    (p.color() == null || p.color().isBlank()) ? "#a0522d" : p.color()));
+            } catch (IllegalArgumentException ex) {
+                ownerColors.put(p.userId(), javafx.scene.paint.Color.SIENNA);
+            }
+        }
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            hexSize = 30;
+        }
+        double roadLen = hexSize;
+        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(hexSize);
+
+        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(b.side(), b.x(), b.y(), b.z());
+        double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx);
+
+        javafx.scene.paint.Color col = ownerColors.getOrDefault(b.owner(), javafx.scene.paint.Color.SIENNA);
+
+        // Configure appearance and bring road to front so it remains visible over other elements.
+        rc.configureAsRoad(roadLen, roadWidth, orientation, col);
+        rc.toFront();
+
+        // Initial positioning – will also be updated in updateAllPositions() on resize/zoom
+        updateSingleRoadPosition(rc, b);
+    }
+
+    private void updateSingleRoadPosition(RoadComponent rc, Building b) {
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            return;
+        }
+        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(hexSize);
+
+        // board centering offsets (reuse computeOptimalHexSize logic via updateAllPositions)
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
+            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            if (pix.getX() < minX) {
+                minX = pix.getX();
+            }
+            if (pix.getY() < minY) {
+                minY = pix.getY();
+            }
+            if (pix.getX() > maxX) {
+                maxX = pix.getX();
+            }
+            if (pix.getY() > maxY) {
+                maxY = pix.getY();
+            }
+        }
+        double hexWidth = Math.sqrt(3) * hexSize;
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
+        double offsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+
+        RoadLayout lay = computeRoadLayout(
+            b.x(), b.y(), b.z(), b.side(), hexSize, roadWidth);
+
+        rc.setLayoutX(lay.centerX() + offsetX);
+        rc.setLayoutY(lay.centerY() + offsetY);
+    }
 
     private void updateHexSizeBinding() {
         if (geometryService == null) {
@@ -598,7 +751,7 @@ public class InGameController extends SimpleController {
         }
         // Renderer entfällt – Komponenten werden über ObservableLists erzeugt.
         updateTileComponents();
-        updateRoadComponents();
+        // roads are handled automatically via FxFor
         updateVertexComponents();
 
         // Re-attach preview listeners because the renderer recreated the node instances and
@@ -666,6 +819,64 @@ public class InGameController extends SimpleController {
     /* -------------------------- preview support --------------------------- */
     private boolean roadPreviewActive = false;
     private boolean settlementPreviewActive = false;
+
+    /* ------------------------------------------------ geometry helper ----------------------------- */
+
+    /**
+     * Immutable container with all layout parameters required to render a road or its hitbox.
+     */
+    private record RoadLayout(double centerX,
+                              double centerY,
+                              double orientationDeg,
+                              double length,
+                              double strokeWidth) {
+    }
+
+    /**
+     * Calculates all geometric parameters (centre position and orientation) necessary to render a
+     * road or its interactive hit-box on the board.
+     *
+     * The calculation is intentionally kept straight-forward and relies exclusively on
+     * HexGridUtil’s canonical helpers:
+     *   • {@link de.uniks.stp25.settletp.util.HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
+     *     determine the unique edge of <em>this</em> tile that the REST-API side value refers to
+     *     (no manual coordinate manipulation required).
+     *   • {@link de.uniks.stp25.settletp.util.HexGridUtil#roadCenter(javafx.geometry.Point2D, double, int, double)}
+     *     and
+     *     {@link de.uniks.stp25.settletp.util.HexGridUtil#roadOrientationDeg(int)} to obtain the
+     *     exact pixel position and rotation of that edge.
+     *
+     * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
+     * earlier edge-sharing heuristic.  Since the canonical {@code deduceEdgeIndex} already handles
+     * the ambiguity between the two neighbouring tiles, these manual corrections are no longer
+     * necessary and in fact caused a systematic off-by-one-tile error for roads of the affected
+     * orientations.  Removing the extra offsets restores the correct placement on all 72 edges of
+     * the standard Settlers board.
+     */
+    private RoadLayout computeRoadLayout(int cubeX,
+                                         int cubeY,
+                                         int cubeZ,
+                                         int apiSide,
+                                         double hexSize,
+                                         double roadWidth) {
+
+        // Determine the unique edge on the given tile that the API side refers to
+        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
+            apiSide, cubeX, cubeY, cubeZ);
+
+        // Pixel position of the tile centre
+        javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(cubeX, cubeZ), hexSize);
+
+        // Mid-point of the chosen edge
+        javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
+            tileCenter, hexSize, edgeIdx, roadWidth);
+
+        double orientationDeg = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx);
+
+        return new RoadLayout(edgeCenter.getX(), edgeCenter.getY(), orientationDeg, hexSize,
+            roadWidth);
+    }
 
     /**
      * The colour that should be used for the current road preview. Determined when the preview is
@@ -803,10 +1014,18 @@ public class InGameController extends SimpleController {
         for (var t : activeGameCache.getTiles()) {
             var pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
                 new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            if (pix.getX() < minX) minX = pix.getX();
-            if (pix.getY() < minY) minY = pix.getY();
-            if (pix.getX() > maxX) maxX = pix.getX();
-            if (pix.getY() > maxY) maxY = pix.getY();
+            if (pix.getX() < minX) {
+                minX = pix.getX();
+            }
+            if (pix.getY() < minY) {
+                minY = pix.getY();
+            }
+            if (pix.getX() > maxX) {
+                maxX = pix.getX();
+            }
+            if (pix.getY() > maxY) {
+                maxY = pix.getY();
+            }
         }
         double hexWidth = Math.sqrt(3) * hexSize;
         double boardPixelWidth = (maxX - minX) + hexWidth;
@@ -824,7 +1043,7 @@ public class InGameController extends SimpleController {
 
         java.util.Set<String> canonicalDone = new java.util.HashSet<>();
 
-        for (var t : activeGameCache.getTiles()) {
+        for (Tile t : activeGameCache.getTiles()) {
             int x = t.x();
             int y = -x - t.z();
             int z = t.z();
@@ -847,8 +1066,8 @@ public class InGameController extends SimpleController {
                 // (edgeIdx+3)%6) but lead to the same canonical key.
                 String canonical;
                 {
-                    var axial = new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z);
-                    var neighbour = de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial)
+                    var axial = new HexGridUtil.Axial(x, z);
+                    var neighbour = HexGridUtil.getNeighbors(axial)
                         .get(edgeIdx);
                     int nx = neighbour.q;
                     int nz = neighbour.r;
@@ -872,15 +1091,10 @@ public class InGameController extends SimpleController {
                     de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx), false);
                 rc.enablePreview(previewColor);
 
-                // positioning
-                var tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                    new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z), hexSize);
-                tileCenter = new javafx.geometry.Point2D(tileCenter.getX() + offsetX,
-                    tileCenter.getY() + offsetY);
-                var edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
-                    tileCenter, hexSize, edgeIdx, roadWidth);
-                rc.setLayoutX(edgeCenter.getX());
-                rc.setLayoutY(edgeCenter.getY());
+                RoadLayout lay = computeRoadLayout(x, y, z, de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx),
+                    hexSize, roadWidth);
+                rc.setLayoutX(lay.centerX() + offsetX);
+                rc.setLayoutY(lay.centerY() + offsetY);
 
                 // (dev label will be added after calculation of sendX/side below)
 
@@ -917,6 +1131,13 @@ public class InGameController extends SimpleController {
                 int sendSide = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(
                     sendEdgeIdx);
 
+                // Note: Earlier versions shifted the reference tile one column west for side 7
+                // (NE–SW orientation). This caused a double-shift because the rendering logic
+                // already performs that correction when positioning the road on screen.  The
+                // result were „teleporting“ roads whose persisted coordinates no longer matched
+                // their on-screen preview.  By sending the *unshifted* coordinates here we keep
+                // server state and rendering logic in sync.
+
                 rc.setUserData(new int[]{sendX, sendY, sendZ, sendSide});
 
                 // -------------------------------------------------------------------------
@@ -924,15 +1145,15 @@ public class InGameController extends SimpleController {
                 // -------------------------------------------------------------------------
                 if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
                     javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                        String.format("HR(%d,%d,%d) s%d", sendX, sendY, sendZ, sendSide));
+                        String.format("HR(%d,%d) s%d", sendX, sendZ, sendSide));
                     lbl.getProperties().put("devLabel", Boolean.TRUE);
                     lbl.setMouseTransparent(true);
-                    lbl.setStyle("-fx-font-size: 9px; -fx-fill: yellow;");
+                    lbl.setStyle("-fx-font-size: 13px; -fx-fill: yellow;");
                     lbl.applyCss();
                     double lw = lbl.getLayoutBounds().getWidth();
                     double lh = lbl.getLayoutBounds().getHeight();
-                    lbl.setLayoutX(edgeCenter.getX() - lw / 2);
-                    lbl.setLayoutY(edgeCenter.getY() - lh / 2);
+                    lbl.setLayoutX(lay.centerX() + offsetX - lw / 2);
+                    lbl.setLayoutY(lay.centerY() + offsetY - lh / 2);
                     boardPane.getChildren().add(lbl);
                 }
 
@@ -941,7 +1162,8 @@ public class InGameController extends SimpleController {
                     int[] data = (int[]) rc.getUserData();
                     activeGameService.createBuilding(
                         (currentFoundingAction != null) ? currentFoundingAction : "founding-road-1",
-                        new CreateBuildingDto(data[0], data[1], data[2], data[3], BuildingEnum.ROAD));
+                        new CreateBuildingDto(data[0], data[1], data[2], data[3],
+                            BuildingEnum.ROAD));
 
                     rc.disablePreview();
                     rc.setShowRoad(true);
@@ -1045,10 +1267,18 @@ public class InGameController extends SimpleController {
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
             javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
                 new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            if (pix.getX() < minX) minX = pix.getX();
-            if (pix.getY() < minY) minY = pix.getY();
-            if (pix.getX() > maxX) maxX = pix.getX();
-            if (pix.getY() > maxY) maxY = pix.getY();
+            if (pix.getX() < minX) {
+                minX = pix.getX();
+            }
+            if (pix.getY() < minY) {
+                minY = pix.getY();
+            }
+            if (pix.getX() > maxX) {
+                maxX = pix.getX();
+            }
+            if (pix.getY() > maxY) {
+                maxY = pix.getY();
+            }
         }
         double hexWidth = Math.sqrt(3) * hexSize;
         double boardPixelWidth = (maxX - minX) + hexWidth;
@@ -1059,7 +1289,7 @@ public class InGameController extends SimpleController {
         java.util.Set<String> occupiedVertices = new java.util.HashSet<>();
         for (Building b : activeGameCache.getBuildings()) {
             if (b.type() != BuildingEnum.ROAD) {
-                occupiedVertices.add(b.x()+"_"+b.y()+"_"+b.z()+"_"+b.side());
+                occupiedVertices.add(b.x() + "_" + b.y() + "_" + b.z() + "_" + b.side());
             }
         }
 
@@ -1069,7 +1299,8 @@ public class InGameController extends SimpleController {
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
             javafx.geometry.Point2D centerPix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
                 new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(centerPix, hexSize);
+            javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
+                centerPix, hexSize);
             for (int ci = 0; ci < 6; ci++) {
                 int adjCornerIdxTmp;
                 if (ci == 1 || ci == 2) {
@@ -1079,9 +1310,11 @@ public class InGameController extends SimpleController {
                 } else {
                     adjCornerIdxTmp = ci;
                 }
-                int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(adjCornerIdxTmp);
-                String key = t.x()+"_"+(-t.x()-t.z())+"_"+t.z()+"_"+apiSide;
-                String pixKey = Math.round((float)corners[ci].getX()) + "_" + Math.round((float)corners[ci].getY());
+                int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
+                    adjCornerIdxTmp);
+                String key = t.x() + "_" + (-t.x() - t.z()) + "_" + t.z() + "_" + apiSide;
+                String pixKey = Math.round((float) corners[ci].getX()) + "_" + Math.round(
+                    (float) corners[ci].getY());
                 if (occupiedVertices.contains(key) || generatedPix.contains(pixKey)) {
                     continue;
                 }
@@ -1098,13 +1331,14 @@ public class InGameController extends SimpleController {
                 } else {
                     adjCornerIdx = ci; // already 0 or 3
                 }
-                bc.setUserData(new int[]{t.x(), -t.x()-t.z(), t.z(), adjCornerIdx});
+                bc.setUserData(new int[]{t.x(), -t.x() - t.z(), t.z(), adjCornerIdx});
 
                 // Click handler identisch zu bestehenden Preview-Hitboxen
                 bc.setInteractHandler(evt -> {
                     int[] data = (int[]) bc.getUserData();
                     int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
-                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(cornerIdx);
+                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
+                        cornerIdx);
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-settlement-1";
                     activeGameService.createBuilding(action,
@@ -1129,10 +1363,10 @@ public class InGameController extends SimpleController {
                 // --------------------------------------------------------------------------
                 if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
                     javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                        String.format("HV(%d,%d,%d) s%d", t.x(), -t.x()-t.z(), t.z(), apiSide));
+                        String.format("HV(%d,%d) s%d", t.x(), t.z(), apiSide));
                     lbl.getProperties().put("devLabel", Boolean.TRUE);
                     lbl.setMouseTransparent(true);
-                    lbl.setStyle("-fx-font-size: 9px; -fx-fill: cyan;");
+                    lbl.setStyle("-fx-font-size: 13px; -fx-fill: cyan;");
                     lbl.applyCss();
                     double lw = lbl.getLayoutBounds().getWidth();
                     double lh = lbl.getLayoutBounds().getHeight();

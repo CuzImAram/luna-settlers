@@ -388,10 +388,12 @@ public class HexGridUtil {
      * --------------------------------------------------------------------- */
 
     /**
-     * Returns the midpoint of a road (edge) in pixel coordinates. For the three renderbaren Kanten
-     * 1, 3 und 5 (3-, 11- und 7-Uhr) wird der Mittelpunkt um die halbe Straßenbreite nach innen
-     * verschoben, damit die Straße genau innerhalb des Hexfeldes liegt und nicht über die
-     * Nachbarfelder hinausragt.
+     * Returns the exact geometric midpoint of a road (edge) in pixel coordinates. The centre is
+     * calculated purely from the two corner positions; no additional offset is applied anymore. An
+     * earlier version shifted the centre for the three “drawn” edges (indices&nbsp;1, 3, 5) by half
+     * the road width towards the hex centre, which turned out to misalign the road graphics and
+     * the associated coordinate labels. Removing this offset restores the correct placement for
+     * all six edges.
      */
     public static Point2D roadCenter(Point2D hexCenter,
         double size,
@@ -399,17 +401,17 @@ public class HexGridUtil {
         double roadWidth) {
         Point2D edgeCenter = getEdgeCenter(hexCenter, size, edgeIdx);
 
-        // Für die 3 zeichnbaren Kanten liegt edgeIdx immer ungerade (1,3,5)
-        if (edgeIdx == 1 || edgeIdx == 3 || edgeIdx == 5) {
-            double dx = hexCenter.getX() - edgeCenter.getX();
-            double dy = hexCenter.getY() - edgeCenter.getY();
-            double len = Math.hypot(dx, dy);
-            if (len > 0.0001) {
-                double factor = (roadWidth / 2.0) / len;
-                edgeCenter = new Point2D(edgeCenter.getX() + dx * factor,
-                    edgeCenter.getY() + dy * factor);
-            }
-        }
+        /*
+         * Previous implementation shifted the midpoint for the three “drawn” edges (indices
+         * 1, 3 and 5) half a road width towards the hex centre so that the road supposedly stayed
+         * inside the owning hex.  In practice this moved the whole road a few pixels away from its
+         * true geometric position causing a visible mis-alignment between the road graphics and
+         * the underlying edge (as well as the debug coordinate labels).
+         *
+         * The exact centre between the two corners already guarantees that the road sits flush on
+         * the common edge of the adjacent hexes.  Therefore we no longer apply any additional
+         * offset – the returned Point2D is now always the pure edge midpoint for all six edges.
+         */
         return edgeCenter;
     }
 
