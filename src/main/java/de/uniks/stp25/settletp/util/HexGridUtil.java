@@ -149,7 +149,7 @@ public class HexGridUtil {
     //
     // size = “radius” of the hex (distance from center to any corner).
     // ------------------------------------------------------------------------
-    private static final double SQRT3 = Math.sqrt(3.0);
+    public static final double SQRT3 = Math.sqrt(3.0);
 
     /**
      * Converts an axial hex coordinate into pixel coordinates.
@@ -348,15 +348,15 @@ public class HexGridUtil {
      * --------------------------------------------------------------------- */
 
     /**
-     * Returns the midpoint of a road (edge) in pixel coordinates. For the three
-     * renderbaren Kanten 1, 3 und 5 (3-, 11- und 7-Uhr) wird der Mittelpunkt um
-     * die halbe Straßenbreite nach innen verschoben, damit die Straße genau
-     * innerhalb des Hexfeldes liegt und nicht über die Nachbarfelder hinausragt.
+     * Returns the midpoint of a road (edge) in pixel coordinates. For the three renderbaren Kanten
+     * 1, 3 und 5 (3-, 11- und 7-Uhr) wird der Mittelpunkt um die halbe Straßenbreite nach innen
+     * verschoben, damit die Straße genau innerhalb des Hexfeldes liegt und nicht über die
+     * Nachbarfelder hinausragt.
      */
     public static Point2D roadCenter(Point2D hexCenter,
-                                     double size,
-                                     int edgeIdx,
-                                     double roadWidth) {
+        double size,
+        int edgeIdx,
+        double roadWidth) {
         Point2D edgeCenter = getEdgeCenter(hexCenter, size, edgeIdx);
 
         // Für die 3 zeichnbaren Kanten liegt edgeIdx immer ungerade (1,3,5)
@@ -374,8 +374,8 @@ public class HexGridUtil {
     }
 
     /**
-     * Returns the rotation angle (degrees) for a given edge index so that a
-     * horizontal line (local X-Achse) aligns with the road direction.
+     * Returns the rotation angle (degrees) for a given edge index so that a horizontal line (local
+     * X-Achse) aligns with the road direction.
      */
     public static double roadOrientationDeg(int edgeIdx) {
         return switch (Math.floorMod(edgeIdx, 6)) {

@@ -57,6 +57,9 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     private final ObservableMap<String ,User> users = FXCollections.observableHashMap();
 
+    // Expose tiles as observable list so UI can fxFor-bind to it
+    private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
+
 
     @Inject
     public ActiveGameCache() {
@@ -95,6 +98,9 @@ public class ActiveGameCache {
                     mapEvt -> {
                         logger.info("AGC", "Init map in active game cache: {}",mapEvt);
                         this.map.set(mapEvt);
+
+                        // Update tiles observable list
+                        this.tiles.setAll(mapEvt.tiles());
                     },
                     throwable -> logger.error(
                         "AGC",
@@ -271,6 +277,7 @@ public class ActiveGameCache {
                         if (mapEvent.event().endsWith("updated")) {
                             logger.info("AGC", "got mapEvent " + mapEvent.event());
                             this.map.set(mapEvent.data());
+                            this.tiles.setAll(mapEvent.data().tiles());
                         }
                         if (mapEvent.event().endsWith("deleted")) {
                             logger.warn("AGC", "got mapEvent " + mapEvent.event());
@@ -339,6 +346,10 @@ public class ActiveGameCache {
 
     public ObservableList<Player> getPlayers() {
         return players;
+    }
+
+    public ObservableList<de.uniks.stp25.settletp.model.Tile> getTiles() {
+        return tiles;
     }
 
     public ObservableMap<String, User> getUsers() {

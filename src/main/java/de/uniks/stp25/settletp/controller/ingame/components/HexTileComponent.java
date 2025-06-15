@@ -8,6 +8,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
 import javax.inject.Inject;
+import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.param.Param;
 
@@ -41,6 +42,7 @@ public class HexTileComponent extends BoardElementComponent {
     @FXML
     private Label numberLabel;
 
+    // Injected tile reference (used when component created via code-listener)
     @Param("tile")
     public Tile tile;
 
