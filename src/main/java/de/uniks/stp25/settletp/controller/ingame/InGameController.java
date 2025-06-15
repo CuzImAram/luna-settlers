@@ -307,7 +307,7 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
-        setFoundingSettlement2Text();
+        setFoundingRoad2Text();
     }
 
     @OnEvent("roll")
