@@ -268,6 +268,7 @@ public class InGameController extends SimpleController {
         activateRoadPreview();
         activateSettlementPreview();
         log.info("Event", "Founding roll event received: {}", event1);
+        activeGameService.rollDiceForFounding();
     }
 
     @OnEvent("founding-settlement-1")
@@ -311,9 +312,14 @@ public class InGameController extends SimpleController {
     }
 
     @OnEvent("roll")
-    private void handleRoll(Map<String, Object> event) {
+    private void handleRoll() {
         activeGameService.rollDice();
         setRollText();
+    }
+
+    @OnEvent("build")
+    private void handleBuild() {
+        setBuildText();
     }
 
     @OnEvent("not-my-turn")
@@ -325,6 +331,7 @@ public class InGameController extends SimpleController {
             case "founding-road-1" -> setFoundingRoad1Text();
             case "founding-road-2" -> setFoundingRoad2Text();
             case "roll" -> setRollText();
+            case "build" -> setBuildText();
         }
     }
 
@@ -348,7 +355,12 @@ public class InGameController extends SimpleController {
         turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
     }
 
+    private void setBuildText() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Building...");
+    }
+
     /* -------------------------- preview support --------------------------- */
+
     private boolean roadPreviewActive = false;
     private boolean settlementPreviewActive = false;
 

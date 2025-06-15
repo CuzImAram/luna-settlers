@@ -66,6 +66,7 @@ public class TimeDiceComponent extends VBox {
         1); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         0.4); // Interval between each nixie stopping
+    private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(10);
     private static final Duration TIME_TURN = Duration.seconds(
         90); // Total turn time in sec
     // Countdown timer constants and variables
@@ -85,6 +86,13 @@ public class TimeDiceComponent extends VBox {
     // New fields for per-nixie shuffle logic
     private long[] nixieLastShuffleTimeNanos;
     private Duration[] nixieStopTimesFromAnimationStart;
+
+    // PauseTransition for displaying dice results after animation
+    private PauseTransition diceResultDisplayPause;
+    private boolean isInDiceResultPause = false;
+
+    // PauseTransition for delaying countdown start
+    private PauseTransition preCountdownPause;
 
     /**
      * Constructor for the TimeDiceComponent. This constructor is used by the Dagger dependency
@@ -109,26 +117,41 @@ public class TimeDiceComponent extends VBox {
         String action = activeGameService.getGameStateLabel().get("action");
         switch (action) {
             case "roll": {
-                initializeTimerAndStartCountdown();
-                clockDice.setDisable(true);
+                clockDice.setDisable(true); // This client's dice is not interactive
+                startAnimation(); //TODO NUMBER SERVER HERE
             }
-            case "build": //TODO NUMBER SERVER HERE
+            case "build": {
+                log.info("TimeDiceComponent", "Starting build phase countdown.");
+                clockDice.setDisable(true);
+                initializeTimerAndStartCountdown();
+            }
         }
-    }
-
-    @OnEvent("founding-roll")
-    public void handleFoundingPhase() {
-        activeGameService.rollDiceForFounding();
-        log.info("TimeDiceComponent", "Founding roll, enabling clock dice");
     }
 
     @OnEvent("roll")
     public void handleRoll() {
-        log.info("TimeDiceComponent", "Roll event, enabling clock dice");
-        clockDice.setDisable(false);
-        initializeTimerAndStartCountdown();
+        log.info("TimeDiceComponent", "Roll event received.");
+        // Check if already in a critical phase
+        if (isShufflingActive || isInDiceResultPause || isCountdownRunning) {
+            log.warn("TimeDiceComponent", "roll event received while component is already active. Current state: " +
+                "isShufflingActive=" + isShufflingActive +
+                ", isInDiceResultPause=" + isInDiceResultPause +
+                ", isCountdownRunning=" + isCountdownRunning + ". Ignoring event.");
+            return;
+        }
+        log.info("TimeDiceComponent", "Starting dice animation.");
+        startAnimation(); //TODO NUMBER SERVER HERE
     }
 
+    @OnEvent("build")
+    public void handleBuild() {
+        log.info("TimeDiceComponent", "Build event received.");
+        clockDice.setDisable(false); // Enable the clock dice for build phase
+        // Start the countdown timer if dice animation and pause are completed
+
+        log.info("TimeDiceComponent", "Starting build phase countdown.");
+        initializeTimerAndStartCountdown();
+    }
 
     /**
      * Called when the component is rendered by the FulibFX framework. This method adds the
@@ -203,21 +226,12 @@ public class TimeDiceComponent extends VBox {
                 underLine.setVisible(false);
             }
             if (isCountdownRunning) {
-                log.info("TimeDiceComponent: Countdown",
-                    "Stopping countdown and starting dice animation");
+                log.info("TimeDiceComponent: Countdown", "Player clicked clock. Stopping countdown and finishing turn.");
                 stopCountdownLogic();
-                startAnimation();
-            } else if (diceAnimationCompleted) {
-                log.info("TimeDiceComponent: Dice animation", "Completed, restarting countdown");
                 activeGameService.finishTurn();
-                initializeTimerAndStartCountdown();
             } else {
-                // This block handles cases where:
-                // 1. Timer has run out (isCountdownRunning=false, diceAnimationCompleted=false, shuffleTimeline likely not RUNNING).
-                // 2. Dice animation is currently in progress (startAnimation() will handle this by returning if already RUNNING).
-                log.info("TimeDiceComponent: Countdown",
-                    "Not running and dice not completed, Attempting to start dice animation");
-                startAnimation();
+                // Click ignored: only actionable during countdown
+                log.warn("TimeDiceComponent: Clock dice click ignored.", "Not in countdown state.");
             }
         });
     }
@@ -241,35 +255,34 @@ public class TimeDiceComponent extends VBox {
      * timeline to run indefinitely and starts it. Updates countdown state flags.
      */
     private void startOrRestartCountdownLogic() {
-        if (countdownTimeline != null) {
-            countdownTimeline.stop();
-        }
-        // Ensure currentTime is set before starting, typically by initializeTimerAndStartCountdown
-        if (currentTime == null || currentTime.toMillis() <= 0) {
-            log.info("TimeDiceComponent: Timer",
-                "Current time is zero or invalid, resetting to TIME_TURN for countdown");
-            currentTime = TIME_TURN;
-        }
-        updateNixieTimeDisplay(currentTime);
-
-        countdownTimeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
-            currentTime = currentTime.subtract(Duration.seconds(1));
-            updateNixieTimeDisplay(currentTime);
-            if (currentTime.toMillis() <= 0) {
-                stopCountdownLogic();
-                log.info("TimeDiceComponent: Timer", "Time's up!");
-                startAnimation(); // Automatically start dice animation when time is up
+        // Delay countdown start by 5 seconds, cancel any existing
+        if (preCountdownPause != null) preCountdownPause.stop();
+        if (countdownTimeline != null) countdownTimeline.stop();
+        preCountdownPause = new PauseTransition(DICE_RESULT_VIEW_DURATION);
+        preCountdownPause.setOnFinished(evt -> {
+            if (currentTime == null || currentTime.toMillis() <= 0) {
+                log.info("TimeDiceComponent", "Resetting countdown to TIME_TURN");
+                currentTime = TIME_TURN;
             }
-        }));
-        countdownTimeline.setCycleCount(Timeline.INDEFINITE);
-        countdownTimeline.play();
-        isCountdownRunning = true;
-        diceAnimationCompleted = false; // Reset this flag whenever countdown starts/restarts
-        if (clockDice != null) {
-            clockDice.setDisable(false); // Ensure button is enabled when countdown is running
-        }
-        log.info("TimeDiceComponent: Timer",
-            "Countdown started/restarted. isCountdownRunning=true, diceAnimationCompleted=false");
+            updateNixieTimeDisplay(currentTime);
+            countdownTimeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+                currentTime = currentTime.subtract(Duration.seconds(1));
+                updateNixieTimeDisplay(currentTime);
+                if (currentTime.toMillis() <= 0) {
+                    stopCountdownLogic();
+                    log.info("TimeDiceComponent", "Time's up! Finishing turn.");
+                    activeGameService.finishTurn();
+                    updateNixieTimeDisplay(Duration.ZERO);
+                }
+            }));
+            countdownTimeline.setCycleCount(Timeline.INDEFINITE);
+            countdownTimeline.play();
+            isCountdownRunning = true;
+            diceAnimationCompleted = false;
+            if (clockDice != null) clockDice.setDisable(false);
+            log.info("TimeDiceComponent", "Countdown started. isCountdownRunning=true");
+        });
+        preCountdownPause.play();
     }
 
     /**
@@ -534,13 +547,25 @@ public class TimeDiceComponent extends VBox {
         }
 
         isShufflingActive = false; // Stop the shuffling loop
-        diceAnimationCompleted = true;
-        // hasMouseExitedAfterAnimation = false; // Reset flag // REMOVED
+        diceAnimationCompleted = true; // Dice values are set and stable
+
         if (clockDice != null) {
-            clockDice.setDisable(false); // Enable button when animation is complete
+            clockDice.setDisable(true); // Keep button disabled during the pause
         }
-        log.info("TimeDiceComponent: Dice Animation",
-            "All nixies stopped (after countdowns). Dice Animation Complete. Click clock to restart timer. diceAnimationCompleted=true");
+        log.info("TimeDiceComponent", "Dice Animation Complete. Starting " + DICE_RESULT_VIEW_DURATION.toSeconds() + " seconds pause to view dice.");
+
+        // Ensure any previous pause is stopped before starting a new one
+        if (diceResultDisplayPause != null) {
+            diceResultDisplayPause.stop();
+        }
+
+        isInDiceResultPause = true;
+        diceResultDisplayPause = new PauseTransition(DICE_RESULT_VIEW_DURATION);
+        diceResultDisplayPause.setOnFinished(event -> {
+            isInDiceResultPause = false;
+            log.info("TimeDiceComponent", DICE_RESULT_VIEW_DURATION.toSeconds() + "s dice view pause finished. Waiting for build event to start countdown.");
+        });
+        diceResultDisplayPause.play();
     }
 
     /**
