@@ -24,15 +24,17 @@ public class HexTileComponent extends BoardElementComponent {
      * width therefore scales with the overall tile size so adjacent hexagons always touch each
      * other without leaving visible gaps, regardless of how small the board is rendered.
      */
-    public static final double BORDER_FRACTION = 0.1;
+    // Thinner borders: reduce relative stroke width from 10 % to 6 % of the hex radius.
+    public static final double BORDER_FRACTION = 0.06;
 
     /**
      * Convenience helper that converts the current hex size to a suitable stroke width.
      */
     public static double strokeWidth(double hexSize) {
         double w = hexSize * BORDER_FRACTION;
-        if (w < 0.5) {
-            return 0.5; // minimal visible width
+        // minimal visible width slightly reduced as well so small boards look less heavy
+        if (w < 0.4) {
+            return 0.4;
         }
         return w;
     }
