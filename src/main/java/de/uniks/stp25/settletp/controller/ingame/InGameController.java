@@ -877,6 +877,14 @@ public class InGameController extends SimpleController {
         javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
             tileCenter, hexSize, edgeIdx, roadWidth);
 
+        // For diagonal roads (API side 7 and 11) visually move the road downwards by half the
+        // stroke width so that the road graphic is centred exactly on the physical edge instead
+        // of appearing slightly above it.
+        int apiSideTmp = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx);
+        if (apiSideTmp == 7 || apiSideTmp == 11) {
+            edgeCenter = edgeCenter.add(0, roadWidth / 2.0);
+        }
+
         double orientationDeg = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx);
 
         return new RoadLayout(edgeCenter.getX(), edgeCenter.getY(), orientationDeg, hexSize,
