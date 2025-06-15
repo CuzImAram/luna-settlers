@@ -44,6 +44,21 @@ public class HexTileComponent extends BoardElementComponent {
     @FXML
     private Label numberLabel;
 
+    /* -------------------------------- DEV label -------------------------------------- */
+    private Label devLabel;
+    private String devText;
+
+    /**
+     * Manually sets the developer text that is shown on this tile.  If {@code null} a default
+     * text based on the tile coordinates will be generated.
+     */
+    public void setDevText(String text) {
+        this.devText = text;
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            render();
+        }
+    }
+
     // Injected tile reference (used when component created via code-listener)
     @Param("tile")
     public Tile tile;
@@ -124,5 +139,36 @@ public class HexTileComponent extends BoardElementComponent {
 
         // Interaction handling – open dialog with tile information
         // Keine eigene Klick-Interaktion mehr
+
+        /* -------------------------- DEV coordinate label ------------------------------ */
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            String txt = devText;
+            if (txt == null && tile != null) {
+                txt = String.format("T(%d,%d)", tile.x(), tile.z());
+            }
+            if (txt != null) {
+                if (devLabel == null) {
+                    devLabel = new Label();
+                    devLabel.setMouseTransparent(true);
+                    devLabel.setManaged(false);
+                    devLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                    getChildren().add(devLabel);
+                }
+                devLabel.setText(txt);
+                devLabel.applyCss();
+                double lw = devLabel.getWidth();
+                double lh = devLabel.getHeight();
+                // Place slightly below the centre so we don't cover the number token
+                devLabel.setTranslateX(-lw / 2);
+                devLabel.setTranslateY(hexSize * 0.55 - lh / 2);
+                devLabel.toFront();
+            } else if (devLabel != null) {
+                getChildren().remove(devLabel);
+                devLabel = null;
+            }
+        } else if (devLabel != null) {
+            getChildren().remove(devLabel);
+            devLabel = null;
+        }
     }
 }

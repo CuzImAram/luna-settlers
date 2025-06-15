@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
@@ -65,6 +66,32 @@ public class BuildingComponent extends BoardElementComponent {
      * Interaction handler supplied by API user
      */
     private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
+
+    /* -------------------------------------------------- DEV support ---------------------- */
+    /**
+     * Optional developer label that shows the logical coordinates of this vertex directly on the
+     * component so it automatically follows any re-positioning on screen.  This replaces the
+     * previous approach where {@code InGameController} created standalone label nodes on the
+     * board pane that had to be updated manually.
+     */
+    private javafx.scene.control.Label devLabel;
+
+    /** Text displayed inside the developer label. If {@code null} a default text is generated
+     * from the associated {@link #building} model instance when available. */
+    private String devText;
+
+    /**
+     * Sets / overrides the text that should be shown in the developer coordinate label.
+     * Passing {@code null} disables the label for this component.
+     */
+    public void setDevText(String text) {
+        this.devText = text;
+        // Re-render so the new text becomes visible immediately
+        // Show coordinate label only when an actual building is visible (no plain hitbox)
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE && showBuilding) {
+            render();
+        }
+    }
 
     @Inject
     public BuildingComponent() {
@@ -212,6 +239,48 @@ public class BuildingComponent extends BoardElementComponent {
         // Reattach preview handlers after rendering to keep hover behavior active
         if (previewEnabled) {
             attachPreviewHandlers();
+        }
+
+        /* -------------------------- DEV coordinate label ------------------------------ */
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            // Determine text – use explicit override first, otherwise derive from model
+            String txt = devText;
+            if (txt == null && building != null) {
+                txt = String.format("V(%d,%d) s%d", building.x(), building.z(), building.side());
+            }
+
+            if (txt != null) {
+                if (devLabel == null) {
+                    devLabel = new javafx.scene.control.Label();
+                    devLabel.setMouseTransparent(true);
+                    devLabel.setManaged(false);
+                    devLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: cyan; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                    // keep on top of child stack so it is visible
+                    getChildren().add(devLabel);
+                }
+                devLabel.setText(txt);
+
+                // Center the label on the component origin (0/0) after CSS was applied so width
+                // and height are known.
+                devLabel.applyCss();
+                double lw = devLabel.getWidth();
+                double lh = devLabel.getHeight();
+                devLabel.setTranslateX(-lw / 2);
+                devLabel.setTranslateY(-lh / 2);
+                devLabel.toFront();
+            } else {
+                // Explicitly no label requested – remove if present
+                if (devLabel != null) {
+                    getChildren().remove(devLabel);
+                    devLabel = null;
+                }
+            }
+        } else {
+            // Dev mode disabled – ensure no leftover label
+            if (devLabel != null) {
+                getChildren().remove(devLabel);
+                devLabel = null;
+            }
         }
 
     }

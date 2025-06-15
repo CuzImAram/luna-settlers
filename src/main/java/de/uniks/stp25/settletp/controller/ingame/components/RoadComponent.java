@@ -1,10 +1,10 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import org.fulib.fx.annotation.param.Param;
-import de.uniks.stp25.settletp.model.Building;
 
 /**
  * Road rendered as a line with adjustable length and orientation. A thick stroke visualizes road
@@ -12,6 +12,8 @@ import de.uniks.stp25.settletp.model.Building;
  */
 @org.fulib.fx.annotation.controller.Component
 public class RoadComponent extends BoardElementComponent {
+
+    public static final AppLogger log = AppLogger.of(RoadComponent.class);
 
     private double length = 30;
     /**
@@ -49,8 +51,26 @@ public class RoadComponent extends BoardElementComponent {
      */
     private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
 
+    /* -------------------------------- DEV label support ------------------------------- */
+    private javafx.scene.control.Label devLabel;
+    private String devText;
+
+    /**
+     * Override text for the developer coordinate label attached to this road. If {@code null} the
+     * label will automatically be derived from the associated {@link #building} reference (if
+     * present).
+     */
+    public void setDevText(String text) {
+        this.devText = text;
+        // Show coordinate label only for visible roads, not for plain hitboxes / previews
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE && showRoad) {
+            render();
+        }
+    }
+
     @javax.inject.Inject
     public RoadComponent() {
+        log.info("Render", "Creating new RoadComponent at {}", building);
         // Add both lines, road first so hitbox on top
         getChildren().addAll(roadLine, hitboxLine);
         // keep local coordinates exact
@@ -241,5 +261,38 @@ public class RoadComponent extends BoardElementComponent {
             }
             event.consume();
         });
+
+        /* -------------------------- DEV coordinate label ------------------------------ */
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            String txt = devText;
+            if (txt == null && building != null) {
+                txt = String.format("R(%d,%d) s%d", building.x(), building.z(), building.side());
+            }
+
+            if (txt != null) {
+                if (devLabel == null) {
+                    devLabel = new javafx.scene.control.Label();
+                    devLabel.setMouseTransparent(true);
+                    devLabel.setManaged(false);
+                    devLabel.setStyle(
+                        "-fx-font-size: 12px; -fx-text-fill: yellow; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                    getChildren().add(devLabel);
+                }
+                devLabel.setText(txt);
+                devLabel.applyCss();
+                double lw = devLabel.getWidth();
+                double lh = devLabel.getHeight();
+                // Place at component origin (midpoint of road)
+                devLabel.setTranslateX(-lw / 2);
+                devLabel.setTranslateY(-lh / 2);
+                devLabel.toFront();
+            } else if (devLabel != null) {
+                getChildren().remove(devLabel);
+                devLabel = null;
+            }
+        } else if (devLabel != null) {
+            getChildren().remove(devLabel);
+            devLabel = null;
+        }
     }
 }

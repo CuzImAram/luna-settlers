@@ -144,10 +144,13 @@ public class InGameController extends SimpleController {
 
     private final java.util.Map<de.uniks.stp25.settletp.model.Tile, HexTileComponent> tileNodes = new HashMap<>();
 
-    // Preview-specific temporary hitboxes (settlement)
-    private final java.util.List<BuildingComponent> settlementPreviewHitboxes = new java.util.ArrayList<>();
+        // Placeholder components for every vertex of the board. They remain for the whole session
+        // and switch their visual state depending on preview or built status.
+        private final java.util.List<BuildingComponent> settlementPreviewHitboxes = new java.util.ArrayList<>();
 
-    private final java.util.List<RoadComponent> roadPreviewHitboxes = new java.util.ArrayList<>();
+        // Temporary road hitboxes (cannot be merged easily because board has >1 representation per
+        // physical edge). These are recreated when road preview is active.
+        private final java.util.List<RoadComponent> roadPreviewHitboxes = new java.util.ArrayList<>();
 
     private javafx.beans.value.ChangeListener<Number> paneSizeListener;
 
@@ -210,6 +213,7 @@ public class InGameController extends SimpleController {
                 boardPane.getChildren().remove(rc);
                 return true;
             }
+
             return false;
         });
 
@@ -272,11 +276,16 @@ public class InGameController extends SimpleController {
     }
 
     private void updateVertexComponents() {
+        boolean anyChange = false; // track if we created at least one new component
         vertexNodes.keySet().removeIf(b -> {
             if (!vertices.contains(b)) {
                 BuildingComponent bc = vertexNodes.get(b);
-                boardPane.getChildren().remove(bc);
-                return true;
+                // Recycle Komponente als leeres Vertex statt sie zu entfernen.
+                if (bc != null) {
+                    bc.configureAsHitbox(geometryService.hexSizeProperty().get() * 0.28, false);
+                    bc.setUserData(new int[]{b.x(), b.y(), b.z(), b.side()});
+                }
+                return true; // mapping wird aus vertexNodes entfernt
             }
             return false;
         });
@@ -299,10 +308,30 @@ public class InGameController extends SimpleController {
 
         for (Building b : vertices) {
             BuildingComponent bc = vertexNodes.get(b);
+
+            if (bc == null) {
+                // Versuche existierende Platzhalter-Komponente zu finden und zu „recyclen“
+                int apiSideKey = b.side();
+                String keyMatch = b.x() + "_" + b.y() + "_" + b.z() + "_" + apiSideKey;
+                for (BuildingComponent placeholder : settlementPreviewHitboxes) {
+                    int[] ud = (int[]) placeholder.getUserData();
+                    if (ud != null) {
+                        String pk = ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3];
+                        if (pk.equals(keyMatch)) {
+                            bc = placeholder;
+                            break;
+                        }
+                    }
+                }
+            }
+
             if (bc == null) {
                 bc = buildingProvider.get();
-                vertexNodes.put(b, bc);
+            }
+
+            if (!boardPane.getChildren().contains(bc)) {
                 boardPane.getChildren().add(bc);
+                anyChange = true;     // new node added -> will need repositioning
             }
 
             bc.building = b;
@@ -316,24 +345,21 @@ public class InGameController extends SimpleController {
             bc.configureAsBuilding(bt, buildingBase, col);
             bc.toFront();
 
-            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
-                int sideDbg = b.side();
-                javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                    String.format("V(%d,%d) s%d", b.x(), b.z(), sideDbg));
-                lbl.getProperties().put("devLabel", Boolean.TRUE);
-                lbl.setMouseTransparent(true);
-                lbl.setStyle("-fx-font-size: 14px; -fx-fill: cyan;");
-                lbl.applyCss();
-                double lw = lbl.getLayoutBounds().getWidth();
-                double lh = lbl.getLayoutBounds().getHeight();
-                lbl.setLayoutX(bc.getLayoutX() - lw / 2);
-                lbl.setLayoutY(bc.getLayoutY() - lh / 2);
-                boardPane.getChildren().add(lbl);
-            }
+            // Ensure lookup map stays up to date so future layout passes reposition this node.
+            vertexNodes.put(b, bc);
+
+            // DEV coordinate label is now part of BuildingComponent itself
         }
 
         // Ensure roads remain on top after vertices were (re)created.
         roadNodes.values().forEach(javafx.scene.Node::toFront);
+
+        // Recalculate the position of all board elements if we added new vertices so that they
+        // don’t stick at their default (0,0) location until the next resize event occurs.
+        if (anyChange) {
+            updateAllPositions();
+        }
+
     }
 
     /* ----------------------------- Tiles -------------------------------------- */
@@ -359,6 +385,9 @@ public class InGameController extends SimpleController {
             }
         }
 
+        // Ensure vertex placeholders exist for all free positions (executed once per tile update)
+        createSettlementHitboxes(javafx.scene.paint.Color.TRANSPARENT);
+
         updateAllPositions();
     }
 
@@ -370,7 +399,8 @@ public class InGameController extends SimpleController {
         // ------------------------------------------------------------------
         // DEV-Mode: remove old debug labels before relayout
         // ------------------------------------------------------------------
-        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+        // External debug labels replaced by component-internal ones
+        if (false && de.uniks.stp25.settletp.Constants.DEV_MODE) {
             boardPane.getChildren()
                 .removeIf(node -> Boolean.TRUE.equals(node.getProperties().get("devLabel")));
         }
@@ -412,19 +442,7 @@ public class InGameController extends SimpleController {
             node.setLayoutX(pix.getX() + offsetX - hexSize);
             node.setLayoutY(pix.getY() + offsetY - hexSize);
 
-            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
-                javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                    String.format("T(%d,%d)", t.x(), t.z()));
-                lbl.getProperties().put("devLabel", Boolean.TRUE);
-                lbl.setMouseTransparent(true);
-                lbl.setStyle("-fx-font-size: 13px; -fx-fill: white;");
-                lbl.applyCss();
-                double lw = lbl.getLayoutBounds().getWidth();
-                double lh = lbl.getLayoutBounds().getHeight();
-                lbl.setLayoutX(pix.getX() + offsetX - lw / 2);
-                lbl.setLayoutY(pix.getY() + offsetY + hexSize * 0.55 + lh / 2);
-                boardPane.getChildren().add(lbl);
-            }
+            // DEV coordinate label is now part of HexTileComponent itself
         });
 
         // position roads
@@ -440,19 +458,7 @@ public class InGameController extends SimpleController {
             rc.setLayoutX(lay.centerX() + offsetX);
             rc.setLayoutY(lay.centerY() + offsetY);
 
-            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
-                javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                    String.format("R(%d,%d) s%d", b.x(), b.z(), b.side()));
-                lbl.getProperties().put("devLabel", Boolean.TRUE);
-                lbl.setMouseTransparent(true);
-                lbl.setStyle("-fx-font-size: 14px; -fx-fill: yellow;");
-                lbl.applyCss();
-                double lw = lbl.getLayoutBounds().getWidth();
-                double lh = lbl.getLayoutBounds().getHeight();
-                lbl.setLayoutX(lay.centerX() + offsetX - lw / 2);
-                lbl.setLayoutY(lay.centerY() + offsetY - lh / 2);
-                boardPane.getChildren().add(lbl);
-            }
+            // DEV coordinate label is now part of RoadComponent itself
         });
 
         // position vertices
@@ -471,8 +477,99 @@ public class InGameController extends SimpleController {
             bc.setLayoutY(corner.getY() + offsetY);
         });
 
+        // Reposition placeholders (BuildingType.NONE)
+        for (BuildingComponent bc : settlementPreviewHitboxes) {
+            if (bc.getBuildingType() != de.uniks.stp25.settletp.model.enums.BuildingType.NONE) {
+                continue;
+            }
+            int[] ud = (int[]) bc.getUserData();
+            if (ud == null || ud.length < 4) {
+                continue;
+            }
+            int x = ud[0], y = ud[1], z = ud[2], side = ud[3];
+            de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z);
+            javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                axial, hexSize);
+            int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(side);
+            javafx.geometry.Point2D corner = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
+                tileCenter, hexSize)[cornerIdx % 6];
+            bc.setBaseSize(buildingBase);
+            bc.setLayoutX(corner.getX() + offsetX);
+            bc.setLayoutY(corner.getY() + offsetY);
+        }
+
         // Ensure roads stay on top of all other board elements.
         roadNodes.values().forEach(javafx.scene.Node::toFront);
+
+        /* -------------------------------------------------------------------
+         * DEV-Mode: Show coordinate labels for ALL vertices and edges
+         * ------------------------------------------------------------------- */
+        // Vollständige Vertex-/Edge-Beschriftung deaktiviert – Labels jetzt nur noch direkt an
+        // vorhandenen Building- bzw. Road-Components.
+        if (false && de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            java.util.Set<String> vertexPix = new java.util.HashSet<>();
+            java.util.Set<String> edgePix = new java.util.HashSet<>();
+
+            double devRoadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(hexSize);
+
+            for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
+                // corners
+                javafx.geometry.Point2D centerPix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                    new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+                javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
+                    centerPix, hexSize);
+
+                for (int apiSide : new int[]{0, 2, 4, 6, 8, 10}) {
+                    int ci = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(apiSide);
+                    javafx.geometry.Point2D c = corners[ci];
+                    double vx = c.getX() + offsetX;
+                    double vy = c.getY() + offsetY;
+                    String key = Math.round(vx) + "_" + Math.round(vy);
+                    if (vertexPix.add(key)) {
+                        javafx.scene.control.Label lblV = new javafx.scene.control.Label(
+                            String.format("V(%d,%d) s%d", t.x(), t.z(), apiSide));
+                        lblV.getProperties().put("devLabel", Boolean.TRUE);
+                        lblV.setMouseTransparent(true);
+                        lblV.setStyle(
+                            "-fx-font-size: 11px; -fx-text-fill: cyan; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                        lblV.applyCss();
+                        double lw = lblV.getWidth();
+                        double lh = lblV.getHeight();
+                        lblV.setLayoutX(vx - lw / 2);
+                        lblV.setLayoutY(vy - lh / 2);
+                        boardPane.getChildren().add(lblV);
+                    }
+                }
+
+                // edges
+                int yCube = -t.x() - t.z();
+                for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
+                    int apiSideEdge = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx);
+                    if (apiSideEdge < 0) {
+                        continue;
+                    }
+                    RoadLayout lay = computeRoadLayout(t.x(), yCube, t.z(), apiSideEdge, hexSize, devRoadWidth);
+                    double ex = lay.centerX() + offsetX;
+                    double ey = lay.centerY() + offsetY;
+                    String eKey = Math.round(ex) + "_" + Math.round(ey);
+                    if (edgePix.add(eKey)) {
+                        javafx.scene.control.Label lblE = new javafx.scene.control.Label(
+                            String.format("E(%d,%d) s%d", t.x(), t.z(), apiSideEdge));
+                        lblE.getProperties().put("devLabel", Boolean.TRUE);
+                        lblE.setMouseTransparent(true);
+                        lblE.setStyle(
+                            "-fx-font-size: 11px; -fx-text-fill: magenta; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                        lblE.applyCss();
+                        double lw = lblE.getWidth();
+                        double lh = lblE.getHeight();
+                        lblE.setLayoutX(ex - lw / 2);
+                        lblE.setLayoutY(ey - lh / 2);
+                        boardPane.getChildren().add(lblE);
+                    }
+                }
+            }
+        }
     }
 
     private double computeOptimalHexSize() {
@@ -1099,7 +1196,12 @@ public class InGameController extends SimpleController {
             }
         }
 
-        java.util.Set<String> canonicalDone = new java.util.HashSet<>();
+        // Deduplicate by pixel centre to avoid duplicate hitboxes while still allowing border
+        // roads whose canonical tile would be outside the map. Using pixel coordinates instead of
+        // cube indices guarantees that every physical edge appears genau einmal, unabhängig davon
+        // welche der beiden angrenzenden Hex-Koordinaten (oder nur eine) im aktuellen Karten‐
+        // Ausschnitt existiert.
+        java.util.Set<String> pixelDone = new java.util.HashSet<>();
 
         for (Tile t : activeGameCache.getTiles()) {
             int x = t.x();
@@ -1122,25 +1224,12 @@ public class InGameController extends SimpleController {
                 // canonical key based on edgeIdx to ensure every physical road is unique, including
                 // border edges. Two tiles sharing a road use opposite edge indices (edgeIdx and
                 // (edgeIdx+3)%6) but lead to the same canonical key.
-                String canonical;
-                {
-                    var axial = new HexGridUtil.Axial(x, z);
-                    var neighbour = HexGridUtil.getNeighbors(axial)
-                        .get(edgeIdx);
-                    int nx = neighbour.q;
-                    int nz = neighbour.r;
-                    int ny = -nx - nz;
-                    String a = x + "," + y + "," + z;
-                    String b = nx + "," + ny + "," + nz;
-                    if (a.compareTo(b) > 0) {
-                        String tmp = a;
-                        a = b;
-                        b = tmp;
-                    }
-                    canonical = a + "|" + b;
-                }
-                if (!canonicalDone.add(canonical)) {
-                    continue;
+                RoadLayout layTmp = computeRoadLayout(x, y, z,
+                    de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx),
+                    hexSize, roadWidth);
+                String pixKey = Math.round(layTmp.centerX()) + "_" + Math.round(layTmp.centerY());
+                if (!pixelDone.add(pixKey)) {
+                    continue; // hitbox for this physical edge already generated
                 }
 
                 // create hitbox component
@@ -1149,8 +1238,7 @@ public class InGameController extends SimpleController {
                     de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx), false);
                 rc.enablePreview(previewColor);
 
-                RoadLayout lay = computeRoadLayout(x, y, z, de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx),
-                    hexSize, roadWidth);
+                RoadLayout lay = layTmp;
                 rc.setLayoutX(lay.centerX() + offsetX);
                 rc.setLayoutY(lay.centerY() + offsetY);
 
@@ -1216,19 +1304,7 @@ public class InGameController extends SimpleController {
                 // -------------------------------------------------------------------------
                 // DEV-Mode: Render coordinate label for this temporary road hitbox
                 // -------------------------------------------------------------------------
-                if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
-                    javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                        String.format("HR(%d,%d) s%d", sendX, sendZ, sendSide));
-                    lbl.getProperties().put("devLabel", Boolean.TRUE);
-                    lbl.setMouseTransparent(true);
-                    lbl.setStyle("-fx-font-size: 13px; -fx-fill: yellow;");
-                    lbl.applyCss();
-                    double lw = lbl.getLayoutBounds().getWidth();
-                    double lh = lbl.getLayoutBounds().getHeight();
-                    lbl.setLayoutX(lay.centerX() + offsetX - lw / 2);
-                    lbl.setLayoutY(lay.centerY() + offsetY - lh / 2);
-                    boardPane.getChildren().add(lbl);
-                }
+                // no dev text for preview hitboxes
 
                 // click handler identical to existing preview ones
                 rc.setInteractHandler(evt -> {
@@ -1280,9 +1356,7 @@ public class InGameController extends SimpleController {
                 // on click, place settlement via service and exit preview mode
                 bc.setInteractHandler(evt -> {
                     int[] data = (int[]) bc.getUserData();
-                    int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
-                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
-                        cornerIdx);
+                    int x = data[0], y = data[1], z = data[2], side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-settlement-1";
                     log.info("Place", "Request settlement ({},{},{}) side {} action {}", x, y, z,
@@ -1297,9 +1371,6 @@ public class InGameController extends SimpleController {
                      * aussteigen.
                      */
                     bc.disablePreview();
-                    // Entferne die temporäre Hitbox aus dem Board – das endgültige Settlement
-                    // wird nach Serverbestätigung regulär gerendert.
-                    boardPane.getChildren().remove(bc);
 
                     // Alle übrigen Vorschau-Nodes ebenfalls abschalten, damit der Nutzer nicht
                     // versehentlich mehrere Siedlungen auswählt.
@@ -1313,10 +1384,7 @@ public class InGameController extends SimpleController {
 
         // Falls noch keine Hitboxen existieren (enabled == 0), erzeugen wir für alle freien
         // Vertex-Positionen temporäre BuildingComponents als Hover-Hitboxen.
-        if (enabled == 0) {
-            createSettlementHitboxes(ownColor.get());
-            enabled = settlementPreviewHitboxes.size();
-        }
+        // Placeholder-Komponenten sind bereits dauerhaft vorhanden – kein On-Demand-Erzeugen mehr nötig.
         log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
     }
 
@@ -1340,8 +1408,8 @@ public class InGameController extends SimpleController {
      * Erstellt fehlende Hitbox-Komponenten für jede freie Siedlungs-Position.
      */
     private void createSettlementHitboxes(Color previewColor) {
-        settlementPreviewHitboxes.forEach(boardPane.getChildren()::remove);
-        settlementPreviewHitboxes.clear();
+        // Do not clear existing placeholders – we keep one component per vertex for the whole
+        // session. The list acts as registry so we can quickly enable/disable previews.
 
         double hexSize = geometryService.hexSizeProperty().get();
         double roadWidth = HexTileComponent.strokeWidth(hexSize);
@@ -1385,20 +1453,13 @@ public class InGameController extends SimpleController {
                 new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
             javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
                 centerPix, hexSize);
-            for (int ci = 0; ci < 6; ci++) {
-                int adjCornerIdxTmp;
-                if (ci == 1 || ci == 2) {
-                    adjCornerIdxTmp = 0;
-                } else if (ci == 4 || ci == 5) {
-                    adjCornerIdxTmp = 3;
-                } else {
-                    adjCornerIdxTmp = ci;
-                }
-                int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
-                    adjCornerIdxTmp);
+            // Wir betrachten ausschließlich die beiden zulässigen REST-API-Sides 0 und 6.
+            for (int apiSide : new int[]{0, 6}) {
+                int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(apiSide);
+
                 String key = t.x() + "_" + (-t.x() - t.z()) + "_" + t.z() + "_" + apiSide;
-                String pixKey = Math.round((float) corners[ci].getX()) + "_" + Math.round(
-                    (float) corners[ci].getY());
+                String pixKey = Math.round((float) corners[cornerIdx].getX()) + "_" + Math.round(
+                    (float) corners[cornerIdx].getY());
                 if (occupiedVertices.contains(key) || generatedPix.contains(pixKey)) {
                     continue;
                 }
@@ -1406,36 +1467,12 @@ public class InGameController extends SimpleController {
 
                 BuildingComponent bc = buildingProvider.get();
                 bc.configureAsHitbox(baseSize, false);
-                bc.enablePreview(previewColor, BuildingType.SETTLEMENT);
-                int adjCornerIdx;
-                if (ci == 1 || ci == 2) {
-                    adjCornerIdx = 0; // map upper-right / lower-right to top corner
-                } else if (ci == 4 || ci == 5) {
-                    adjCornerIdx = 3; // map lower-left / upper-left to bottom corner
-                } else {
-                    adjCornerIdx = ci; // already 0 or 3
-                }
-                bc.setUserData(new int[]{t.x(), -t.x() - t.z(), t.z(), adjCornerIdx});
+                bc.setUserData(new int[]{t.x(), -t.x() - t.z(), t.z(), apiSide});
 
-                // Click handler identisch zu bestehenden Preview-Hitboxen
-                bc.setInteractHandler(evt -> {
-                    int[] data = (int[]) bc.getUserData();
-                    int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
-                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
-                        cornerIdx);
-                    String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-settlement-1";
-                    activeGameService.createBuilding(action,
-                        new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+                // no dev text for preview hitboxes
 
-                    bc.disablePreview();
-                    // Entferne temporäre Hitbox – endgültiges Settlement kommt per Server.
-                    boardPane.getChildren().remove(bc);
-
-                    deactivateSettlementPreview();
-                    evt.consume();
-                });
-                javafx.geometry.Point2D cp = corners[adjCornerIdx];
+                // Interact-Handler wird erst gesetzt, wenn der Preview-Modus aktiviert ist.
+                javafx.geometry.Point2D cp = corners[cornerIdx];
                 bc.setLayoutX(cp.getX() + offsetX);
                 bc.setLayoutY(cp.getY() + offsetY);
                 settlementPreviewHitboxes.add(bc);
@@ -1444,19 +1481,7 @@ public class InGameController extends SimpleController {
                 // --------------------------------------------------------------------------
                 // DEV-Mode: Render coordinate label for this temporary settlement hitbox
                 // --------------------------------------------------------------------------
-                if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
-                    javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                        String.format("HV(%d,%d) s%d", t.x(), t.z(), apiSide));
-                    lbl.getProperties().put("devLabel", Boolean.TRUE);
-                    lbl.setMouseTransparent(true);
-                    lbl.setStyle("-fx-font-size: 13px; -fx-fill: cyan;");
-                    lbl.applyCss();
-                    double lw = lbl.getLayoutBounds().getWidth();
-                    double lh = lbl.getLayoutBounds().getHeight();
-                    lbl.setLayoutX(cp.getX() + offsetX - lw / 2);
-                    lbl.setLayoutY(cp.getY() + offsetY - lh / 2);
-                    boardPane.getChildren().add(lbl);
-                }
+                // DEV label handled inside component now – external label removed
             }
         }
     }

@@ -344,6 +344,54 @@ public class HexGridUtil {
         };
     }
 
+    /* =====================================================================
+     * Vertex helpers
+     * ===================================================================== */
+
+    /**
+     * Immutable value object that represents a single corner (vertex) adjacent to a hex tile. Each
+     * corner is identified by the cube coordinates of the <em>reference</em> tile (the tile on
+     * whose circumference the corner lies) and the local {@code cornerIdx} (0‥5).  For
+     * convenience the corresponding REST-API {@code side} value (0,2,4,6,8,10) is pre-calculated
+     * and exposed via {@link #apiSide()}.
+     */
+    public record Corner(int tileX, int tileY, int tileZ, int cornerIdx, int apiSide) {
+        public Corner(int tileX, int tileY, int tileZ, int cornerIdx) {
+            this(tileX, tileY, tileZ, Math.floorMod(cornerIdx, 6),
+                cornerIndexToApiSide(cornerIdx));
+        }
+
+        public String asKey() {
+            return tileX + "_" + tileY + "_" + tileZ + "_" + apiSide;
+        }
+    }
+
+    /**
+     * Returns all six corners (vertices) that touch the given hex tile specified by its cube
+     * coordinates. The order of the list corresponds to the internal {@code cornerIdx} numbering
+     * (0&nbsp;…&nbsp;5, starting at the 6-oʼclock corner and increasing clockwise).
+     *
+     * <pre>
+     *           2
+     *        1     3
+     *           *
+     *        0     4
+     *           5
+     * </pre>
+     *
+     * For every entry the helper returns a {@link Corner} record that contains
+     * – the cube coordinates of the <em>reference</em> tile (i.e. the input tile)
+     * – the local cornerIdx (0‥5)
+     * – the corresponding REST-API side value (0,2,…,10)
+     */
+    public static java.util.List<Corner> cornersOfTile(int x, int y, int z) {
+        java.util.List<Corner> list = new java.util.ArrayList<>(6);
+        for (int ci = 0; ci < 6; ci++) {
+            list.add(new Corner(x, y, z, ci));
+        }
+        return java.util.Collections.unmodifiableList(list);
+    }
+
     /**
      * Given a REST-API road side (3,7,11) and the cube coordinates of the tile that references this
      * road, this helper deduces the *unique* internal edge index (0‥5) that actually belongs to the
