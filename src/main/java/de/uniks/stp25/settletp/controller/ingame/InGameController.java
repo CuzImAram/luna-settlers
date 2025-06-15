@@ -672,7 +672,13 @@ public class InGameController extends SimpleController {
     public InGameController() {
     }
 
+    private boolean boardRenderingSetupDone = false;
+
     private void setupBoardRendering() {
+        if (boardRenderingSetupDone) {
+            return; // prevent duplicate listener registration
+        }
+        boardRenderingSetupDone = true;
         resizeDebounce = new PauseTransition(Duration.millis(200));
         resizeDebounce.setOnFinished(evt -> {
             updateHexSizeBinding();
@@ -754,17 +760,16 @@ public class InGameController extends SimpleController {
         // roads are handled automatically via FxFor
         updateVertexComponents();
 
-        // Re-attach preview listeners because the renderer recreated the node instances and
-        // therefore wiped previous interact handlers.
+        // Re-attach preview listeners for an active road preview without re-activating it.
         if (roadPreviewActive) {
-            activateRoadPreview();
+            reapplyRoadPreview();
         }
 
         // After every board re-render we must re-attach the settlement preview handlers because
         // all hitbox nodes were recreated. Do this only when the settlement preview is currently
         // active and the road preview is inactive (mutually exclusive modes).
         if (settlementPreviewActive && !roadPreviewActive) {
-            activateSettlementPreview();
+            reapplySettlementPreview();
         }
     }
 
@@ -885,6 +890,8 @@ public class InGameController extends SimpleController {
      */
     private Color roadPreviewColor = Color.LIGHTGRAY;
 
+    private Color settlementPreviewColor = Color.LIGHTGRAY;
+
     /**
      * Holds the action string that must be sent to the server when the user confirms the currently
      * active preview (e.g. "founding-settlement-1", "founding-road-1", …). The value is set by the
@@ -895,8 +902,7 @@ public class InGameController extends SimpleController {
 
     private void activateRoadPreview() {
         if (roadPreviewActive) {
-            // reset existing preview so it can be reactivated
-            deactivateRoadPreview();
+            throw new IllegalStateException("Road preview is already active – deactivate before reactivating.");
         }
         roadPreviewActive = true;
         if (settlementPreviewActive) {
@@ -918,6 +924,9 @@ public class InGameController extends SimpleController {
         }
         // Remember colour so that subsequent board re-renders can recreate the preview.
         this.roadPreviewColor = ownColor.get();
+
+        // Remember colour so that reapply can restore previews after rerender
+        this.settlementPreviewColor = ownColor.get();
 
         int enabled = 0;
         for (javafx.scene.Node n : boardPane.getChildren()) {
@@ -962,6 +971,23 @@ public class InGameController extends SimpleController {
             enabled = roadPreviewHitboxes.size();
         }
         log.info("Preview", "Road preview enabled on {} hitboxes", enabled);
+    }
+
+    /**
+     * Re-attaches hover handlers and preview colouring for all existing road hitboxes when a board
+     * re-render has recreated the Node instances.  Does nothing if der Previewmodus nicht aktiv
+     * ist.
+     */
+    private void reapplyRoadPreview() {
+        if (!roadPreviewActive) {
+            return;
+        }
+
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof RoadComponent rc && !rc.isRoadVisible()) {
+                rc.enablePreview(roadPreviewColor);
+            }
+        }
     }
 
     private void deactivateRoadPreview() {
@@ -1196,8 +1222,7 @@ public class InGameController extends SimpleController {
 
     private void activateSettlementPreview() {
         if (settlementPreviewActive) {
-            // reset existing preview so it can be reactivated
-            deactivateSettlementPreview();
+            throw new IllegalStateException("Settlement preview is already active – deactivate before reactivating.");
         }
         settlementPreviewActive = true;
         if (roadPreviewActive) {
@@ -1262,6 +1287,22 @@ public class InGameController extends SimpleController {
             enabled = settlementPreviewHitboxes.size();
         }
         log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
+    }
+
+    /**
+     * Stellt sicher, dass bereits aktive Settlement-Previews nach einem board-ReRender weiterhin
+     * funktionieren.  Fügt fehlende Hover-Handler erneut hinzu.
+     */
+    private void reapplySettlementPreview() {
+        if (!settlementPreviewActive) {
+            return;
+        }
+
+        for (javafx.scene.Node n : boardPane.getChildren()) {
+            if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
+                bc.enablePreview(settlementPreviewColor, BuildingType.SETTLEMENT);
+            }
+        }
     }
 
     /**
