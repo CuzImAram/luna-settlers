@@ -1114,23 +1114,38 @@ public class InGameController extends SimpleController {
                  * other side.
                  */
 
-                int sendX = x;
-                int sendY = y;
-                int sendZ = z;
-                int sendEdgeIdx = edgeIdx;
+                // Bestimme kanonische Repräsentation (siehe deduceEdgeIndex):
+                //   – Das lexikographisch kleinere Tile hält die Straße.
+                //   – side-Wert ergibt sich aus dem (ggf. angepassten) edgeIdx.
 
-                // Use the opposite tile for the three even edge indices (0,2,4)
-                if ((edgeIdx & 1) == 0) { // even -> 0,2,4
-                    var neighbourAxial = de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(
-                        new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z)).get(edgeIdx);
-                    sendX = neighbourAxial.q;
-                    sendZ = neighbourAxial.r;
-                    sendY = -sendX - sendZ;
-                    sendEdgeIdx = (edgeIdx + 3) % 6; // opposite edge on neighbour tile (odd)
+                int sendX, sendY, sendZ, sendEdgeIdx;
+                {
+                    var axial = new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z);
+                    var neighbour = de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial)
+                        .get(edgeIdx);
+                    int nx = neighbour.q;
+                    int nz = neighbour.r;
+                    int ny = -nx - nz;
+
+                    String a = x + "," + y + "," + z;
+                    String b = nx + "," + ny + "," + nz;
+
+                    if (a.compareTo(b) <= 0) {
+                        // aktuelles Tile ist kanonisch
+                        sendX = x;
+                        sendY = y;
+                        sendZ = z;
+                        sendEdgeIdx = edgeIdx;
+                    } else {
+                        // Nachbar-Tile ist kanonisch – verwende Opposite Edge
+                        sendX = nx;
+                        sendY = ny;
+                        sendZ = nz;
+                        sendEdgeIdx = (edgeIdx + 3) % 6;
+                    }
                 }
 
-                int sendSide = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(
-                    sendEdgeIdx);
+                int sendSide = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(sendEdgeIdx);
 
                 // Note: Earlier versions shifted the reference tile one column west for side 7
                 // (NE–SW orientation). This caused a double-shift because the rendering logic
