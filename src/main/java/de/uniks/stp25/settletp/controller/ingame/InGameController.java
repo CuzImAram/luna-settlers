@@ -171,8 +171,18 @@ public class InGameController extends SimpleController {
 
             // Central rendering via FxFor – automatic updates when list changes. Manual listener
             // no longer required.
-            vertices.addListener(
-                (javafx.collections.ListChangeListener<Building>) c -> updateVertexComponents());
+        // Remove mapping entries when underlying Building objects vanish so layout updates don't
+        // try to access stale components.  The actual rendering of new/changed vertices is now
+        // handled via FxFor (see setupVertexFxFor()).
+        vertices.addListener((javafx.collections.ListChangeListener<Building>) change -> {
+            while (change.next()) {
+                if (change.wasRemoved()) {
+                    for (Building rem : change.getRemoved()) {
+                        vertexNodes.remove(rem);
+                    }
+                }
+            }
+        });
 
             // Keep internal roadNodes map in sync with building list so updateAllPositions works
             roads.addListener((javafx.collections.ListChangeListener<Building>) change -> {
@@ -189,14 +199,12 @@ public class InGameController extends SimpleController {
             activeGameCache.getTiles().addListener(
                 (javafx.collections.ListChangeListener<de.uniks.stp25.settletp.model.Tile>) c -> updateTileComponents());
 
-            // initial komponenten anlegen
-
-            // Tiles and vertices remain manual for now; roads are rendered via FxFor
+            // Initial components: tiles manual, roads & vertices via FxFor bindings
             updateTileComponents();
 
             setupRoadFxFor();
 
-            updateVertexComponents();
+            setupVertexFxFor();
         }
 
         // update when pane resized
@@ -262,6 +270,9 @@ public class InGameController extends SimpleController {
 
             // Always (re)configure to ensure showRoad flag & color are correct
             rc.configureAsRoad(roadLen, roadWidth, orientation, col);
+
+            // Log coordinates of newly configured road component for debugging coverage
+            log.info("Create", "Road at edge ({},{},{}) side {}", b.x(), b.y(), b.z(), b.side());
             rc.toFront();
 
             if (created) {
@@ -343,6 +354,9 @@ public class InGameController extends SimpleController {
             Color col = ownerColors.getOrDefault(b.owner(), Color.GREY);
 
             bc.configureAsBuilding(bt, buildingBase, col);
+
+            // Log coordinates of newly configured vertex building for debugging coverage
+            log.info("Create", "Vertex building {} at ({},{},{}) side {}", bt, b.x(), b.y(), b.z(), b.side());
             bc.toFront();
 
             // Ensure lookup map stays up to date so future layout passes reposition this node.
@@ -649,6 +663,158 @@ public class InGameController extends SimpleController {
             log.error("FxFor", "Failed to create road binding – falling back to manual render", ex);
             updateRoadComponents();
         }
+    }
+
+    /* ------------------------------------------------ FxFor rendering for vertices (settlements & cities) ----- */
+
+    private void setupVertexFxFor() {
+        if (fxFor == null || subscriber == null) {
+            // Injection failed – fall back to legacy manual rendering to keep game playable.
+            updateVertexComponents();
+            return;
+        }
+
+        // Remove potential legacy-rendered nodes from previous sessions
+        boardPane.getChildren().removeIf(node -> node instanceof BuildingComponent
+            && ((BuildingComponent) node).getBuildingType() != de.uniks.stp25.settletp.model.enums.BuildingType.NONE);
+
+        vertexNodes.clear();
+
+        java.util.Map<String, Object> paramBase = java.util.Collections.emptyMap();
+
+        try {
+            io.reactivex.rxjava3.disposables.Disposable disposable = fxFor.of(
+                boardPane,               // parent container
+                vertices,                // observable list of non-road buildings
+                buildingProvider,        // component provider
+                paramBase,               // no extra params (building is injected automatically)
+                (node, building) -> updateVertexRendering((BuildingComponent) node, building)
+            ).disposable();
+
+            subscriber.subscribe(disposable);
+        } catch (Exception ex) {
+            log.error("FxFor", "Failed to create vertex binding – falling back to manual render", ex);
+            updateVertexComponents();
+        }
+    }
+
+    /**
+     * Configures appearance (shape, colour, visibility flags) of the supplied BuildingComponent so
+     * it matches the current state of its underlying Building model instance.
+     *
+     * Invoked automatically by the FxFor update-callback for every change in the vertices list.
+     */
+    private void updateVertexRendering(BuildingComponent bc, Building b) {
+        if (bc == null || b == null) {
+            return;
+        }
+
+        // Keep mapping for quick lookup during layout pass
+        vertexNodes.put(b, bc);
+
+        // Determine type (settlement or city)
+        BuildingType bt = (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
+
+        // Owner → colour map (cached per call – negligible costs)
+        java.util.Map<String, javafx.scene.paint.Color> ownerColors = new java.util.HashMap<>();
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p == null || p.userId() == null) {
+                continue;
+            }
+            try {
+                ownerColors.put(p.userId(), javafx.scene.paint.Color.web(
+                    (p.color() == null || p.color().isBlank()) ? "#ff0000" : p.color()));
+            } catch (IllegalArgumentException ex) {
+                ownerColors.put(p.userId(), javafx.scene.paint.Color.RED);
+            }
+        }
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            hexSize = 30;
+        }
+        double buildingBase = hexSize * 0.28;
+
+        javafx.scene.paint.Color col = ownerColors.getOrDefault(b.owner(), javafx.scene.paint.Color.GREY);
+
+        bc.configureAsBuilding(bt, buildingBase, col);
+        bc.toFront();
+
+        // Initial positioning so the component is visible immediately. Full layout recalculated
+        // by updateAllPositions() on resize as before.
+        updateSingleVertexPosition(bc, b);
+
+        // Remove any obsolete placeholder (preview) component that occupied the same vertex so it
+        // no longer intercepts mouse events after the building has actually been placed.
+        int keyX = b.x();
+        int keyY = b.y();
+        int keyZ = b.z();
+        int keySide = b.side();
+
+        java.util.Iterator<BuildingComponent> it = settlementPreviewHitboxes.iterator();
+        while (it.hasNext()) {
+            BuildingComponent ph = it.next();
+            if (ph == null) {
+                continue;
+            }
+            if (ph.getBuildingType() != BuildingType.NONE) {
+                continue; // not a placeholder
+            }
+            Object ud = ph.getUserData();
+            if (!(ud instanceof int[] arr) || arr.length < 4) {
+                continue;
+            }
+            if (arr[0] == keyX && arr[1] == keyY && arr[2] == keyZ && arr[3] == keySide) {
+                boardPane.getChildren().remove(ph);
+                it.remove();
+                break;
+            }
+        }
+    }
+
+    private void updateSingleVertexPosition(BuildingComponent bc, Building b) {
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            return;
+        }
+
+        // Compute board centering offsets (same logic as updateAllPositions)
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
+            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            if (pix.getX() < minX) {
+                minX = pix.getX();
+            }
+            if (pix.getY() < minY) {
+                minY = pix.getY();
+            }
+            if (pix.getX() > maxX) {
+                maxX = pix.getX();
+            }
+            if (pix.getY() > maxY) {
+                maxY = pix.getY();
+            }
+        }
+        double hexWidth = Math.sqrt(3) * hexSize;
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
+        double offsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+
+        // Position based on tile corner
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(b.x(), b.z());
+        javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+            axial, hexSize);
+        int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(b.side());
+        javafx.geometry.Point2D corner = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
+            tileCenter, hexSize)[cornerIdx % 6];
+
+        bc.setBaseSize(hexSize * 0.28);
+        bc.setLayoutX(corner.getX() + offsetX);
+        bc.setLayoutY(corner.getY() + offsetY);
     }
 
     /**
@@ -1445,6 +1611,15 @@ public class InGameController extends SimpleController {
             }
         }
 
+        // Bereits vorhandene Vorschau‐Platzhalter sammeln, um doppelte Instanzen zu verhindern.
+        java.util.Set<String> existingPlaceholderKeys = new java.util.HashSet<>();
+        for (BuildingComponent placeholder : settlementPreviewHitboxes) {
+            int[] ud = (int[]) placeholder.getUserData();
+            if (ud != null && ud.length >= 4) {
+                existingPlaceholderKeys.add(ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3]);
+            }
+        }
+
         java.util.Set<String> generatedPix = new java.util.HashSet<>();
         double baseSize = hexSize * 0.28;
 
@@ -1460,10 +1635,12 @@ public class InGameController extends SimpleController {
                 String key = t.x() + "_" + (-t.x() - t.z()) + "_" + t.z() + "_" + apiSide;
                 String pixKey = Math.round((float) corners[cornerIdx].getX()) + "_" + Math.round(
                     (float) corners[cornerIdx].getY());
-                if (occupiedVertices.contains(key) || generatedPix.contains(pixKey)) {
+                if (occupiedVertices.contains(key) || generatedPix.contains(pixKey)
+                    || existingPlaceholderKeys.contains(key)) {
                     continue;
                 }
                 generatedPix.add(pixKey);
+                existingPlaceholderKeys.add(key);
 
                 BuildingComponent bc = buildingProvider.get();
                 bc.configureAsHitbox(baseSize, false);
@@ -1493,13 +1670,23 @@ public class InGameController extends SimpleController {
         settlementPreviewActive = false;
         for (javafx.scene.Node n : boardPane.getChildren()) {
             if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
+                // Switch back to plain hitbox state and ensure no preview visuals remain.
                 bc.disablePreview();
+
+                // Deactivate any interaction logic that was attached during the preview so the
+                // placeholder does not react to clicks while the preview mode is inactive.  The
+                // handler will be re-assigned when the next preview gets activated.
+                bc.setInteractHandler(null);
             }
         }
 
-        // remove temp hitboxes
-        settlementPreviewHitboxes.forEach(boardPane.getChildren()::remove);
-        settlementPreviewHitboxes.clear();
+        /*
+         * Die Vertex-Hitboxen bleiben nun dauerhaft Bestandteil des Board-Pane. Dadurch können
+         * sie für den nächsten Siedlungs-Vorschau-Durchgang wiederverwendet werden und müssen
+         * nicht jedes Mal neu erzeugt werden.  Lediglich die temporären Vorschau-Eigenschaften
+         * werden abgeschaltet, nicht aber die zugrunde liegenden Nodes entfernt.
+         */
+
         log.info("Preview", "Settlement preview disabled");
     }
 

@@ -1,19 +1,20 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.concurrent.atomic.AtomicInteger;
 import javafx.scene.Node;
-import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.WritableImage;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.param.Param;
-import de.uniks.stp25.settletp.model.Building;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -22,6 +23,9 @@ import de.uniks.stp25.settletp.model.Building;
  */
 @org.fulib.fx.annotation.controller.Component
 public class BuildingComponent extends BoardElementComponent {
+
+    public static final AppLogger log = AppLogger.of(BuildingComponent.class);
+    public static final AtomicInteger INSTANCE_COUNTER = new AtomicInteger(0);
 
     private BuildingType type = BuildingType.NONE;
 
@@ -71,18 +75,20 @@ public class BuildingComponent extends BoardElementComponent {
     /**
      * Optional developer label that shows the logical coordinates of this vertex directly on the
      * component so it automatically follows any re-positioning on screen.  This replaces the
-     * previous approach where {@code InGameController} created standalone label nodes on the
-     * board pane that had to be updated manually.
+     * previous approach where {@code InGameController} created standalone label nodes on the board
+     * pane that had to be updated manually.
      */
     private javafx.scene.control.Label devLabel;
 
-    /** Text displayed inside the developer label. If {@code null} a default text is generated
-     * from the associated {@link #building} model instance when available. */
+    /**
+     * Text displayed inside the developer label. If {@code null} a default text is generated from
+     * the associated {@link #building} model instance when available.
+     */
     private String devText;
 
     /**
-     * Sets / overrides the text that should be shown in the developer coordinate label.
-     * Passing {@code null} disables the label for this component.
+     * Sets / overrides the text that should be shown in the developer coordinate label. Passing
+     * {@code null} disables the label for this component.
      */
     public void setDevText(String text) {
         this.devText = text;
@@ -95,6 +101,8 @@ public class BuildingComponent extends BoardElementComponent {
 
     @Inject
     public BuildingComponent() {
+        log.info("Create", "Creating Building Component with id {}",
+            INSTANCE_COUNTER.incrementAndGet());
         // Only count actual painted shapes for mouse pick, not the full bounding box
         setPickOnBounds(false);
     }
@@ -254,7 +262,8 @@ public class BuildingComponent extends BoardElementComponent {
                     devLabel = new javafx.scene.control.Label();
                     devLabel.setMouseTransparent(true);
                     devLabel.setManaged(false);
-                    devLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: cyan; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                    devLabel.setStyle(
+                        "-fx-font-size: 12px; -fx-text-fill: cyan; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
                     // keep on top of child stack so it is visible
                     getChildren().add(devLabel);
                 }
