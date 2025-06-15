@@ -1624,41 +1624,44 @@ public class InGameController extends SimpleController {
         double baseSize = hexSize * 0.28;
 
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-            javafx.geometry.Point2D centerPix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
-                centerPix, hexSize);
-            // Wir betrachten ausschließlich die beiden zulässigen REST-API-Sides 0 und 6.
-            for (int apiSide : new int[]{0, 6}) {
-                int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(apiSide);
+            int q = t.x();
+            int r = t.z();
 
-                String key = t.x() + "_" + (-t.x() - t.z()) + "_" + t.z() + "_" + apiSide;
-                String pixKey = Math.round((float) corners[cornerIdx].getX()) + "_" + Math.round(
-                    (float) corners[cornerIdx].getY());
-                if (occupiedVertices.contains(key) || generatedPix.contains(pixKey)
-                    || existingPlaceholderKeys.contains(key)) {
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> nodes =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentVertices(q, r);
+
+            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey vk : nodes) {
+                String nodeKey = vk.x() + "_" + vk.y() + "_" + vk.z() + "_" + vk.side();
+
+                if (occupiedVertices.contains(nodeKey) || existingPlaceholderKeys.contains(nodeKey)) {
                     continue;
                 }
-                generatedPix.add(pixKey);
-                existingPlaceholderKeys.add(key);
+
+                // Calculate pixel coordinate for this vertex
+                javafx.geometry.Point2D centerPix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                    new de.uniks.stp25.settletp.util.HexGridUtil.Axial(vk.x(), vk.z()), hexSize);
+                int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(vk.side());
+                javafx.geometry.Point2D[] cornersPix = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
+                    centerPix, hexSize);
+                javafx.geometry.Point2D cp = cornersPix[cornerIdx];
+
+                String pixKey = Math.round((float) cp.getX()) + "_" + Math.round((float) cp.getY());
+                if (!generatedPix.add(pixKey)) {
+                    continue; // already created a hitbox for this physical vertex
+                }
+
+                // Register placeholder key to prevent duplicates in subsequent tiles
+                existingPlaceholderKeys.add(nodeKey);
 
                 BuildingComponent bc = buildingProvider.get();
                 bc.configureAsHitbox(baseSize, false);
-                bc.setUserData(new int[]{t.x(), -t.x() - t.z(), t.z(), apiSide});
+                bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
 
-                // no dev text for preview hitboxes
-
-                // Interact-Handler wird erst gesetzt, wenn der Preview-Modus aktiviert ist.
-                javafx.geometry.Point2D cp = corners[cornerIdx];
                 bc.setLayoutX(cp.getX() + offsetX);
                 bc.setLayoutY(cp.getY() + offsetY);
+
                 settlementPreviewHitboxes.add(bc);
                 boardPane.getChildren().add(bc);
-
-                // --------------------------------------------------------------------------
-                // DEV-Mode: Render coordinate label for this temporary settlement hitbox
-                // --------------------------------------------------------------------------
-                // DEV label handled inside component now – external label removed
             }
         }
     }

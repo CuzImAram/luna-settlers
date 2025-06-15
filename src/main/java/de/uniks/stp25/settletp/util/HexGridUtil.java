@@ -311,6 +311,74 @@ public class HexGridUtil {
         return ((Math.floorMod(cornerIdx, 6) + 3) % 6) * 2;
     }
 
+    /* ------------------------------------------------------------------------
+     *  Convenience helpers for Catan-style vertex handling
+     * --------------------------------------------------------------------- */
+
+    /**
+     * Immutable record describing a vertex/“node” in its canonical form: a reference hex
+     * (cube coordinates) plus the REST-API side value (only 0 or 6 are used for vertices).
+     * <p>
+     * The canonical representation ensures that every physical vertex on the board is described
+     * exactly once, regardless of which of the three adjacent hexes was chosen as reference.
+     */
+    public record VertexKey(int x, int y, int z, int side) {
+
+        public VertexKey(int x, int y, int z, int side) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.side = side;
+        }
+
+        @Override
+        public String toString() {
+            return x + "," + y + "," + z + ",s" + side;
+        }
+    }
+
+    /**
+     * Returns a list of canonical vertex keys that are adjacent to the hex at axial coordinate
+     * {@code (q,r)}.  The algorithm enumerates the two canonical vertices (side&nbsp;0 and side&nbsp;6)
+     * of the current tile and of its four axial neighbours that share those vertices.  Duplicates
+     * may occur and have to be filtered by the caller if uniqueness is desired.
+     * <p>
+     * The generated list is equivalent to the sequence given in the design document:
+     * <pre>
+     * [(q,r,s0), (q+1,r-1,s6), (q,r+1,s0), (q,r,s0), (q-1,r+1,s0), (q,r-1,s6)]
+     * </pre>
+     *
+     * @implNote Only sides {@code 0} and {@code 6} are used for vertices as they are sufficient
+     *           to cover every physical corner exactly once across the whole board.
+     */
+    public static java.util.List<VertexKey> enumerateAdjacentVertices(int q, int r) {
+        java.util.List<VertexKey> res = new java.util.ArrayList<>(6);
+
+        // Helper to convert axial to cube coordinates
+        java.util.function.BiFunction<Integer, Integer, VertexKey> vk0 = (qq, rr) -> {
+            int xx = qq;
+            int zz = rr;
+            int yy = -xx - zz;
+            return new VertexKey(xx, yy, zz, 0);
+        };
+        java.util.function.BiFunction<Integer, Integer, VertexKey> vk6 = (qq, rr) -> {
+            int xx = qq;
+            int zz = rr;
+            int yy = -xx - zz;
+            return new VertexKey(xx, yy, zz, 6);
+        };
+
+        // Sequence exactly as specified (duplicates intentionally kept)
+        res.add(vk0.apply(q, r));                // (q,r,s0)
+        res.add(vk6.apply(q + 1, r - 1));        // (q+1,r-1,s6)
+        res.add(vk0.apply(q, r + 1));            // (q,r+1,s0)
+        res.add(vk0.apply(q, r));                // duplicate as given in spec
+        res.add(vk0.apply(q - 1, r + 1));        // (q-1,r+1,s0)
+        res.add(vk6.apply(q, r - 1));            // (q,r-1,s6)
+
+        return res;
+    }
+
     /**
      * Converts the REST-API side value for roads (3, 7, 11) to the internal edgeIndex (0 … 5).
      * <p>
