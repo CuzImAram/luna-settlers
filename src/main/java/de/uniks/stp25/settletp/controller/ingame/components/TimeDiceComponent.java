@@ -43,7 +43,7 @@ public class TimeDiceComponent extends VBox {
     public Line underLine;
 
     @Inject
-    public ActiveGameService activeGameService;
+    ActiveGameService activeGameService;
 
     @Param("parent")
     public HBox parentBox;
@@ -63,7 +63,7 @@ public class TimeDiceComponent extends VBox {
     private static final Duration COUNTDOWN_STEP_INTERVAL = MAX_SHUFFLE_INTERVAL;
     // Constant for nixie countdown step interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
-        4); // Total animation duration
+        2); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
@@ -111,7 +111,7 @@ public class TimeDiceComponent extends VBox {
     @OnEvent("founding-roll")
     public void handleFoundingPhase() {
         clockDice.setDisable(false);
-        activeGameService.rollDiceForFounding();
+        //activeGameService.rollDiceForFounding();
         log.info("TimeDiceComponent", "Founding roll, enabling clock dice");
     }
 

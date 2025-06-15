@@ -17,6 +17,11 @@ import org.fulib.fx.annotation.param.Param;
 @Component(view = "HexTileComponent.fxml")
 public class HexTileComponent extends BoardElementComponent {
 
+    /**
+     * width of the hexagon border
+     */
+    public static final double BORDER_WIDTH = 4.0;
+
     @FXML
     private Polygon hexShape;
     @FXML
@@ -70,20 +75,17 @@ public class HexTileComponent extends BoardElementComponent {
             hexShape.getPoints().addAll(p.getX(), p.getY());
         }
 
-        // Fill the hexagon with the corresponding themed image instead of a plain color
-        // The assets are located in resources under assets/map/tiles and follow the naming
-        // convention "tile-<name>.png". We map the six logical tile types to the available
-        // images once and reuse the Image objects to avoid reloading them on every render
-        // invocation.
+        // Fill the hexagon with the corresponding themed image instead of a plain color.
+        // Assets are located under assets/map/tiles and each TileType enum constant maps to its specific image.
 
-        // Fill the hexagon with the corresponding themed image, scaled to the tile dimensions
-        // Use the component's full logical size so the placeholder image can be centred properly
+        // Fill the hexagon with the corresponding themed image, scaled to the tile dimensions.
+        // Use the component's full logical size so the texture can be centred and cropped appropriately.
         double patternWidth = hexSize * 2;
         double patternHeight = hexSize * 2;
         hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
-        // White border with 5 px width as requested
-        hexShape.setStroke(Color.WHITE);
-        hexShape.setStrokeWidth(2);
+        // Border: grey for fields, white otherwise
+        hexShape.setStroke(Color.GRAY);
+        hexShape.setStrokeWidth(BORDER_WIDTH);
 
         // Number token label
         if (tile.numberToken() > 0) {

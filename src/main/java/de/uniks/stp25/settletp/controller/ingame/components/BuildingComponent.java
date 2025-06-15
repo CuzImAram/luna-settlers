@@ -144,7 +144,7 @@ public class BuildingComponent extends BoardElementComponent {
         hitbox.setFill(Color.TRANSPARENT);
         if (showHitbox && !showBuilding) {
             hitbox.setStroke(Color.WHITE);
-            hitbox.setStrokeWidth(1.5);
+            hitbox.setStrokeWidth(3.5);
             hitbox.setStrokeType(StrokeType.INSIDE);
             hitbox.setOpacity(0.8);
         } else {
