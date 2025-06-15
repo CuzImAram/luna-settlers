@@ -153,13 +153,22 @@ public class ChatMessageComponent extends HBox {
     messageText.wrappingWidthProperty().bind(messageBox.prefWidthProperty().subtract(20));
   }
 
+  /**
+   * Update sender name, colour and message body once the necessary data is available.  Because the
+   * user object and colour string are loaded asynchronously, this method can be invoked before one
+   * of them is present.  Null-checks prevent transient NullPointerExceptions.
+   */
   private void update_Style() {
-    senderLabel.setText(user.name());
-    if (color != null && !color.equals("null")) {
-      senderLabel.setStyle("-fx-text-fill: " + color + ";");
-    } else {
-      senderLabel.setStyle("-fx-text-fill: white;");
+    // Update name if we already know the user
+    if (user != null && user.name() != null) {
+      senderLabel.setText(user.name());
     }
+
+    // Apply colour if available (keep previously set style otherwise)
+    if (color != null && !"null".equals(color)) {
+      senderLabel.setStyle("-fx-text-fill: " + color + ";");
+    }
+
     messageText.setText(message.body());
   }
 

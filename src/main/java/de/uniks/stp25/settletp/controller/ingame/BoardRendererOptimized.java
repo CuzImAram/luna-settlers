@@ -61,10 +61,26 @@ public final class BoardRendererOptimized {
             int x = t.x();
             int z = t.z();
             int y = -x - z;
-            for (int edgeIdx : new int[]{1, 3, 5}) {
+            // Iterate all six edges so also border edges (0,2,4) are included. Canonical key
+            // de-duplicates shared edges so each physical road is still processed exactly once.
+            for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
                 int apiSide = HexGridUtil.edgeIndexToApiSide(edgeIdx);
                 Edge e = new Edge(x, y, z, edgeIdx, apiSide);
-                String canon = canonicalRoadKey(x, y, z, apiSide);
+
+                // canonical key based solely on edgeIdx for correct deduplication (see InGameController)
+                HexGridUtil.Axial axial = new HexGridUtil.Axial(x, z);
+                HexGridUtil.Axial neigh = HexGridUtil.getNeighbors(axial).get(edgeIdx);
+                int nx = neigh.q;
+                int nz = neigh.r;
+                int ny = -nx - nz;
+                String a = x + "," + y + "," + z;
+                String b = nx + "," + ny + "," + nz;
+                if (a.compareTo(b) > 0) {
+                    String tmp = a;
+                    a = b;
+                    b = tmp;
+                }
+                String canon = a + "|" + b;
                 uniq.putIfAbsent(canon, e); // keep first occurrence
             }
         }
@@ -180,9 +196,8 @@ public final class BoardRendererOptimized {
 
         /* ---------------------- DEV-Mode: coordinate labels ----------------------- */
         if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
-            // Remove previously added dev labels
-            boardPane.getChildren()
-                .removeIf(n -> Boolean.TRUE.equals(n.getProperties().get("devLabel")));
+            // Remove previously added dev labels (tiles, roads, vertices)
+            boardPane.getChildren().removeIf(n -> Boolean.TRUE.equals(n.getProperties().get("devLabel")));
 
             for (Pos p : positions) {
                 javafx.scene.text.Text lbl = new javafx.scene.text.Text(
@@ -212,7 +227,7 @@ public final class BoardRendererOptimized {
         if (buildings != null) {
             for (Building b : buildings) {
                 if (b.type() == BuildingEnum.ROAD) {
-                    occupiedEdgeKeys.add(edgeKey(b.x(), b.y(), b.z(), b.side()));
+                    occupiedEdgeKeys.add(canonicalRoadKey(b.x(), b.y(), b.z(), b.side()));
                 }
             }
         }
@@ -235,7 +250,7 @@ public final class BoardRendererOptimized {
                 newlyCreated = true;
             }
 
-            boolean occupied = occupiedEdgeKeys.contains(key);
+            boolean occupied = occupiedEdgeKeys.contains(canonicalRoadKey(e.x(), e.y(), e.z(), e.apiSide()));
             boolean needReconf = newlyCreated || hexSizeChanged || (occupied != rc.isRoadVisible());
 
             if (needReconf) {
@@ -249,7 +264,9 @@ public final class BoardRendererOptimized {
                 rc.setInteractHandler(null);
 
                 if (occupied) {
-                    Color ownerCol = ownerColors.getOrDefault(findOwner(buildings, key), Color.GREY);
+                    Color ownerCol = ownerColors.getOrDefault(
+                        findOwner(buildings,
+                            canonicalRoadKey(e.x(), e.y(), e.z(), e.apiSide())), Color.GREY);
                     rc.configureAsRoad(roadLen, roadWidth, orientation, ownerCol);
                 } else {
                     rc.configureAsHitbox(roadLen, roadWidth, orientation, false);
@@ -258,23 +275,51 @@ public final class BoardRendererOptimized {
                 rc.setLayoutX(edgeCenter.getX());
                 rc.setLayoutY(edgeCenter.getY());
 
-                // store data for preview interaction
-                rc.setUserData(new int[]{e.x(), e.y(), e.z(), e.apiSide()});
+                // Normalise coordinates for even edge indices (0,2,4): use the neighbouring tile
+                // and its opposite edge so the representation matches the server expectation and
+                // the road is placed exactly where the user clicked.
 
-                // Dev-Label (optional)
-                if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
-                    javafx.scene.text.Text lbl = new javafx.scene.text.Text(
-                        String.format("(%d,%d,%d) s%d", e.x(), e.y(), e.z(), e.apiSide()));
-                    lbl.getProperties().put("devLabel", Boolean.TRUE);
-                    lbl.setMouseTransparent(true);
-                    lbl.setStyle("-fx-font-size: 12px; -fx-fill: yellow;");
-                    lbl.applyCss();
-                    double lw = lbl.getLayoutBounds().getWidth();
-                    double lh = lbl.getLayoutBounds().getHeight();
-                    lbl.setLayoutX(edgeCenter.getX() - lw / 2);
-                    lbl.setLayoutY(edgeCenter.getY() - lh / 2);
-                    boardPane.getChildren().add(lbl);
+                int sendX = e.x();
+                int sendY = e.y();
+                int sendZ = e.z();
+                int sendEdgeIdx = e.edgeIdx();
+
+                // Normalise even edge indices (0,2,4) to the neighbour tile
+                if ((sendEdgeIdx & 1) == 0) { // even index → 0,2,4
+                    HexGridUtil.Axial neighbourAxial = HexGridUtil.getNeighbors(
+                        new HexGridUtil.Axial(e.x(), e.z())).get(sendEdgeIdx);
+                    sendX = neighbourAxial.q;
+                    sendZ = neighbourAxial.r;
+                    sendY = -sendX - sendZ;
+                    sendEdgeIdx = (sendEdgeIdx + 3) % 6; // opposite edge on neighbour (odd)
                 }
+
+                int sendSide = HexGridUtil.edgeIndexToApiSide(sendEdgeIdx);
+
+                rc.setUserData(new int[]{sendX, sendY, sendZ, sendSide});
+
+            }
+
+            // Dev-Label (optional, always)
+            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+                Point2D tileCenterTmp = HexGridUtil.axialToPixel(
+                    new HexGridUtil.Axial(e.x(), e.z()), hexSize);
+                tileCenterTmp = new Point2D(tileCenterTmp.getX() + offsetX,
+                    tileCenterTmp.getY() + offsetY);
+                Point2D edgeCenterTmp = HexGridUtil.roadCenter(tileCenterTmp, hexSize, e.edgeIdx(),
+                    roadWidth);
+
+                javafx.scene.text.Text lbl = new javafx.scene.text.Text(
+                    String.format("(%d,%d,%d) s%d", e.x(), e.y(), e.z(), e.apiSide()));
+                lbl.getProperties().put("devLabel", Boolean.TRUE);
+                lbl.setMouseTransparent(true);
+                lbl.setStyle("-fx-font-size: 12px; -fx-fill: yellow;");
+                lbl.applyCss();
+                double lw = lbl.getLayoutBounds().getWidth();
+                double lh = lbl.getLayoutBounds().getHeight();
+                lbl.setLayoutX(edgeCenterTmp.getX() - lw / 2);
+                lbl.setLayoutY(edgeCenterTmp.getY() - lh / 2);
+                boardPane.getChildren().add(lbl);
             }
         }
 
@@ -333,6 +378,15 @@ public final class BoardRendererOptimized {
             }
         }
 
+        // quick lookup to decide whether a neighbour tile actually exists on the current board –
+        // this is required for edge/corner positions at the outer rim. When two adjacent tiles
+        // would share a vertex but only one of them is part of the loaded map we must take the
+        // existing one so that the server receives valid coordinates.
+        java.util.Set<String> existingTiles = new java.util.HashSet<>();
+        for (Pos p : positions) {
+            existingTiles.add(p.tile.x() + "," + p.tile.y() + "," + p.tile.z());
+        }
+
         Map<String, VertexInfo> vertexInfos = new HashMap<>();
         // collect unique vertices (using pixel key for dedup)
         for (Pos p : positions) {
@@ -376,15 +430,53 @@ public final class BoardRendererOptimized {
                         targetCornerIdx = 3;
                     } // SW, bottom
 
+
                     HexGridUtil.Axial axial = new HexGridUtil.Axial(p.tile.x(), p.tile.z());
                     HexGridUtil.Axial neighbour = HexGridUtil.getNeighbors(axial).get(dir);
-                    tx = neighbour.q;
-                    tz = neighbour.r;
-                    ty = -tx - tz;
+
+                    int candTx = neighbour.q;
+                    int candTz = neighbour.r;
+                    int candTy = -candTx - candTz;
+
+                    // Prefer neighbour tile only if it actually exists; otherwise stick to the
+                    // current tile so the coordinate triple always references a valid hex.
+                    if (existingTiles.contains(candTx + "," + candTy + "," + candTz)) {
+                        tx = candTx;
+                        tz = candTz;
+                        ty = candTy;
+                        targetCornerIdx = (ci == 1 || ci == 4) ? 3 : 0; // keep original mapping
+                    } else {
+                        // stay with current tile and normalise corner index to 0 (top) or 3
+                        // (bottom) so that the resulting API side is either 6 or 0 respectively.
+                        tx = p.tile.x();
+                        ty = baseTy;
+                        tz = p.tile.z();
+
+                        if (ci == 1 || ci == 2) {
+                            targetCornerIdx = 0; // upper half → use top corner
+                        } else { /* ci == 4 || ci == 5 */
+                            targetCornerIdx = 3; // lower half → use bottom corner
+                        }
+                    }
                 }
 
-                vertexInfos.put(pixKey,
-                    new VertexInfo(corner.getX(), corner.getY(), tx, ty, tz, targetCornerIdx));
+                // Re-calculate pixel position for the finally chosen (tx,tz,targetCornerIdx)
+                Point2D finalCornerPix;
+                if (tx == p.tile.x() && tz == p.tile.z() && targetCornerIdx == ci) {
+                    // unchanged – we already have correct pixel position
+                    finalCornerPix = corner;
+                } else {
+                    Point2D tileCenter2 = HexGridUtil.axialToPixel(new Axial(tx, tz), hexSize);
+                    Point2D[] corners2 = HexGridUtil.getHexCorners(tileCenter2, hexSize);
+                    finalCornerPix = corners2[targetCornerIdx % 6];
+                }
+
+                String pixKeyFinal = Math.round(finalCornerPix.getX()) + "_" +
+                    Math.round(finalCornerPix.getY());
+
+                vertexInfos.put(pixKeyFinal,
+                    new VertexInfo(finalCornerPix.getX(), finalCornerPix.getY(), tx, ty, tz,
+                        targetCornerIdx));
             }
         }
 
@@ -415,6 +507,22 @@ public final class BoardRendererOptimized {
 
             bc.setLayoutX(v.x);
             bc.setLayoutY(v.y);
+
+            // DEV label for vertices (settlements / cities)
+            if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+                int apiSideDbg = HexGridUtil.cornerIndexToApiSide(v.cornerIdx);
+                javafx.scene.text.Text lbl = new javafx.scene.text.Text(
+                    String.format("V(%d,%d,%d) s%d", v.tx, v.ty, v.tz, apiSideDbg));
+                lbl.getProperties().put("devLabel", Boolean.TRUE);
+                lbl.setMouseTransparent(true);
+                lbl.setStyle("-fx-font-size: 10px; -fx-fill: cyan;");
+                lbl.applyCss();
+                double lw = lbl.getLayoutBounds().getWidth();
+                double lh = lbl.getLayoutBounds().getHeight();
+                lbl.setLayoutX(v.x - lw / 2);
+                lbl.setLayoutY(v.y - lh / 2);
+                boardPane.getChildren().add(lbl);
+            }
         }
 
         // cleanup removed vertices
@@ -502,7 +610,7 @@ public final class BoardRendererOptimized {
         }
         for (Building b : buildings) {
             if (b.type() == BuildingEnum.ROAD) {
-                if (edgeKey(b.x(), b.y(), b.z(), b.side()).equals(edgeKey)) {
+                if (canonicalRoadKey(b.x(), b.y(), b.z(), b.side()).equals(edgeKey)) {
                     return b.owner();
                 }
             }

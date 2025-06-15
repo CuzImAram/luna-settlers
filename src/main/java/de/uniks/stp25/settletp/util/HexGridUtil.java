@@ -329,17 +329,57 @@ public class HexGridUtil {
 
     /**
      * Converts an internal edgeIndex (0 … 5) back to the REST API side value (3, 7, 11).
-     * <p>
-     * Internal edge indices and their API side values: 1 → 3  (3 o'clock) 3 → 11 (11 o'clock) 5 → 7
-     * (7 o'clock)
+     * Each physical road orientation corresponds to exactly one of these three API side values.
+     * We therefore map both edges of the same orientation (180° apart) to the same side:
+     *   edgeIdx 1 / 4  → 3   (horizontal E–W)
+     *   edgeIdx 5 / 2  → 7   (NE–SW)
+     *   edgeIdx 3 / 0  → 11  (NW–SE)
      */
     public static int edgeIndexToApiSide(int edgeIdx) {
         return switch (Math.floorMod(edgeIdx, 6)) {
-            case 1 -> 3;
-            case 3 -> 11;
-            case 5 -> 7;
-            default -> -1;
+            case 1, 4 -> 3;   // orientation East–West
+            case 5, 2 -> 7;   // orientation NE–SW
+            case 3, 0 -> 11;  // orientation NW–SE
+            default -> -1;    // should never occur
         };
+    }
+
+    /**
+     * Given a REST-API road side (3,7,11) and the cube coordinates of the tile that references this
+     * road, this helper deduces the *unique* internal edge index (0‥5) that actually belongs to the
+     * provided tile.  For each orientation the API distinguishes only a single side value so two
+     * opposite edges on adjacent tiles share the same side.  Which of the two edges is correct
+     * therefore depends on whether the current tile is the lexicographically smaller or larger of
+     * the two adjacent tiles that share the road.
+     *
+     * The implementation replicates the canonical comparison used by BoardRendererOptimized when
+     * generating the canonicalRoadKey: the lexicographically smaller cube coordinate triple
+     * determines the canonical tile.  If the current tile is canonical we keep the default edge
+     * mapping returned by {@link #apiSideToEdgeIndex(int)}.  Otherwise we pick the opposite edge
+     * (index + 3) % 6.
+     */
+    public static int deduceEdgeIndex(int apiSide, int x, int y, int z) {
+        int baseEdge = apiSideToEdgeIndex(apiSide);
+        if (baseEdge < 0) {
+            return baseEdge; // invalid side → propagate
+        }
+
+        Axial axial = new Axial(x, z);
+        Axial neigh = getNeighbors(axial).get(baseEdge);
+        int nx = neigh.q;
+        int nz = neigh.r;
+        int ny = -nx - nz;
+
+        String a = x + "," + y + "," + z;
+        String b = nx + "," + ny + "," + nz;
+
+        // If current tile is lexicographically smaller (canonical), keep baseEdge; otherwise use
+        // opposite edge on neighbour tile.
+        if (a.compareTo(b) <= 0) {
+            return baseEdge;
+        } else {
+            return (baseEdge + 3) % 6;
+        }
     }
 
     /* ------------------------------------------------------------------------
