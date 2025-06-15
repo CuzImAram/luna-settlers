@@ -882,6 +882,8 @@ public class InGameController extends SimpleController {
                 rc.setLayoutX(edgeCenter.getX());
                 rc.setLayoutY(edgeCenter.getY());
 
+                // (dev label will be added after calculation of sendX/side below)
+
                 /*
                  * The REST API knows only three distinct side values for roads (3, 7, 11), one per
                  * orientation.  A hex however has six edges, i.e. two edges share the same
@@ -916,6 +918,23 @@ public class InGameController extends SimpleController {
                     sendEdgeIdx);
 
                 rc.setUserData(new int[]{sendX, sendY, sendZ, sendSide});
+
+                // -------------------------------------------------------------------------
+                // DEV-Mode: Render coordinate label for this temporary road hitbox
+                // -------------------------------------------------------------------------
+                if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+                    javafx.scene.text.Text lbl = new javafx.scene.text.Text(
+                        String.format("HR(%d,%d,%d) s%d", sendX, sendY, sendZ, sendSide));
+                    lbl.getProperties().put("devLabel", Boolean.TRUE);
+                    lbl.setMouseTransparent(true);
+                    lbl.setStyle("-fx-font-size: 9px; -fx-fill: yellow;");
+                    lbl.applyCss();
+                    double lw = lbl.getLayoutBounds().getWidth();
+                    double lh = lbl.getLayoutBounds().getHeight();
+                    lbl.setLayoutX(edgeCenter.getX() - lw / 2);
+                    lbl.setLayoutY(edgeCenter.getY() - lh / 2);
+                    boardPane.getChildren().add(lbl);
+                }
 
                 // click handler identical to existing preview ones
                 rc.setInteractHandler(evt -> {
@@ -1104,6 +1123,23 @@ public class InGameController extends SimpleController {
                 bc.setLayoutY(cp.getY() + offsetY);
                 settlementPreviewHitboxes.add(bc);
                 boardPane.getChildren().add(bc);
+
+                // --------------------------------------------------------------------------
+                // DEV-Mode: Render coordinate label for this temporary settlement hitbox
+                // --------------------------------------------------------------------------
+                if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+                    javafx.scene.text.Text lbl = new javafx.scene.text.Text(
+                        String.format("HV(%d,%d,%d) s%d", t.x(), -t.x()-t.z(), t.z(), apiSide));
+                    lbl.getProperties().put("devLabel", Boolean.TRUE);
+                    lbl.setMouseTransparent(true);
+                    lbl.setStyle("-fx-font-size: 9px; -fx-fill: cyan;");
+                    lbl.applyCss();
+                    double lw = lbl.getLayoutBounds().getWidth();
+                    double lh = lbl.getLayoutBounds().getHeight();
+                    lbl.setLayoutX(cp.getX() + offsetX - lw / 2);
+                    lbl.setLayoutY(cp.getY() + offsetY - lh / 2);
+                    boardPane.getChildren().add(lbl);
+                }
             }
         }
     }
