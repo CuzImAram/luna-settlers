@@ -7,7 +7,6 @@ import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.*;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
@@ -167,13 +166,13 @@ public class InGameController extends SimpleController {
         // Re-render board whenever a building gets added/updated/removed so visuals stay in
         // sync with the authoritative game state.
         activeGameCache.getBuildings()
-            .addListener((javafx.collections.ListChangeListener<Building>) change -> {
-                // multiple changes might be batched – a single rerender at the end is enough
-                while (change.next()) {
-                    // ignore specifics, just rerender after modifications
-                }
-                renderBoard();
-            });
+                .addListener((javafx.collections.ListChangeListener<Building>) change -> {
+                    // multiple changes might be batched – a single rerender at the end is enough
+                    while (change.next()) {
+                        // ignore specifics, just rerender after modifications
+                    }
+                    renderBoard();
+                });
 
         if (activeGameCache.getMap().get() != null) {
             tiles = activeGameCache.getMap().get().tiles();
@@ -205,9 +204,9 @@ public class InGameController extends SimpleController {
     public void renderHud() {
         HudComponent hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
-            "parent", fullScreenVbox,
-            "parentOverlay", overlayPane,
-            "activeGameCache", activeGameCache
+                "parent", fullScreenVbox,
+                "parentOverlay", overlayPane,
+                "activeGameCache", activeGameCache
         ));
     }
 
@@ -219,37 +218,37 @@ public class InGameController extends SimpleController {
             // Use extended renderBoard that already creates preview-enabled road hitboxes so the
             // preview survives every automatic rerender (window resize, websocket update, ...).
             BoardRenderer.renderBoard(
-                boardPane,
-                tiles,
-                activeGameCache.getBuildings(),
-                activeGameCache.getPlayers(),
-                true,                                       // enable road preview
-                roadPreviewColor,
-                data -> {
-                    int x = data[0];
-                    int y = data[1];
-                    int z = data[2];
-                    int side = data[3];
-                    String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-road-1";
-                    activeGameService.createBuilding(action,
-                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
-                    // Once the user has placed the road, we can disable the preview.
-                    deactivateRoadPreview();
-                },
-                tileComponentProvider,
-                buildingProvider,
-                roadProvider
+                    boardPane,
+                    tiles,
+                    activeGameCache.getBuildings(),
+                    activeGameCache.getPlayers(),
+                    true,                                       // enable road preview
+                    roadPreviewColor,
+                    data -> {
+                        int x = data[0];
+                        int y = data[1];
+                        int z = data[2];
+                        int side = data[3];
+                        String action = (currentFoundingAction != null) ? currentFoundingAction :
+                                "founding-road-1";
+                        activeGameService.createBuilding(action,
+                                new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
+                        // Once the user has placed the road, we can disable the preview.
+                        deactivateRoadPreview();
+                    },
+                    tileComponentProvider,
+                    buildingProvider,
+                    roadProvider
             );
         } else {
             BoardRenderer.renderBoard(
-                boardPane,
-                tiles,
-                activeGameCache.getBuildings(),
-                activeGameCache.getPlayers(),
-                tileComponentProvider,
-                buildingProvider,
-                roadProvider
+                    boardPane,
+                    tiles,
+                    activeGameCache.getBuildings(),
+                    activeGameCache.getPlayers(),
+                    tileComponentProvider,
+                    buildingProvider,
+                    roadProvider
             );
         }
 
@@ -460,31 +459,28 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderPlayerList() {
         configureListView(app, playersList, players,
-            player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                if (user == null) {
-                    log.warn("InGameController", "User for player {} is null, skipping render.",
-                        player.userId());
-                    return null; // skip rendering this player
-                }
-                return app.initAndRender(playerComponentProvider.get(),
-                    Map.of("player", player, "user", user));
-            },
-            Comparator.comparing(player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                return user != null && user.name() != null ? user.name() : "";
-            })
+                player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    if (user == null) {
+                        log.warn("InGameController", "User for player {} is null, skipping render.",
+                                player.userId());
+                        return null; // skip rendering this player
+                    }
+                    return app.initAndRender(playerComponentProvider.get(),
+                            Map.of("player", player, "user", user));
+                },
+                Comparator.comparing(player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    return user != null && user.name() != null ? user.name() : "";
+                })
         );
     }
 
     @OnRender(1)
     public void renderEventLog() {
-
         configureListView(app, eventLogListView, moves, move -> {
-                    return app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move));
-                },
-                Comparator.comparing(null));
-
+            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move));
+        });
         // 1. state aktiv verfolgen
         // 2. eventLogListView updaten
         // 3. configureListView zeigt die States an und updated automatisch
