@@ -111,7 +111,7 @@ public class TimeDiceComponent extends VBox {
     @OnEvent("founding-roll")
     public void handleFoundingPhase() {
         clockDice.setDisable(false);
-        //activeGameService.rollDiceForFounding();
+        activeGameService.rollDiceForFounding();
         log.info("TimeDiceComponent", "Founding roll, enabling clock dice");
     }
 

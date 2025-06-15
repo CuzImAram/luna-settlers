@@ -481,9 +481,6 @@ public class InGameController extends SimpleController {
         configureListView(app, eventLogListView, moves, move -> {
             return app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move));
         });
-        // 1. state aktiv verfolgen
-        // 2. eventLogListView updaten
-        // 3. configureListView zeigt die States an und updated automatisch
     }
 
 }

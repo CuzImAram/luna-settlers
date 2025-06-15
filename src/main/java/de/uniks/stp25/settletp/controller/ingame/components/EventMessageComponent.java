@@ -1,8 +1,11 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 
-import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -25,6 +28,9 @@ public class EventMessageComponent extends VBox {
     ActiveGameCache activeGameCache;
 
     @Inject
+    ActiveGameService activeGameService;
+
+    @Inject
     public EventMessageComponent() {
     }
 
@@ -32,14 +38,52 @@ public class EventMessageComponent extends VBox {
     public void renderEventMessage() {
         String actionType = move.get("action");
         String playerName = move.get("name");
+
         switch (actionType) {
-            case "founding-roll" -> eventLabel.setText("0");
-            case "founding-settlement-1" -> eventLabel.setText("1");
-            case "founding-settlement-2" -> eventLabel.setText("2");
-            case "founding-road-1" -> eventLabel.setText("3");
-            case "founding-road-2" -> eventLabel.setText("4");
-            case "roll" -> eventLabel.setText("5");
-            case "build" -> eventLabel.setText("6");
+            case "founding-roll" -> {
+                int roll = activeGameCache.getMove().get().roll();
+                eventLabel.setText(playerName + " rolled a " + roll + ".");
+            }
+            case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
+            case "founding-settlement-2" -> {
+                State currentGameState = activeGameCache.getState().get();
+                String currentPlayerID = currentGameState.expectedMoves().getFirst().players().getFirst();
+                Player currentPlayer = activeGameService.getPlayerByID(currentPlayerID);
+                // eventLabel.setText(playerName + " placed their second Outpost and received " + getResources(currentPlayer));
+                eventLabel.setText(playerName + " placed their second Outpost.");
+            }
+            case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
+            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second Hyperlane.");
+            case "roll" -> {
+                int roll = activeGameCache.getMove().get().roll();
+                eventLabel.setText(playerName + " rolled a " + roll + ". ");
+            }
+            case "build" -> eventLabel.setText(playerName + " build.");
         }
     }
+
+//    private String getResources(Player currentPlayer) {
+//        List<String> startingResources = new ArrayList<>();
+//        Map <Resources, Integer> resources = currentPlayer.resources();
+//
+//        Platform.runLater(() -> {
+//            if (resources.get(Resources.ORE) != 0) {
+//                startingResources.add(resources.get(Resources.ORE) + "Helium");
+//            }
+//            if (resources.get(Resources.BRICK) != 0) {
+//                startingResources.add(resources.get(Resources.BRICK) + "Alloy");
+//            }
+//            if (resources.get(Resources.GRAIN) != 0) {
+//                startingResources.add(resources.get(Resources.GRAIN) + "Food");
+//            }
+//            if (resources.get(Resources.WOOL) != 0) {
+//                startingResources.add(resources.get(Resources.WOOL) + "Biofiber");
+//            }
+//            if (resources.get(Resources.LUMBER) != 0) {
+//                startingResources.add(resources.get(Resources.LUMBER) + "Carbonfiber");
+//            }
+//
+//        });
+//        return startingResources.toString();
+//    }
 }

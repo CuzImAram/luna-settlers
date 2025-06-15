@@ -364,4 +364,13 @@ public class ActiveGameService {
             )
         );
     }
+
+    public Player getPlayerByID(String userId) {
+        for (Player player: activeGameCache.getPlayers()) {
+            if (userId.equals(player.userId())){
+                return player;
+            }
+        }
+        return null;
+    }
 }
