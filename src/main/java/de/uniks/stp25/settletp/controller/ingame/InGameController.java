@@ -66,7 +66,7 @@ public class InGameController extends SimpleController {
     @FXML
     public Pane boardPane;
     @FXML
-    public ListView<Move> eventLogList;
+    public ListView<Map<String, String>> eventLogListView;
     @FXML
     public ListView<Player> playersList;
     @FXML
@@ -133,7 +133,7 @@ public class InGameController extends SimpleController {
     public Game game;
 
     ObservableList<Player> players = FXCollections.observableArrayList();
-    ObservableList<Move> moves = FXCollections.observableArrayList();
+    ObservableList<Map<String, String>> moves = FXCollections.observableArrayList();
 
     @Inject
     App app;
@@ -189,6 +189,9 @@ public class InGameController extends SimpleController {
         activeGameService.addDispatcher(this);
         // TODO: Add players to set
         players = activeGameCache.getPlayers();
+        activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
+            moves.add(activeGameService.getGameStateLabel());
+        });
     }
 
     // Ensure boardPane is available (injected) before we register listeners
@@ -476,10 +479,15 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderEventLog() {
-        configureListView(app, eventLogList, moves, move -> {
+
+        configureListView(app, eventLogListView, moves, move -> {
                     return app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move));
                 },
-                Comparator.comparing(Move::createdAt));
+                Comparator.comparing(null));
+
+        // 1. state aktiv verfolgen
+        // 2. eventLogListView updaten
+        // 3. configureListView zeigt die States an und updated automatisch
     }
 
 }
