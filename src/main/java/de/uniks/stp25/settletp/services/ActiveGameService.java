@@ -241,7 +241,6 @@ public class ActiveGameService {
         );
     }
 
-
     public boolean validateBuildingPlacement(
             int x,
             int y,
@@ -281,9 +280,6 @@ public class ActiveGameService {
 
         return true;
     }
-
-
-
 
     // _______ Functions _____________
 

@@ -267,7 +267,7 @@ public class InGameController extends SimpleController {
     private void handleFoundingRoll(Map<String, Object> event1) {
         activateRoadPreview();
         activateSettlementPreview();
-        System.out.println("Founding roll event received: " + event1);
+        log.info("Event", "Founding roll event received: {}", event1);
     }
 
     @OnEvent("founding-settlement-1")
@@ -278,6 +278,7 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         deactivateSettlementPreview();
         activateSettlementPreview();
+        setFoundingSettlement1Text();
     }
 
     @OnEvent("founding-road-1")
@@ -287,6 +288,7 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
+        setFoundingRoad1Text();
     }
 
     @OnEvent("founding-settlement-2")
@@ -295,6 +297,7 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         deactivateSettlementPreview();
         activateSettlementPreview();
+        setFoundingSettlement2Text();
     }
 
     @OnEvent("founding-road-2")
@@ -304,11 +307,45 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
+        setFoundingSettlement2Text();
+    }
+
+    @OnEvent("roll")
+    private void handleRoll(Map<String, Object> event) {
+        activeGameService.rollDice();
+        setRollText();
     }
 
     @OnEvent("not-my-turn")
     private void handleNotMyTurn() {
-        // TODO : Disable all buttons and interactions not supposed to be used while not my turn
+        String action = activeGameService.getGameStateLabel().get("action");
+        switch (action) {
+            case "founding-settlement-1" -> setFoundingSettlement1Text();
+            case "founding-settlement-2" -> setFoundingSettlement2Text();
+            case "founding-road-1" -> setFoundingRoad1Text();
+            case "founding-road-2" -> setFoundingRoad2Text();
+            case "roll" -> setRollText();
+        }
+    }
+
+    private void setFoundingSettlement1Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding First Outpost");
+    }
+
+    private void setFoundingRoad1Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding First Hyperlane");
+    }
+
+    private void setFoundingSettlement2Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding Second Outpost");
+    }
+
+    private void setFoundingRoad2Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding Second Hyperlane");
+    }
+
+    private void setRollText() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
     }
 
     /* -------------------------- preview support --------------------------- */
