@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,8 +10,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
-import de.uniks.stp25.settletp.model.LoginResult;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.CreateUserDto;
 import io.reactivex.rxjava3.core.Observable;
 import java.io.IOException;
@@ -98,20 +97,14 @@ public class RegisterControllerTest extends ControllerTest {
     @Test
     public void testSuccessfulRegistrationNavigatesToMainLobby() {
         // prepare input
-        clickOn("#usernameField").write("newuser");
+        clickOn("#usernameField").write("newUser");
         clickOn("#passwordField1").write("Password1!");
         clickOn("#passwordField2").write("Password1!");
         // simulate avatar selection by setting property directly
         registerController.selectedAvatarString.set("avatarBase64");
-        // stub backend calls
-        User created = new User("id", "newuser", "offline", "0", "0", null);
-        when(testComponent.userRepository().postUser(any(CreateUserDto.class)))
-            .thenReturn(Observable.just(created));
-        // stub login next
-        LoginResult lr = new LoginResult("0", "0", "id", "newuser", "offline", null, "a", "r");
-        when(testComponent.authRepository().login(any()))
-            .thenReturn(Observable.just(lr));
         // intercept app.show
+        when(testComponent.userRepository().postUser(any(CreateUserDto.class)))
+            .thenReturn(Observable.just(USER_2));
         doReturn(null).when(app).show(any(String.class));
         // perform
         clickOn("#signUpButton");

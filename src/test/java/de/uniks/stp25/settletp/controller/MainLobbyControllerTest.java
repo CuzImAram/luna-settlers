@@ -1,6 +1,9 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_3;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -9,8 +12,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
-import static org.testfx.api.FxAssert.verifyThat;
-import static org.testfx.util.NodeQueryUtils.hasText;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -28,9 +29,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
-
 import java.util.List;
-
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -42,7 +41,6 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-import retrofit2.Response;
 
 @ExtendWith(MockitoExtension.class)
 public class MainLobbyControllerTest extends ControllerTest {
@@ -233,9 +231,6 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testHandleLogoutButton() throws Exception {
-        // stub logout via mock AuthRepository used by AuthService
-        doReturn(Observable.just(Response.success(null)))
-                .when(testComponent.authRepository()).logout();
         Platform.runLater(() -> mainLobbyController.handleLogoutButton());
         waitForFxEvents();
         verify(app).show("/login/login");

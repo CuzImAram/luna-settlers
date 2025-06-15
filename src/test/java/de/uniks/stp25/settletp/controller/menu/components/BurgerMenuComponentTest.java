@@ -47,9 +47,6 @@ public class BurgerMenuComponentTest extends ControllerTest {
 
         // stub current user
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
-        // stub logout via mock AuthRepository
-        doReturn(io.reactivex.rxjava3.core.Observable.just(retrofit2.Response.success(null)))
-            .when(testComponent.authRepository()).logout();
         // stub user status/avatar updates via mock UserRepository
         doReturn(io.reactivex.rxjava3.core.Observable.just(OWN_USER))
             .when(testComponent.userRepository())
