@@ -52,7 +52,6 @@ public class ActiveGameCache {
 
     // _______ Fields ______________
     private String gameId = null;
-    private final ObjectProperty<Player> ownPlayer = new SimpleObjectProperty<>();
     private final ObjectProperty<Integer> lastRoll = new SimpleObjectProperty<>(null);
     // Always keep non-null property references so listeners can be attached safely
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
@@ -140,12 +139,6 @@ public class ActiveGameCache {
                     )
                 )
         );
-        for(Player p : this.players) {
-            if(p.userId().equals(tokenProvider.getCurrentUser()._id())){
-                this.ownPlayer.set(p);
-                logger.info("AGC", "Own player set in active game cache: {}", p);
-            }
-        }
         setWebSocketConnection();
     }
 
@@ -513,10 +506,6 @@ public class ActiveGameCache {
                 currentPlayer::set,
                 () -> currentPlayer.set(null)
             );
-    }
-
-    public Player getOwnPlayer() {
-        return ownPlayer.get();
     }
 
     /**

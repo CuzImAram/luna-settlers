@@ -124,9 +124,9 @@ public class TimeDiceComponent extends VBox {
 
     @OnEvent("roll")
     public void handleRoll() {
+        log.info("TimeDiceComponent", "Roll event, enabling clock dice");
         clockDice.setDisable(false);
         initializeTimerAndStartCountdown();
-        log.info("TimeDiceComponent", "Roll event, enabling clock dice");
     }
 
 
