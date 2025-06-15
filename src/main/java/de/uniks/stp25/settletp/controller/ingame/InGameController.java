@@ -151,6 +151,9 @@ public class InGameController extends SimpleController {
 
     private javafx.beans.value.ChangeListener<Number> paneSizeListener;
 
+    private double lastBoardPaneW = -1;
+    private double lastBoardPaneH = -1;
+
     @FXML
     public void initialize() {
         // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
@@ -685,8 +688,28 @@ public class InGameController extends SimpleController {
             renderBoard();
         });
 
-        boardPane.widthProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
-        boardPane.heightProperty().addListener((obs, o, n) -> resizeDebounce.playFromStart());
+        // Trigger Re-Layout nur bei echten Größenänderungen (z.B. Fenster-Resize). Minimale
+        // Schwankungen, die durch das Hinzufügen von Kindern entstehen, werden ignoriert, damit
+        // das gesamte Board nach dem Platzieren einer Siedlung nicht jedes Mal neu zentriert wird.
+
+        lastBoardPaneW = boardPane.getWidth();
+        lastBoardPaneH = boardPane.getHeight();
+
+        boardPane.widthProperty().addListener((obs, o, n) -> {
+            double newW = n.doubleValue();
+            if (Math.abs(newW - lastBoardPaneW) > 4) { // Threshold 4 px
+                lastBoardPaneW = newW;
+                resizeDebounce.playFromStart();
+            }
+        });
+
+        boardPane.heightProperty().addListener((obs, o, n) -> {
+            double newH = n.doubleValue();
+            if (Math.abs(newH - lastBoardPaneH) > 4) { // Threshold 4 px
+                lastBoardPaneH = newH;
+                resizeDebounce.playFromStart();
+            }
+        });
 
         // initial compute
         updateHexSizeBinding();
