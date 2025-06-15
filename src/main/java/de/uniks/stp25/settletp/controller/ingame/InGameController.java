@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
@@ -22,6 +23,7 @@ import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Comparator;
 import java.util.HashMap;
+import de.uniks.stp25.settletp.model.Building;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
@@ -134,6 +136,11 @@ public class InGameController extends SimpleController {
     private final Map<Building, BuildingComponent> vertexNodes = new java.util.HashMap<>();
 
     private final java.util.Map<de.uniks.stp25.settletp.model.Tile, HexTileComponent> tileNodes = new HashMap<>();
+
+    // Preview-specific temporary hitboxes (settlement)
+    private final java.util.List<BuildingComponent> settlementPreviewHitboxes = new java.util.ArrayList<>();
+
+    private final java.util.List<RoadComponent> roadPreviewHitboxes = new java.util.ArrayList<>();
 
     private javafx.beans.value.ChangeListener<Number> paneSizeListener;
 
@@ -615,6 +622,11 @@ public class InGameController extends SimpleController {
                 enabled++;
             }
         }
+
+        if (enabled == 0) {
+            createRoadHitboxes(ownColor.get());
+            enabled = roadPreviewHitboxes.size();
+        }
         log.info("Preview", "Road preview enabled on {} hitboxes", enabled);
     }
 
@@ -641,9 +653,109 @@ public class InGameController extends SimpleController {
         }
         log.info("Preview", "Road preview disabled");
 
+        // remove temporary hitboxes
+        roadPreviewHitboxes.forEach(boardPane.getChildren()::remove);
+        roadPreviewHitboxes.clear();
+
         if (rerender) {
             // Trigger a rerender without the preview visuals so the board state is clean.
             renderBoard();
+        }
+    }
+
+    /* ------------------------------------------------ road hitboxes for preview -------------------- */
+    private void createRoadHitboxes(Color previewColor) {
+        roadPreviewHitboxes.forEach(boardPane.getChildren()::remove);
+        roadPreviewHitboxes.clear();
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            return;
+        }
+
+        double roadWidth = HexTileComponent.strokeWidth(hexSize);
+        double roadLen = hexSize;
+
+        // board centering offsets (reuse logic from updateAllPositions)
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (var t : activeGameCache.getTiles()) {
+            var pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            if (pix.getX() < minX) minX = pix.getX();
+            if (pix.getY() < minY) minY = pix.getY();
+            if (pix.getX() > maxX) maxX = pix.getX();
+            if (pix.getY() > maxY) maxY = pix.getY();
+        }
+        double hexWidth = Math.sqrt(3) * hexSize;
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
+        double offsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+
+        // occupied edges
+        java.util.Set<String> occupied = new java.util.HashSet<>();
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() == BuildingEnum.ROAD) {
+                occupied.add(b.x() + "_" + b.y() + "_" + b.z() + "_" + b.side());
+            }
+        }
+
+        java.util.Set<String> canonicalDone = new java.util.HashSet<>();
+
+        for (var t : activeGameCache.getTiles()) {
+            int x = t.x();
+            int y = -x - t.z();
+            int z = t.z();
+
+            for (int edgeIdx : new int[]{1, 3, 5}) {
+                int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx);
+                String exactKey = x + "_" + y + "_" + z + "_" + apiSide;
+                if (occupied.contains(exactKey)) {
+                    continue;
+                }
+
+                // canonical key dedup
+                String canonical = ActiveGameCache.canonicalRoadKey(
+                    new Building(x, y, z, "", apiSide, BuildingEnum.ROAD, "", ""));
+                if (!canonicalDone.add(canonical)) {
+                    continue;
+                }
+
+                // create hitbox component
+                RoadComponent rc = roadProvider.get();
+                rc.configureAsHitbox(roadLen, roadWidth,
+                    de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx), false);
+                rc.enablePreview(previewColor);
+
+                // positioning
+                var tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                    new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z), hexSize);
+                tileCenter = new javafx.geometry.Point2D(tileCenter.getX() + offsetX,
+                    tileCenter.getY() + offsetY);
+                var edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
+                    tileCenter, hexSize, edgeIdx, roadWidth);
+                rc.setLayoutX(edgeCenter.getX());
+                rc.setLayoutY(edgeCenter.getY());
+
+                rc.setUserData(new int[]{x, y, z, apiSide});
+
+                // click handler identical to existing preview ones
+                rc.setInteractHandler(evt -> {
+                    int[] data = (int[]) rc.getUserData();
+                    activeGameService.createBuilding(
+                        (currentFoundingAction != null) ? currentFoundingAction : "founding-road-1",
+                        new CreateBuildingDto(data[0], data[1], data[2], data[3], BuildingEnum.ROAD));
+
+                    rc.disablePreview();
+                    rc.setShowRoad(true);
+                    rc.render();
+                    deactivateRoadPreview(false);
+                    evt.consume();
+                });
+
+                roadPreviewHitboxes.add(rc);
+                boardPane.getChildren().add(rc);
+            }
         }
     }
 
@@ -711,7 +823,95 @@ public class InGameController extends SimpleController {
                 enabled++;
             }
         }
+
+        // Falls noch keine Hitboxen existieren (enabled == 0), erzeugen wir für alle freien
+        // Vertex-Positionen temporäre BuildingComponents als Hover-Hitboxen.
+        if (enabled == 0) {
+            createSettlementHitboxes(ownColor.get());
+            enabled = settlementPreviewHitboxes.size();
+        }
         log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
+    }
+
+    /**
+     * Erstellt fehlende Hitbox-Komponenten für jede freie Siedlungs-Position.
+     */
+    private void createSettlementHitboxes(Color previewColor) {
+        settlementPreviewHitboxes.forEach(boardPane.getChildren()::remove);
+        settlementPreviewHitboxes.clear();
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        double roadWidth = HexTileComponent.strokeWidth(hexSize);
+
+        // Rechne offset wie in updateAllPositions()
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
+            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            if (pix.getX() < minX) minX = pix.getX();
+            if (pix.getY() < minY) minY = pix.getY();
+            if (pix.getX() > maxX) maxX = pix.getX();
+            if (pix.getY() > maxY) maxY = pix.getY();
+        }
+        double hexWidth = Math.sqrt(3) * hexSize;
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
+        double offsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+
+        java.util.Set<String> occupiedVertices = new java.util.HashSet<>();
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.ROAD) {
+                occupiedVertices.add(b.x()+"_"+b.y()+"_"+b.z()+"_"+b.side());
+            }
+        }
+
+        java.util.Set<String> generatedPix = new java.util.HashSet<>();
+        double baseSize = hexSize * 0.28;
+
+        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
+            javafx.geometry.Point2D centerPix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(centerPix, hexSize);
+            for (int ci = 0; ci < 6; ci++) {
+                int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(ci);
+                String key = t.x()+"_"+(-t.x()-t.z())+"_"+t.z()+"_"+apiSide;
+                String pixKey = Math.round((float)corners[ci].getX()) + "_" + Math.round((float)corners[ci].getY());
+                if (occupiedVertices.contains(key) || generatedPix.contains(pixKey)) {
+                    continue;
+                }
+                generatedPix.add(pixKey);
+
+                BuildingComponent bc = buildingProvider.get();
+                bc.configureAsHitbox(baseSize, false);
+                bc.enablePreview(previewColor, BuildingType.SETTLEMENT);
+                bc.setUserData(new int[]{t.x(), -t.x()-t.z(), t.z(), ci});
+
+                // Click handler identisch zu bestehenden Preview-Hitboxen
+                bc.setInteractHandler(evt -> {
+                    int[] data = (int[]) bc.getUserData();
+                    int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
+                    int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(cornerIdx);
+                    String action = (currentFoundingAction != null) ? currentFoundingAction :
+                        "founding-settlement-1";
+                    activeGameService.createBuilding(action,
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+
+                    bc.disablePreview();
+                    double buildingBase = geometryService.hexSizeProperty().get() * 0.28;
+                    bc.configureAsBuilding(BuildingType.SETTLEMENT, buildingBase, previewColor);
+                    bc.toFront();
+
+                    deactivateSettlementPreview();
+                    evt.consume();
+                });
+                javafx.geometry.Point2D cp = corners[ci];
+                bc.setLayoutX(cp.getX() + offsetX);
+                bc.setLayoutY(cp.getY() + offsetY);
+                settlementPreviewHitboxes.add(bc);
+                boardPane.getChildren().add(bc);
+            }
+        }
     }
 
     private void deactivateSettlementPreview() {
@@ -724,6 +924,10 @@ public class InGameController extends SimpleController {
                 bc.disablePreview();
             }
         }
+
+        // remove temp hitboxes
+        settlementPreviewHitboxes.forEach(boardPane.getChildren()::remove);
+        settlementPreviewHitboxes.clear();
         log.info("Preview", "Settlement preview disabled");
     }
 
