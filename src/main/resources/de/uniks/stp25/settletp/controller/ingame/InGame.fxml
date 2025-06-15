@@ -34,19 +34,7 @@
                         <Insets right="30.0" />
                     </VBox.margin>
                 </HBox>
-                <Pane id="boardPane" fx:id="boardPane" VBox.vgrow="ALWAYS">
-                    <children>
-                        <!-- Dynamische Instanzen per fxFor: eine RoadComponent pro Straßen-Building -->
-                        <de.uniks.stp25.settletp.controller.ingame.components.RoadComponent
-                                fx:controller="de.uniks.stp25.settletp.controller.ingame.components.RoadComponent"
-                                fxFor="building : roads" />
-
-                        <!-- Siedlungen / Städte -->
-                        <de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent
-                                fx:controller="de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent"
-                                fxFor="building : vertices" />
-                    </children>
-                </Pane>
+                <Pane id="boardPane" fx:id="boardPane" VBox.vgrow="ALWAYS" />
             </VBox>
             <VBox alignment="TOP_CENTER" maxWidth="420.0" HBox.hgrow="ALWAYS">
                 <Label styleClass="text" text="Event Log" />

@@ -17,6 +17,7 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import javafx.collections.transformation.FilteredList;
+import javafx.fxml.FXML;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
@@ -128,6 +129,10 @@ public class InGameController extends SimpleController {
     public FilteredList<Building> roads;
     public FilteredList<Building> vertices;
 
+    // Keep track of instantiated components so we can remove/update efficiently
+    private final Map<Building, RoadComponent> roadNodes = new java.util.HashMap<>();
+    private final Map<Building, BuildingComponent> vertexNodes = new java.util.HashMap<>();
+
     @FXML
     public void initialize() {
         // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
@@ -137,6 +142,54 @@ public class InGameController extends SimpleController {
                 b -> b.type() == BuildingEnum.ROAD);
             vertices = new FilteredList<>(activeGameCache.getBuildings(),
                 b -> b.type() != BuildingEnum.ROAD);
+
+            // Bind listeners to (re)render components when lists change
+            roads.addListener((javafx.collections.ListChangeListener<Building>) c -> updateRoadComponents());
+            vertices.addListener((javafx.collections.ListChangeListener<Building>) c -> updateVertexComponents());
+        }
+    }
+
+    private void updateRoadComponents() {
+        // remove nodes that no longer exist
+        roadNodes.keySet().removeIf(b -> {
+            if (!roads.contains(b)) {
+                RoadComponent rc = roadNodes.get(b);
+                boardPane.getChildren().remove(rc);
+                return true;
+            }
+            return false;
+        });
+
+        // add missing
+        for (Building b : roads) {
+            if (!roadNodes.containsKey(b)) {
+                RoadComponent rc = roadProvider.get();
+                rc.building = b;
+                rc.render();
+                roadNodes.put(b, rc);
+                boardPane.getChildren().add(rc);
+            }
+        }
+    }
+
+    private void updateVertexComponents() {
+        vertexNodes.keySet().removeIf(b -> {
+            if (!vertices.contains(b)) {
+                BuildingComponent bc = vertexNodes.get(b);
+                boardPane.getChildren().remove(bc);
+                return true;
+            }
+            return false;
+        });
+
+        for (Building b : vertices) {
+            if (!vertexNodes.containsKey(b)) {
+                BuildingComponent bc = buildingProvider.get();
+                bc.building = b;
+                bc.render();
+                vertexNodes.put(b, bc);
+                boardPane.getChildren().add(bc);
+            }
         }
     }
 
@@ -265,13 +318,18 @@ public class InGameController extends SimpleController {
         BoardRendererOptimized.renderBoard(
             boardPane,
             tiles,
-            activeGameCache.getBuildings(),
+            null,
             activeGameCache.getPlayers(),
             tileComponentProvider,
             buildingProvider,
             roadProvider,
             geometryService.hexSizeProperty().get()
         );
+
+        // Aktualisiere Komponenten nach dem Tile-Render, sodass sie korrekte Z-Reihenfolge
+        // besitzen.
+        updateRoadComponents();
+        updateVertexComponents();
 
         // Re-attach preview listeners because the renderer recreated the node instances and
         // therefore wiped previous interact handlers.
