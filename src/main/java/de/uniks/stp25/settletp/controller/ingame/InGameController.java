@@ -177,7 +177,7 @@ public class InGameController extends SimpleController {
     }
 
     private void updateRoadComponents() {
-        // remove nodes that no longer exist
+        // ---------------------------------- cleanup removed ----------------------------
         roadNodes.keySet().removeIf(b -> {
             if (!roads.contains(b)) {
                 RoadComponent rc = roadNodes.get(b);
@@ -187,15 +187,58 @@ public class InGameController extends SimpleController {
             return false;
         });
 
-        // add missing
+        // Helper map ownerId -> Color
+        java.util.Map<String, Color> ownerColors = new java.util.HashMap<>();
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p == null || p.userId() == null) {
+                continue;
+            }
+            try {
+                ownerColors.put(p.userId(), Color.web(
+                    (p.color() == null || p.color().isBlank()) ? "#a0522d" : p.color()));
+            } catch (IllegalArgumentException ex) {
+                ownerColors.put(p.userId(), Color.SIENNA);
+            }
+        }
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            hexSize = 30; // fallback default
+        }
+        double roadLen = hexSize;
+        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(hexSize);
+
+        boolean anyChange = false;
+
+        // ------------------------------ add / update -----------------------------------
         for (Building b : roads) {
-            if (!roadNodes.containsKey(b)) {
-                RoadComponent rc = roadProvider.get();
-                rc.building = b;
-                rc.render();
+            RoadComponent rc = roadNodes.get(b);
+            boolean created = false;
+            if (rc == null) {
+                rc = roadProvider.get();
                 roadNodes.put(b, rc);
                 boardPane.getChildren().add(rc);
+                created = true;
             }
+
+            rc.building = b;
+
+            int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(b.side());
+            double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx);
+            Color col = ownerColors.getOrDefault(b.owner(), Color.SIENNA);
+
+            // Always (re)configure to ensure showRoad flag & color are correct
+            rc.configureAsRoad(roadLen, roadWidth, orientation, col);
+            rc.toFront();
+
+            if (created) {
+                anyChange = true;
+            }
+        }
+
+        // Reposition all components if we added new ones so they don't linger at (0,0)
+        if (anyChange) {
+            updateAllPositions();
         }
     }
 
