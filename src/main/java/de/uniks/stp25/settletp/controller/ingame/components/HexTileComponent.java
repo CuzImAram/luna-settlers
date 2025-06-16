@@ -10,7 +10,6 @@ import javafx.scene.text.Font;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.param.Param;
 
 /**
  * Visual representation of a single hexagonal tile on the board.

@@ -119,8 +119,6 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<PlayerComponent> playerComponentProvider;
     @Inject
-    public Provider<HexTileComponent> tileComponentProvider;
-    @Inject
     public Provider<TimeDiceComponent> timeDiceComponentProvider;
     @Inject
     public Provider<RoadComponent> roadProvider;
@@ -161,8 +159,6 @@ public class InGameController extends SimpleController {
     private final java.util.Map<Building, RoadComponent> roadNodes = new java.util.HashMap<>();
     @Deprecated
     private final java.util.Map<Building, BuildingComponent> vertexNodes = new java.util.HashMap<>();
-
-    private final java.util.Map<de.uniks.stp25.settletp.model.Tile, HexTileComponent> tileNodes = new HashMap<>();
 
     /**
      * Flag enabling the new canvas-based tile rendering. When set to {@code true} the controller
@@ -722,38 +718,8 @@ public class InGameController extends SimpleController {
 
     /* ----------------------------- Tiles -------------------------------------- */
     private void updateTileComponents() {
-        if (USE_CANVAS_TILES) {
-            // No individual nodes – simply mark for redraw & relayout
-            createSettlementHitboxes(javafx.scene.paint.Color.TRANSPARENT);
-            updateAllPositions();
-            return;
-        }
-
-        // Legacy node-based rendering ---------------------------------------------------
-
-        // remove tiles not present anymore
-        tileNodes.keySet().removeIf(t -> {
-            if (!activeGameCache.getTiles().contains(t)) {
-                HexTileComponent ht = tileNodes.get(t);
-                boardPane.getChildren().remove(ht);
-                return true;
-            }
-            return false;
-        });
-
-        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-            if (!tileNodes.containsKey(t)) {
-                HexTileComponent ht = tileComponentProvider.get();
-                ht.setTile(t);
-                ht.setHexSize(geometryService.hexSizeProperty().get());
-                ht.render();
-                tileNodes.put(t, ht);
-                boardPane.getChildren().add(0, ht); // Tiles at the back
-            }
-        }
-
+        // Canvas‐basierte Darstellung: lediglich Hitboxen aktualisieren und neu layouten.
         createSettlementHitboxes(javafx.scene.paint.Color.TRANSPARENT);
-
         updateAllPositions();
     }
 
@@ -762,14 +728,7 @@ public class InGameController extends SimpleController {
             return;
         }
 
-        // ------------------------------------------------------------------
-        // DEV-Mode: remove old debug labels before relayout
-        // ------------------------------------------------------------------
-        // External debug labels replaced by component-internal ones
-        if (false && de.uniks.stp25.settletp.Constants.DEV_MODE) {
-            boardPane.getChildren()
-                .removeIf(node -> Boolean.TRUE.equals(node.getProperties().get("devLabel")));
-        }
+        // Alte externe Debug-Labels wurden vollständig entfernt; nichts mehr zu bereinigen.
 
         double hexSize = computeOptimalHexSize();
         geometryService.hexSizeProperty().set(hexSize);
@@ -806,17 +765,8 @@ public class InGameController extends SimpleController {
             drawTilesOnCanvas(hexSize, offsetX, offsetY);
         }
 
-        // position hex tiles
-        tileNodes.forEach((t, node) -> {
-            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            node.setHexSize(hexSize);
-            node.render();
-            node.setLayoutX(pix.getX() + offsetX - hexSize);
-            node.setLayoutY(pix.getY() + offsetY - hexSize);
-
-            // DEV coordinate label is now part of HexTileComponent itself
-        });
+        // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
+        // es gibt daher keine Tile-Komponenten mehr zu positionieren.
 
         // position roads
         double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(
@@ -884,77 +834,8 @@ public class InGameController extends SimpleController {
         // Ensure roads stay on top of all other board elements.
         roadNodes.values().forEach(javafx.scene.Node::toFront);
 
-        /* -------------------------------------------------------------------
-         * DEV-Mode: Show coordinate labels for ALL vertices and edges
-         * ------------------------------------------------------------------- */
-        // Vollständige Vertex-/Edge-Beschriftung deaktiviert – Labels jetzt nur noch direkt an
-        // vorhandenen Building- bzw. Road-Components.
-        if (false && de.uniks.stp25.settletp.Constants.DEV_MODE) {
-            java.util.Set<String> vertexPix = new java.util.HashSet<>();
-            java.util.Set<String> edgePix = new java.util.HashSet<>();
-
-            double devRoadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(
-                hexSize);
-
-            for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-                // corners
-                javafx.geometry.Point2D centerPix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                    new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
-                javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
-                    centerPix, hexSize);
-
-                for (int apiSide : new int[]{0, 2, 4, 6, 8, 10}) {
-                    int ci = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(apiSide);
-                    javafx.geometry.Point2D c = corners[ci];
-                    double vx = c.getX() + offsetX;
-                    double vy = c.getY() + offsetY;
-                    String key = Math.round(vx) + "_" + Math.round(vy);
-                    if (vertexPix.add(key)) {
-                        javafx.scene.control.Label lblV = new javafx.scene.control.Label(
-                            String.format("V(%d,%d) s%d", t.x(), t.z(), apiSide));
-                        lblV.getProperties().put("devLabel", Boolean.TRUE);
-                        lblV.setMouseTransparent(true);
-                        lblV.setStyle(
-                            "-fx-font-size: 11px; -fx-text-fill: cyan; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
-                        lblV.applyCss();
-                        double lw = lblV.getWidth();
-                        double lh = lblV.getHeight();
-                        lblV.setLayoutX(vx - lw / 2);
-                        lblV.setLayoutY(vy - lh / 2);
-                        boardPane.getChildren().add(lblV);
-                    }
-                }
-
-                // edges
-                int yCube = -t.x() - t.z();
-                for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
-                    int apiSideEdge = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(
-                        edgeIdx);
-                    if (apiSideEdge < 0) {
-                        continue;
-                    }
-                    RoadLayout lay = computeRoadLayout(t.x(), yCube, t.z(), apiSideEdge, hexSize,
-                        devRoadWidth);
-                    double ex = lay.centerX() + offsetX;
-                    double ey = lay.centerY() + offsetY;
-                    String eKey = Math.round(ex) + "_" + Math.round(ey);
-                    if (edgePix.add(eKey)) {
-                        javafx.scene.control.Label lblE = new javafx.scene.control.Label(
-                            String.format("E(%d,%d) s%d", t.x(), t.z(), apiSideEdge));
-                        lblE.getProperties().put("devLabel", Boolean.TRUE);
-                        lblE.setMouseTransparent(true);
-                        lblE.setStyle(
-                            "-fx-font-size: 11px; -fx-text-fill: magenta; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
-                        lblE.applyCss();
-                        double lw = lblE.getWidth();
-                        double lh = lblE.getHeight();
-                        lblE.setLayoutX(ex - lw / 2);
-                        lblE.setLayoutY(ey - lh / 2);
-                        boardPane.getChildren().add(lblE);
-                    }
-                }
-            }
-        }
+        // Ausgeblendete globale Koordinaten-Labels (ehemaliger DEV-Modus) wurden dauerhaft
+        // entfernt, um den Rendering-Pfad zu vereinfachen.
     }
 
     private double computeOptimalHexSize() {
@@ -1038,7 +919,8 @@ public class InGameController extends SimpleController {
 
         double strokeWidth = HexTileComponent.strokeWidth(hexSize);
         gc.setLineWidth(strokeWidth);
-        gc.setStroke(javafx.scene.paint.Color.GRAY);
+        javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#5f5f5f");
+        gc.setStroke(outlineCol);
 
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
             javafx.geometry.Point2D center = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
