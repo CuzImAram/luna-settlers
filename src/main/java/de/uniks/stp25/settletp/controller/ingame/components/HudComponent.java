@@ -202,7 +202,7 @@ public class HudComponent extends HBox {
         });
 
         // Initial display based on the current player from the cache
-        Player initialPlayer = activeGameCache.currentPlayerProperty().get();
+        Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
         updateResourcesAndStructures(
             initialPlayer); // This will now also trigger initial tooltip styling
 
@@ -500,7 +500,8 @@ public class HudComponent extends HBox {
         // Fade out when hidden
         currentTooltip.setOnHiding(e -> ControllerUtil.fadeOutTooltip(currentTooltip, null));
 
-        updateTooltipResourceStyles(currentTooltip, activeGameCache.getCurrentPlayerProperty().get());
+        updateTooltipResourceStyles(currentTooltip,
+            activeGameCache.getCurrentPlayerProperty().get());
     }
 
     /**
