@@ -10,6 +10,7 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.ControllerUtil;
@@ -152,10 +153,8 @@ public class HudComponent extends HBox {
     @OnRender(1)
     public void renderBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
-        app.initAndRender(burgerMenuComponent, Map.of(
-            "parent", parentStackPane,
-            "button", burgerMenuButton
-        ));
+        app.initAndRender(burgerMenuComponent,
+            Map.of("parent", parentStackPane, "button", burgerMenuButton));
         burgerMenuComponent.prepare();
     }
 
@@ -192,22 +191,21 @@ public class HudComponent extends HBox {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-
-            // Avatar and Name update also needs to be on FX thread if newPlayer might affect it.
-            Platform.runLater(() -> {
-                User currentUserFromToken = tokenProvider.getCurrentUser();
-                if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id().equals(newPlayer.userId())) {
-                    updateAvatarAndName(currentUserFromToken);
-                } else if (newPlayer == null) {
-                    updateAvatarAndName(null);
-                }
-            });
+            // Also update avatar and name when the current player object changes,
+            // as it might contain updated color or be null.
+            User currentUserFromToken = tokenProvider.getCurrentUser();
+            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id()
+                .equals(newPlayer.userId())) {
+                updateAvatarAndName(
+                    currentUserFromToken); // User object for avatar/name, Player for color via this method
+            } else if (newPlayer == null) {
+                updateAvatarAndName(
+                    null); // Player is null, so user context for avatar/name is also gone
+            }
         });
 
         // Initial display based on the current player from the cache
-        Player initialPlayer = activeGameCache.currentPlayerProperty().get();
-        updateResourcesAndStructures(initialPlayer); // This will now also trigger initial tooltip styling
-
+        updateResourcesAndStructures(activeGameCache.currentPlayerProperty().get());
         // Initial avatar/name update based on current token and player color
         User initialUser = tokenProvider.getCurrentUser();
         if (initialUser != null) {
@@ -222,44 +220,24 @@ public class HudComponent extends HBox {
      */
     private void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
-            if (player != null && player.resources() != null && player.remainingBuildings() != null) {
-                Map<Resources, Integer> newResources = player.resources();
+            if (player != null && player.resources() != null
+                && player.remainingBuildings() != null) {
+                Map<Resources, Integer> res = player.resources();
                 Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
 
-                resourceHeliumLabel.setText(String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
-                resourceBiofiberLabel.setText(String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
-                resourceCarbonfiberLabel.setText(String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
-                resourceAlloysLabel.setText(String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
-                resourceFoodLabel.setText(String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
+                resourceHeliumLabel.setText(String.valueOf(res.getOrDefault(Resources.ORE, 0)));
+                resourceBiofiberLabel.setText(String.valueOf(res.getOrDefault(Resources.WOOL, 0)));
+                resourceCarbonfiberLabel.setText(
+                    String.valueOf(res.getOrDefault(Resources.LUMBER, 0)));
+                resourceAlloysLabel.setText(String.valueOf(res.getOrDefault(Resources.BRICK, 0)));
+                resourceFoodLabel.setText(String.valueOf(res.getOrDefault(Resources.GRAIN, 0)));
 
-                structureHyperlaneLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
-                structureOutpostLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
-                structureStarbaseLabel.setText(String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
-
-                // Show resource change tooltips
-                if (previousResources != null) {
-                    checkAndShowChangeTooltip(resourceHeliumLabel, newResources.getOrDefault(Resources.ORE, 0), previousResources.getOrDefault(Resources.ORE, 0));
-                    checkAndShowChangeTooltip(resourceBiofiberLabel, newResources.getOrDefault(Resources.WOOL, 0), previousResources.getOrDefault(Resources.WOOL, 0));
-                    checkAndShowChangeTooltip(resourceCarbonfiberLabel, newResources.getOrDefault(Resources.LUMBER, 0), previousResources.getOrDefault(Resources.LUMBER, 0));
-                    checkAndShowChangeTooltip(resourceAlloysLabel, newResources.getOrDefault(Resources.BRICK, 0), previousResources.getOrDefault(Resources.BRICK, 0));
-                    checkAndShowChangeTooltip(resourceFoodLabel, newResources.getOrDefault(Resources.GRAIN, 0), previousResources.getOrDefault(Resources.GRAIN, 0));
-                }
-                // Show structure change tooltips
-                if (previousBuildings != null) {
-                    checkAndShowChangeTooltip(structureHyperlaneLabel, buildings.getOrDefault(BuildingEnum.ROAD, 0), previousBuildings.getOrDefault(BuildingEnum.ROAD, 0));
-                    checkAndShowChangeTooltip(structureOutpostLabel, buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0), previousBuildings.getOrDefault(BuildingEnum.SETTLEMENT, 0));
-                    checkAndShowChangeTooltip(structureStarbaseLabel, buildings.getOrDefault(BuildingEnum.CITY, 0), previousBuildings.getOrDefault(BuildingEnum.CITY, 0));
-                }
-
-                // After updating main HUD, refresh tooltip styles
-                if (outpostTooltip != null) updateTooltipResourceStyles(outpostTooltip, player);
-                if (hyperlaneTooltip != null) updateTooltipResourceStyles(hyperlaneTooltip, player);
-                if (starbaseTooltip != null) updateTooltipResourceStyles(starbaseTooltip, player);
-
-                // Update previous resources and buildings
-                previousResources = new HashMap<>(newResources);
-                previousBuildings = new HashMap<>(buildings);
-
+                structureHyperlaneLabel.setText(
+                    String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
+                structureOutpostLabel.setText(
+                    String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
+                structureStarbaseLabel.setText(
+                    String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
             } else {
                 // Set to "0" if player or their data is null
                 resourceHeliumLabel.setText("0");
@@ -328,8 +306,8 @@ public class HudComponent extends HBox {
     // ___ Avatar and Name Display Logic _____
 
     /**
-     * Renders the avatar and name in the HUD.
-     * Sets up a listener to update the display when the current user changes.
+     * Renders the avatar and name in the HUD. Sets up a listener to update the display when the
+     * current user changes.
      */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
@@ -353,7 +331,7 @@ public class HudComponent extends HBox {
         Player currentPlayer = activeGameCache.currentPlayerProperty().get();
         if (currentPlayer != null && user != null && currentPlayer.userId().equals(user._id())) {
             if (currentPlayer.color() != null && !currentPlayer.color().isEmpty()
-                    && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
                 String colorStyle = "-fx-text-fill: " + currentPlayer.color() + ";";
                 username.setStyle(colorStyle);
             } else {
@@ -413,8 +391,9 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Helper method to create and install a structured tooltip on a target HBox.
-     * The tooltip content consists of multiple resource lines (image + label) stacked vertically.
+     * Helper method to create and install a structured tooltip on a target HBox. The tooltip
+     * content consists of multiple resource lines (image + label) stacked vertically.
+     *
      * @param targetHBox The HBox node to attach the tooltip to.
      * @param resources  A list of ResourceDetail objects, where each contains the label text and
      *                   the Image object.
@@ -458,8 +437,9 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Helper method to create an HBox containing an ImageView and a Label,
-     * mimicking the structure seen in your provided image (horizontal alignment).
+     * Helper method to create an HBox containing an ImageView and a Label, mimicking the structure
+     * seen in your provided image (horizontal alignment).
+     *
      * @param labelText The text for the label (e.g., "1", "2", "3").
      * @param image     The Image object to display.
      * @return An HBox containing the ImageView and Label.
@@ -620,8 +600,7 @@ public class HudComponent extends HBox {
     // ___ Destroy Logic ___
 
     /**
-     * Called when the component is destroyed.
-     * Disposes of any subscriptions.
+     * Called when the component is destroyed. Disposes of any subscriptions.
      */
     @OnDestroy
     public void destroy() {

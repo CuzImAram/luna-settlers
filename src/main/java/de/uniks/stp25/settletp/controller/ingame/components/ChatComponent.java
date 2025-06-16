@@ -4,8 +4,8 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -81,17 +81,9 @@ public class ChatComponent extends VBox {
                 )
         );
         // WebSocket synchronization
-        subscriber.subscribe(
-            subscribeEvent(
-                this.webSocketBus.gameMessageEvents(gameMsgEvent -> gameMsgEvent.event().contains(this.game._id())),
-                addEvt -> messages.add(addEvt.data()),
-                updateEvt -> {
-                    messages.removeIf(m -> m._id().equals(updateEvt.data()._id()));
-                    messages.add(updateEvt.data());
-                },
-                removeEvt -> messages.removeIf(m -> m._id().equals(removeEvt.data()._id())),
-                error -> log.error("WS", "WebSocket error", error)
-            )
+        subscriber.subscribe(this.webSocketBus.gameMessageEvents(
+                gameMsgEvent -> gameMsgEvent.event().contains(this.gameID))
+            .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(this::handleEvent, this::handleError)
         );
         // Send on Enter or button click
         messageField.setOnAction(e -> sendMessage());
@@ -137,6 +129,12 @@ public class ChatComponent extends VBox {
         }
     }
 
+    /**
+     * Handle WebSocket errors.
+     */
+    private void handleError(Throwable err) {
+        log.error("WS", "WebSocket error", err);
+    }
 
     /**
      * Send a new chat message via REST and rely on WebSocket for updates.
