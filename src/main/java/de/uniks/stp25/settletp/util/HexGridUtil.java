@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import javafx.geometry.Point2D;
 
@@ -418,7 +417,6 @@ public class HexGridUtil {
      * fragwürdige „side-7-Verschiebung“.
      */
     public static List<RoadKey> enumerateAdjacentRoads(int q, int r) {
-        log.info("Road", "Enumerating roads for axial tile ({},{})", q, r);
         // compute the cube‐coordinates for each axial pair
         java.util.function.BiFunction<Integer, Integer, int[]> toCube = (qq, rr) -> {
             int xx = qq;
@@ -429,9 +427,8 @@ public class HexGridUtil {
 
         List<RoadKey> res = new ArrayList<>(6);
 
-        if (q != 0 || r != 0) {
-            return res;
-        }
+        // Removed early return that limited enumeration to (0,0); now every
+        // tile contributes its six adjacent roads.
         // 0: (q+1,r-1,s7)
 
         {
@@ -446,7 +443,7 @@ public class HexGridUtil {
         }
         // 2: (q,r-1,s11)
         {
-            int[] c = toCube.apply(q, r - 1);
+            int[] c = toCube.apply(q, r + 1);
             res.add(new RoadKey(c[0], c[1], c[2], 11));
         }
         // 3: (q,r,s7)
@@ -484,21 +481,6 @@ public class HexGridUtil {
         };
     }
 
-    /**
-     * Converts an internal edgeIndex (0 … 5) back to the REST API side value (3, 7, 11). Each
-     * physical road orientation corresponds to exactly one of these three API side values. We
-     * therefore map both edges of the same orientation (180° apart) to the same side: edgeIdx 1 / 4
-     * → 3   (horizontal E–W) edgeIdx 5 / 2  → 7   (NE–SW) edgeIdx 3 / 0  → 11  (NW–SE)
-     */
-    public static int edgeIndexToApiSide(int edgeIdx) {
-        return switch (Math.floorMod(edgeIdx, 6)) {
-            case 1, 4 -> 3;   // orientation East–West
-            case 5, 2 -> 7;   // orientation NE–SW
-            case 3, 0 -> 11;  // orientation NW–SE
-            default -> -1;    // should never occur
-        };
-    }
-
     /* =====================================================================
      * Vertex helpers
      * ===================================================================== */
@@ -520,31 +502,6 @@ public class HexGridUtil {
         public String asKey() {
             return tileX + "_" + tileY + "_" + tileZ + "_" + apiSide;
         }
-    }
-
-    /**
-     * Returns all six corners (vertices) that touch the given hex tile specified by its cube
-     * coordinates. The order of the list corresponds to the internal {@code cornerIdx} numbering
-     * (0&nbsp;…&nbsp;5, starting at the 6-oʼclock corner and increasing clockwise).
-     *
-     * <pre>
-     *           2
-     *        1     3
-     *           *
-     *        0     4
-     *           5
-     * </pre>
-     * <p>
-     * For every entry the helper returns a {@link Corner} record that contains – the cube
-     * coordinates of the <em>reference</em> tile (i.e. the input tile) – the local cornerIdx (0‥5)
-     * – the corresponding REST-API side value (0,2,…,10)
-     */
-    public static java.util.List<Corner> cornersOfTile(int x, int y, int z) {
-        java.util.List<Corner> list = new java.util.ArrayList<>(6);
-        for (int ci = 0; ci < 6; ci++) {
-            list.add(new Corner(x, y, z, ci));
-        }
-        return java.util.Collections.unmodifiableList(list);
     }
 
     /**
@@ -666,154 +623,4 @@ public class HexGridUtil {
         };
     }
 
-    // ------------------------------------------------------------------------
-    // Catan‐specific relationships
-    //
-    // Each edge (edgeIndex) or corner (cornerIndex) is uniquely defined by (hex, index).
-    // We want to find:
-    //  - Which (hex, edgeIndex) pairs share the same road
-    //  - Which (hex, cornerIndex) pairs share the same settlement/city position
-    //  - From a hex (Axial): all corner coordinates (pixel) and edge coordinates (pixel) …
-    // ------------------------------------------------------------------------
-
-    /**
-     * Returns all (Axial, edgeIndex) pairs that represent the same road in Catan. In Catan, each
-     * road position is shared by two adjacent hex tiles. If you know the hex and its edgeIndex, the
-     * “opposite” hex = neighbor(edgeIndex), and opposite edgeIndex' = (edgeIndex + 3) % 6.
-     *
-     * @param hex       The starting hex
-     * @param edgeIndex The index of the edge on this hex (0 … 5)
-     * @return A list of exactly two pairs: [(hex, edgeIndex), (neighborHex, (edgeIndex + 3) % 6)]
-     */
-    public static List<AxialEdge> getRoadNeighbors(Axial hex, int edgeIndex) {
-        Axial neighborHex = getNeighbors(hex).get(edgeIndex % 6);
-        int oppositeEdge = (edgeIndex + 3) % 6;
-        return Arrays.asList(
-            new AxialEdge(hex, edgeIndex),
-            new AxialEdge(neighborHex, oppositeEdge)
-        );
-    }
-
-    /**
-     * Returns all (Axial, cornerIndex) pairs that represent the same settlement/city position. Each
-     * corner belongs to three hexes (except at the board edge fewer). You must compute the three
-     * adjacent hexes and their cornerIndex values.
-     * <p>
-     * The corner indices in clockwise order (cornerIndex 0 … 5) correspond to: 0: top (neighbors:
-     * current, dir=1, dir=2) 1: top-right (neighbors: current, dir=1, dir=0) 2: bottom-right
-     * (neighbors: current, dir=0, dir=5) 3: bottom (neighbors: current, dir=5, dir=4) 4:
-     * bottom-left (neighbors: current, dir=4, dir=3) 5: top-left (neighbors: current, dir=2,
-     * dir=3)
-     *
-     * @param hex         The starting hex
-     * @param cornerIndex The index of the corner on this hex (0 … 5)
-     * @return A list of all (Axial, cornerIndex) for the same building position
-     */
-    public static List<AxialCorner> getBuildingNeighbors(Axial hex, int cornerIndex) {
-        List<AxialCorner> result = new ArrayList<>();
-        // Always include the starting pair
-        result.add(new AxialCorner(hex, cornerIndex));
-
-        // Depending on the cornerIndex, derive the two neighbor hexes and their cornerIndex
-        switch (cornerIndex % 6) {
-            case 0:
-                // Corner 0 (top): neighbor direction 1 (NE) → cornerIndex 3;
-                //                 neighbor direction 2 (NW) → cornerIndex 2
-                result.add(new AxialCorner(getNeighbors(hex).get(1), 3));
-                result.add(new AxialCorner(getNeighbors(hex).get(2), 2));
-                break;
-            case 1:
-                // Corner 1 (top-right): neighbor dir=1 (NE) → cornerIndex 4;
-                //                       neighbor dir=0 (E)  → cornerIndex 3
-                result.add(new AxialCorner(getNeighbors(hex).get(1), 4));
-                result.add(new AxialCorner(getNeighbors(hex).get(0), 3));
-                break;
-            case 2:
-                // Corner 2 (bottom-right): neighbor dir=0 (E)  → cornerIndex 5;
-                //                          neighbor dir=5 (SE) → cornerIndex 4
-                result.add(new AxialCorner(getNeighbors(hex).get(0), 5));
-                result.add(new AxialCorner(getNeighbors(hex).get(5), 4));
-                break;
-            case 3:
-                // Corner 3 (bottom): neighbor dir=5 (SE) → cornerIndex 0;
-                //                     neighbor dir=4 (SW) → cornerIndex 5
-                result.add(new AxialCorner(getNeighbors(hex).get(5), 0));
-                result.add(new AxialCorner(getNeighbors(hex).get(4), 5));
-                break;
-            case 4:
-                // Corner 4 (bottom-left): neighbor dir=4 (SW) → cornerIndex 1;
-                //                          neighbor dir=3 (W)  → cornerIndex 0
-                result.add(new AxialCorner(getNeighbors(hex).get(4), 1));
-                result.add(new AxialCorner(getNeighbors(hex).get(3), 0));
-                break;
-            case 5:
-                // Corner 5 (top-left): neighbor dir=2 (NW) → cornerIndex 1;
-                //                       neighbor dir=3 (W)  → cornerIndex 2
-                result.add(new AxialCorner(getNeighbors(hex).get(2), 1));
-                result.add(new AxialCorner(getNeighbors(hex).get(3), 2));
-                break;
-        }
-        return result;
-    }
-
-    // ------------------------------------------------------------------------
-    // Helper classes to represent (hex, edgeIndex) and (hex, cornerIndex) as objects
-    // ------------------------------------------------------------------------
-    public static class AxialEdge {
-
-        public final Axial hex;
-        public final int edgeIndex;
-
-        public AxialEdge(Axial hex, int edgeIndex) {
-            this.hex = hex;
-            this.edgeIndex = edgeIndex;
-        }
-
-        @Override
-        public String toString() {
-            return "(Hex=" + hex + ", edge=" + edgeIndex + ")";
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof AxialEdge other)) {
-                return false;
-            }
-            return this.edgeIndex == other.edgeIndex && this.hex.equals(other.hex);
-        }
-
-        @Override
-        public int hashCode() {
-            return 31 * hex.hashCode() + edgeIndex;
-        }
-    }
-
-    public static class AxialCorner {
-
-        public final Axial hex;
-        public final int cornerIndex;
-
-        public AxialCorner(Axial hex, int cornerIndex) {
-            this.hex = hex;
-            this.cornerIndex = cornerIndex;
-        }
-
-        @Override
-        public String toString() {
-            return "(Hex=" + hex + ", corner=" + cornerIndex + ")";
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof AxialCorner other)) {
-                return false;
-            }
-            return this.cornerIndex == other.cornerIndex && this.hex.equals(other.hex);
-        }
-
-        @Override
-        public int hashCode() {
-            return 17 * hex.hashCode() + cornerIndex;
-        }
-    }
 }

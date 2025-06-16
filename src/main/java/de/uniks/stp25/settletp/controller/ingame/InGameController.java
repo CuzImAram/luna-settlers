@@ -23,6 +23,7 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -1684,8 +1685,7 @@ public class InGameController extends SimpleController {
         double roadWidth) {
 
         // Determine the unique edge on the given tile that the API side refers to
-        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
-            apiSide, cubeX, cubeY, cubeZ);
+        int edgeIdx = HexGridUtil.apiSideToEdgeIndex(apiSide);
 
         // Pixel position of the tile centre
         javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
