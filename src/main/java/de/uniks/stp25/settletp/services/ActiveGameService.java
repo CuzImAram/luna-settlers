@@ -82,6 +82,13 @@ public class ActiveGameService {
                 }
             }
         });
+        activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
+            EventUtil rollEvt = new EventUtil(
+                    "dice-triger",
+                    "rollValue", newValue.roll()
+            );
+            eventDispatcher.emit(rollEvt.getEvent());
+        });
     }
 
     // Handles expected moves based on the current game state and player.
