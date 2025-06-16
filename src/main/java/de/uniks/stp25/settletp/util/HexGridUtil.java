@@ -15,6 +15,8 @@ import javafx.geometry.Point2D;
  */
 public class HexGridUtil {
 
+    public static final AppLogger log = AppLogger.of(HexGridUtil.class);
+
     /**
      * Represents a pair (q, r) of axial coordinates.
      */
@@ -416,18 +418,53 @@ public class HexGridUtil {
      * fragwürdige „side-7-Verschiebung“.
      */
     public static List<RoadKey> enumerateAdjacentRoads(int q, int r) {
+        log.info("Road", "Enumerating roads for axial tile ({},{})", q, r);
+        // compute the cube‐coordinates for each axial pair
+        java.util.function.BiFunction<Integer, Integer, int[]> toCube = (qq, rr) -> {
+            int xx = qq;
+            int zz = rr;
+            int yy = -xx - zz;
+            return new int[]{xx, yy, zz};
+        };
+
         List<RoadKey> res = new ArrayList<>(6);
-        Axial self = new Axial(q, r);
-        List<Axial> nbrs = getNeighbors(self);
-        int[] sides = {7, 3, 11, 7, 3, 11};
-        //  0: NE (7),   1: E–W (3),   2: SE (11),
-        //  3: NE–SW (7),4: W–E (3),   5: NW–SE (11)
-        for (int i = 0; i < 6; i++) {
-            int nx = nbrs.get(i).q;
-            int nz = nbrs.get(i).r;
-            int ny = -nx - nz;
-            res.add(new RoadKey(nx, ny, nz, sides[i]));
+
+        if (q != 0 || r != 0) {
+            return res;
         }
+        // 0: (q+1,r-1,s7)
+
+        {
+            int[] c = toCube.apply(q + 1, r - 1);
+            res.add(new RoadKey(c[0], c[1], c[2], 7));
+        }
+
+        // 1: (q,r,s3)
+        {
+            int[] c = toCube.apply(q, r);
+            res.add(new RoadKey(c[0], c[1], c[2], 3));
+        }
+        // 2: (q,r-1,s11)
+        {
+            int[] c = toCube.apply(q, r - 1);
+            res.add(new RoadKey(c[0], c[1], c[2], 11));
+        }
+        // 3: (q,r,s7)
+        {
+            int[] c = toCube.apply(q, r);
+            res.add(new RoadKey(c[0], c[1], c[2], 7));
+        }
+        // 4: (q-1,r,s3)
+        {
+            int[] c = toCube.apply(q - 1, r);
+            res.add(new RoadKey(c[0], c[1], c[2], 3));
+        }
+        // 5: (q,r,s11)
+        {
+            int[] c = toCube.apply(q, r);
+            res.add(new RoadKey(c[0], c[1], c[2], 11));
+        }
+
         return res;
     }
 
