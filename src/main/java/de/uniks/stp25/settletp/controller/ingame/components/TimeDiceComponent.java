@@ -116,6 +116,10 @@ public class TimeDiceComponent extends VBox {
 
     // ______ Event and Turn handler ________
 
+    /**
+     * Handles the event when it is not the current player's turn.
+     * Disables the clock dice and starts the appropriate animation or countdown based on the game state action.
+     */
     @OnEvent("not-my-turn")
     public void handleNotMyTurn() {
         clockDice.setDisable(true); // Ensure dice is disabled
@@ -140,18 +144,31 @@ public class TimeDiceComponent extends VBox {
         }
     }
 
+    /**
+     * Handles the event when a roll is triggered in the game.
+     * Starts the dice animation sequence.
+     */
     @OnEvent("roll")
     public void handleRoll() {
         log.info("TimeDiceComponent", "Roll event received.");
         startAnimation();
     }
 
+    /**
+     * Handles the event when a dice trigger is received with parameters (e.g., dice roll value).
+     * Updates the finalSum used for the dice animation.
+     * @param params Map containing the dice roll value (key: "rollValue").
+     */
     @OnEvent("dice-trigger")
     public void handleDiceTrigger(Map<String,Object> params) {
         log.info("TimeDiceComponent", "Dice trigger event received with params: " + params);
         finalSum = (int) params.get("rollValue");
     }
 
+    /**
+     * Handles the event when a build phase is triggered in the game.
+     * Initializes and starts the countdown timer for the build phase.
+     */
     @OnEvent("build")
     public void handleBuild() {
         log.info("TimeDiceComponent", "Build event received.");
@@ -614,11 +631,12 @@ public class TimeDiceComponent extends VBox {
                 throw new IllegalArgumentException("Invalid nixie position: " + nixiePos);
         }
     }
-
+    // Returns the duration in milliseconds for which the dice result is displayed
     public static double getDiceResultViewDurationMilli() {
         return DICE_RESULT_VIEW_DURATION.toMillis();
     }
 
+    // Returns the duration in milliseconds for the dice animation to complete
     public static double getDiceAnimationCompleteMilli() {
         return DICE_ANIMATION_COMPLETE.toMillis();
     }
