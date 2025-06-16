@@ -166,19 +166,15 @@ public class TimeDiceComponent extends VBox {
                 }
                 // Set nixies to 0 only if timer is running and dice are not actively shuffling
                 if (!isShufflingActive) { // Changed from shuffleTimeline check
-                    loadNixie(0, 0);
-                    loadNixie(1, 0);
-                    loadNixie(2, 0);
-                    loadNixie(3, 0);
+                    updateNixieTimeDisplay(Duration.ZERO);
                 }
+            } else if (diceAnimationCompleted) { // If animation is done
+                // Always show hover effect if animation is completed and mouse enters
+                if (underLine != null) {
+                    underLine.setVisible(true); // Show underline
+                }
+                updateNixieTimeDisplay(Duration.ZERO); // Display TIME_TURN
             }
-//            } else if (diceAnimationCompleted) { // If animation is done
-//                // Always show hover effect if animation is completed and mouse enters
-//                if (underLine != null) {
-//                    underLine.setVisible(true); // Show underline
-//                }
-//                updateNixieTimeDisplay(TIME_TURN); // Display TIME_TURN
-//            }
         });
 
         clockDice.setOnMouseExited(event -> {
@@ -343,10 +339,10 @@ public class TimeDiceComponent extends VBox {
         if (underLine != null) {
             underLine.setVisible(false);
         }
-        isHoveringClockDice = false;
 
         this.animationStartTimeNanos = System.nanoTime(); // Record animation start time
         isShufflingActive = true; // Set shuffling as active
+        isHoveringClockDice = false;
 
         // Initialize per-nixie shuffle state
         nixieLastShuffleTimeNanos = new long[4];
