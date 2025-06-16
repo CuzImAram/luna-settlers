@@ -316,8 +316,8 @@ public class HexGridUtil {
      * --------------------------------------------------------------------- */
 
     /**
-     * Immutable record describing a vertex/“node” in its canonical form: a reference hex
-     * (cube coordinates) plus the REST-API side value (only 0 or 6 are used for vertices).
+     * Immutable record describing a vertex/“node” in its canonical form: a reference hex (cube
+     * coordinates) plus the REST-API side value (only 0 or 6 are used for vertices).
      * <p>
      * The canonical representation ensures that every physical vertex on the board is described
      * exactly once, regardless of which of the three adjacent hexes was chosen as reference.
@@ -339,17 +339,17 @@ public class HexGridUtil {
 
     /**
      * Returns a list of canonical vertex keys that are adjacent to the hex at axial coordinate
-     * {@code (q,r)}.  The algorithm enumerates the two canonical vertices (side&nbsp;0 and side&nbsp;6)
-     * of the current tile and of its four axial neighbours that share those vertices.  Duplicates
-     * may occur and have to be filtered by the caller if uniqueness is desired.
+     * {@code (q,r)}.  The algorithm enumerates the two canonical vertices (side&nbsp;0 and
+     * side&nbsp;6) of the current tile and of its four axial neighbours that share those vertices.
+     * Duplicates may occur and have to be filtered by the caller if uniqueness is desired.
      * <p>
      * The generated list is equivalent to the sequence given in the design document:
      * <pre>
      * [(q,r,s0), (q+1,r-1,s6), (q,r+1,s0), (q,r,s0), (q-1,r+1,s0), (q,r-1,s6)]
      * </pre>
      *
-     * @implNote Only sides {@code 0} and {@code 6} are used for vertices as they are sufficient
-     *           to cover every physical corner exactly once across the whole board.
+     * @implNote Only sides {@code 0} and {@code 6} are used for vertices as they are sufficient to
+     * cover every physical corner exactly once across the whole board.
      */
     public static java.util.List<VertexKey> enumerateAdjacentVertices(int q, int r) {
         java.util.List<VertexKey> res = new java.util.ArrayList<>(6);
@@ -388,6 +388,7 @@ public class HexGridUtil {
      * and the API side value (3, 7 or 11) indicating the orientation.
      */
     public record RoadKey(int x, int y, int z, int side) {
+
         public RoadKey(int x, int y, int z, int side) {
             this.x = x;
             this.y = y;
@@ -410,50 +411,23 @@ public class HexGridUtil {
      * (q,r) → [(q+1,r-1,s7), (q,r,s3), (q,r-1,s11), (q,r,s7), (q-1,r,s3), (q,r,s11)]
      * </pre>
      * Jede physische Straße erscheint exakt einmal im gesamten Board: Die Kante wird immer dem
-     *jenigen der beiden angrenzenden Hexes zugeordnet, dessen Cube-Koordinaten in numerischer
-     *lexikografischer Ordnung (x → y → z) nicht größer sind.  Dadurch entfallen Dubletten und die
-     *fragwürdige „side-7-Verschiebung“.
+     * jenigen der beiden angrenzenden Hexes zugeordnet, dessen Cube-Koordinaten in numerischer
+     * lexikografischer Ordnung (x → y → z) nicht größer sind.  Dadurch entfallen Dubletten und die
+     * fragwürdige „side-7-Verschiebung“.
      */
-    public static java.util.List<RoadKey> enumerateAdjacentRoads(int q, int r) {
-        java.util.List<RoadKey> res = new java.util.ArrayList<>(6);
-
-        // ------------------------------------------------------------------
-        // Kanonischer Owner-Algorithmus
-        // Für jede der sechs Kanten wird genau ein RoadKey erzeugt und dem
-        //jenigen Hex zugeordnet, dessen Cube-Koordinaten numerisch (x→y→z)
-        //lexikographisch kleiner oder gleich dem Nachbarn sind. Dadurch gibt
-        //es pro physikalischer Straße exakt einen RoadKey im gesamten Board
-        //und keine handcodierten Spezialfälle mehr.
-        // ------------------------------------------------------------------
-
-        Cube selfCube = new Cube(q, -q - r, r);
-        Axial selfAxial = new Axial(q, r);
-
-        for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
-            int apiSide = edgeIndexToApiSide(edgeIdx);
-
-            Axial neighAx = getNeighbors(selfAxial).get(edgeIdx);
-            Cube neighCube = neighAx.toCube();
-
-            int cmp = compareCubeCoords(selfCube.x, selfCube.y, selfCube.z,
-                neighCube.x, neighCube.y, neighCube.z);
-
-            int tx, ty, tz;
-            if (cmp <= 0) {
-                // current tile is canonical owner
-                tx = selfCube.x;
-                ty = selfCube.y;
-                tz = selfCube.z;
-            } else {
-                // neighbour owns this road
-                tx = neighCube.x;
-                ty = neighCube.y;
-                tz = neighCube.z;
-            }
-
-            res.add(new RoadKey(tx, ty, tz, apiSide));
+    public static List<RoadKey> enumerateAdjacentRoads(int q, int r) {
+        List<RoadKey> res = new ArrayList<>(6);
+        Axial self = new Axial(q, r);
+        List<Axial> nbrs = getNeighbors(self);
+        int[] sides = {7, 3, 11, 7, 3, 11};
+        //  0: NE (7),   1: E–W (3),   2: SE (11),
+        //  3: NE–SW (7),4: W–E (3),   5: NW–SE (11)
+        for (int i = 0; i < 6; i++) {
+            int nx = nbrs.get(i).q;
+            int nz = nbrs.get(i).r;
+            int ny = -nx - nz;
+            res.add(new RoadKey(nx, ny, nz, sides[i]));
         }
-
         return res;
     }
 
@@ -474,12 +448,10 @@ public class HexGridUtil {
     }
 
     /**
-     * Converts an internal edgeIndex (0 … 5) back to the REST API side value (3, 7, 11).
-     * Each physical road orientation corresponds to exactly one of these three API side values.
-     * We therefore map both edges of the same orientation (180° apart) to the same side:
-     *   edgeIdx 1 / 4  → 3   (horizontal E–W)
-     *   edgeIdx 5 / 2  → 7   (NE–SW)
-     *   edgeIdx 3 / 0  → 11  (NW–SE)
+     * Converts an internal edgeIndex (0 … 5) back to the REST API side value (3, 7, 11). Each
+     * physical road orientation corresponds to exactly one of these three API side values. We
+     * therefore map both edges of the same orientation (180° apart) to the same side: edgeIdx 1 / 4
+     * → 3   (horizontal E–W) edgeIdx 5 / 2  → 7   (NE–SW) edgeIdx 3 / 0  → 11  (NW–SE)
      */
     public static int edgeIndexToApiSide(int edgeIdx) {
         return switch (Math.floorMod(edgeIdx, 6)) {
@@ -497,11 +469,12 @@ public class HexGridUtil {
     /**
      * Immutable value object that represents a single corner (vertex) adjacent to a hex tile. Each
      * corner is identified by the cube coordinates of the <em>reference</em> tile (the tile on
-     * whose circumference the corner lies) and the local {@code cornerIdx} (0‥5).  For
-     * convenience the corresponding REST-API {@code side} value (0,2,4,6,8,10) is pre-calculated
-     * and exposed via {@link #apiSide()}.
+     * whose circumference the corner lies) and the local {@code cornerIdx} (0‥5).  For convenience
+     * the corresponding REST-API {@code side} value (0,2,4,6,8,10) is pre-calculated and exposed
+     * via {@link #apiSide()}.
      */
     public record Corner(int tileX, int tileY, int tileZ, int cornerIdx, int apiSide) {
+
         public Corner(int tileX, int tileY, int tileZ, int cornerIdx) {
             this(tileX, tileY, tileZ, Math.floorMod(cornerIdx, 6),
                 cornerIndexToApiSide(cornerIdx));
@@ -524,10 +497,9 @@ public class HexGridUtil {
      *        0     4
      *           5
      * </pre>
-     *
-     * For every entry the helper returns a {@link Corner} record that contains
-     * – the cube coordinates of the <em>reference</em> tile (i.e. the input tile)
-     * – the local cornerIdx (0‥5)
+     * <p>
+     * For every entry the helper returns a {@link Corner} record that contains – the cube
+     * coordinates of the <em>reference</em> tile (i.e. the input tile) – the local cornerIdx (0‥5)
      * – the corresponding REST-API side value (0,2,…,10)
      */
     public static java.util.List<Corner> cornersOfTile(int x, int y, int z) {
@@ -545,7 +517,7 @@ public class HexGridUtil {
      * opposite edges on adjacent tiles share the same side.  Which of the two edges is correct
      * therefore depends on whether the current tile is the lexicographically smaller or larger of
      * the two adjacent tiles that share the road.
-     *
+     * <p>
      * The implementation replicates the canonical comparison used by BoardRendererOptimized when
      * generating the canonicalRoadKey: the lexicographically smaller cube coordinate triple
      * determines the canonical tile.  If the current tile is canonical we keep the default edge
@@ -594,9 +566,9 @@ public class HexGridUtil {
      * value if greater.
      */
     /**
-     * Numeric lexicographic comparison of two cube coordinate triples. Returns
-     * a negative number if (x1,y1,z1) is smaller, zero if equal, positive if
-     * greater.  The comparison order is (x, then y, then z).
+     * Numeric lexicographic comparison of two cube coordinate triples. Returns a negative number if
+     * (x1,y1,z1) is smaller, zero if equal, positive if greater.  The comparison order is (x, then
+     * y, then z).
      */
     public static int compareCubeCoords(int x1, int y1, int z1, int x2, int y2, int z2) {
         if (x1 != x2) {
@@ -617,9 +589,9 @@ public class HexGridUtil {
      * Returns the exact geometric midpoint of a road (edge) in pixel coordinates. The centre is
      * calculated purely from the two corner positions; no additional offset is applied anymore. An
      * earlier version shifted the centre for the three “drawn” edges (indices&nbsp;1, 3, 5) by half
-     * the road width towards the hex centre, which turned out to misalign the road graphics and
-     * the associated coordinate labels. Removing this offset restores the correct placement for
-     * all six edges.
+     * the road width towards the hex centre, which turned out to misalign the road graphics and the
+     * associated coordinate labels. Removing this offset restores the correct placement for all six
+     * edges.
      */
     public static Point2D roadCenter(Point2D hexCenter,
         double size,

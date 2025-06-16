@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
@@ -13,13 +14,12 @@ import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
-import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
@@ -1501,12 +1501,6 @@ public class InGameController extends SimpleController {
     }
 
     // ______ Event and Turn handler ________
-    @OnEvent("founding-roll")
-    private void handleFoundingRoll(Map<String, Object> event1) {
-        activateRoadPreview();
-        activateSettlementPreview();
-        log.info("Event", "Founding roll event received: {}", event1);
-    }
 
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1(Map<String, Object> event) {
@@ -1567,23 +1561,28 @@ public class InGameController extends SimpleController {
     }
 
     private void setFoundingSettlement1Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding First Outpost");
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+            + "Founding First Outpost");
     }
 
     private void setFoundingRoad1Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding First Hyperlane");
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+            + "Founding First Hyperlane");
     }
 
     private void setFoundingSettlement2Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding Second Outpost");
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+            + "Founding Second Outpost");
     }
 
     private void setFoundingRoad2Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding Second Hyperlane");
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+            + "Founding Second Hyperlane");
     }
 
     private void setRollText() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
+        turnLabel.setText(
+            activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
     }
 
     /* -------------------------- preview support --------------------------- */
@@ -1709,7 +1708,8 @@ public class InGameController extends SimpleController {
                     int x = data[0], y = data[1], z = data[2], side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-road-1";
-                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}", x, y, z, side, action);
+                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}", x,
+                        y, z, side, action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
 
@@ -1733,7 +1733,8 @@ public class InGameController extends SimpleController {
                         log.debug("Preview", "Removing temporary road preview component {}", rc);
                         boardPane.getChildren().remove(rc);
                     } else {
-                        log.debug("Preview", "Keeping global road placeholder component {} for final rendering", rc);
+                        log.debug("Preview",
+                            "Keeping global road placeholder component {} for final rendering", rc);
                     }
 
                     // Deaktivieren der übrigen Previews, damit keine weitere Straße gewählt werden
@@ -1979,7 +1980,10 @@ public class InGameController extends SimpleController {
                 // click handler identical to existing preview ones
                 rc.setInteractHandler(evt -> {
                     int[] data = (int[]) rc.getUserData();
-                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}", data[0], data[1], data[2], data[3], (currentFoundingAction != null) ? currentFoundingAction : "founding-road-1");
+                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}",
+                        data[0], data[1], data[2], data[3],
+                        (currentFoundingAction != null) ? currentFoundingAction
+                            : "founding-road-1");
                     activeGameService.createBuilding(
                         (currentFoundingAction != null) ? currentFoundingAction : "founding-road-1",
                         new CreateBuildingDto(data[0], data[1], data[2], data[3],
@@ -1987,7 +1991,8 @@ public class InGameController extends SimpleController {
 
                     rc.disablePreview();
                     // Vorschau‐Hitbox aus der Scene entfernen, auf Antwort warten.
-                    log.debug("Preview", "Removing temporary road hitbox component {} after click", rc);
+                    log.debug("Preview", "Removing temporary road hitbox component {} after click",
+                        rc);
                     boardPane.getChildren().remove(rc);
                     deactivateRoadPreview(false);
                     evt.consume();
