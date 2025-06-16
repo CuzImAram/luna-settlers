@@ -291,6 +291,7 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         activateRoadPreview();
         setFoundingRoad1Text();
+        
     }
 
     @OnEvent("founding-settlement-2")
