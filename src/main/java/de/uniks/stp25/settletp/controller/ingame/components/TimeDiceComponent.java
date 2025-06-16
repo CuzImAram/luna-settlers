@@ -125,7 +125,7 @@ public class TimeDiceComponent extends VBox {
         switch (action) {
             case "roll":
                 log.info("TimeDiceComponent", "Other player is rolling. Starting animation display.");
-                startAnimation(activeGameCache.getLastRollProperty().get()); // Display the animation
+                startAnimation(); // Display the animation
                 break;
             case "build":
                 log.info("TimeDiceComponent", "Other player is building. Starting countdown display.");
@@ -141,7 +141,7 @@ public class TimeDiceComponent extends VBox {
     public void handleRoll() {
         log.info("TimeDiceComponent", "Roll event received.");
         log.info("TimeDiceComponent", "Starting dice animation.");
-        startAnimation(activeGameCache.getLastRollProperty().get());
+        startAnimation();
 
 //        // Setup and start animation completion watchdog
 //        if (animationCompletionWatchdog != null) {
@@ -244,7 +244,7 @@ public class TimeDiceComponent extends VBox {
                 log.info("TimeDiceComponent: Countdown", "Player clicked clock. Stopping countdown and finishing turn.");
                 stopCountdownLogic();
                 activeGameService.finishTurn();
-                startAnimation(activeGameCache.getLastRollProperty().get());
+                startAnimation();
             } else {
                 // Click ignored: only actionable during countdown
                 log.warn("TimeDiceComponent: Clock dice click ignored.", "Not in countdown state.");
@@ -364,7 +364,7 @@ public class TimeDiceComponent extends VBox {
      * Finally, creates and plays a PauseTransition (via getPauseTransition) which will trigger the
      * nixie stopping sequence after DURATION_ANIMATION.
      */
-    private void startAnimation(int finalSum) {
+    private void startAnimation() {
         log.info("TimeDiceComponent: Dice Animation", "StartAnimation requested");
         // if (isShufflingActive) { // REMOVED FLAG CHECK - Assuming this was part of the prior "nuke" operation
         // log.info("TimeDiceComponent: Dice Animation",
@@ -396,7 +396,7 @@ public class TimeDiceComponent extends VBox {
 
         performShuffleStep(); // Start the new shuffle loop
 
-        PauseTransition pause = getPauseTransition(finalSum);
+        PauseTransition pause = getPauseTransition();
         pause.play();
     }
 
@@ -410,9 +410,10 @@ public class TimeDiceComponent extends VBox {
      * @return A configured PauseTransition, ready to be played.
      */
     @NotNull
-    private PauseTransition getPauseTransition(int finalSum) {
+    private PauseTransition getPauseTransition() {
         PauseTransition pause = new PauseTransition(DURATION_ANIMATION);
         pause.setOnFinished(e -> {
+            final int finalSum = activeGameCache.getLastRollProperty().get();
             log.info("TimeDiceComponent: Dice Animation",
                 "Initial pause finished, starting nixie stop sequence");
             int targetNixie2 = finalSum / 10;
