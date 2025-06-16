@@ -379,6 +379,89 @@ public class HexGridUtil {
         return res;
     }
 
+    /* ------------------------------------------------------------------------
+     *  Road helpers
+     * --------------------------------------------------------------------- */
+
+    /**
+     * Immutable record describing a road (edge) in its canonical REST format: reference hex (x,y,z)
+     * and the API side value (3, 7 or 11) indicating the orientation.
+     */
+    public record RoadKey(int x, int y, int z, int side) {
+        public RoadKey(int x, int y, int z, int side) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.side = side;
+        }
+
+        @Override
+        public String toString() {
+            return x + "," + y + "," + z + ",s" + side;
+        }
+    }
+
+    /**
+     * Returns the six adjacent road positions (REST coordinate form) that surround the tile with
+     * axial coordinate <code>(q,r)</code>.
+     * <p>
+     * The list follows the explicit order specified in the design requirements:
+     * <pre>
+     * (q,r) → [(q+1,r-1,s7), (q,r,s3), (q,r-1,s11), (q,r,s7), (q-1,r,s3), (q,r,s11)]
+     * </pre>
+     * No deduplication is performed – duplicates are returned as-is so calling code can apply its
+     * own canonicalisation or filtering strategy.
+     */
+    public static java.util.List<RoadKey> enumerateAdjacentRoads(int q, int r) {
+        java.util.List<RoadKey> res = new java.util.ArrayList<>(6);
+
+        // using explicit construction for clarity – no deduplication inside this method
+        // (q+1,r-1,s7)
+        {
+            int x = q + 1;
+            int z = r - 1;
+            int y = -x - z;
+            res.add(new RoadKey(x, y, z, 7));
+        }
+        // (q,r,s3)
+        {
+            int x = q;
+            int z = r;
+            int y = -x - z;
+            res.add(new RoadKey(x, y, z, 3));
+        }
+        // (q,r-1,s11)
+        {
+            int x = q;
+            int z = r - 1;
+            int y = -x - z;
+            res.add(new RoadKey(x, y, z, 11));
+        }
+        // (q,r,s7)
+        {
+            int x = q;
+            int z = r;
+            int y = -x - z;
+            res.add(new RoadKey(x, y, z, 7));
+        }
+        // (q-1,r,s3)
+        {
+            int x = q - 1;
+            int z = r;
+            int y = -x - z;
+            res.add(new RoadKey(x, y, z, 3));
+        }
+        // (q,r,s11)
+        {
+            int x = q;
+            int z = r;
+            int y = -x - z;
+            res.add(new RoadKey(x, y, z, 11));
+        }
+
+        return res;
+    }
+
     /**
      * Converts the REST-API side value for roads (3, 7, 11) to the internal edgeIndex (0 … 5).
      * <p>

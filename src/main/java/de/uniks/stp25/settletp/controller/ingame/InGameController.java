@@ -1362,43 +1362,35 @@ public class InGameController extends SimpleController {
             }
         }
 
-        // Deduplicate by pixel centre to avoid duplicate hitboxes while still allowing border
-        // roads whose canonical tile would be outside the map. Using pixel coordinates instead of
-        // cube indices guarantees that every physical edge appears genau einmal, unabhängig davon
-        // welche der beiden angrenzenden Hex-Koordinaten (oder nur eine) im aktuellen Karten‐
-        // Ausschnitt existiert.
+        // Deduplicate by pixel centre so each physical road receives only one hitbox.
         java.util.Set<String> pixelDone = new java.util.HashSet<>();
 
         for (Tile t : activeGameCache.getTiles()) {
-            int x = t.x();
-            int y = -x - t.z();
-            int z = t.z();
+            int q = t.x();
+            int r = t.z();
 
-            // Check all six edges so that border roads are always included. edgeIndexToApiSide()
-            // maps every internal edge (0-5) to a valid REST-API side (3,7,11). If an edge maps
-            // to -1 (should not happen) we simply skip it.
-            for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
-                int apiSide = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx);
-                if (apiSide < 0) {
-                    continue;
-                }
-                String exactKey = x + "_" + y + "_" + z + "_" + apiSide;
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> roads =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentRoads(q, r);
+
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : roads) {
+                String exactKey = rk.x() + "_" + rk.y() + "_" + rk.z() + "_" + rk.side();
                 if (occupied.contains(exactKey)) {
-                    continue;
+                    continue; // already built
                 }
 
-                // canonical key based on edgeIdx to ensure every physical road is unique, including
-                // border edges. Two tiles sharing a road use opposite edge indices (edgeIdx and
-                // (edgeIdx+3)%6) but lead to the same canonical key.
-                RoadLayout layTmp = computeRoadLayout(x, y, z,
-                    de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx),
-                    hexSize, roadWidth);
+                // Compute layout for this road
+                RoadLayout layTmp = computeRoadLayout(rk.x(), rk.y(), rk.z(), rk.side(), hexSize, roadWidth);
+
+                // Skip if another hitbox for same physical edge already created
                 String pixKey = Math.round(layTmp.centerX()) + "_" + Math.round(layTmp.centerY());
                 if (!pixelDone.add(pixKey)) {
-                    continue; // hitbox for this physical edge already generated
+                    continue;
                 }
 
-                // create hitbox component
+                // Determine orientation based on canonical edge index
+                int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
+                    rk.side(), rk.x(), rk.y(), rk.z());
+
                 RoadComponent rc = roadProvider.get();
                 rc.configureAsHitbox(roadLen, roadWidth,
                     de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(edgeIdx), false);
@@ -1431,28 +1423,28 @@ public class InGameController extends SimpleController {
 
                 int sendX, sendY, sendZ, sendEdgeIdx;
                 {
-                    var axial = new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z);
+                    var axial = new de.uniks.stp25.settletp.util.HexGridUtil.Axial(rk.x(), rk.z());
+                    int baseEdge = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(rk.side());
+
                     var neighbour = de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial)
-                        .get(edgeIdx);
+                        .get(baseEdge);
                     int nx = neighbour.q;
                     int nz = neighbour.r;
                     int ny = -nx - nz;
 
-                    String a = x + "," + y + "," + z;
+                    String a = rk.x() + "," + rk.y() + "," + rk.z();
                     String b = nx + "," + ny + "," + nz;
 
                     if (a.compareTo(b) <= 0) {
-                        // aktuelles Tile ist kanonisch
-                        sendX = x;
-                        sendY = y;
-                        sendZ = z;
-                        sendEdgeIdx = edgeIdx;
+                        sendX = rk.x();
+                        sendY = rk.y();
+                        sendZ = rk.z();
+                        sendEdgeIdx = baseEdge;
                     } else {
-                        // Nachbar-Tile ist kanonisch – verwende Opposite Edge
                         sendX = nx;
                         sendY = ny;
                         sendZ = nz;
-                        sendEdgeIdx = (edgeIdx + 3) % 6;
+                        sendEdgeIdx = (baseEdge + 3) % 6;
                     }
                 }
 

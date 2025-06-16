@@ -265,8 +265,16 @@ public class RoadComponent extends BoardElementComponent {
         /* -------------------------- DEV coordinate label ------------------------------ */
         if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
             String txt = devText;
-            if (txt == null && building != null) {
-                txt = String.format("R(%d,%d) s%d", building.x(), building.z(), building.side());
+            if (txt == null) {
+                if (building != null) {
+                    txt = String.format("R(%d,%d) s%d", building.x(), building.z(), building.side());
+                } else {
+                    // Attempt to derive from userData (int[]{x,y,z,side}) set on hitboxes
+                    Object ud = getUserData();
+                    if (ud instanceof int[] data && data.length >= 4) {
+                        txt = String.format("R(%d,%d) s%d", data[0], data[2], data[3]);
+                    }
+                }
             }
 
             if (txt != null) {
