@@ -49,12 +49,14 @@ import org.fulib.fx.controller.Subscriber;
 public class HudComponent extends HBox {
 
     public static final AppLogger log = AppLogger.of(HudComponent.class);
+    // inGame chat fields
+    private ChatComponent chatComponent;
+    private final Popup chatPopup = new Popup();
+    private final PauseTransition chatTimer = new PauseTransition(Duration.seconds(10));
 
     // _______ FXML Elements _____________
     @FXML
     public Button chatButton;
-    private ChatComponent chatComponent;
-    private final Popup chatPopup = new Popup();
     @FXML
     public ImageView chatIcon;
     @FXML
@@ -121,7 +123,6 @@ public class HudComponent extends HBox {
     public VBox parentVBox;
     @Param("activeGameCache")
     public ActiveGameCache activeGameCache;
-    private final PauseTransition chatTimer = new PauseTransition(Duration.seconds(10));
 
     /**
      * Constructor for HudComponent. Injected by Dagger.
@@ -148,8 +149,10 @@ public class HudComponent extends HBox {
     @OnRender(1)
     public void renderBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
-        app.initAndRender(burgerMenuComponent,
-            Map.of("parent", parentStackPane, "button", burgerMenuButton));
+        app.initAndRender(burgerMenuComponent, Map.of(
+            "parent", parentStackPane,
+            "button", burgerMenuButton
+        ));
         burgerMenuComponent.prepare();
     }
 
@@ -178,28 +181,31 @@ public class HudComponent extends HBox {
      * Renders the player's resources and structures. Sets up listeners to update the display when
      * player data changes.
      */
-    @OnRender()
+    @OnRender(0)
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
         activeGameCache.currentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-            // Also update avatar and name when the current player object changes,
-            // as it might contain updated color or be null.
-            User currentUserFromToken = tokenProvider.getCurrentUser();
-            if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id()
-                .equals(newPlayer.userId())) {
-                updateAvatarAndName(
-                    currentUserFromToken); // User object for avatar/name, Player for color via this method
-            } else if (newPlayer == null) {
-                updateAvatarAndName(
-                    null); // Player is null, so user context for avatar/name is also gone
-            }
+
+            // Avatar and Name update also needs to be on FX thread if newPlayer might affect it.
+            Platform.runLater(() -> {
+                User currentUserFromToken = tokenProvider.getCurrentUser();
+                if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id()
+                    .equals(newPlayer.userId())) {
+                    updateAvatarAndName(currentUserFromToken);
+                } else if (newPlayer == null) {
+                    updateAvatarAndName(null);
+                }
+            });
         });
 
         // Initial display based on the current player from the cache
-        updateResourcesAndStructures(activeGameCache.currentPlayerProperty().get());
+        Player initialPlayer = activeGameCache.currentPlayerProperty().get();
+        updateResourcesAndStructures(
+            initialPlayer); // This will now also trigger initial tooltip styling
+
         // Initial avatar/name update based on current token and player color
         User initialUser = tokenProvider.getCurrentUser();
         if (initialUser != null) {
@@ -361,12 +367,13 @@ public class HudComponent extends HBox {
      */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        tokenProvider.currentUserProperty()
-            .addListener((obs, oldUser, newUser) -> Platform.runLater(() -> {
+        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
+            Platform.runLater(() -> {
                 updateAvatarAndName(newUser);
                 // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
                 // which will trigger its own listener in renderPlayerResourcesAndStructures.
-            }));
+            });
+        });
     }
 
     /**
@@ -401,19 +408,26 @@ public class HudComponent extends HBox {
             return;
         }
 
-        var userEventsObservable = webSocketBus.userEvents(
-            userEvent -> userEvent.data() != null && tokenProvider.getCurrentUser() != null
-                && userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id())
-                && userEvent.event().endsWith("updated"));
+        var userEventsObservable = webSocketBus.userEvents(userEvent ->
+            userEvent.data() != null &&
+                tokenProvider.getCurrentUser() != null &&
+                userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()) &&
+                userEvent.event().endsWith("updated")
+        );
 
         if (userEventsObservable != null) {
-            subscriber.subscribe(
-                userEventsObservable.observeOn(fx_Scheduler).subscribe(userEvent -> {
-                    log.info("WebSocket user update received for current user: {}",
-                        userEvent.data().name());
-                    Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
-                }, error -> log.error("Error in HudComponent user update listener",
-                    String.valueOf(error))));
+            subscriber.subscribe(userEventsObservable
+                .observeOn(fx_Scheduler)
+                .subscribe(
+                    userEvent -> {
+                        log.info("WebSocket user update received for current user: {}",
+                            userEvent.data().name());
+                        Platform.runLater(() -> updateAvatarAndName(userEvent.data()));
+                    },
+                    error -> log.error("Error in HudComponent user update listener",
+                        String.valueOf(error))
+                )
+            );
         }
     }
 
@@ -669,4 +683,5 @@ public class HudComponent extends HBox {
     public void destroy() {
         subscriber.dispose();
     }
+
 }
