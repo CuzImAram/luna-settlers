@@ -515,8 +515,8 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderEventLog() {
-        configureListView(app, eventLogListView, moves, move -> {
-            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move));
+        configureListView(app, eventLogListView, moves, state -> {
+            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state));
         });
     }
 

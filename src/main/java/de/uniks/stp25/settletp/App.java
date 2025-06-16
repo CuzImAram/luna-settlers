@@ -66,7 +66,8 @@ public class App extends FulibFxApp {
 //            .toExternalForm(), 12);
 
         //Load custom font 2
-        Font.loadFont(getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"), 12);
+        Font.loadFont(getClass()
+                .getResourceAsStream("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"), 12);
 
         try {
             //set the icon on the computer taskbar (window) and dock (macOS)
