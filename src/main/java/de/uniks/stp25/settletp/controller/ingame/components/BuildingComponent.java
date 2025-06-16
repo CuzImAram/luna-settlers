@@ -339,6 +339,11 @@ public class BuildingComponent extends BoardElementComponent {
             attachPreviewHandlers();
         }
 
+        // After visuals and preferred size have potentially changed, realign the component so its
+        // centre still matches the vertex coordinates.  This is important when switching from an
+        // empty hitbox to a placed settlement/city where the preferred size increases.
+        Platform.runLater(this::updatePosition);
+
         /* -------------------------- DEV coordinate label ------------------------------ */
         if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
             // Determine text – use explicit override first, otherwise derive from model
@@ -612,8 +617,15 @@ public class BuildingComponent extends BoardElementComponent {
         javafx.geometry.Point2D cp = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
             tileCenter, hexSize)[cornerIdx % 6];
 
-        setLayoutX(cp.getX() + offsetX);
-        setLayoutY(cp.getY() + offsetY);
+        // The layout position is the top-left of the component.  We want the *centre* of the
+        // component to coincide with the vertex coordinates `cp`.  Therefore we shift by half of
+        // the component’s preferred width / height so the visual appears perfectly centred on the
+        // corner of the hex.
+        double halfW = getPrefWidth() > 0 ? getPrefWidth() / 2.0 : baseSize;
+        double halfH = getPrefHeight() > 0 ? getPrefHeight() / 2.0 : baseSize;
+
+        setLayoutX(cp.getX() + offsetX - halfW);
+        setLayoutY(cp.getY() + offsetY - halfH);
     }
 
     /**
