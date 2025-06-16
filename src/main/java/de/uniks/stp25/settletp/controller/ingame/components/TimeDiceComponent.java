@@ -111,20 +111,25 @@ public class TimeDiceComponent extends VBox {
     // ______ Event and Turn handler ________
     @OnEvent("not-my-turn")
     public void handleNotMyTurn() {
-        // Disable the clock dice when it's not the player's turn
-        clockDice.setDisable(true);
-        log.info("TimeDiceComponent", "Not my turn, disabling clock dice");
+        clockDice.setDisable(true); // Ensure dice is disabled
+        log.info("TimeDiceComponent", "Not my turn, disabling clock dice.");
         String action = activeGameService.getGameStateLabel().get("action");
+        if (action == null) {
+            log.warn("TimeDiceComponent", "Action is null in handleNotMyTurn. Dice remains disabled.");
+            return;
+        }
         switch (action) {
-            case "roll": {
-                clockDice.setDisable(true); // This client's dice is not interactive
-                startAnimation(); //TODO NUMBER SERVER HERE
-            }
-            case "build": {
-                log.info("TimeDiceComponent", "Starting build phase countdown other Player.");
-                clockDice.setDisable(true);
-                initializeTimerAndStartCountdown();
-            }
+            case "roll":
+                log.info("TimeDiceComponent", "Other player is rolling. Starting animation display.");
+                startAnimation(); // Display the animation
+                break;
+            case "build":
+                log.info("TimeDiceComponent", "Other player is building. Starting countdown display.");
+                initializeTimerAndStartCountdown(false); // It's not this client's turn to build
+                break;
+            default:
+                log.warn("TimeDiceComponent", "Unknown action in handleNotMyTurn: " + action + ". Dice remains disabled.");
+                break;
         }
     }
 
@@ -133,16 +138,39 @@ public class TimeDiceComponent extends VBox {
         log.info("TimeDiceComponent", "Roll event received.");
         log.info("TimeDiceComponent", "Starting dice animation.");
         startAnimation(); //TODO NUMBER SERVER HERE
+
+//        // Setup and start animation completion watchdog
+//        if (animationCompletionWatchdog != null) {
+//            animationCompletionWatchdog.stop();
+//        }
+//        // Max duration: DURATION_ANIMATION + (max stopMultiplier for last nixie, e.g., 4) * DICE_STOP + (max countdown steps, e.g., 9) * COUNTDOWN_STEP_INTERVAL
+//        // Using a slightly more generous timeout: DURATION_ANIMATION + 5*DICE_STOP + 10*COUNTDOWN_STEP_INTERVAL
+//        // 4s + 5*1s + 10*0.2s = 4s + 5s + 2s = 11s
+//        Duration watchdogDelay = DURATION_ANIMATION
+//            .add(DICE_STOP.multiply(5))
+//            .add(COUNTDOWN_STEP_INTERVAL.multiply(10000000));
+//
+//        animationCompletionWatchdog = new Timeline(new KeyFrame(watchdogDelay, event -> {
+//            if (!diceAnimationCompleted && clockDice != null && clockDice.isDisabled()) {
+//                log.warn("TimeDiceComponent", "Animation completion watchdog triggered. Forcing completion.");
+//                completeOverallAnimation(); // This will also stop and nullify the watchdog.
+//            } else {
+//                // If watchdog fired but conditions not met (e.g., animation completed just in time)
+//                // or if completeOverallAnimation was not called, ensure watchdog is cleaned up.
+//                if (animationCompletionWatchdog != null) {
+//                    animationCompletionWatchdog.stop();
+//                    animationCompletionWatchdog = null;
+//                }
+//            }
+//        }));
+//        animationCompletionWatchdog.play();
     }
 
     @OnEvent("build")
     public void handleBuild() {
         log.info("TimeDiceComponent", "Build event received.");
-        clockDice.setDisable(false); // Enable the clock dice for build phase
-        // Start the countdown timer if dice animation and pause are completed
-
         log.info("TimeDiceComponent", "Starting build phase countdown Current Player.");
-        initializeTimerAndStartCountdown();
+        initializeTimerAndStartCountdown(true); // It is this client's turn to build
     }
 
     /**
@@ -229,12 +257,13 @@ public class TimeDiceComponent extends VBox {
     /**
      * Initializes the countdown timer to the full turn duration (TIME_TURN) and then starts the
      * countdown logic.
+     * @param isMyBuildTurn true if it is the current player's turn to build, false otherwise.
      */
-    private void initializeTimerAndStartCountdown() {
+    private void initializeTimerAndStartCountdown(boolean isMyBuildTurn) {
         log.info("TimeDiceComponent: Timer",
-            "Initializing and starting countdown from " + TIME_TURN);
+            "Initializing and starting countdown from " + TIME_TURN + ". Is my build turn: " + isMyBuildTurn);
         currentTime = TIME_TURN;
-        startOrRestartCountdownLogic();
+        startOrRestartCountdownLogic(isMyBuildTurn);
     }
 
     /**
@@ -243,17 +272,22 @@ public class TimeDiceComponent extends VBox {
      * triggers every second: - Decrements currentTime. - Updates the nixie display. - If
      * currentTime reaches zero, stops the countdown and starts the dice animation. Sets the
      * timeline to run indefinitely and starts it. Updates countdown state flags.
+     * @param isMyBuildTurn true if it is the current player's turn to build, false otherwise.
      */
-    private void startOrRestartCountdownLogic() {
+    private void startOrRestartCountdownLogic(boolean isMyBuildTurn) {
         if (preCountdownPause != null) preCountdownPause.stop();
         if (countdownTimeline != null) countdownTimeline.stop();
+
+        clockDice.setDisable(true); // Ensure dice is locked during DICE_RESULT_VIEW_DURATION
+        log.info("TimeDiceComponent", "Dice locked for DICE_RESULT_VIEW_DURATION.");
+
         preCountdownPause = new PauseTransition(DICE_RESULT_VIEW_DURATION);
         preCountdownPause.setOnFinished(evt -> {
             if (currentTime == null || currentTime.toMillis() <= 0) {
                 log.info("TimeDiceComponent", "Resetting countdown to TIME_TURN");
                 currentTime = TIME_TURN;
             }
-            updateNixieTimeDisplay(currentTime);
+            updateNixieTimeDisplay(currentTime); // Show timer value
             countdownTimeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
                 currentTime = currentTime.subtract(Duration.seconds(1));
                 updateNixieTimeDisplay(currentTime);
@@ -261,14 +295,24 @@ public class TimeDiceComponent extends VBox {
                     stopCountdownLogic();
                     log.info("TimeDiceComponent", "Time's up! Finishing turn.");
                     activeGameService.finishTurn();
-                    updateNixieTimeDisplay(Duration.ZERO);
+                    updateNixieTimeDisplay(Duration.ZERO); // Show 00:00 when time is up
+                    clockDice.setDisable(true); // Lock dice when turn ends
                 }
             }));
             countdownTimeline.setCycleCount(Timeline.INDEFINITE);
             countdownTimeline.play();
-            isCountdownRunning = true;
-            diceAnimationCompleted = false;
-            log.info("TimeDiceComponent", "Countdown started. isCountdownRunning=true");
+            log.info("TimeDiceComponent", "Countdown timer started.");
+
+            isCountdownRunning = true; // Ensure this flag is set when countdown starts
+            diceAnimationCompleted = false; // Once timer starts, the "dice completed" phase for hover is over
+
+            if (isMyBuildTurn) {
+                clockDice.setDisable(false); // Unlock dice for the player whose build turn it is
+                log.info("TimeDiceComponent", "Dice unlocked for current player's build phase.");
+            } else {
+                clockDice.setDisable(true); // Ensure dice remains locked for not-my-turn player
+                log.info("TimeDiceComponent", "Dice remains locked (not my build phase).");
+            }
         });
         preCountdownPause.play();
     }
@@ -324,25 +368,25 @@ public class TimeDiceComponent extends VBox {
      */
     private void startAnimation() {
         log.info("TimeDiceComponent: Dice Animation", "StartAnimation requested");
-        if (isShufflingActive) { // Changed from shuffleTimeline check
-            log.info("TimeDiceComponent: Dice Animation",
-                "Animation (shuffling) already active, returning");
-            return;
-        }
+        // if (isShufflingActive) { // REMOVED FLAG CHECK - Assuming this was part of the prior "nuke" operation
+        // log.info("TimeDiceComponent: Dice Animation",
+        // "Animation (shuffling) already active, returning");
+        // return;
+        // }
         // Reset stopped flags for dice animation
         Arrays.fill(stopped, false);
-        diceAnimationCompleted = false; // Crucial: ensure this is false when dice animation (re)starts
-        log.info("TimeDiceComponent: Dice Animation", "Starting. diceAnimationCompleted=false");
-        clockDice.setDisable(true); // Disable button during animation
+        // diceAnimationCompleted = false; // REMOVED - Assuming this was part of the prior "nuke" operation
+        log.info("TimeDiceComponent: Dice Animation", "Starting.");
+        clockDice.setDisable(true); // Disable button during animation AND dice result view
 
-        // Hide the line and reset hover flag when animation starts
-        if (underLine != null) {
-            underLine.setVisible(false);
-        }
+        // Hide the line and reset hover flag when animation starts // REMOVED (underline and hover flags) - Assuming this was part of the prior "nuke" operation
+        // if (underLine != null) {
+        // underLine.setVisible(false);
+        // }
 
         this.animationStartTimeNanos = System.nanoTime(); // Record animation start time
-        isShufflingActive = true; // Set shuffling as active
-        isHoveringClockDice = false;
+        // isShufflingActive = true; // REMOVED - Assuming this was part of the prior "nuke" operation
+        // isHoveringClockDice = false; // REMOVED - Assuming this was part of the prior "nuke" operation
 
         // Initialize per-nixie shuffle state
         nixieLastShuffleTimeNanos = new long[4];
@@ -356,32 +400,6 @@ public class TimeDiceComponent extends VBox {
 
         PauseTransition pause = getPauseTransition();
         pause.play();
-
-        // Setup and start animation completion watchdog
-//        if (animationCompletionWatchdog != null) {
-//            animationCompletionWatchdog.stop();
-//        }
-//        // Max duration: DURATION_ANIMATION + (max stopMultiplier for last nixie, e.g., 4) * DICE_STOP + (max countdown steps, e.g., 9) * COUNTDOWN_STEP_INTERVAL
-//        // Using a slightly more generous timeout: DURATION_ANIMATION + 5*DICE_STOP + 10*COUNTDOWN_STEP_INTERVAL
-//        // 4s + 5*1s + 10*0.2s = 4s + 5s + 2s = 11s
-//        Duration watchdogDelay = DURATION_ANIMATION
-//            .add(DICE_STOP.multiply(5))
-//            .add(COUNTDOWN_STEP_INTERVAL.multiply(10));
-//
-//        animationCompletionWatchdog = new Timeline(new KeyFrame(watchdogDelay, event -> {
-//            if (!diceAnimationCompleted && clockDice != null && clockDice.isDisabled()) {
-//                log.warn("TimeDiceComponent", "Animation completion watchdog triggered. Forcing completion.");
-//                completeOverallAnimation(); // This will also stop and nullify the watchdog.
-//            } else {
-//                // If watchdog fired but conditions not met (e.g., animation completed just in time)
-//                // or if completeOverallAnimation was not called, ensure watchdog is cleaned up.
-//                if (animationCompletionWatchdog != null) {
-//                    animationCompletionWatchdog.stop();
-//                    animationCompletionWatchdog = null;
-//                }
-//            }
-//        }));
-//        animationCompletionWatchdog.play();
     }
 
     /**
