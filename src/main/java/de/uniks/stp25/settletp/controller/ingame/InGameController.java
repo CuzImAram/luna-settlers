@@ -1488,6 +1488,13 @@ public class InGameController extends SimpleController {
     }
 
     // ______ Event and Turn handler ________
+    @OnEvent("founding-roll")
+    private void handleFoundingRoll(Map<String, Object> event1) {
+        activateRoadPreview();
+        activateSettlementPreview();
+        log.info("Event", "Founding roll event received: {}", event1);
+        activeGameService.rollDiceForFounding();
+    }
 
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1(Map<String, Object> event) {
@@ -1508,6 +1515,7 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         activateRoadPreview();
         setFoundingRoad1Text();
+
     }
 
     @OnEvent("founding-settlement-2")
@@ -1526,13 +1534,18 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
-        setFoundingSettlement2Text();
+        setFoundingRoad2Text();
     }
 
     @OnEvent("roll")
-    private void handleRoll(Map<String, Object> event) {
+    private void handleRoll() {
         activeGameService.rollDice();
         setRollText();
+    }
+
+    @OnEvent("build")
+    private void handleBuild() {
+        setBuildText();
     }
 
     @OnEvent("not-my-turn")
@@ -1544,6 +1557,7 @@ public class InGameController extends SimpleController {
             case "founding-road-1" -> setFoundingRoad1Text();
             case "founding-road-2" -> setFoundingRoad2Text();
             case "roll" -> setRollText();
+            case "build" -> setBuildText();
         }
     }
 
@@ -1572,7 +1586,12 @@ public class InGameController extends SimpleController {
             activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
     }
 
+    private void setBuildText() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Building...");
+    }
+
     /* -------------------------- preview support --------------------------- */
+
     private boolean roadPreviewActive = false;
     private boolean settlementPreviewActive = false;
     /**
