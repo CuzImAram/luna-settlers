@@ -30,6 +30,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.text.TextAlignment;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
@@ -1001,6 +1002,21 @@ public class InGameController extends SimpleController {
     private double lastCanvasOffsetX = Double.NaN;
     private double lastCanvasOffsetY = Double.NaN;
 
+    // Lazy loaded tile textures
+    private static final java.util.Map<de.uniks.stp25.settletp.model.enums.TileType, Image> TILE_TEXTURES =
+        new java.util.EnumMap<>(de.uniks.stp25.settletp.model.enums.TileType.class);
+
+    private static Image textureFor(de.uniks.stp25.settletp.model.enums.TileType type) {
+        return TILE_TEXTURES.computeIfAbsent(type, t -> {
+            String path = "/de/uniks/stp25/settletp/assets/map/tiles/" + t.getAssetFileName();
+            java.io.InputStream in = InGameController.class.getResourceAsStream(path);
+            if (in == null) {
+                return null;
+            }
+            return new Image(in);
+        });
+    }
+
     private void drawTilesOnCanvas(double hexSize, double offsetX, double offsetY) {
         if (!USE_CANVAS_TILES || boardCanvas == null) {
             return;
@@ -1020,17 +1036,6 @@ public class InGameController extends SimpleController {
         double ch = boardCanvas.getHeight();
         gc.clearRect(0, 0, cw, ch);
 
-        // Basic colour mapping for tile types – using simple solid colours for now.
-        java.util.Map<de.uniks.stp25.settletp.model.enums.TileType, javafx.scene.paint.Paint> tilePaints =
-            java.util.Map.of(
-                de.uniks.stp25.settletp.model.enums.TileType.DESERT, javafx.scene.paint.Color.BURLYWOOD,
-                de.uniks.stp25.settletp.model.enums.TileType.FIELDS, javafx.scene.paint.Color.GREENYELLOW,
-                de.uniks.stp25.settletp.model.enums.TileType.HILLS, javafx.scene.paint.Color.SANDYBROWN,
-                de.uniks.stp25.settletp.model.enums.TileType.MOUNTAINS, javafx.scene.paint.Color.DIMGRAY,
-                de.uniks.stp25.settletp.model.enums.TileType.FOREST, javafx.scene.paint.Color.FORESTGREEN,
-                de.uniks.stp25.settletp.model.enums.TileType.PASTURE, javafx.scene.paint.Color.LIGHTGREEN
-            );
-
         double strokeWidth = HexTileComponent.strokeWidth(hexSize);
         gc.setLineWidth(strokeWidth);
         gc.setStroke(javafx.scene.paint.Color.GRAY);
@@ -1039,11 +1044,11 @@ public class InGameController extends SimpleController {
             javafx.geometry.Point2D center = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
                 new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
 
-            // Convert to screen coordinates
+            // Screen coordinates
             double cx = center.getX() + offsetX;
             double cy = center.getY() + offsetY;
 
-            // Hex corners
+            // Hex corners in screen space
             javafx.geometry.Point2D[] corners = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
                 new javafx.geometry.Point2D(cx, cy), hexSize);
 
@@ -1054,16 +1059,41 @@ public class InGameController extends SimpleController {
                 ys[i] = corners[i].getY();
             }
 
-            gc.setFill(tilePaints.getOrDefault(t.type(), javafx.scene.paint.Color.LIGHTGRAY));
-            gc.fillPolygon(xs, ys, 6);
+            // ---- draw textured fill --------------------------------------
+            gc.save();
+            gc.beginPath();
+            gc.moveTo(xs[0], ys[0]);
+            for (int i = 1; i < 6; i++) {
+                gc.lineTo(xs[i], ys[i]);
+            }
+            gc.closePath();
+            gc.clip();
+
+            Image tex = textureFor(t.type());
+            if (tex != null) {
+                double imgW = tex.getWidth();
+                double imgH = tex.getHeight();
+                if (imgW > 0 && imgH > 0) {
+                    double box = hexSize * 2;
+                    double scale = Math.max(box / imgW, box / imgH);
+                    double drawW = imgW * scale;
+                    double drawH = imgH * scale;
+                    double drawX = cx - drawW / 2;
+                    double drawY = cy - drawH / 2;
+                    gc.drawImage(tex, drawX, drawY, drawW, drawH);
+                }
+            }
+            gc.restore();
+
+            // stroke border
             gc.strokePolygon(xs, ys, 6);
 
             // Number token
             if (t.numberToken() > 0) {
                 gc.setFill(javafx.scene.paint.Color.WHITE);
                 gc.setFont(new javafx.scene.text.Font(hexSize * 0.6));
-                gc.setTextAlign(javafx.scene.text.TextAlignment.CENTER);
-                gc.setTextBaseline(javafx.geometry.VPos.CENTER);
+                gc.setTextAlign(TextAlignment.CENTER);
+                gc.setTextBaseline(VPos.CENTER);
                 gc.fillText(String.valueOf(t.numberToken()), cx, cy);
                 gc.setStroke(javafx.scene.paint.Color.BLACK);
                 gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
