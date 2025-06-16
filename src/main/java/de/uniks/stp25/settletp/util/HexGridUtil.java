@@ -415,48 +415,41 @@ public class HexGridUtil {
     public static java.util.List<RoadKey> enumerateAdjacentRoads(int q, int r) {
         java.util.List<RoadKey> res = new java.util.ArrayList<>(6);
 
-        // using explicit construction for clarity – no deduplication inside this method
-        // (q+1,r-1,s7)
-        {
-            int x = q + 1;
-            int z = r - 1;
-            int y = -x - z;
-            res.add(new RoadKey(x, y, z, 7));
-        }
-        // (q,r,s3)
-        {
-            int x = q;
-            int z = r;
-            int y = -x - z;
-            res.add(new RoadKey(x, y, z, 3));
-        }
-        // (q,r-1,s11)
-        {
-            int x = q;
-            int z = r - 1;
-            int y = -x - z;
-            res.add(new RoadKey(x, y, z, 11));
-        }
-        // (q,r,s7)
-        {
-            int x = q;
-            int z = r;
-            int y = -x - z;
-            res.add(new RoadKey(x, y, z, 7));
-        }
-        // (q-1,r,s3)
-        {
-            int x = q - 1;
-            int z = r;
-            int y = -x - z;
-            res.add(new RoadKey(x, y, z, 3));
-        }
-        // (q,r,s11)
-        {
-            int x = q;
-            int z = r;
-            int y = -x - z;
-            res.add(new RoadKey(x, y, z, 11));
+        // ------------------------------------------------------------------
+        // Algorithmische Version:
+        //   – Iterate über alle 6 physikalischen Edges (edgeIdx 0‥5)
+        //   – Bestimme die öffentliche REST-Side (3,7,11)
+        //   – Erzeuge genau einen RoadKey pro edgeIdx
+        //   – Für einen der beiden NE–SW-Edges (side 7, edgeIdx == 2) wird der
+        //     RoadKey beim Nachbar-Hex abgelegt, damit nicht beide side-7-Keys
+        //     auf dasselbe Hex verweisen.
+        // ------------------------------------------------------------------
+
+        int cx = q;
+        int cz = r;
+        int cy = -cx - cz;
+
+        Axial self = new Axial(q, r);
+
+        for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
+            int apiSide = edgeIndexToApiSide(edgeIdx);
+
+            int tx = cx;
+            int ty = cy;
+            int tz = cz;
+
+            // Für edgeIdx == 2 (eine der beiden Kanten mit REST-Side 7)
+            // verlagern wir den Bezug auf das benachbarte Hex, das in
+            // Richtung edgeIdx liegt – beim Pointy-Top-Layout ist das (q+1,r-1).
+            if (apiSide == 7 && edgeIdx == 2) {
+                Axial neighbor = getNeighbors(self).get(edgeIdx);
+                Cube nCube = neighbor.toCube();
+                tx = nCube.x;
+                ty = nCube.y;
+                tz = nCube.z;
+            }
+
+            res.add(new RoadKey(tx, ty, tz, apiSide));
         }
 
         return res;
