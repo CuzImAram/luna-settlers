@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 
@@ -94,6 +95,8 @@ public class TimeDiceComponent extends VBox {
     private PauseTransition diceResultDisplayPause;
     private boolean isInDiceResultPause = false;
 
+    private int finalSum = 0; // The final sum of the dice roll, used in the stopping sequence
+
     // PauseTransition for delaying countdown start
     private PauseTransition preCountdownPause;
 
@@ -141,6 +144,12 @@ public class TimeDiceComponent extends VBox {
     public void handleRoll() {
         log.info("TimeDiceComponent", "Roll event received.");
         startAnimation();
+    }
+
+    @OnEvent("dice-trigger")
+    public void handleDiceTrigger(Map<String,Object> params) {
+        log.info("TimeDiceComponent", "Dice trigger event received with params: " + params);
+        finalSum = (int) params.get("rollValue");
     }
 
     @OnEvent("build")
@@ -371,7 +380,7 @@ public class TimeDiceComponent extends VBox {
     private PauseTransition getPauseTransition() {
         PauseTransition pause = new PauseTransition(DURATION_ANIMATION);
         pause.setOnFinished(e -> {
-            final int finalSum = activeGameCache.getLastRollProperty().get();
+            //final int finalSum = activeGameCache.getLastRollProperty().get();
             log.info("TimeDiceComponent: Dice Animation",
                 "Initial pause finished, starting nixie stop sequence");
             int targetNixie2 = finalSum / 10;
