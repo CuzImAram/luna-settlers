@@ -11,9 +11,8 @@ public class TokenProvider {
 
     private String accessToken;
     private String refreshToken;
-    private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser", null); // Changed to ObjectProperty
+    private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser", null);
     private boolean muted = false;
-
 
     @Inject
     public TokenProvider() {
@@ -25,7 +24,7 @@ public class TokenProvider {
 
 
     public User getCurrentUser() {
-        return currentUser.get(); // Updated getter
+        return currentUser.get();
     }
 
     // Added property accessor
@@ -41,11 +40,9 @@ public class TokenProvider {
         this.muted = muted;
     }
 
-
     public void setCurrentUser(User user) {
-        this.currentUser.set(user); // Updated setter
+        this.currentUser.set(user);
     }
-
 
     public String getAccessToken() {
         return accessToken;

@@ -250,7 +250,7 @@ public class HudComponent extends HBox {
                 if (starbaseTooltip != null) updateTooltipResourceStyles(starbaseTooltip, player);
 
                 // Update previous resources and buildings
-                previousResources = new HashMap<>(newResources); // Use a copy
+                previousResources = new HashMap<>(newResources);
                 previousBuildings = new HashMap<>(buildings);
 
             } else {
@@ -264,8 +264,6 @@ public class HudComponent extends HBox {
                 structureHyperlaneLabel.setText("0");
                 structureOutpostLabel.setText("0");
                 structureStarbaseLabel.setText("0");
-                previousResources = null; // Reset if player data is null
-                previousBuildings = null;
             }
         });
     }

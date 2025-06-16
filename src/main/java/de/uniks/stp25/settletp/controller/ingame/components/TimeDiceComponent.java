@@ -106,14 +106,29 @@ public class TimeDiceComponent extends VBox {
         // Disable the clock dice when it's not the player's turn
         clockDice.setDisable(true);
         log.info("TimeDiceComponent", "Not my turn, disabling clock dice");
+        String action = activeGameService.getGameStateLabel().get("action");
+        switch (action) {
+            case "roll": {
+                initializeTimerAndStartCountdown();
+                clockDice.setDisable(true);
+            }
+            case "build": //TODO NUMBER SERVER HERE
+        }
     }
 
     @OnEvent("founding-roll")
     public void handleFoundingPhase() {
-        clockDice.setDisable(false);
         activeGameService.rollDiceForFounding();
         log.info("TimeDiceComponent", "Founding roll, enabling clock dice");
     }
+
+    @OnEvent("roll")
+    public void handleRoll() {
+        clockDice.setDisable(false);
+        initializeTimerAndStartCountdown();
+        log.info("TimeDiceComponent", "Roll event, enabling clock dice");
+    }
+
 
     /**
      * Called when the component is rendered by the FulibFX framework. This method adds the
@@ -125,8 +140,7 @@ public class TimeDiceComponent extends VBox {
         parentBox.getChildren().add(this);
 
         underLine.setVisible(false); // Ensure line is initially invisible
-
-        initializeTimerAndStartCountdown();
+        clockDice.setDisable(true);
 
         clockDice.setOnMouseEntered(event -> {
             isHoveringClockDice = true; // Set hover flag

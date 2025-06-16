@@ -184,9 +184,5 @@
                 <Insets right="10.0" />
             </HBox.margin>
         </Button>
-      <Button fx:id="testButtonAdd" mnemonicParsing="false" text="AddR" />
-      <Button fx:id="testButtonSub" mnemonicParsing="false" text="SubR" />
-      <Button fx:id="testButtonAddB" mnemonicParsing="false" text="AddB" />
-      <Button fx:id="testButtonSubB" mnemonicParsing="false" text="SubB" />
     </children>
 </fx:root>

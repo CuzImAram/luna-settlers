@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.*;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -35,10 +36,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
-
 import javax.inject.Inject;
 import javax.inject.Provider;
-
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
@@ -204,9 +203,9 @@ public class InGameController extends SimpleController {
     public void renderHud() {
         HudComponent hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
-                "parent", fullScreenVbox,
-                "parentOverlay", overlayPane,
-                "activeGameCache", activeGameCache
+            "parent", fullScreenVbox,
+            "parentOverlay", overlayPane,
+            "activeGameCache", activeGameCache
         ));
     }
 
@@ -218,37 +217,37 @@ public class InGameController extends SimpleController {
             // Use extended renderBoard that already creates preview-enabled road hitboxes so the
             // preview survives every automatic rerender (window resize, websocket update, ...).
             BoardRenderer.renderBoard(
-                    boardPane,
-                    tiles,
-                    activeGameCache.getBuildings(),
-                    activeGameCache.getPlayers(),
-                    true,                                       // enable road preview
-                    roadPreviewColor,
-                    data -> {
-                        int x = data[0];
-                        int y = data[1];
-                        int z = data[2];
-                        int side = data[3];
-                        String action = (currentFoundingAction != null) ? currentFoundingAction :
-                                "founding-road-1";
-                        activeGameService.createBuilding(action,
-                                new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
-                        // Once the user has placed the road, we can disable the preview.
-                        deactivateRoadPreview();
-                    },
-                    tileComponentProvider,
-                    buildingProvider,
-                    roadProvider
+                boardPane,
+                tiles,
+                activeGameCache.getBuildings(),
+                activeGameCache.getPlayers(),
+                true,                                       // enable road preview
+                roadPreviewColor,
+                data -> {
+                    int x = data[0];
+                    int y = data[1];
+                    int z = data[2];
+                    int side = data[3];
+                    String action = (currentFoundingAction != null) ? currentFoundingAction :
+                        "founding-road-1";
+                    activeGameService.createBuilding(action,
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
+                    // Once the user has placed the road, we can disable the preview.
+                    deactivateRoadPreview();
+                },
+                tileComponentProvider,
+                buildingProvider,
+                roadProvider
             );
         } else {
             BoardRenderer.renderBoard(
-                    boardPane,
-                    tiles,
-                    activeGameCache.getBuildings(),
-                    activeGameCache.getPlayers(),
-                    tileComponentProvider,
-                    buildingProvider,
-                    roadProvider
+                boardPane,
+                tiles,
+                activeGameCache.getBuildings(),
+                activeGameCache.getPlayers(),
+                tileComponentProvider,
+                buildingProvider,
+                roadProvider
             );
         }
 
@@ -271,7 +270,7 @@ public class InGameController extends SimpleController {
     private void handleFoundingRoll(Map<String, Object> event1) {
         activateRoadPreview();
         activateSettlementPreview();
-        System.out.println("Founding roll event received: " + event1);
+        log.info("Event", "Founding roll event received: {}", event1);
     }
 
     @OnEvent("founding-settlement-1")
@@ -282,6 +281,7 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         deactivateSettlementPreview();
         activateSettlementPreview();
+        setFoundingSettlement1Text();
     }
 
     @OnEvent("founding-road-1")
@@ -291,6 +291,7 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
+        setFoundingRoad1Text();
     }
 
     @OnEvent("founding-settlement-2")
@@ -299,6 +300,7 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         deactivateSettlementPreview();
         activateSettlementPreview();
+        setFoundingSettlement2Text();
     }
 
     @OnEvent("founding-road-2")
@@ -308,11 +310,45 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
+        setFoundingSettlement2Text();
+    }
+
+    @OnEvent("roll")
+    private void handleRoll(Map<String, Object> event) {
+        activeGameService.rollDice();
+        setRollText();
     }
 
     @OnEvent("not-my-turn")
     private void handleNotMyTurn() {
-        // TODO : Disable all buttons and interactions not supposed to be used while not my turn
+        String action = activeGameService.getGameStateLabel().get("action");
+        switch (action) {
+            case "founding-settlement-1" -> setFoundingSettlement1Text();
+            case "founding-settlement-2" -> setFoundingSettlement2Text();
+            case "founding-road-1" -> setFoundingRoad1Text();
+            case "founding-road-2" -> setFoundingRoad2Text();
+            case "roll" -> setRollText();
+        }
+    }
+
+    private void setFoundingSettlement1Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding First Outpost");
+    }
+
+    private void setFoundingRoad1Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding First Hyperlane");
+    }
+
+    private void setFoundingSettlement2Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding Second Outpost");
+    }
+
+    private void setFoundingRoad2Text() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Founding Second Hyperlane");
+    }
+
+    private void setRollText() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
     }
 
     /* -------------------------- preview support --------------------------- */
@@ -348,14 +384,14 @@ public class InGameController extends SimpleController {
         if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
             String myId = tokenProvider.getCurrentUser()._id();
             activeGameCache.getPlayers().stream()
-                    .filter(p -> myId.equals(p.userId()))
-                    .findFirst()
-                    .ifPresent(p -> {
-                        try {
-                            ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
-                        } catch (IllegalArgumentException ignored) {
-                        }
-                    });
+                .filter(p -> myId.equals(p.userId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    try {
+                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                });
         }
         // Remember colour so that subsequent board re-renders can recreate the preview.
         this.roadPreviewColor = ownColor.get();
@@ -369,9 +405,9 @@ public class InGameController extends SimpleController {
                     int[] data = (int[]) rc.getUserData();
                     int x = data[0], y = data[1], z = data[2], side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
-                            "founding-road-1";
+                        "founding-road-1";
                     activeGameService.createBuilding(action,
-                            new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
                     deactivateRoadPreview();
                     evt.consume();
                 });
@@ -411,14 +447,14 @@ public class InGameController extends SimpleController {
         if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
             String myId = tokenProvider.getCurrentUser()._id();
             activeGameCache.getPlayers().stream()
-                    .filter(p -> myId.equals(p.userId()))
-                    .findFirst()
-                    .ifPresent(p -> {
-                        try {
-                            ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
-                        } catch (IllegalArgumentException ignored) {
-                        }
-                    });
+                .filter(p -> myId.equals(p.userId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    try {
+                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                });
         }
         int enabled = 0;
         for (javafx.scene.Node n : boardPane.getChildren()) {
@@ -429,11 +465,11 @@ public class InGameController extends SimpleController {
                     int[] data = (int[]) bc.getUserData();
                     int x = data[0], y = data[1], z = data[2], cornerIdx = data[3];
                     int side = de.uniks.stp25.settletp.util.HexGridUtil.cornerIndexToApiSide(
-                            cornerIdx);
+                        cornerIdx);
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
-                            "founding-settlement-1";
+                        "founding-settlement-1";
                     activeGameService.createBuilding(action,
-                            new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+                        new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
                     deactivateSettlementPreview();
                     evt.consume();
                 });
@@ -459,20 +495,21 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderPlayerList() {
         configureListView(app, playersList, players,
-                player -> {
-                    var user = activeGameCache.getUsers().get(player.userId());
-                    if (user == null) {
-                        log.warn("InGameController", "User for player {} is null, skipping render.",
-                                player.userId());
-                        return null; // skip rendering this player
-                    }
-                    return app.initAndRender(playerComponentProvider.get(),
-                            Map.of("player", player, "user", user));
-                },
-                Comparator.comparing(player -> {
-                    var user = activeGameCache.getUsers().get(player.userId());
-                    return user != null && user.name() != null ? user.name() : "";
-                })
+            player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                if (user == null) {
+                    log.warn("InGameController", "User for player {} is null, skipping render.",
+                        player.userId());
+                    // fill with placeholder User until actual user is loaded
+                    user = new User(player.userId(), "", "online", "", "", null);
+                }
+                return app.initAndRender(playerComponentProvider.get(),
+                    Map.of("player", player, "user", user));
+            },
+            Comparator.comparing(player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                return user != null && user.name() != null ? user.name() : "";
+            })
         );
     }
 
