@@ -35,7 +35,6 @@ import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.services.GameCache;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
@@ -86,27 +85,9 @@ public class GameLobbyControllerTest extends ControllerTest {
         // MOCK REST SERVICES
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
         doReturn(mockCurrentUserProperty).when(testComponent.tokenProvider()).currentUserProperty();
-        // ensure ChatMessageComponent lookup of usernames succeeds
-        doReturn(Observable.just(OWN_USER)).when(testComponent.userService())
-                .getUserById(OWN_USER._id());
-        doReturn(Observable.just(USER_2)).when(testComponent.userService())
-                .getUserById(USER_2._id());
         // ensure ChatMessageComponent lookup of member colors succeeds
         doReturn(OWN_USER)
                 .when(testComponent.tokenProvider()).getCurrentUser();
-        // ensure ChatMessageComponent lookup of user names succeeds
-        doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userService())
-                .getUserById(OWN_USER._id());
-        doReturn(Observable.just(USER_2))
-                .when(testComponent.userService())
-                .getUserById(USER_2._id());
-        // The GameLobby related UI does not use the list directly, but underlying components such
-        // as the BurgerMenu might call the UserService as well. Stub both repository and service
-        // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
-        // subscriptions.
-        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userService()).getUsers();
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject)
                 .when(testComponent.webSocketBus())
@@ -133,12 +114,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(moveSubject)
                 .when(testComponent.webSocketBus())
                 .moveEvents(any(Predicate.class));
-        // The GameLobby related UI does not use the list directly, but underlying components such
-        // as the BurgerMenu might call the UserService as well. Stub both repository and service
-        // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
-        // subscriptions.
-        doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userService())
-                .getUsers();
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject).when(testComponent.webSocketBus())
                 .gameEvents(any(java.util.function.Predicate.class));
@@ -405,7 +380,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertTrue(readyBtn.isVisible(), "Ready button should be visible for non-host member");
     }
 
-    @Disabled("fix later")
+    @Disabled("Memory")
     @Test
     public void testReadyButton_HiddenForHost() {
         // initialize the members

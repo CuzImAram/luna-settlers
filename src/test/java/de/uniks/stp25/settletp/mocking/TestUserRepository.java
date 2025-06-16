@@ -18,7 +18,7 @@ public class TestUserRepository implements UserRepository {
 
     @Override
     public Observable<List<User>> getUsers() {
-        return Observable.just(List.of(OWN_USER, USER_2));
+        return Observable.just(List.of(OWN_USER, USER_2, NEW_USER));
     }
 
     @Override
@@ -42,14 +42,18 @@ public class TestUserRepository implements UserRepository {
             return success(OWN_USER);
         else if (id.equals(USER_2._id()))
             return success(USER_2);
+        else if (id.equals(NEW_USER._id()))
+            return success(NEW_USER);
         //else if ()
         return null;
     }
 
     @Override
     public Observable<User> patchUser(String id, UpdateUserDto updateUserDto) {
-        //if(id.equals(OWN_USER._id()))
-            return success(OWN_USER);
+        if(updateUserDto.avatar() != null)
+            return success(new User(OWN_USER._id(), OWN_USER.name(), OWN_USER.status(), OWN_USER.createdAt(), OWN_USER.updatedAt(),
+                updateUserDto.avatar()));
+        return success(OWN_USER);
     }
 
     @Override

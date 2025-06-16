@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_3;
 import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.NEW_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.PENDING;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
@@ -27,7 +28,6 @@ import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
@@ -58,27 +58,6 @@ public class MainLobbyControllerTest extends ControllerTest {
     public void start(Stage stage) throws Exception {
         super.start(stage);
         this.mainLobbyController = testComponent.mainLobbyController().get();
-
-        // -----------------------------------------------------------------------------------------
-        // Both the repository and the service are used inside the production code. Stub both to
-        // avoid null-returns and keep the expected 2-player setup in sync with the assertions.
-        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userService()).getUsers();
-
-        // ---------------------------------------------------------------------
-        // Additional stubs required for a fully initialised controller
-        // ---------------------------------------------------------------------
-        // The MainLobbyController sets the current user to "online" during init. Therefore we
-        // need to make sure the underlying repository/service calls do not return null in the
-        // unit-test environment.
-        doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userService())
-                .updateUser(any(), any(), any(), any(), any());
-
-        // GameService is a real object – stub repository instead (already above), no additional
-        // stubbing required here.
-        doReturn(OWN_USER)
-                .when(testComponent.tokenProvider()).getCurrentUser();
         // -----------------------------------------------------------------------------------------
 
         // -----------------------------------------------------------------------------------------
@@ -119,10 +98,10 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testInitialPlayers() {
-        // With two users stubbed (OWN_USER and USER_2) the players list should contain both of
+        // With two users stubbed (OWN_USER, USER_2 and NEW_USER) the players list should contain all of
         // them. The current user is not filtered out by the controller logic – therefore a size
-        // of 2 is expected.
-        assertEquals(2, mainLobbyController.playersListView.getItems().size());
+        // of 3 is expected.
+        assertEquals(3, mainLobbyController.playersListView.getItems().size());
     }
 
     @Test
@@ -272,12 +251,6 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testFriendListPendingToAccepted() throws Exception {
-        // Stub initial pending request only
-        doReturn(Observable.just(List.of(PENDING)))
-                .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
-
         // ensure users list has these users for friend list component
         Platform.runLater(() -> {
             mainLobbyController.users.clear();
@@ -317,7 +290,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         assertTrue(flc.friendsList.getItems().stream()
                 .anyMatch(u -> u._id().equals(USER_2._id())));
     }
-//TODO
+
     @Test
     public void testFriendListSearchFiltering() throws Exception {
         Platform.runLater(() -> {
@@ -343,25 +316,15 @@ public class MainLobbyControllerTest extends ControllerTest {
         interact(searchBtn::fire);
         waitForFxEvents();
         assertTrue(flc.addableListView.getItems().isEmpty());
-        interact(() -> search.setText(USER_2.name()));
+        interact(() -> search.setText(NEW_USER.name()));
         interact(searchBtn::fire);
         waitForFxEvents();
         assertTrue(flc.addableListView.getItems().stream()
-                .anyMatch(u -> u.name().equals(USER_2.name())));
+                .anyMatch(u -> u.name().equals(NEW_USER.name())));
     }
 
     @Test
     public void testBurgerMenuFriendListRendering() throws Exception {
-        // stub friend repos for requested and accepted
-        Friend accepted = new Friend(
-                "c1", "u1", "f1",
-                OWN_USER._id(), USER_2._id(), "accepted"
-        );
-        // keep service in sync with repository
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(accepted)))
-                .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
         // locate burger menu component
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                 .filter(c -> c instanceof BurgerMenuComponent)
@@ -385,8 +348,8 @@ public class MainLobbyControllerTest extends ControllerTest {
                 .filter(c -> c instanceof FriendListComponent)
                 .map(c -> (FriendListComponent) c)
                 .findAny().orElseThrow();
-        // pending empty, accepted has one entry (USER_2)
-        assertEquals(0, flc.pendingRequests.getItems().size());
+        // pending 1, accepted has one entry (USER_2)
+        assertEquals(1, flc.pendingRequests.getItems().size());
         // friendsList should include the accepted friend
         assertTrue(flc.friendsList.getItems().stream()
                 .anyMatch(u -> u.name().equals(USER_2.name())));
@@ -414,8 +377,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         Event<User> evt = new Event<>("users.updated", updated);
         Platform.runLater(() -> usersSubject.onNext(evt));
         waitForFxEvents();
-        // The number of displayed players does not change – still two users are present
-        assertEquals(2, mainLobbyController.playersListView.getItems().size());
+        // The number of displayed players does not change – still three users are present
+        assertEquals(3, mainLobbyController.playersListView.getItems().size());
         User first = mainLobbyController.playersListView.getItems().get(0);
         assertEquals(USER_2._id(), first._id());
     }

@@ -14,11 +14,11 @@ public class TestFriendsRepository implements FriendsRepository {
 
     @Override
     public Observable<List<Friend>> getFriends(String from, String status) {
-        if(status.equals("pending"))
+        if(status.equals("requested"))
             return success(List.of(PENDING));
         if(status.equals("accepted"))
             return success(List.of(ACCEPTED));
-        return Observable.never();
+        return success(List.of());
     }
 
     @Override
