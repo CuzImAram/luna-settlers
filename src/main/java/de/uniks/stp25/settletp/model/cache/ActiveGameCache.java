@@ -410,7 +410,7 @@ public class ActiveGameCache {
      *
      * @return ObjectProperty of Player
      */
-    public ObjectProperty<Player> currentPlayerProperty() {
+    public ObjectProperty<Player> getCurrentPlayerProperty() {
         return currentPlayer;
     }
 
@@ -419,7 +419,7 @@ public class ActiveGameCache {
      *
      * @return ObjectProperty of Integer
      */
-    public ObjectProperty<Integer> lastRollProperty() {
+    public ObjectProperty<Integer> getLastRollProperty() {
         return lastRoll;
     }
 
