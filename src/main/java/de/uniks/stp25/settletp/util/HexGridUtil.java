@@ -598,7 +598,12 @@ public class HexGridUtil {
      * a negative value if (x1,y1,z1) is smaller, zero if equal, and a positive
      * value if greater.
      */
-    private static int compareCubeCoords(int x1, int y1, int z1, int x2, int y2, int z2) {
+    /**
+     * Numeric lexicographic comparison of two cube coordinate triples. Returns
+     * a negative number if (x1,y1,z1) is smaller, zero if equal, positive if
+     * greater.  The comparison order is (x, then y, then z).
+     */
+    public static int compareCubeCoords(int x1, int y1, int z1, int x2, int y2, int z2) {
         if (x1 != x2) {
             return Integer.compare(x1, x2);
         }

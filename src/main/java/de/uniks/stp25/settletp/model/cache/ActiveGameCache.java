@@ -612,16 +612,27 @@ public class ActiveGameCache {
         int nz = neighbour.r;
         int ny = -nx - nz;
 
-        String a = b.x() + "," + b.y() + "," + b.z();
-        String bCoord = nx + "," + ny + "," + nz;
+        int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
+            b.x(), b.y(), b.z(), nx, ny, nz);
 
-        if (a.compareTo(bCoord) > 0) {
-            String tmp = a;
-            a = bCoord;
-            bCoord = tmp;
+        int ax, ay, az, bx, by, bz;
+        if (cmp <= 0) {
+            ax = b.x();
+            ay = b.y();
+            az = b.z();
+            bx = nx;
+            by = ny;
+            bz = nz;
+        } else {
+            ax = nx;
+            ay = ny;
+            az = nz;
+            bx = b.x();
+            by = b.y();
+            bz = b.z();
         }
 
-        return a + "|" + bCoord;
+        return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
     }
 
     // Added getter for currentPlayer property
@@ -829,14 +840,26 @@ public class ActiveGameCache {
         int nz = neighbour.r;
         int ny = -nx - nz;
 
-        String a = rk.x() + "," + rk.y() + "," + rk.z();
-        String b = nx + "," + ny + "," + nz;
+        int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
+            rk.x(), rk.y(), rk.z(), nx, ny, nz);
 
-        if (a.compareTo(b) > 0) {
-            String tmp = a;
-            a = b;
-            b = tmp;
+        int ax, ay, az, bx, by, bz;
+        if (cmp <= 0) {
+            ax = rk.x();
+            ay = rk.y();
+            az = rk.z();
+            bx = nx;
+            by = ny;
+            bz = nz;
+        } else {
+            ax = nx;
+            ay = ny;
+            az = nz;
+            bx = rk.x();
+            by = rk.y();
+            bz = rk.z();
         }
-        return a + "|" + b;
+
+        return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
     }
 }

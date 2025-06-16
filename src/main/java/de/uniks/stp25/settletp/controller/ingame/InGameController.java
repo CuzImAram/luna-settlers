@@ -1943,10 +1943,10 @@ public class InGameController extends SimpleController {
                     int nz = neighbour.r;
                     int ny = -nx - nz;
 
-                    String a = rk.x() + "," + rk.y() + "," + rk.z();
-                    String b = nx + "," + ny + "," + nz;
+                    int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
+                        rk.x(), rk.y(), rk.z(), nx, ny, nz);
 
-                    if (a.compareTo(b) <= 0) {
+                    if (cmp <= 0) {
                         sendX = rk.x();
                         sendY = rk.y();
                         sendZ = rk.z();

@@ -181,13 +181,17 @@ public class RoadComponent extends BoardElementComponent {
      */
     public void configureAsHitbox(double length, double strokeWidth, double orientationDeg,
         boolean showOutline) {
+        // In development mode always display the outline so invisible hitbox placeholders become
+        // discoverable on screen.
+        boolean outline = showOutline || de.uniks.stp25.settletp.Constants.DEV_MODE;
+
         logger.debug("Config", "configureAsHitbox len {} stroke {} orient {} outline {}", length,
-            strokeWidth, orientationDeg, showOutline);
+            strokeWidth, orientationDeg, outline);
         setLength(length);
         setStrokeThickness(strokeWidth);
         setOrientationDeg(orientationDeg);
         setShowRoad(false);
-        setShowHitbox(showOutline);
+        setShowHitbox(outline);
         render();
     }
 
@@ -296,31 +300,34 @@ public class RoadComponent extends BoardElementComponent {
                     Object ud = getUserData();
                     if (ud instanceof int[] data && data.length >= 4) {
                         txt = String.format("R(%d,%d) s%d", data[0], data[2], data[3]);
+                    } else {
+                        // As a final fallback display generic placeholder so that *every* road
+                        // component shows a label in DEV mode even if no coordinate information
+                        // is available yet (e.g. uninitialised preview components).
+                        txt = "R(?,?)";
                     }
                 }
             }
 
-            if (txt != null) {
-                if (devLabel == null) {
-                    devLabel = new javafx.scene.control.Label();
-                    devLabel.setMouseTransparent(true);
-                    devLabel.setManaged(false);
-                    devLabel.setStyle(
-                        "-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
-                    getChildren().add(devLabel);
-                }
-                devLabel.setText(txt);
-                devLabel.applyCss();
-                double lw = devLabel.getWidth();
-                double lh = devLabel.getHeight();
-                // Place at component origin (midpoint of road)
-                devLabel.setTranslateX(-lw / 2);
-                devLabel.setTranslateY(-lh / 2);
-                devLabel.toFront();
-            } else if (devLabel != null) {
-                getChildren().remove(devLabel);
-                devLabel = null;
+            // Always create/update the label in DEV mode so every road component is annotated,
+            // regardless of whether the road is visible or only a hitbox / placeholder.
+            if (devLabel == null) {
+                devLabel = new javafx.scene.control.Label();
+                devLabel.setMouseTransparent(true);
+                devLabel.setManaged(false);
+                devLabel.setStyle(
+                    "-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                getChildren().add(devLabel);
             }
+
+            devLabel.setText(txt);
+            devLabel.applyCss();
+            double lw = devLabel.getWidth();
+            double lh = devLabel.getHeight();
+            devLabel.setTranslateX(-lw / 2);
+            devLabel.setTranslateY(-lh / 2);
+            devLabel.toFront();
+
         } else if (devLabel != null) {
             getChildren().remove(devLabel);
             devLabel = null;
