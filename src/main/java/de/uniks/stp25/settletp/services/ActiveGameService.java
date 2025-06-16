@@ -67,6 +67,16 @@ public class ActiveGameService {
                 log.info("AGS", "Expected move changed: {}", first);
             }
         });
+        activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
+            EventUtil moveEvent = new EventUtil(
+                "eventlog-update",
+                    "gameId", activeGameCache.getGameId(),
+                    "move", newValue,
+                    "userId", currentUserId
+            );
+            this.eventDispatcher.emit(moveEvent.getEvent());
+        });
+
     }
 
     // Handles expected moves based on the current game state and player.

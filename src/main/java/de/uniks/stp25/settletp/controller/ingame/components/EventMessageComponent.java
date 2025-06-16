@@ -1,17 +1,20 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 
+import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -36,6 +39,23 @@ public class EventMessageComponent extends VBox {
 
     @Inject
     public EventMessageComponent() {
+    }
+
+    @OnInit
+    public void initEventMessageComponent() {
+        this.activeGameService.addDispatcher(this);
+    }
+
+    @OnEvent("eventlog-update")
+    private void onEventlogUpdate(Map<String, Object> event) {
+        Move move = (Move) event.get("move");
+        // AGC kriegt WS update -> AGS hört auf das update -> triggert eventlog-update -> eventlog-update ruft diese Methode auf
+        switch (move.action()){
+            case "roll" -> {
+                eventLabel.setText(move._id() + " rolled a " + move.roll() + ".");
+            }
+        }
+
     }
 
     @OnRender
