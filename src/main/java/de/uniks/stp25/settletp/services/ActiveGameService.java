@@ -348,7 +348,7 @@ public class ActiveGameService {
         subscriber.subscribe(
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
-                null,
+                "build",
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
