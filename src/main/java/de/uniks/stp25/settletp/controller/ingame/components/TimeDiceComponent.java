@@ -43,7 +43,7 @@ public class TimeDiceComponent extends VBox {
     public Line underLine;
 
     @Inject
-    public ActiveGameService activeGameService;
+    ActiveGameService activeGameService;
 
     @Param("parent")
     public HBox parentBox;
@@ -63,7 +63,7 @@ public class TimeDiceComponent extends VBox {
     private static final Duration COUNTDOWN_STEP_INTERVAL = MAX_SHUFFLE_INTERVAL;
     // Constant for nixie countdown step interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
-        4); // Total animation duration
+        2); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         1); // Interval between each nixie stopping
     private static final Duration TIME_TURN = Duration.seconds(
@@ -106,14 +106,29 @@ public class TimeDiceComponent extends VBox {
         // Disable the clock dice when it's not the player's turn
         clockDice.setDisable(true);
         log.info("TimeDiceComponent", "Not my turn, disabling clock dice");
+        String action = activeGameService.getGameStateLabel().get("action");
+        switch (action) {
+            case "roll": {
+                initializeTimerAndStartCountdown();
+                clockDice.setDisable(true);
+            }
+            case "build": //TODO NUMBER SERVER HERE
+        }
     }
 
     @OnEvent("founding-roll")
     public void handleFoundingPhase() {
-        clockDice.setDisable(false);
         activeGameService.rollDiceForFounding();
         log.info("TimeDiceComponent", "Founding roll, enabling clock dice");
     }
+
+    @OnEvent("roll")
+    public void handleRoll() {
+        clockDice.setDisable(false);
+        initializeTimerAndStartCountdown();
+        log.info("TimeDiceComponent", "Roll event, enabling clock dice");
+    }
+
 
     /**
      * Called when the component is rendered by the FulibFX framework. This method adds the
@@ -125,8 +140,7 @@ public class TimeDiceComponent extends VBox {
         parentBox.getChildren().add(this);
 
         underLine.setVisible(false); // Ensure line is initially invisible
-
-        initializeTimerAndStartCountdown();
+        clockDice.setDisable(true);
 
         clockDice.setOnMouseEntered(event -> {
             isHoveringClockDice = true; // Set hover flag
