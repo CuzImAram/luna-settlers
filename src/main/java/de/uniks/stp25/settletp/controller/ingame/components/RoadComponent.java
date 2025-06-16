@@ -443,10 +443,11 @@ public class RoadComponent extends BoardElementComponent {
         javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
             tileCenter, hexSize, edgeIdx, roadWidth);
 
-        int apiSideTmp = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx);
-        if (apiSideTmp == 7 || apiSideTmp == 11) {
-            edgeCenter = edgeCenter.add(0, roadWidth / 2.0);
-        }
+        // No additional offset is necessary – HexGridUtil.roadCenter already returns the exact
+        // geometric midpoint of the edge for all six orientations.  Earlier versions shifted the
+        // centre for diagonal roads which caused a systematic one-tile misplacement for side 7
+        // and 11.  Removing the extra translation realigns those roads with their correct hex
+        // edge.
 
         setLayoutX(edgeCenter.getX() + offsetX);
         setLayoutY(edgeCenter.getY() + offsetY);
