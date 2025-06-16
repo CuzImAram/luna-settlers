@@ -86,6 +86,7 @@ public class LoginController extends SimpleController {
     public void render() {
         // stage formatting
         Platform.runLater(() -> {
+            app.stage().setFullScreen(false);
             app.stage().setMaximized(false);
             app.stage().setResizable(false);
             app.stage().setWidth(900);

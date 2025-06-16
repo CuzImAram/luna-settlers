@@ -29,7 +29,7 @@ public abstract class RestModule {
     @Provides
     public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
         HttpLoggingInterceptor log = new HttpLoggingInterceptor();
-        log.setLevel(Level.BASIC);
+        log.setLevel(Level.NONE);
 
         return new OkHttpClient.Builder()
             .addInterceptor(chain -> {

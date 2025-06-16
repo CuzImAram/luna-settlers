@@ -139,7 +139,7 @@ public class GameLobbyController extends SimpleController {
     public void render() {
         toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
-        app.stage().setMaximized(true);
+        //app.stage().setMaximized(true);
     }
 
     @OnInit
@@ -289,17 +289,26 @@ public class GameLobbyController extends SimpleController {
                         .filter(m -> m.userId().equals(currentUserId))
                         .findFirst()
                         .filter(m -> !m.ready())
-                        .ifPresent(m -> disposables.subscribe(
-                            gameMembersService.updateGameMember(
-                                    newVal._id(),
-                                    currentUserId,
-                                    new UpdateMemberDto(true, this.color)
-                                )
-                                .subscribe(
-                                    updated -> {/* noop – will be updated via WebSocket event */},
-                                    ErrorHandler.create()::handle
-                                )
-                        ));
+                        .ifPresent(m -> {
+                            // Nur senden, falls eine gültige Farbe vorliegt (nicht null)
+                            String usedColor = this.color != null ? this.color : m.color();
+                            if (usedColor == null || usedColor.isBlank()) {
+                                log.warn("GameLobbyController",
+                                    "Kein gültiger Farbwert für Member-Patch, überspringe Update");
+                                return;
+                            }
+                            disposables.subscribe(
+                                gameMembersService.updateGameMember(
+                                        newVal._id(),
+                                        currentUserId,
+                                        new UpdateMemberDto(true, usedColor)
+                                    )
+                                    .subscribe(
+                                        updated -> {/* noop – wird per WebSocket-Event aktualisiert */},
+                                        ErrorHandler.create()::handle
+                                    )
+                            );
+                        });
                 }
 
                 updateStartButton();
