@@ -133,7 +133,7 @@ public class ActiveGameService {
         EventUtil event = new EventUtil(
             action,
             Map.of(
-                    "player", activeGameCache.currentPlayerProperty().get()
+                    "player", activeGameCache.getCurrentPlayerProperty().get()
             )
         );
         this.eventDispatcher.emit(event.getEvent());
@@ -244,7 +244,7 @@ public class ActiveGameService {
                 new NeighborCheck(q + 1, r,     side + 4)   // r+1 -1 = r → already done above
         );
 
-        String ownPlayerId = activeGameCache.currentPlayerProperty().get().userId();
+        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
 
         return activeGameCache.getBuildings().stream().anyMatch(building ->
                 neighborChecks.stream().anyMatch(nc ->

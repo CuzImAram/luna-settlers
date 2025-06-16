@@ -125,7 +125,7 @@ public class TimeDiceComponent extends VBox {
         switch (action) {
             case "roll":
                 log.info("TimeDiceComponent", "Other player is rolling. Starting animation display.");
-                startAnimation(activeGameCache.lastRollProperty().get()); // Display the animation
+                startAnimation(activeGameCache.getLastRollProperty().get()); // Display the animation
                 break;
             case "build":
                 log.info("TimeDiceComponent", "Other player is building. Starting countdown display.");
@@ -141,7 +141,7 @@ public class TimeDiceComponent extends VBox {
     public void handleRoll() {
         log.info("TimeDiceComponent", "Roll event received.");
         log.info("TimeDiceComponent", "Starting dice animation.");
-        startAnimation(activeGameCache.lastRollProperty().get()); //TODO NUMBER SERVER HERE
+        startAnimation(activeGameCache.getLastRollProperty().get());
 
 //        // Setup and start animation completion watchdog
 //        if (animationCompletionWatchdog != null) {
@@ -244,7 +244,7 @@ public class TimeDiceComponent extends VBox {
                 log.info("TimeDiceComponent: Countdown", "Player clicked clock. Stopping countdown and finishing turn.");
                 stopCountdownLogic();
                 activeGameService.finishTurn();
-                startAnimation(activeGameCache.lastRollProperty().get());
+                startAnimation(activeGameCache.getLastRollProperty().get());
             } else {
                 // Click ignored: only actionable during countdown
                 log.warn("TimeDiceComponent: Clock dice click ignored.", "Not in countdown state.");
