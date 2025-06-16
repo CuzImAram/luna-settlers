@@ -69,7 +69,7 @@ public class TimeDiceComponent extends VBox {
         1); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         0.4); // Interval between each nixie stopping
-    private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(5).add(DICE_STOP.multiply(4)).add(DURATION_ANIMATION);
+    private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3).add(DICE_STOP.multiply(4)).add(DURATION_ANIMATION);
     private static final Duration TIME_TURN = Duration.seconds(
         90); // Total turn time in sec
     // Countdown timer constants and variables
@@ -650,4 +650,9 @@ public class TimeDiceComponent extends VBox {
                 throw new IllegalArgumentException("Invalid nixie position: " + nixiePos);
         }
     }
+
+    public static double getDiceResultViewDurationMilli() {
+        return DICE_RESULT_VIEW_DURATION.toMillis();
+    }
+
 }
