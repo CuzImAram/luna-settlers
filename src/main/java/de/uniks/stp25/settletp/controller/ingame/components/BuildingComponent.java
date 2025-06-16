@@ -86,15 +86,32 @@ public class BuildingComponent extends BoardElementComponent {
      */
     private String devText;
 
+    /* ------------------------------------------------ geometry helpers --------------------- */
+
+    @javax.inject.Inject
+    de.uniks.stp25.settletp.services.BoardGeometryService geometryService;
+
+    @javax.inject.Inject
+    de.uniks.stp25.settletp.model.cache.ActiveGameCache activeGameCache;
+
+    /**
+     * Listeners that trigger a re-layout whenever the underlying Pane is resized or the global
+     * hexSize changes.  They are attached lazily once the component is added to a parent.
+     */
+    private final javafx.beans.value.ChangeListener<Number> sizeListener = (obs, o, n) -> {
+        updatePosition();
+    };
+
+    private boolean listenersAttached = false;
+
     /**
      * Sets / overrides the text that should be shown in the developer coordinate label. Passing
      * {@code null} disables the label for this component.
      */
     public void setDevText(String text) {
         this.devText = text;
-        // Re-render so the new text becomes visible immediately
-        // Show coordinate label only when an actual building is visible (no plain hitbox)
-        if (de.uniks.stp25.settletp.Constants.DEV_MODE && showBuilding) {
+        // Re-render so the new text becomes visible immediately (also for plain hitboxes)
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
             render();
         }
     }
@@ -253,8 +270,16 @@ public class BuildingComponent extends BoardElementComponent {
         if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
             // Determine text – use explicit override first, otherwise derive from model
             String txt = devText;
-            if (txt == null && building != null) {
-                txt = String.format("V(%d,%d) s%d", building.x(), building.z(), building.side());
+            if (txt == null) {
+                if (building != null) {
+                    txt = String.format("V(%d,%d) s%d", building.x(), building.z(), building.side());
+                } else {
+                    // Attempt to derive coordinates from userData (int[]{x,y,z,side}) if present
+                    Object ud = getUserData();
+                    if (ud instanceof int[] data && data.length >= 4) {
+                        txt = String.format("V(%d,%d) s%d", data[0], data[2], data[3]);
+                    }
+                }
             }
 
             if (txt != null) {
@@ -290,6 +315,10 @@ public class BuildingComponent extends BoardElementComponent {
                 getChildren().remove(devLabel);
                 devLabel = null;
             }
+
+        // -------- auto-relayout based on pane/hexSize ----------------------------------
+        updatePosition();
+        attachListenersIfNeeded();
         }
 
     }
@@ -346,6 +375,115 @@ public class BuildingComponent extends BoardElementComponent {
     private void detachPreviewHandlers() {
         setOnMouseEntered(null);
         setOnMouseExited(null);
+    }
+
+    /* --------------------------------------------------- internal relayout logic ------------- */
+
+    private void attachListenersIfNeeded() {
+        if (listenersAttached) {
+            return;
+        }
+        listenersAttached = true;
+
+        // React to global hex-size changes
+        if (geometryService != null) {
+            geometryService.hexSizeProperty().addListener(sizeListener);
+        }
+
+        // React to parent pane resize once this component is added to the scene graph
+        parentProperty().addListener((obs, oldParent, newParent) -> {
+            if (oldParent instanceof javafx.scene.layout.Pane op) {
+                op.widthProperty().removeListener(sizeListener);
+                op.heightProperty().removeListener(sizeListener);
+            }
+            if (newParent instanceof javafx.scene.layout.Pane np) {
+                np.widthProperty().addListener(sizeListener);
+                np.heightProperty().addListener(sizeListener);
+                updatePosition();
+            }
+        });
+
+        if (getParent() instanceof javafx.scene.layout.Pane pane) {
+            pane.widthProperty().addListener(sizeListener);
+            pane.heightProperty().addListener(sizeListener);
+        }
+    }
+
+    private void updatePosition() {
+        if (building == null || geometryService == null) {
+            return;
+        }
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            return;
+        }
+
+        javafx.scene.Parent parentNode = getParent();
+        if (!(parentNode instanceof javafx.scene.layout.Pane pane)) {
+            return; // cannot position without pane metrics
+        }
+
+        // Determine board bounding box to calculate centering offset
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+
+        java.util.Collection<de.uniks.stp25.settletp.model.Tile> tileCollection;
+        if (activeGameCache != null && activeGameCache.getTiles() != null
+            && !activeGameCache.getTiles().isEmpty()) {
+            tileCollection = activeGameCache.getTiles();
+        } else {
+            // Fallback: generate coordinates for standard radius board
+            java.util.List<de.uniks.stp25.settletp.model.Tile> tmp = new java.util.ArrayList<>();
+            int radius = de.uniks.stp25.settletp.services.BoardGeometryService.BOARD_RADIUS;
+            for (int q = -radius; q <= radius; q++) {
+                for (int r = -radius; r <= radius; r++) {
+                    int z = -q - r;
+                    if (Math.abs(z) > radius) {
+                        continue;
+                    }
+                    tmp.add(new de.uniks.stp25.settletp.model.Tile(q, 0, z, null, 0));
+                }
+            }
+            tileCollection = tmp;
+        }
+
+        for (de.uniks.stp25.settletp.model.Tile t : tileCollection) {
+            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            if (pix.getX() < minX) {
+                minX = pix.getX();
+            }
+            if (pix.getY() < minY) {
+                minY = pix.getY();
+            }
+            if (pix.getX() > maxX) {
+                maxX = pix.getX();
+            }
+            if (pix.getY() > maxY) {
+                maxY = pix.getY();
+            }
+        }
+
+        double hexWidth = Math.sqrt(3) * hexSize;
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
+
+        double offsetX = (pane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (pane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+
+        // Calculate specific vertex position
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(building.x(), building.z());
+        javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+            axial, hexSize);
+        int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(
+            building.side());
+        javafx.geometry.Point2D cp = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
+            tileCenter, hexSize)[cornerIdx % 6];
+
+        setLayoutX(cp.getX() + offsetX);
+        setLayoutY(cp.getY() + offsetY);
     }
 
     /**

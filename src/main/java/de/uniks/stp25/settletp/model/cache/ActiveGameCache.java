@@ -57,6 +57,32 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     private final ObservableMap<String ,User> users = FXCollections.observableHashMap();
 
+    /* -----------------------------------------------------------------------------
+     *  Pre-computed board topology
+     * -------------------------------------------------------------------------- */
+
+    /**
+     * Canonical list of every physical vertex (corner) that exists on the current map. A vertex is
+     * identified by the cube coordinate of the reference hex (x,y,z) and the side value (0 or 6)
+     * that uniquely selects the corner in the REST format.
+     * <p>
+     * The list is populated <strong>once</strong> after the map has been loaded and then remains
+     * unchanged for the entire game session.  UI controllers can therefore create their
+     * components exactly once and merely update their visual state when actual Building instances
+     * (settlements / cities) are added or removed.
+     */
+    private final ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> vertexPositions =
+        FXCollections.observableArrayList();
+
+    /**
+     * Canonical list of every physical road (edge) that exists on the current map.  Each road is
+     * represented in its REST coordinate form (x,y,z,side) where {@code side} is one of 3, 7 or
+     * 11. The list contains <em>no duplicates</em>; shared edges between two adjacent hexes appear
+     * exactly once.
+     */
+    private final ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> roadPositions =
+        FXCollections.observableArrayList();
+
     // Expose tiles as observable list so UI can fxFor-bind to it
     private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
 
@@ -101,6 +127,12 @@ public class ActiveGameCache {
 
                         // Update tiles observable list
                         this.tiles.setAll(mapEvt.tiles());
+
+                        // Pre-compute board topology (vertices & roads) exactly once after the
+                        // map has become available.  If the map gets updated later (should not
+                        // happen in regular gameplay) we rebuild the lists so they always reflect
+                        // the latest board layout.
+                        computeBoardTopology();
                     },
                     throwable -> logger.error(
                         "AGC",
@@ -278,6 +310,10 @@ public class ActiveGameCache {
                             logger.info("AGC", "got mapEvent " + mapEvent.event());
                             this.map.set(mapEvent.data());
                             this.tiles.setAll(mapEvent.data().tiles());
+
+                            // Rebuild topology lists so listeners stay consistent with the new
+                            // map layout.
+                            computeBoardTopology();
                         }
                         if (mapEvent.event().endsWith("deleted")) {
                             logger.warn("AGC", "got mapEvent " + mapEvent.event());
@@ -354,6 +390,27 @@ public class ActiveGameCache {
 
     public ObservableMap<String, User> getUsers() {
         return users;
+    }
+
+    // ---------------------------------------------------------------------
+    //  Board topology accessors
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns an <strong>immutable view</strong> of all vertex positions that exist on the current
+     * map. The returned list itself is observable so UI code can attach listeners, but callers
+     * must <em>not</em> modify its content.
+     */
+    public ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> getVertexPositions() {
+        return javafx.collections.FXCollections.unmodifiableObservableList(vertexPositions);
+    }
+
+    /**
+     * Returns an <strong>immutable view</strong> of all road positions that exist on the current
+     * map.
+     */
+    public ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> getRoadPositions() {
+        return javafx.collections.FXCollections.unmodifiableObservableList(roadPositions);
     }
 
     public ObjectProperty<Map> getMap() {
@@ -437,6 +494,9 @@ public class ActiveGameCache {
         buildings.clear();
         expectedMove.clear();
 
+        vertexPositions.clear();
+        roadPositions.clear();
+
         subscriber.dispose();
     }
 
@@ -464,5 +524,93 @@ public class ActiveGameCache {
 
         // Listen to changes in the players list
         players.addListener((ListChangeListener<Player>) c -> updateCurrentPlayer());
+    }
+
+    /* ---------------------------------------------------------------------
+     *  Board topology calculation
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Rebuilds {@link #vertexPositions} and {@link #roadPositions} from the current map. Performs
+     * deduplication so every physical vertex / road is present exactly once. Invoked when the map
+     * gets loaded for the first time or whenever the server pushes a map update.
+     */
+    private void computeBoardTopology() {
+        if (this.map.get() == null || this.map.get().tiles() == null) {
+            return; // map not yet available
+        }
+
+        java.util.Set<String> uniqueVertexKeys = new java.util.HashSet<>();
+        java.util.Set<String> uniqueRoadKeys = new java.util.HashSet<>();
+
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> newVertices =
+            new java.util.ArrayList<>();
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> newRoads =
+            new java.util.ArrayList<>();
+
+        for (de.uniks.stp25.settletp.model.Tile t : this.map.get().tiles()) {
+            int q = t.x();
+            int r = t.z();
+
+            // --- vertices ---------------------------------------------------
+            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey vk :
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentVertices(q, r)) {
+                String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
+                if (uniqueVertexKeys.add(key)) {
+                    newVertices.add(vk);
+                }
+            }
+
+            // --- roads ------------------------------------------------------
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentRoads(q, r)) {
+
+                // Canonicalise so each physical edge appears only once.
+                String canonKey = canonicalRoadKey(rk);
+                if (uniqueRoadKeys.add(canonKey)) {
+                    newRoads.add(rk);
+                }
+            }
+        }
+
+        // Update observable lists atomically so listeners receive proper change events.
+        vertexPositions.setAll(newVertices);
+        roadPositions.setAll(newRoads);
+    }
+
+    /**
+     * Returns a canonical identifier for a road specified by {@link
+     * de.uniks.stp25.settletp.util.HexGridUtil.RoadKey}. Uses the same algorithm as {@link
+     * #canonicalRoadKey(de.uniks.stp25.settletp.model.Building)} so that both helpers stay
+     * interchangeable.
+     */
+    private static String canonicalRoadKey(de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk) {
+        if (rk == null) {
+            return "";
+        }
+
+        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(rk.side());
+        if (edgeIdx < 0) {
+            return rk.x() + "," + rk.y() + "," + rk.z() + "|" + rk.side();
+        }
+
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(rk.x(), rk.z());
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
+            de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
+
+        int nx = neighbour.q;
+        int nz = neighbour.r;
+        int ny = -nx - nz;
+
+        String a = rk.x() + "," + rk.y() + "," + rk.z();
+        String b = nx + "," + ny + "," + nz;
+
+        if (a.compareTo(b) > 0) {
+            String tmp = a;
+            a = b;
+            b = tmp;
+        }
+        return a + "|" + b;
     }
 }

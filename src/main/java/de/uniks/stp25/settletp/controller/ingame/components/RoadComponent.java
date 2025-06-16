@@ -55,6 +55,20 @@ public class RoadComponent extends BoardElementComponent {
     private javafx.scene.control.Label devLabel;
     private String devText;
 
+    /* ------------------------------------------------ geometry helpers ------------------- */
+
+    @javax.inject.Inject
+    de.uniks.stp25.settletp.services.BoardGeometryService geometryService;
+
+    @javax.inject.Inject
+    de.uniks.stp25.settletp.model.cache.ActiveGameCache activeGameCache;
+
+    private final javafx.beans.value.ChangeListener<Number> sizeListener = (obs, o, n) -> {
+        updatePosition();
+    };
+
+    private boolean listenersAttached = false;
+
     /**
      * Override text for the developer coordinate label attached to this road. If {@code null} the
      * label will automatically be derived from the associated {@link #building} reference (if
@@ -62,8 +76,7 @@ public class RoadComponent extends BoardElementComponent {
      */
     public void setDevText(String text) {
         this.devText = text;
-        // Show coordinate label only for visible roads, not for plain hitboxes / previews
-        if (de.uniks.stp25.settletp.Constants.DEV_MODE && showRoad) {
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
             render();
         }
     }
@@ -302,5 +315,123 @@ public class RoadComponent extends BoardElementComponent {
             getChildren().remove(devLabel);
             devLabel = null;
         }
+
+        // ------------- auto relayout -----------------------------------------------
+        updatePosition();
+        attachListenersIfNeeded();
+    }
+
+    /* ------------------------------------------------ internal relayout logic ------------------ */
+
+    private void attachListenersIfNeeded() {
+        if (listenersAttached) {
+            return;
+        }
+        listenersAttached = true;
+
+        if (geometryService != null) {
+            geometryService.hexSizeProperty().addListener(sizeListener);
+        }
+
+        parentProperty().addListener((obs, oldP, newP) -> {
+            if (oldP instanceof javafx.scene.layout.Pane op) {
+                op.widthProperty().removeListener(sizeListener);
+                op.heightProperty().removeListener(sizeListener);
+            }
+            if (newP instanceof javafx.scene.layout.Pane np) {
+                np.widthProperty().addListener(sizeListener);
+                np.heightProperty().addListener(sizeListener);
+                updatePosition();
+            }
+        });
+
+        if (getParent() instanceof javafx.scene.layout.Pane pane) {
+            pane.widthProperty().addListener(sizeListener);
+            pane.heightProperty().addListener(sizeListener);
+        }
+    }
+
+    private void updatePosition() {
+        if (building == null || geometryService == null) {
+            return;
+        }
+
+        javafx.scene.Parent parentNode = getParent();
+        if (!(parentNode instanceof javafx.scene.layout.Pane pane)) {
+            return;
+        }
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            return;
+        }
+
+        // determine board bounding box similar to BuildingComponent
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+
+        java.util.Collection<de.uniks.stp25.settletp.model.Tile> tilesCol;
+        if (activeGameCache != null && activeGameCache.getTiles() != null
+            && !activeGameCache.getTiles().isEmpty()) {
+            tilesCol = activeGameCache.getTiles();
+        } else {
+            java.util.List<de.uniks.stp25.settletp.model.Tile> tmp = new java.util.ArrayList<>();
+            int radius = de.uniks.stp25.settletp.services.BoardGeometryService.BOARD_RADIUS;
+            for (int q = -radius; q <= radius; q++) {
+                for (int r = -radius; r <= radius; r++) {
+                    int z = -q - r;
+                    if (Math.abs(z) > radius) {
+                        continue;
+                    }
+                    tmp.add(new de.uniks.stp25.settletp.model.Tile(q, 0, z, null, 0));
+                }
+            }
+            tilesCol = tmp;
+        }
+
+        for (de.uniks.stp25.settletp.model.Tile t : tilesCol) {
+            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            if (pix.getX() < minX) {
+                minX = pix.getX();
+            }
+            if (pix.getY() < minY) {
+                minY = pix.getY();
+            }
+            if (pix.getX() > maxX) {
+                maxX = pix.getX();
+            }
+            if (pix.getY() > maxY) {
+                maxY = pix.getY();
+            }
+        }
+
+        double hexWidth = Math.sqrt(3) * hexSize;
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
+
+        double offsetX = (pane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (pane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+
+        // Determine edge position for this road
+        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
+            building.side(), building.x(), building.y(), building.z());
+
+        javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(building.x(), building.z()), hexSize);
+
+        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(
+            hexSize);
+
+        javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
+            tileCenter, hexSize, edgeIdx, roadWidth);
+
+        int apiSideTmp = de.uniks.stp25.settletp.util.HexGridUtil.edgeIndexToApiSide(edgeIdx);
+        if (apiSideTmp == 7 || apiSideTmp == 11) {
+            edgeCenter = edgeCenter.add(0, roadWidth / 2.0);
+        }
+
+        setLayoutX(edgeCenter.getX() + offsetX);
+        setLayoutY(edgeCenter.getY() + offsetY);
     }
 }
