@@ -412,6 +412,15 @@ public class ActiveGameCache {
     }
 
     /**
+     * Returns the property representing the last rolled number in the game.
+     *
+     * @return ObjectProperty of Integer
+     */
+    public ObjectProperty<Integer> lastRollProperty() {
+        return lastRoll;
+    }
+
+    /**
      * Returns the current game ID.
      *
      * @return the game ID as a String

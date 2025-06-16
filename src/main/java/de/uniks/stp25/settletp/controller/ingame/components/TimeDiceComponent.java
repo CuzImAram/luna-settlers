@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -44,6 +45,8 @@ public class TimeDiceComponent extends VBox {
 
     @Inject
     ActiveGameService activeGameService;
+    @Inject
+    ActiveGameCache activeGameCache;
 
     @Param("parent")
     public HBox parentBox;
@@ -55,11 +58,11 @@ public class TimeDiceComponent extends VBox {
 
     // timing constants
     private static final Duration INITIAL_SHUFFLE_INTERVAL = Duration.millis(
-        10); // Start interval
+        1); // Start interval
     private static final Duration SHUFFLE_LOOP_INTERVAL = Duration.millis(
         10); // Shuffle loop
     private static final Duration MAX_SHUFFLE_INTERVAL = Duration.millis(
-        200); // Maximum interval
+        100); // Maximum interval
     private static final Duration COUNTDOWN_STEP_INTERVAL = MAX_SHUFFLE_INTERVAL;
     // Constant for nixie countdown step interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
@@ -109,6 +112,7 @@ public class TimeDiceComponent extends VBox {
     }
 
     // ______ Event and Turn handler ________
+
     @OnEvent("not-my-turn")
     public void handleNotMyTurn() {
         clockDice.setDisable(true); // Ensure dice is disabled
@@ -121,7 +125,7 @@ public class TimeDiceComponent extends VBox {
         switch (action) {
             case "roll":
                 log.info("TimeDiceComponent", "Other player is rolling. Starting animation display.");
-                startAnimation(); // Display the animation
+                startAnimation(activeGameCache.lastRollProperty().get()); // Display the animation
                 break;
             case "build":
                 log.info("TimeDiceComponent", "Other player is building. Starting countdown display.");
@@ -137,7 +141,7 @@ public class TimeDiceComponent extends VBox {
     public void handleRoll() {
         log.info("TimeDiceComponent", "Roll event received.");
         log.info("TimeDiceComponent", "Starting dice animation.");
-        startAnimation(); //TODO NUMBER SERVER HERE
+        startAnimation(activeGameCache.lastRollProperty().get()); //TODO NUMBER SERVER HERE
 
 //        // Setup and start animation completion watchdog
 //        if (animationCompletionWatchdog != null) {
@@ -196,12 +200,6 @@ public class TimeDiceComponent extends VBox {
                 if (!isShufflingActive) { // Changed from shuffleTimeline check
                     updateNixieTimeDisplay(Duration.ZERO);
                 }
-            } else if (diceAnimationCompleted) { // If animation is done
-                // Always show hover effect if animation is completed and mouse enters
-                if (underLine != null) {
-                    underLine.setVisible(true); // Show underline
-                }
-                updateNixieTimeDisplay(Duration.ZERO); // Display TIME_TURN
             }
         });
 
@@ -246,7 +244,7 @@ public class TimeDiceComponent extends VBox {
                 log.info("TimeDiceComponent: Countdown", "Player clicked clock. Stopping countdown and finishing turn.");
                 stopCountdownLogic();
                 activeGameService.finishTurn();
-                startAnimation();
+                startAnimation(activeGameCache.lastRollProperty().get());
             } else {
                 // Click ignored: only actionable during countdown
                 log.warn("TimeDiceComponent: Clock dice click ignored.", "Not in countdown state.");
@@ -338,7 +336,7 @@ public class TimeDiceComponent extends VBox {
      */
     private void updateNixieTimeDisplay(Duration duration) {
         // If hovering while countdown is running, don't update display with time
-        if (isHoveringClockDice && isCountdownRunning) {
+        if (isHoveringClockDice && isCountdownRunning && !duration.equals(Duration.ZERO)) {
             return;
         }
 
@@ -366,7 +364,7 @@ public class TimeDiceComponent extends VBox {
      * Finally, creates and plays a PauseTransition (via getPauseTransition) which will trigger the
      * nixie stopping sequence after DURATION_ANIMATION.
      */
-    private void startAnimation() {
+    private void startAnimation(int finalSum) {
         log.info("TimeDiceComponent: Dice Animation", "StartAnimation requested");
         // if (isShufflingActive) { // REMOVED FLAG CHECK - Assuming this was part of the prior "nuke" operation
         // log.info("TimeDiceComponent: Dice Animation",
@@ -398,7 +396,7 @@ public class TimeDiceComponent extends VBox {
 
         performShuffleStep(); // Start the new shuffle loop
 
-        PauseTransition pause = getPauseTransition();
+        PauseTransition pause = getPauseTransition(finalSum);
         pause.play();
     }
 
@@ -412,12 +410,11 @@ public class TimeDiceComponent extends VBox {
      * @return A configured PauseTransition, ready to be played.
      */
     @NotNull
-    private PauseTransition getPauseTransition() {
+    private PauseTransition getPauseTransition(int finalSum) {
         PauseTransition pause = new PauseTransition(DURATION_ANIMATION);
         pause.setOnFinished(e -> {
             log.info("TimeDiceComponent: Dice Animation",
                 "Initial pause finished, starting nixie stop sequence");
-            final int finalSum = random.nextInt(11) + 2; // Sum from 2 to 12
             int targetNixie2 = finalSum / 10;
             int targetNixie3 = finalSum % 10;
 
