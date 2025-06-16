@@ -15,7 +15,6 @@ import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.rest.AuthService;
@@ -39,8 +38,6 @@ public interface TestComponent extends MainComponent {
 
     // ---------------------------------------------------------------------------------------------
     // Repositories
-
-    UserRepository userRepository();
 
     GameMembersRepository gameMembersRepository();
 

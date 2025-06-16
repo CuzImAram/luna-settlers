@@ -65,8 +65,6 @@ public class MainLobbyControllerTest extends ControllerTest {
         // Both the repository and the service are used inside the production code. Stub both to
         // avoid null-returns and keep the expected 2-player setup in sync with the assertions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userRepository()).getUsers();
-        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
                 .when(testComponent.userService()).getUsers();
 
         // ---------------------------------------------------------------------
@@ -75,8 +73,6 @@ public class MainLobbyControllerTest extends ControllerTest {
         // The MainLobbyController sets the current user to "online" during init. Therefore we
         // need to make sure the underlying repository/service calls do not return null in the
         // unit-test environment.
-        doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userRepository()).patchUser(any(), any());
         doReturn(Observable.just(OWN_USER))
                 .when(testComponent.userService())
                 .updateUser(any(), any(), any(), any(), any());
@@ -182,12 +178,6 @@ public class MainLobbyControllerTest extends ControllerTest {
         // override users stub to one offline and one online
         User offline = new User("4", "offlineUser", "offline", "0", "0", null);
         User online = new User("3", "onlineUser", "online", "0", "0", null);
-
-        // keep repository and service in sync
-        doReturn(Observable.just(List.of(offline, online)))
-                .when(testComponent.userRepository()).getUsers();
-        doReturn(Observable.just(List.of(offline, online)))
-                .when(testComponent.userService()).getUsers();
 
         // Replace the current in-memory user list with the freshly stubbed data so that
         // renderPlayers() works with the expected dataset.

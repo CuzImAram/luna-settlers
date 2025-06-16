@@ -7,6 +7,7 @@ public class TestConstants {
 
     public static final User OWN_USER = new User("1", "own user", "offline", "0", "0", null);
     public static final User USER_2 = new User("2", "user 2", "offline", "0", "0", null);
+    public static final User NEW_USER = new User("3", "newUser", "offline", "0", "0", null);
     public static final Player PLAYER = new Player("42", "1", "00000", 3, null, null);
     public static final LoginResult OWN_USER_LOGIN_RESULT = new LoginResult(
             OWN_USER.createdAt(),

@@ -47,20 +47,11 @@ public class BurgerMenuComponentTest extends ControllerTest {
 
         // stub current user
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
-        // stub user status/avatar updates via mock UserRepository
-        doReturn(io.reactivex.rxjava3.core.Observable.just(OWN_USER))
-            .when(testComponent.userRepository())
-            .patchUser(eq(OWN_USER._id()),
-                any(de.uniks.stp25.settletp.model.dto.UpdateUserDto.class));
         // stub basic user list fetch to avoid NPE in renderFriendList
         //  ___________ Services & Repository Stubs ___________
         // User list loading (used during component initialization)
         doReturn(Observable.just(Collections.<User>emptyList()))
             .when(testComponent.userService()).getUsers();
-
-        // Still provide the fallback on repository level (other components might call it)
-        doReturn(Observable.just(Collections.<User>emptyList()))
-            .when(testComponent.userRepository()).getUsers();
 
         doReturn(Observable.just(OWN_USER))
             .when(testComponent.userService())

@@ -74,10 +74,6 @@ public class GameLobbyControllerTest extends ControllerTest {
                 .getGameMembers(any());
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
         doReturn(mockCurrentUserProperty).when(testComponent.tokenProvider()).currentUserProperty();
-        doReturn(Observable.just(OWN_USER)).when(testComponent.userRepository())
-                .getUserById(OWN_USER._id());
-        doReturn(Observable.just(USER_2)).when(testComponent.userRepository())
-                .getUserById(USER_2._id());
         // ensure ChatMessageComponent lookup of usernames succeeds
         doReturn(Observable.just(OWN_USER)).when(testComponent.userService())
                 .getUserById(OWN_USER._id());
@@ -92,12 +88,6 @@ public class GameLobbyControllerTest extends ControllerTest {
                 .when(testComponent.gameMembersRepository()).getGameMembers(any());
         doReturn(OWN_USER)
                 .when(testComponent.tokenProvider()).getCurrentUser();
-        doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userRepository())
-                .getUserById(OWN_USER._id());
-        doReturn(Observable.just(USER_2))
-                .when(testComponent.userRepository())
-                .getUserById(USER_2._id());
         // ensure ChatMessageComponent lookup of user names succeeds
         doReturn(Observable.just(OWN_USER))
                 .when(testComponent.userService())
@@ -111,8 +101,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         // as the BurgerMenu might call the UserService as well. Stub both repository and service
         // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
         // subscriptions.
-        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userRepository()).getUsers();
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
                 .when(testComponent.userService()).getUsers();
         doReturn(Observable.never())
@@ -157,8 +145,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         // as the BurgerMenu might call the UserService as well. Stub both repository and service
         // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
         // subscriptions.
-        doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userRepository())
-                .getUsers();
         doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userService())
                 .getUsers();
         doReturn(Observable.never()).when(testComponent.friendsRepository())

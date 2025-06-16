@@ -1,30 +1,22 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
-import de.uniks.stp25.settletp.model.dto.CreateUserDto;
-import io.reactivex.rxjava3.core.Observable;
-import java.io.IOException;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-import okhttp3.ResponseBody;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.testfx.util.WaitForAsyncUtils;
-import retrofit2.HttpException;
-import retrofit2.Response;
 
 /**
  * UI tests for RegisterController.
@@ -103,8 +95,6 @@ public class RegisterControllerTest extends ControllerTest {
         // simulate avatar selection by setting property directly
         registerController.selectedAvatarString.set("avatarBase64");
         // intercept app.show
-        when(testComponent.userRepository().postUser(any(CreateUserDto.class)))
-            .thenReturn(Observable.just(USER_2));
         doReturn(null).when(app).show(any(String.class));
         // perform
         clickOn("#signUpButton");
@@ -116,14 +106,10 @@ public class RegisterControllerTest extends ControllerTest {
     public void testErrorPasswordTooShortFromServer() {
         // setup valid inputs and avatar
         clickOn("#usernameField").write("user");
-        clickOn("#passwordField1").write("Password1!");
-        clickOn("#passwordField2").write("Password1!");
+        clickOn("#passwordField1").write("ShortPassword1!");
+        clickOn("#passwordField2").write("ShortPassword1!");
         registerController.selectedAvatarString.set("avatarBase64");
-        // stub server 400
-        HttpException http400 = new HttpException(
-            Response.error(400, ResponseBody.create(null, "")));
-        when(testComponent.userRepository().postUser(any(CreateUserDto.class)))
-            .thenReturn(Observable.error(http400));
+
         clickOn("#signUpButton");
         WaitForAsyncUtils.waitForFxEvents();
         Label msg = lookup("#messageBar").queryAs(Label.class);
@@ -132,14 +118,11 @@ public class RegisterControllerTest extends ControllerTest {
 
     @Test
     public void testErrorUserAlreadyExistsFromServer() {
-        clickOn("#usernameField").write("user");
+        clickOn("#usernameField").write("existingUser");
         clickOn("#passwordField1").write("Password1!");
         clickOn("#passwordField2").write("Password1!");
         registerController.selectedAvatarString.set("avatarBase64");
-        HttpException http409 = new HttpException(
-            Response.error(409, ResponseBody.create(null, "")));
-        when(testComponent.userRepository().postUser(any(CreateUserDto.class)))
-            .thenReturn(Observable.error(http409));
+
         clickOn("#signUpButton");
         WaitForAsyncUtils.waitForFxEvents();
         Label msg = lookup("#messageBar").queryAs(Label.class);
@@ -148,15 +131,11 @@ public class RegisterControllerTest extends ControllerTest {
 
     @Test
     public void testErrorRateLimitShowsNoMessage() {
-        clickOn("#usernameField").write("user");
+        clickOn("#usernameField").write("RateLimit");
         clickOn("#passwordField1").write("Password1!");
         clickOn("#passwordField2").write("Password1!");
         registerController.selectedAvatarString.set("avatarBase64");
-        String json = "{\"statusCode\":429,\"error\":\"Too Many Requests\",\"message\":\"Rate limit reached\"}";
-        HttpException http429 = new HttpException(
-            Response.error(429, ResponseBody.create(null, json)));
-        when(testComponent.userRepository().postUser(any(CreateUserDto.class)))
-            .thenReturn(Observable.error(http429));
+
         clickOn("#signUpButton");
         WaitForAsyncUtils.waitForFxEvents();
         Label msg = lookup("#messageBar").queryAs(Label.class);
@@ -167,13 +146,11 @@ public class RegisterControllerTest extends ControllerTest {
 
     @Test
     public void testErrorServerUnreachableShowsMessage() {
-        clickOn("#usernameField").write("user");
+        clickOn("#usernameField").write("IO");
         clickOn("#passwordField1").write("Password1!");
         clickOn("#passwordField2").write("Password1!");
         registerController.selectedAvatarString.set("avatarBase64");
-        IOException ioEx = new IOException();
-        when(testComponent.userRepository().postUser(any(CreateUserDto.class)))
-            .thenReturn(Observable.error(ioEx));
+
         clickOn("#signUpButton");
         WaitForAsyncUtils.waitForFxEvents();
         Label msg = lookup("#messageBar").queryAs(Label.class);
