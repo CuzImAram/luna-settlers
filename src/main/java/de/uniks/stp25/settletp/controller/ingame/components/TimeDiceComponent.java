@@ -69,7 +69,8 @@ public class TimeDiceComponent extends VBox {
         1); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         0.4); // Interval between each nixie stopping
-    private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3).add(DICE_STOP.multiply(4)).add(DURATION_ANIMATION);
+    private static final Duration DICE_ANIMATION_COMPLETE = DURATION_ANIMATION.add(DICE_STOP.multiply(4)); // Complete animation duration
+    private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3).add(DICE_ANIMATION_COMPLETE);
     private static final Duration TIME_TURN = Duration.seconds(
         90); // Total turn time in sec
     // Countdown timer constants and variables
@@ -655,4 +656,7 @@ public class TimeDiceComponent extends VBox {
         return DICE_RESULT_VIEW_DURATION.toMillis();
     }
 
+    public static double getDiceAnimationCompleteMilli() {
+        return DICE_ANIMATION_COMPLETE.toMillis();
+    }
 }
