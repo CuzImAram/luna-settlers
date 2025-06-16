@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
@@ -44,7 +45,6 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
-import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.TilePane;
@@ -92,8 +92,6 @@ public class GameLobbyControllerTest extends ControllerTest {
                 .getUserById(OWN_USER._id());
         doReturn(Observable.just(USER_2)).when(testComponent.userService())
                 .getUserById(USER_2._id());
-        doReturn(Observable.never()).when(testComponent.messagesRepository())
-                .getMessages(any(), any());
         // ensure ChatMessageComponent lookup of member colors succeeds
         doReturn(OWN_USER)
                 .when(testComponent.tokenProvider()).getCurrentUser();
@@ -104,8 +102,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(Observable.just(USER_2))
                 .when(testComponent.userService())
                 .getUserById(USER_2._id());
-        doReturn(Observable.never())
-                .when(testComponent.messagesRepository()).getMessages(any(), any());
         // The GameLobby related UI does not use the list directly, but underlying components such
         // as the BurgerMenu might call the UserService as well. Stub both repository and service
         // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
@@ -443,12 +439,6 @@ public class GameLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testChatInitialLoadAndWsEvents() {
-        Message m1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:00:00Z", "m1",
-                OWN_USER._id(), "Hello");
-        Message m2 = new Message("2021-01-01T12:01:00Z", "2021-01-01T12:01:00Z", "m2", USER_2._id(),
-                "World");
-        doReturn(Observable.just(List.of(m1, m2))).when(testComponent.messagesRepository())
-                .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject = BehaviorSubject.create();
         doReturn(chatSubject).when(testComponent.webSocketBus()).gameMessageEvents(any());
         interact(() -> {
@@ -456,8 +446,6 @@ public class GameLobbyControllerTest extends ControllerTest {
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().getFirst();
             // clear previous subscriptions and UI
             chatComp.subscriber.dispose();
-            ListView sp = (ListView) chatComp.lookup("#messageListView");
-            sp.getItems().clear();
             chatComp.onRender();
             chatComp.renderMessages();
         });
@@ -477,12 +465,6 @@ public class GameLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testChatWsUpdateAndDelete() {
-        Message m1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:00:00Z", "m1",
-                OWN_USER._id(), "Hello");
-        Message m2 = new Message("2021-01-01T12:01:00Z", "2021-01-01T12:01:00Z", "m2", USER_2._id(),
-                "World");
-        doReturn(Observable.just(List.of(m1, m2))).when(testComponent.messagesRepository())
-                .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject = BehaviorSubject.create();
         doReturn(chatSubject).when(testComponent.webSocketBus()).gameMessageEvents(any());
         interact(() -> {
@@ -490,8 +472,6 @@ public class GameLobbyControllerTest extends ControllerTest {
             ChatComponent chatComp = (ChatComponent) chatBox.getChildren().getFirst();
             // clear previous subscriptions and UI
             chatComp.subscriber.dispose();
-            ListView sp = (ListView) chatComp.lookup("#messageListView");
-            sp.getItems().clear();
             chatComp.onRender();
             chatComp.renderMessages();
         });
@@ -504,19 +484,14 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertTrue(lookup("#messageText").queryAll().stream()
                 .anyMatch(n -> ((Text) n).getText().equals("HelloUpdated")));
         // Delete message m2
-        chatSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.deleted", m2));
+        chatSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.deleted",
+            GAME_MESSAGE_2));
         waitForFxEvents();
         assertEquals(1, lookup("#messageText").queryAll().size());
     }
 
     @Test
     public void testChatSendMessage_ClearsFieldAndCallsService() {
-        doReturn(Observable.just(
-                new Message("2021-01-01T12:03:00Z", "2021-01-01T12:03:00Z", "m4", OWN_USER._id(),
-                        "Test Msg"))).when(testComponent.messagesRepository())
-                .createMessage("games", GAME_1._id(), new CreateMessageDto("Test Msg"));
-        doReturn(Observable.just(List.of())).when(testComponent.messagesRepository())
-                .getMessages("games", GAME_1._id());
         Subject<Event<Message>> chatSubject2 = BehaviorSubject.create();
         doReturn(chatSubject2).when(testComponent.webSocketBus()).gameMessageEvents(any());
         interact(() -> {

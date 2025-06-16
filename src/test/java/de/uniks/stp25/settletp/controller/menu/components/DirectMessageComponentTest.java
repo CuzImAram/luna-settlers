@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,7 +15,9 @@ import static org.mockito.Mockito.verify;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
-import io.reactivex.rxjava3.core.Observable;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.network.Event;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import javafx.application.Platform;
@@ -31,10 +35,8 @@ import org.junit.jupiter.api.Test;
 public class DirectMessageComponentTest extends ControllerTest {
 
     private DirectMessageComponent dmComponent;
-    private ObservableList<de.uniks.stp25.settletp.model.User> newMessages;
-    private Subject<de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message>> groupSubj;
-    private de.uniks.stp25.settletp.model.Message m1;
-    private de.uniks.stp25.settletp.model.Message m2;
+    private ObservableList<User> newMessages;
+    private Subject<Event<Message>> groupSubj;
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -44,21 +46,6 @@ public class DirectMessageComponentTest extends ControllerTest {
         stage.show();
 
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
-
-        // initial messages
-        this.m1 = new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
-            "2025-05-30T07:58:26.751Z", "m1", OWN_USER._id(), "Hi");
-        this.m2 = new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
-            "2025-05-30T07:58:26.751Z", "m2", USER_2._id(), "Hello");
-        doReturn(Observable.just(java.util.List.of(this.m1, this.m2)))
-            .when(testComponent.messagesRepository()).getMessages(eq("groups"), eq(GROUP_1._id()));
-
-        de.uniks.stp25.settletp.model.Message sent =
-            new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
-                "2025-05-30T07:58:26.751Z", "m3", OWN_USER._id(), "TestMsg");
-        doReturn(Observable.just(sent))
-            .when(testComponent.messagesRepository())
-            .createMessage(eq("groups"), eq(GROUP_1._id()), any());
 
         // Stub WebSocketBus for direct message events
         groupSubj = BehaviorSubject.create();
@@ -109,8 +96,8 @@ public class DirectMessageComponentTest extends ControllerTest {
     @Test
     public void testUpdateAndDeleteFlow() {
         // Update existing message m1
-        de.uniks.stp25.settletp.model.Message updated = new de.uniks.stp25.settletp.model.Message(
-            m1.createdAt(), m1.updatedAt(), m1._id(), m1.sender(), "UpdatedContent"
+        Message updated = new Message(
+            MESSAGE_1.createdAt(), MESSAGE_1.updatedAt(), MESSAGE_1._id(), MESSAGE_1.sender(), "UpdatedContent"
         );
         Platform.runLater(() ->
             groupSubj.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
@@ -126,7 +113,7 @@ public class DirectMessageComponentTest extends ControllerTest {
         // Delete existing message m2
         Platform.runLater(() ->
             groupSubj.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
-                "groups." + GROUP_1._id() + ".messages.deleted", m2
+                "groups." + GROUP_1._id() + ".messages.deleted", MESSAGE_2
             ))
         );
         waitForFxEvents();

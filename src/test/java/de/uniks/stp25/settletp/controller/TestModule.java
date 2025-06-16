@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.mocking.TestAuthRepository;
 import de.uniks.stp25.settletp.mocking.TestGameMembersRepository;
 import de.uniks.stp25.settletp.mocking.TestGamesRepository;
 import de.uniks.stp25.settletp.mocking.TestGroupsRepository;
+import de.uniks.stp25.settletp.mocking.TestMessagesRepository;
 import de.uniks.stp25.settletp.mocking.TestUserRepository;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
@@ -101,7 +102,7 @@ public class TestModule {
     @Provides
     @Singleton
     MessagesRepository messagesRepository() {
-        return mock(MessagesRepository.class);
+        return spy(TestMessagesRepository.class);
     }
 
     @Provides

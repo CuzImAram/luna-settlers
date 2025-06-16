@@ -48,9 +48,9 @@ public interface TestComponent extends MainComponent {
     UserRepository userRepository();
 
     GamesRepository gamesRepository();
-    //TODO:
-    GameMembersRepository gameMembersRepository();
 
+    GameMembersRepository gameMembersRepository();
+    //TODO:
     MessagesRepository messagesRepository();
 
     PioneersRepository pioneersRepository();

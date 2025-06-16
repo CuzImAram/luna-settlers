@@ -485,20 +485,6 @@ public class MainLobbyControllerTest extends ControllerTest {
                 .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
         doReturn(Observable.just(List.of(acceptedFriend)))
                 .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        // Stub initial messages
-        Message m1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:01:00Z", "m1",
-                OWN_USER._id(), "Msg1");
-        Message m2 = new Message("2021-01-01T12:02:00Z", "2021-01-01T12:03:00Z", "m2",
-                USER_2._id(), "Msg2");
-        doReturn(Observable.just(List.of(m1, m2)))
-                .when(testComponent.messagesRepository()).getMessages("groups", GROUP_1._id());
-        // Stub send
-        Message sent = new Message("2021-01-01T12:04:00Z", "2021-01-01T12:04:00Z", "m3",
-                OWN_USER._id(), "TestMsg");
-        doReturn(Observable.just(sent))
-                .when(testComponent.messagesRepository()).createMessage(
-                        eq("groups"), eq(GROUP_1._id()), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
-                );
         // WS subject
         Subject<Event<Message>> groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)
