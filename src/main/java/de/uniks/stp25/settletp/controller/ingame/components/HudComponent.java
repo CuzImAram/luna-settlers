@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import io.reactivex.rxjava3.core.Scheduler;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javafx.animation.PauseTransition;
@@ -216,15 +217,19 @@ public class HudComponent extends HBox {
         Platform.runLater(() -> {
             if (player != null && player.resources() != null
                 && player.remainingBuildings() != null) {
-                Map<Resources, Integer> res = player.resources();
+                Map<Resources, Integer> newResources = player.resources();
                 Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
 
-                resourceHeliumLabel.setText(String.valueOf(res.getOrDefault(Resources.ORE, 0)));
-                resourceBiofiberLabel.setText(String.valueOf(res.getOrDefault(Resources.WOOL, 0)));
+                resourceHeliumLabel.setText(
+                    String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
+                resourceBiofiberLabel.setText(
+                    String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
                 resourceCarbonfiberLabel.setText(
-                    String.valueOf(res.getOrDefault(Resources.LUMBER, 0)));
-                resourceAlloysLabel.setText(String.valueOf(res.getOrDefault(Resources.BRICK, 0)));
-                resourceFoodLabel.setText(String.valueOf(res.getOrDefault(Resources.GRAIN, 0)));
+                    String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
+                resourceAlloysLabel.setText(
+                    String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
+                resourceFoodLabel.setText(
+                    String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
 
                 structureHyperlaneLabel.setText(
                     String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
@@ -232,6 +237,53 @@ public class HudComponent extends HBox {
                     String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
                 structureStarbaseLabel.setText(
                     String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
+
+                // Show resource change tooltips
+                if (previousResources != null) {
+                    checkAndShowChangeTooltip(resourceHeliumLabel,
+                        newResources.getOrDefault(Resources.ORE, 0),
+                        previousResources.getOrDefault(Resources.ORE, 0));
+                    checkAndShowChangeTooltip(resourceBiofiberLabel,
+                        newResources.getOrDefault(Resources.WOOL, 0),
+                        previousResources.getOrDefault(Resources.WOOL, 0));
+                    checkAndShowChangeTooltip(resourceCarbonfiberLabel,
+                        newResources.getOrDefault(Resources.LUMBER, 0),
+                        previousResources.getOrDefault(Resources.LUMBER, 0));
+                    checkAndShowChangeTooltip(resourceAlloysLabel,
+                        newResources.getOrDefault(Resources.BRICK, 0),
+                        previousResources.getOrDefault(Resources.BRICK, 0));
+                    checkAndShowChangeTooltip(resourceFoodLabel,
+                        newResources.getOrDefault(Resources.GRAIN, 0),
+                        previousResources.getOrDefault(Resources.GRAIN, 0));
+                }
+                // Show structure change tooltips
+                if (previousBuildings != null) {
+                    checkAndShowChangeTooltip(structureHyperlaneLabel,
+                        buildings.getOrDefault(BuildingEnum.ROAD, 0),
+                        previousBuildings.getOrDefault(BuildingEnum.ROAD, 0));
+                    checkAndShowChangeTooltip(structureOutpostLabel,
+                        buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0),
+                        previousBuildings.getOrDefault(BuildingEnum.SETTLEMENT, 0));
+                    checkAndShowChangeTooltip(structureStarbaseLabel,
+                        buildings.getOrDefault(BuildingEnum.CITY, 0),
+                        previousBuildings.getOrDefault(BuildingEnum.CITY, 0));
+                }
+
+                // After updating main HUD, refresh tooltip styles
+                if (outpostTooltip != null) {
+                    updateTooltipResourceStyles(outpostTooltip, player);
+                }
+                if (hyperlaneTooltip != null) {
+                    updateTooltipResourceStyles(hyperlaneTooltip, player);
+                }
+                if (starbaseTooltip != null) {
+                    updateTooltipResourceStyles(starbaseTooltip, player);
+                }
+
+                // Update previous resources and buildings
+                previousResources = new HashMap<>(newResources);
+                previousBuildings = new HashMap<>(buildings);
+
             } else {
                 // Set to "0" if player or their data is null
                 resourceHeliumLabel.setText("0");
