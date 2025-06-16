@@ -280,7 +280,10 @@ public class ActiveGameCache {
                         logger.info("AGC", "got moveEvent " + moveEvent.event());
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
-                            this.lastRoll.set(moveEvent.data().roll());
+                            if(moveEvent.data().roll() != 0) {
+                                this.lastRoll.set(moveEvent.data().roll());
+                                System.out.println(this.lastRoll.get());
+                            }
                         }
                     },
                     throwable -> logger.error(
