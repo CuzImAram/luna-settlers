@@ -1,5 +1,9 @@
 package de.uniks.stp25.settletp.mocking;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.ACCEPTED;
+import static de.uniks.stp25.settletp.controller.TestConstants.PENDING;
+import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
+
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.dto.UpdateFriendDto;
 import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
@@ -10,7 +14,11 @@ public class TestFriendsRepository implements FriendsRepository {
 
     @Override
     public Observable<List<Friend>> getFriends(String from, String status) {
-        return null;
+        if(status.equals("pending"))
+            return success(List.of(PENDING));
+        if(status.equals("accepted"))
+            return success(List.of(ACCEPTED));
+        return Observable.never();
     }
 
     @Override

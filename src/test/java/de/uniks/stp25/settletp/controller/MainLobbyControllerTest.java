@@ -4,6 +4,7 @@ import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_3;
 import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PENDING;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -78,8 +79,6 @@ public class MainLobbyControllerTest extends ControllerTest {
         // stubbing required here.
         doReturn(OWN_USER)
                 .when(testComponent.tokenProvider()).getCurrentUser();
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), any());
         // -----------------------------------------------------------------------------------------
 
         // -----------------------------------------------------------------------------------------
@@ -274,15 +273,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     @Test
     public void testFriendListPendingToAccepted() throws Exception {
         // Stub initial pending request only
-        Friend pending = new Friend(
-                "0", "0", "fid1",
-                USER_2._id(), OWN_USER._id(), "requested"
-        );
-        doReturn(Observable.just(List.of(pending)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        doReturn(Observable.just(List.of(pending)))
+        doReturn(Observable.just(List.of(PENDING)))
                 .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
         doReturn(Observable.just(List.of()))
                 .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
@@ -313,8 +304,8 @@ public class MainLobbyControllerTest extends ControllerTest {
                 .anyMatch(u -> u._id().equals(USER_2._id())));
         // Simulate WS update event: accepted
         Friend accepted = new Friend(
-                pending.createdAt(), pending.updatedAt(), pending._id(),
-                pending.from(), pending.to(), "accepted"
+                PENDING.createdAt(), PENDING.updatedAt(), PENDING._id(),
+                PENDING.from(), PENDING.to(), "accepted"
         );
         friendsSubject.onNext(new Event<>(
                 "users." + OWN_USER._id() + ".friends.updated", accepted
@@ -326,18 +317,9 @@ public class MainLobbyControllerTest extends ControllerTest {
         assertTrue(flc.friendsList.getItems().stream()
                 .anyMatch(u -> u._id().equals(USER_2._id())));
     }
-
+//TODO
     @Test
     public void testFriendListSearchFiltering() throws Exception {
-        // Stub no friends, so only non-friends present
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                     .filter(c -> c instanceof BurgerMenuComponent)
@@ -375,10 +357,6 @@ public class MainLobbyControllerTest extends ControllerTest {
                 "c1", "u1", "f1",
                 OWN_USER._id(), USER_2._id(), "accepted"
         );
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(accepted)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
         // keep service in sync with repository
         doReturn(Observable.just(List.of()))
                 .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
@@ -465,26 +443,6 @@ public class MainLobbyControllerTest extends ControllerTest {
     @Disabled("too complicated")
     @Test
     public void testDirectMessageOpenCloseAndMessaging() throws Exception {
-        // Stub friends for direct messaging
-        de.uniks.stp25.settletp.model.Friend acceptedFriend =
-                new de.uniks.stp25.settletp.model.Friend(
-                        "0", "0", "fid1",
-                        OWN_USER._id(), USER_2._id(), "accepted"
-                );
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(acceptedFriend)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        // Stub friends for direct messaging: one accepted friend USER_2, no pending
-        acceptedFriend =
-                new de.uniks.stp25.settletp.model.Friend(
-                        "0", "0", "fid1",
-                        OWN_USER._id(), USER_2._id(), "accepted"
-                );
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(acceptedFriend)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
         // WS subject
         Subject<Event<Message>> groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)

@@ -107,9 +107,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         // subscriptions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))
                 .when(testComponent.userService()).getUsers();
-        doReturn(Observable.never())
-                .when(testComponent.friendsRepository()).getFriends(any(), any());
-
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject)
                 .when(testComponent.webSocketBus())
@@ -142,9 +139,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         // subscriptions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2))).when(testComponent.userService())
                 .getUsers();
-        doReturn(Observable.never()).when(testComponent.friendsRepository())
-                .getFriends(any(), any());
-
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject).when(testComponent.webSocketBus())
                 .gameEvents(any(java.util.function.Predicate.class));

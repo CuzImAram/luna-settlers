@@ -91,13 +91,14 @@ public class TestConstants {
         "#FF0000"
     );
 
-    public static final Member GAME_1_MEMBER_3 = new Member(
-        "0",
-        "0",
-        GAME_1._id(),
-        "3",
-        false,
-        "#FF0000"
+    public static final Friend PENDING = new Friend(
+        "0", "0", "fid1",
+        USER_2._id(), OWN_USER._id(), "requested"
+    );
+
+    public static final Friend ACCEPTED = new Friend(
+        "c1", "u1", "f1",
+        OWN_USER._id(), USER_2._id(), "accepted"
     );
 
 }

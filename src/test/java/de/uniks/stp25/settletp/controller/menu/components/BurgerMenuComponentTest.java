@@ -21,6 +21,7 @@ import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.Collections;
 import javafx.application.Platform;
+import javafx.scene.control.Button;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -76,15 +77,6 @@ public class BurgerMenuComponentTest extends ControllerTest {
         doReturn(Observable.just(Collections.<Friend>emptyList()))
             .when(testComponent.friendsService())
             .getFriends(eq(OWN_USER._id()), eq("accepted"));
-
-        // Preserve older repository stubs for potential direct usages
-        doReturn(Observable.just(Collections.<Friend>emptyList()))
-            .when(testComponent.friendsRepository())
-            .getFriends(eq(OWN_USER._id()), eq("requested"));
-
-        doReturn(Observable.just(Collections.<Friend>emptyList()))
-            .when(testComponent.friendsRepository())
-            .getFriends(eq(OWN_USER._id()), eq("accepted"));
         // stub websocket bus streams used by BurgerMenuComponent
 
         Subject<Event<Friend>> friendWs = BehaviorSubject.create();
@@ -103,7 +95,7 @@ public class BurgerMenuComponentTest extends ControllerTest {
             .userEvents(any());
 
         // initialize and render burger menu component standalone
-        javafx.scene.control.Button menuButton = new javafx.scene.control.Button();
+        Button menuButton = new Button();
         burger = app.initAndRender(
             // use main lobby controller's provider for BurgerMenuComponent
             testComponent.mainLobbyController().get().burgerMenuComponentProvider.get(),
