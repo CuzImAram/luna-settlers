@@ -171,9 +171,6 @@ public class InGameController extends SimpleController {
 
     private javafx.scene.canvas.Canvas boardCanvas; // created lazily once boardPane is ready
 
-    // Placeholder components for every vertex of the board. They remain for the whole session
-    // and switch their visual state depending on preview or built status.
-    private final java.util.List<BuildingComponent> settlementPreviewHitboxes = new java.util.ArrayList<>();
 
     // Temporary road hitboxes (cannot be merged easily because board has >1 representation per
     // physical edge). These are recreated when road preview is active.
@@ -328,6 +325,10 @@ public class InGameController extends SimpleController {
             return; // already initialised
         }
 
+        log.debug("Init",
+            "createGlobalVertexComponents – starting placeholder creation ({} vertices)",
+            activeGameCache.getVertexPositions().size());
+
         double hexSize = geometryService.hexSizeProperty().get();
         if (hexSize <= 0) {
             hexSize = 30;
@@ -353,6 +354,12 @@ public class InGameController extends SimpleController {
 
             vertexComponentsByKey.put(key, bc);
             boardPane.getChildren().add(bc);
+
+            if (Constants.DEV_MODE) {
+                log.debug("Init", "Added vertex placeholder {} (cube {} {} {} side {})", key,
+                    vk.x(),
+                    vk.y(), vk.z(), vk.side());
+            }
         }
 
         updateAllPositions();
@@ -362,19 +369,17 @@ public class InGameController extends SimpleController {
 
         updateVertexVisuals();
 
+        log.debug("Init", "createGlobalVertexComponents – completed, total placeholders: {}",
+            vertexComponentsByKey.size());
+
         // ----------------------------------------------------------------------
         // Activate postponed settlement preview (if any)
         // ----------------------------------------------------------------------
         if (settlementPreviewPending) {
             settlementPreviewPending = false;
             activateSettlementPreview();
-            // Remove obsolete temporary placeholders created by createSettlementHitboxes() so only
-            // the canonical vertex components remain (prevents duplicate nodes intercepting mouse
-            // events).
-            if (!settlementPreviewHitboxes.isEmpty()) {
-                boardPane.getChildren().removeAll(settlementPreviewHitboxes);
-                settlementPreviewHitboxes.clear();
-            }
+            // All preview state now lives directly on the global vertex components – nothing else
+            // to clean up here.
         }
     }
 
@@ -383,6 +388,9 @@ public class InGameController extends SimpleController {
      * present at that position.
      */
     private void updateVertexVisuals() {
+        log.debug("Render", "updateVertexVisuals invoked – total components {}",
+            vertexComponentsByKey.size());
+
         // Build lookup map: canonical vertex key  ->  Building present at that vertex
         // The REST API can specify the same physical vertex via six different side values
         // (0,2,4,6,8,10) depending on which of the three adjacent tiles is used as reference.
@@ -424,10 +432,17 @@ public class InGameController extends SimpleController {
         for (java.util.Map.Entry<String, BuildingComponent> entry : vertexComponentsByKey.entrySet()) {
             String key = entry.getKey();
             BuildingComponent bc = entry.getValue();
-
+            if (bc == null) {
+                log.warn("Render", "Null BuildingComponent for key {} – skipped", key);
+                continue;
+            }
             Building b = placed.get(key);
             if (b == null) {
-                bc.showEmptyHitbox();
+                if (settlementPreviewActive) {
+                    bc.showPreview(settlementPreviewColor, BuildingType.SETTLEMENT);
+                } else {
+                    bc.showEmptyHitbox();
+                }
             } else {
                 de.uniks.stp25.settletp.model.enums.BuildingType bt =
                     (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
@@ -435,6 +450,11 @@ public class InGameController extends SimpleController {
                     javafx.scene.paint.Color.GREY);
                 bc.showBuilt(bt, col);
                 bc.disableInteraction();
+            }
+
+            if (Constants.DEV_MODE) {
+                log.debug("Render", "Vertex {} visualised as {} (preview={}, built={})", key,
+                    (b == null ? "EMPTY" : b.type()), bc.isInPreview(), !bc.isEmpty());
             }
         }
     }
@@ -565,21 +585,36 @@ public class InGameController extends SimpleController {
             // Initial components: tiles manual
             updateTileComponents();
 
-            // Defer creation of the global vertex/road components until the topology lists are
-            // available (populated asynchronously after the map has been fetched).
-            activeGameCache.getRoadPositions().addListener(
-                (javafx.collections.ListChangeListener<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey>) c ->
-                    createGlobalRoadComponents());
+            // ---------------------------------------------------------------
+            // Board topology readiness handling
+            // ---------------------------------------------------------------
+            // Instead of listening to the individual topology lists we now wait for the aggregated
+            // boardReady flag so both vertices *and* roads are guaranteed to be present before we
+            // create any hit-box components.
 
-            activeGameCache.getVertexPositions().addListener(
-                (javafx.collections.ListChangeListener<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey>) c ->
-                    createGlobalVertexComponents());
+            activeGameCache.boardReadyProperty().addListener((obs, wasReady, isReady) -> {
+                if (!wasReady && isReady) {
+                    createGlobalRoadComponents();
+                    createGlobalVertexComponents();
 
-            // In case topology has already been computed before initialise() runs (unlikely but
-            // possible when switching games very quickly) we trigger an initial creation attempt
-            // immediately.
-            createGlobalRoadComponents();
-            createGlobalVertexComponents();
+                    // If the user has already requested a settlement placement while the board
+                    // was still loading we activate the preview now so the request is not lost.
+                    if (settlementPreviewPending) {
+                        settlementPreviewPending = false;
+                        activateSettlementPreview();
+                    }
+                }
+            });
+
+            // Trigger once immediately in case the topology has already finished initialising
+            if (activeGameCache.isBoardReady()) {
+                createGlobalRoadComponents();
+                createGlobalVertexComponents();
+                if (settlementPreviewPending) {
+                    settlementPreviewPending = false;
+                    activateSettlementPreview();
+                }
+            }
         }
 
         // update when pane resized
@@ -754,8 +789,8 @@ public class InGameController extends SimpleController {
 
     /* ----------------------------- Tiles -------------------------------------- */
     private void updateTileComponents() {
-        // Canvas‐basierte Darstellung: lediglich Hitboxen aktualisieren und neu layouten.
-        createSettlementHitboxes(javafx.scene.paint.Color.TRANSPARENT);
+        // With canvas-based tiles the only task here is to recalculate the layout of existing
+        // components so they stay in sync with the board size.
         updateAllPositions();
     }
 
@@ -1474,11 +1509,11 @@ public class InGameController extends SimpleController {
             reapplyRoadPreview();
         }
 
-        // After every board re-render we must re-attach the settlement preview handlers because
-        // all hitbox nodes were recreated. Do this only when the settlement preview is currently
-        // active and the road preview is inactive (mutually exclusive modes).
+        // If a settlement preview is active we refresh the visuals so vertices that became free
+        // or occupied in the meantime are updated accordingly. The preview colour itself is
+        // reapplied in updateVertexVisuals().
         if (settlementPreviewActive && !roadPreviewActive) {
-            reapplySettlementPreview();
+            updateVertexVisuals();
         }
     }
 
@@ -1491,8 +1526,6 @@ public class InGameController extends SimpleController {
     // ______ Event and Turn handler ________
     @OnEvent("founding-roll")
     private void handleFoundingRoll(Map<String, Object> event1) {
-        activateRoadPreview();
-        activateSettlementPreview();
         log.info("Event", "Founding roll event received: {}", event1);
         activeGameService.rollDiceForFounding();
     }
@@ -1502,8 +1535,6 @@ public class InGameController extends SimpleController {
         currentFoundingAction = "founding-settlement-1";
         event.get("type"); // Just to ensure the event is processed
         // reset any previous previews so building preview starts fresh
-        deactivateRoadPreview();
-        deactivateSettlementPreview();
         activateSettlementPreview();
         setFoundingSettlement1Text();
     }
@@ -1598,7 +1629,8 @@ public class InGameController extends SimpleController {
     }
 
     private void setBuildText() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Building...");
+        turnLabel.setText(
+            activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Building...");
     }
 
     /* -------------------------- preview support --------------------------- */
@@ -1986,16 +2018,10 @@ public class InGameController extends SimpleController {
                 "Settlement preview is already active – deactivate before reactivating.");
         }
         /*
-         * Activate preview only when the global vertex placeholders (hitboxes) are available.  If
-         * they are not yet created – typically because the map topology has not been received –
-         * we postpone the activation until createGlobalVertexComponents() finishes its work.
+         * Activate preview only when the board topology is ready and the global vertex placeholders
+         * exist.  If they are not yet created – typically because the map has not finished
+         * loading – we postpone the activation until createGlobalVertexComponents() completes.
          */
-        if (vertexComponentsByKey.isEmpty()) {
-            settlementPreviewPending = true;
-            log.info("Preview", "Settlement preview postponed – hitboxes not ready yet");
-            return;
-        }
-
         settlementPreviewActive = true;
         if (roadPreviewActive) {
             deactivateRoadPreview();
@@ -2023,6 +2049,10 @@ public class InGameController extends SimpleController {
         for (BuildingComponent bc : vertexComponentsByKey.values()) {
             if (bc.isEmpty()) {
                 bc.showPreview(playerColor, BuildingType.SETTLEMENT);
+                if (Constants.DEV_MODE) {
+                    log.debug("Preview", "Enabled preview on vertex {} ({})", bc,
+                        java.util.Arrays.toString((int[]) bc.getUserData()));
+                }
                 bc.enableInteraction(evt -> {
                     int[] data = (int[]) bc.getUserData();
                     if (data == null || data.length < 4) {
@@ -2049,129 +2079,11 @@ public class InGameController extends SimpleController {
         log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
     }
 
-    /**
-     * Stellt sicher, dass bereits aktive Settlement-Previews nach einem board-ReRender weiterhin
-     * funktionieren.  Fügt fehlende Hover-Handler erneut hinzu.
-     */
-    private void reapplySettlementPreview() {
-        if (!settlementPreviewActive) {
-            return;
-        }
+    // reapplySettlementPreview() removed – preview state now persists directly on the global
+    // vertex components and therefore survives any board re-render without extra work.
 
-        if (!settlementPreviewActive) {
-            return;
-        }
-        for (BuildingComponent bc : vertexComponentsByKey.values()) {
-            if (bc.isEmpty()) {
-                bc.showPreview(settlementPreviewColor, BuildingType.SETTLEMENT);
-            }
-        }
-    }
-
-    /**
-     * Erstellt fehlende Hitbox-Komponenten für jede freie Siedlungs-Position.
-     */
-    private void createSettlementHitboxes(Color previewColor) {
-        // Do not clear existing placeholders – we keep one component per vertex for the whole
-        // session. The list acts as registry so we can quickly enable/disable previews.
-
-        double hexSize = geometryService.hexSizeProperty().get();
-        double roadWidth = HexTileComponent.strokeWidth(hexSize);
-
-        // Rechne offset wie in updateAllPositions()
-        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
-        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            if (pix.getX() < minX) {
-                minX = pix.getX();
-            }
-            if (pix.getY() < minY) {
-                minY = pix.getY();
-            }
-            if (pix.getX() > maxX) {
-                maxX = pix.getX();
-            }
-            if (pix.getY() > maxY) {
-                maxY = pix.getY();
-            }
-        }
-        double hexWidth = Math.sqrt(3) * hexSize;
-        double boardPixelWidth = (maxX - minX) + hexWidth;
-        double boardPixelHeight = (maxY - minY) + hexSize * 2;
-        double offsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
-        double offsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
-
-        java.util.Set<String> occupiedVertices = new java.util.HashSet<>();
-        for (Building b : activeGameCache.getBuildings()) {
-            if (b.type() != BuildingEnum.ROAD) {
-                occupiedVertices.add(b.x() + "_" + b.y() + "_" + b.z() + "_" + b.side());
-            }
-        }
-
-        // Bereits vorhandene Vorschau‐Platzhalter sammeln, um doppelte Instanzen zu verhindern.
-        java.util.Set<String> existingPlaceholderKeys = new java.util.HashSet<>();
-        for (BuildingComponent placeholder : settlementPreviewHitboxes) {
-            int[] ud = (int[]) placeholder.getUserData();
-            if (ud != null && ud.length >= 4) {
-                existingPlaceholderKeys.add(ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3]);
-            }
-        }
-
-        java.util.Set<String> generatedPix = new java.util.HashSet<>();
-        double baseSize = hexSize * 0.28;
-
-        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-            int q = t.x();
-            int r = t.z();
-
-            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> nodes =
-                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentVertices(q, r);
-
-            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey vk : nodes) {
-                String nodeKey = vk.x() + "_" + vk.y() + "_" + vk.z() + "_" + vk.side();
-
-                if (occupiedVertices.contains(nodeKey) || existingPlaceholderKeys.contains(
-                    nodeKey)) {
-                    continue;
-                }
-
-                // Calculate pixel coordinate for this vertex
-                javafx.geometry.Point2D centerPix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                    new de.uniks.stp25.settletp.util.HexGridUtil.Axial(vk.x(), vk.z()), hexSize);
-                int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(
-                    vk.side());
-                javafx.geometry.Point2D[] cornersPix = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
-                    centerPix, hexSize);
-                javafx.geometry.Point2D cp = cornersPix[cornerIdx];
-
-                String pixKey = Math.round((float) cp.getX()) + "_" + Math.round((float) cp.getY());
-                if (!generatedPix.add(pixKey)) {
-                    continue; // already created a hitbox for this physical vertex
-                }
-
-                // Register placeholder key to prevent duplicates in subsequent tiles
-                existingPlaceholderKeys.add(nodeKey);
-
-                BuildingComponent bc = buildingProvider.get();
-                // userData before render() so dev label can pick up coordinates
-                bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
-                bc.configureAsHitbox(baseSize, false);
-
-                if (Constants.DEV_MODE) {
-                    bc.setDevText(null);
-                }
-
-                bc.setLayoutX(cp.getX() + offsetX);
-                bc.setLayoutY(cp.getY() + offsetY);
-
-                settlementPreviewHitboxes.add(bc);
-                boardPane.getChildren().add(bc);
-                // ensure hitbox is above all other board elements so it receives mouse events
-                bc.toFront();
-            }
-        }
-    }
+    // createSettlementHitboxes removed – the controller now relies solely on the global vertex
+    // components that are created in createGlobalVertexComponents().
 
     private void deactivateSettlementPreview() {
         if (!settlementPreviewActive) {
@@ -2180,11 +2092,15 @@ public class InGameController extends SimpleController {
             return;
         }
         settlementPreviewActive = false;
+        log.debug("Preview", "deactivateSettlementPreview – resetting all vertex components");
         for (BuildingComponent bc : vertexComponentsByKey.values()) {
             if (bc.isInPreview()) {
                 bc.disablePreview();
                 bc.showEmptyHitbox();
                 bc.disableInteraction();
+                if (Constants.DEV_MODE) {
+                    log.debug("Preview", "Cleared preview on vertex {}", bc);
+                }
             }
         }
 

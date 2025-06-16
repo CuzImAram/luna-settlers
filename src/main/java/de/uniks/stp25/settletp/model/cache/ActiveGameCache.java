@@ -73,6 +73,20 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
 
+    // -----------------------------------------------------------------------------------------
+    // Board readiness flag – see field declaration below.
+
+    /* ---------------------------------------------------- readiness flag -------------------- */
+    /**
+     * Boolean property that becomes {@code true} once the map (including its tiles) has finished
+     * loading <em>and</em> the board topology (vertices & roads) has been computed.  UI controllers
+     * should only start interactive logic (e.g. previews) after this flag switched to {@code true}.
+     * The property switches back to {@code false} whenever the cache is cleaned (e.g. when the user
+     * leaves the game).
+     */
+    private final javafx.beans.property.BooleanProperty boardReady =
+        new javafx.beans.property.SimpleBooleanProperty(false);
+
     /* -----------------------------------------------------------------------------
      *  Pre-computed board topology
      * -------------------------------------------------------------------------- */
@@ -180,12 +194,6 @@ public class ActiveGameCache {
                     )
                 )
         );
-        for (Player p : this.players) {
-            if (p.userId().equals(tokenProvider.getCurrentUser()._id())) {
-                this.ownPlayer.set(p);
-                logger.info("AGC", "Own player set in active game cache: {}", p);
-            }
-        }
         setWebSocketConnection();
     }
 
@@ -668,6 +676,18 @@ public class ActiveGameCache {
         return gameId;
     }
 
+    // -----------------------------------------------------------------------------------------
+    // Board readiness property
+    // -----------------------------------------------------------------------------------------
+
+    public javafx.beans.property.ReadOnlyBooleanProperty boardReadyProperty() {
+        return boardReady;
+    }
+
+    public boolean isBoardReady() {
+        return boardReady.get();
+    }
+
     /**
      * Cleans the cache by resetting all properties and clearing all lists and maps. Disposes of all
      * active subscriptions.
@@ -687,6 +707,8 @@ public class ActiveGameCache {
 
         vertexPositions.clear();
         roadPositions.clear();
+
+        boardReady.set(false);
 
         // Clear resource data
         if (outpostResourcesCache != null) {
@@ -822,6 +844,9 @@ public class ActiveGameCache {
         // Update observable lists atomically so listeners receive proper change events.
         vertexPositions.setAll(newVertices);
         roadPositions.setAll(newRoads);
+
+        // Signal that the board is now fully described and ready for interaction
+        boardReady.set(!vertexPositions.isEmpty() && !roadPositions.isEmpty());
     }
 
     /**
