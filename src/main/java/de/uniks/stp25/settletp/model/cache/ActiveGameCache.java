@@ -18,6 +18,7 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -256,7 +257,8 @@ public class ActiveGameCache {
                                 logger.warn("AGC", "Fetched user for id {} is null", p.userId());
                             }
                         } catch (Exception e) {
-                            logger.error("AGC", "Error fetching user {} for new player", p.userId(), e);
+                            logger.error("AGC", "Error fetching user {} for new player", p.userId(),
+                                e);
                         }
                         updateCurrentPlayer();
                     }
@@ -543,8 +545,8 @@ public class ActiveGameCache {
      * must
      * <em>not</em> modify its content.
      */
-    public ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> getVertexPositions() {
-        return javafx.collections.FXCollections.unmodifiableObservableList(vertexPositions);
+    public ObservableList<VertexKey> getVertexPositions() {
+        return FXCollections.unmodifiableObservableList(vertexPositions);
     }
 
     /**
@@ -552,7 +554,7 @@ public class ActiveGameCache {
      * map.
      */
     public ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> getRoadPositions() {
-        return javafx.collections.FXCollections.unmodifiableObservableList(roadPositions);
+        return FXCollections.unmodifiableObservableList(roadPositions);
     }
 
     public ObjectProperty<Map> getMap() {

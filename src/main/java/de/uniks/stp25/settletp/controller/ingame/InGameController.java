@@ -361,18 +361,15 @@ public class InGameController extends SimpleController {
 
         updateVertexVisuals();
 
-        // If the player has already triggered the settlement-placement mode before the board
-        // topology (and therefore the global vertex components) was available, the preview
-        // activation in {@link #activateSettlementPreview()} could not attach any hover/click
-        // handlers because {@code vertexComponentsByKey} was still empty.  Now that the
-        // placeholders have finally been created we need to (re-)apply the preview so the
-        // hitboxes become interactive immediately without requiring an additional renderBoard()
-        // cycle or a manual mode toggle by the user.
-        if (settlementPreviewActive && !roadPreviewActive) {
-            reapplySettlementPreview();
-            // Remove obsolete temporary hitboxes created by createSettlementHitboxes() to prevent
-            // duplicate invisible nodes that could intercept mouse events. These placeholders were
-            // only intended as a fallback while the canonical vertex list was still unavailable.
+        // ----------------------------------------------------------------------
+        // Activate postponed settlement preview (if any)
+        // ----------------------------------------------------------------------
+        if (settlementPreviewPending) {
+            settlementPreviewPending = false;
+            activateSettlementPreview();
+            // Remove obsolete temporary placeholders created by createSettlementHitboxes() so only
+            // the canonical vertex components remain (prevents duplicate nodes intercepting mouse
+            // events).
             if (!settlementPreviewHitboxes.isEmpty()) {
                 boardPane.getChildren().removeAll(settlementPreviewHitboxes);
                 settlementPreviewHitboxes.clear();
@@ -1578,6 +1575,13 @@ public class InGameController extends SimpleController {
     /* -------------------------- preview support --------------------------- */
     private boolean roadPreviewActive = false;
     private boolean settlementPreviewActive = false;
+    /**
+     * Set when the user triggers the settlement founding action <em>before</em> the map topology
+     * (and thus the global vertex hitboxes) is ready.  The preview activation is postponed and
+     * executed automatically once createGlobalVertexComponents() has finished creating the
+     * placeholders.
+     */
+    private boolean settlementPreviewPending = false;
 
     /* ------------------------------------------------ geometry helper ----------------------------- */
 
@@ -2141,6 +2145,8 @@ public class InGameController extends SimpleController {
 
     private void deactivateSettlementPreview() {
         if (!settlementPreviewActive) {
+            // even if not yet active, cancel any pending activation request
+            settlementPreviewPending = false;
             return;
         }
         settlementPreviewActive = false;
