@@ -4,7 +4,6 @@ import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 
@@ -21,7 +20,7 @@ import org.fulib.fx.annotation.param.Param;
 import javax.inject.Inject;
 import java.util.Map;
 
-@Component(view = "EventMessageComponent. fxml")
+@Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
     @FXML
     public Label eventLabel;
@@ -81,7 +80,7 @@ public class EventMessageComponent extends VBox {
                 String currentPlayerID = currentGameState.expectedMoves().getFirst().players().getFirst();
                 Player currentPlayer = activeGameService.getPlayerByID(currentPlayerID);
 
-                updateResourcesAndStructures(currentPlayer);
+                getResourcesSettlement(currentPlayer);
             }
             case "roll" -> {
                 eventLabel.setText(playerName + " placed their second \n Hyperlane.");
@@ -90,7 +89,8 @@ public class EventMessageComponent extends VBox {
         }
     }
 
-    private void updateResourcesAndStructures(Player player) {
+    // Updates the received ressources
+    private void getResourcesSettlement(Player player) {
         Platform.runLater(() -> {
                     if (player != null && player.resources() != null && player.remainingBuildings() != null) {
                         Map<Resources, Integer> newResources = player.resources();
