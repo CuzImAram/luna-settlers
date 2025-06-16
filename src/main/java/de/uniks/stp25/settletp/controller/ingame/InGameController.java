@@ -18,6 +18,7 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
@@ -208,6 +209,9 @@ public class InGameController extends SimpleController {
 
                 RoadComponent rc = roadProvider.get();
 
+                // Store cube coordinates + side so updateAllPositions can reposition via userData
+                rc.setUserData(new int[]{rk.x(), rk.y(), rk.z(), rk.side()});
+
                 int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
                     rk.side(), rk.x(), rk.y(), rk.z());
                 double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(
@@ -215,8 +219,10 @@ public class InGameController extends SimpleController {
 
                 rc.configureAsHitbox(roadLen, roadWidth, orientation, false);
 
-                // Store cube coordinates + side so updateAllPositions can reposition via userData
-                rc.setUserData(new int[]{rk.x(), rk.y(), rk.z(), rk.side()});
+                // Re-render so DEV label picks up userData coordinates
+                if (Constants.DEV_MODE) {
+                    rc.setDevText(null); // triggers render()
+                }
 
                 roadComponentsByKey.put(canonKey, rc);
                 boardPane.getChildren().add(rc);
@@ -339,8 +345,13 @@ public class InGameController extends SimpleController {
             }
 
             BuildingComponent bc = buildingProvider.get();
-            bc.configureAsHitbox(baseSize, false);
+            // Store userData first so dev label can access coordinates during render()
             bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
+            bc.configureAsHitbox(baseSize, false);
+
+            if (Constants.DEV_MODE) {
+                bc.setDevText(null);
+            }
 
             vertexComponentsByKey.put(key, bc);
             settlementPreviewHitboxes.add(bc);
@@ -994,6 +1005,18 @@ public class InGameController extends SimpleController {
                 gc.setStroke(javafx.scene.paint.Color.BLACK);
                 gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
             }
+
+            /* ----------------------------------------------------
+             * Developer coordinate label (tile axial coordinates)
+             * -------------------------------------------------- */
+            if (Constants.DEV_MODE) {
+                String label = String.format("T(%d,%d)", t.x(), t.z());
+                gc.setFill(javafx.scene.paint.Color.WHITE);
+                gc.setFont(new javafx.scene.text.Font(hexSize * 0.2));
+                gc.setTextAlign(TextAlignment.CENTER);
+                gc.setTextBaseline(VPos.TOP);
+                gc.fillText(label, cx, cy + hexSize * 0.2);
+            }
         }
     }
 
@@ -1329,6 +1352,27 @@ public class InGameController extends SimpleController {
             return; // prevent duplicate listener registration
         }
         boardRenderingSetupDone = true;
+
+        // ---------------------------------------------------------------------
+        // Ensure the surrounding layout does not re-calculate its sizing based on
+        // dynamically added board children (e.g. the first placed settlement).
+        //
+        // Without this, every new "visible" node increases the preferred size of
+        // the boardPane which is then taken into account by the parent VBox /
+        // HBox during their next layout pass.  As a consequence the boardPane
+        // becomes a few pixels wider, our width listener below fires and the
+        // centering logic re-positions the whole canvas – the infamous
+        // "board jumps after first settlement" effect.
+        //
+        // By explicitly fixing the preferred/min size to "0" (and keeping
+        // maxSize unbounded) the Pane tells the layout algorithm that it is
+        // happy to take whatever space it is given, independent from its
+        // unmanaged children.  Consequently child bounds no longer influence
+        // the surrounding layout and the canvas stays perfectly still.
+        // ---------------------------------------------------------------------
+        boardPane.setPrefSize(0, 0);
+        boardPane.setMinSize(0, 0);
+        boardPane.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         resizeDebounce = new PauseTransition(Duration.millis(200));
         resizeDebounce.setOnFinished(evt -> {
             updateHexSizeBinding();
@@ -1868,6 +1912,10 @@ public class InGameController extends SimpleController {
 
                 rc.setUserData(new int[]{sendX, sendY, sendZ, sendSide});
 
+                if (Constants.DEV_MODE) {
+                    rc.setDevText(null); // force re-render with label
+                }
+
                 // -------------------------------------------------------------------------
                 // DEV-Mode: Render coordinate label for this temporary road hitbox
                 // -------------------------------------------------------------------------
@@ -2059,8 +2107,13 @@ public class InGameController extends SimpleController {
                 existingPlaceholderKeys.add(nodeKey);
 
                 BuildingComponent bc = buildingProvider.get();
-                bc.configureAsHitbox(baseSize, false);
+                // userData before render() so dev label can pick up coordinates
                 bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
+                bc.configureAsHitbox(baseSize, false);
+
+                if (Constants.DEV_MODE) {
+                    bc.setDevText(null);
+                }
 
                 bc.setLayoutX(cp.getX() + offsetX);
                 bc.setLayoutY(cp.getY() + offsetY);

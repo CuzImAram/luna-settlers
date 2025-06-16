@@ -289,7 +289,7 @@ public class BuildingComponent extends BoardElementComponent {
                     devLabel.setMouseTransparent(true);
                     devLabel.setManaged(false);
                     devLabel.setStyle(
-                        "-fx-font-size: 12px; -fx-text-fill: cyan; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                        "-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
                     // keep on top of child stack so it is visible
                     getChildren().add(devLabel);
                 }

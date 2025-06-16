@@ -300,7 +300,7 @@ public class RoadComponent extends BoardElementComponent {
                     devLabel.setMouseTransparent(true);
                     devLabel.setManaged(false);
                     devLabel.setStyle(
-                        "-fx-font-size: 12px; -fx-text-fill: yellow; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                        "-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
                     getChildren().add(devLabel);
                 }
                 devLabel.setText(txt);
