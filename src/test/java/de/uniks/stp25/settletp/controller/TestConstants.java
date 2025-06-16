@@ -69,16 +69,25 @@ public class TestConstants {
             GAME_1._id(),
             OWN_USER._id(),
             false,
-            null
+        "#FF0000"
     );
 
     public static final Member GAME_1_MEMBER_2 = new Member(
             "0",
             "0",
             GAME_1._id(),
-            "2",
+            USER_2._id(),
             false,
-            null
+        "#FF0000"
+    );
+
+    public static final Member GAME_1_MEMBER_3 = new Member(
+        "0",
+        "0",
+        GAME_1._id(),
+        "3",
+        false,
+        "#FF0000"
     );
 
 }

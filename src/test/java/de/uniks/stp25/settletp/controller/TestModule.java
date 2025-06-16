@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.mocking.TestAuthRepository;
+import de.uniks.stp25.settletp.mocking.TestGameMembersRepository;
 import de.uniks.stp25.settletp.mocking.TestGamesRepository;
 import de.uniks.stp25.settletp.mocking.TestGroupsRepository;
 import de.uniks.stp25.settletp.mocking.TestUserRepository;
@@ -82,7 +83,7 @@ public class TestModule {
     @Provides
     @Singleton
     GameMembersRepository gameMembersRepository() {
-        return mock(GameMembersRepository.class);
+        return spy(TestGameMembersRepository.class);
     }
 
     @Provides
