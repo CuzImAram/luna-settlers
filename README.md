@@ -63,4 +63,4 @@ suggestions, feel free to open an issue on the project's GitHub page.
 
 **License**
 
-The Settlers game project is licensed under the MIT License. See the `LICENSE` file for details.
+The Settlers game project is licensed under the GNU General Public License 2.0. See the `LICENSE` file for details.
