@@ -59,7 +59,7 @@ public class WebSocket extends Endpoint {
                 })
                 .build();
 
-            String uri = "wss://pioneers.uniks.de/ws/v1/events";
+            String uri = "wss://pioneers.uniks.de/ws/v2/events";
             container.connectToServer(this, config, URI.create(uri));
         } catch (Exception e) {
             log.error("WS", "error while connecting to WebSockets", e);

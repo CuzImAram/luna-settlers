@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -509,7 +510,8 @@ public class InGameController extends SimpleController {
                 if (user == null) {
                     log.warn("InGameController", "User for player {} is null, skipping render.",
                         player.userId());
-                    return null; // skip rendering this player
+                    // fill with placeholder User until actual user is loaded
+                    user = new User(player.userId(), "", "online", "", "", null);
                 }
                 return app.initAndRender(playerComponentProvider.get(),
                     Map.of("player", player, "user", user));
