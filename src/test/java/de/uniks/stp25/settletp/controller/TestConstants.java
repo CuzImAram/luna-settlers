@@ -33,6 +33,16 @@ public class TestConstants {
             false
     );
 
+    public static final Game GAME_1_started = new Game(
+        "0",
+        "0",
+        "game1",
+        "GAME_1",
+        OWN_USER._id(),
+        0,
+        true
+    );
+
     public static final Game GAME_2 = new Game(
             "0",
             "0",

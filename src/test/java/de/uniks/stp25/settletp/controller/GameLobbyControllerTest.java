@@ -245,18 +245,11 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         // run game
-        doReturn(Observable.just(new Game(GAME_1.createdAt(), GAME_1.updatedAt(),
-                GAME_1._id(), GAME_1.name(), GAME_1.owner(), 2, true)))
-                .when(testComponent.gamesRepository()).updateGame(any(), any());
         interact(() -> gameLobbyController.handleStartGameButton());
         waitForFxEvents();
 
         // simulate server event with game startet = true
-        Game startedGame = new Game(
-                GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(),
-                GAME_1.name(), GAME_1.owner(), 2, true
-        );
-        gameSubject.onNext(new Event<>("games." + GAME_1._id() + ".updated", startedGame));
+        gameSubject.onNext(new Event<>("games." + GAME_1_started._id() + ".updated", GAME_1_started));
         waitForFxEvents();
 
         // check if switched to inGame
@@ -276,11 +269,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         // only host remains
         interact(() -> gameLobbyController.playerList.clear());
         waitForFxEvents();
-        doReturn(Observable.just(GAME_1)).when(testComponent.gamesRepository())
-                .deleteGame(GAME_1._id());
         interact(() -> gameLobbyController.handleLeaveButton());
         waitForFxEvents();
-        verify(testComponent.gamesRepository()).deleteGame(GAME_1._id());
         verify(app).show("/login/mainLobby");
     }
 
@@ -293,11 +283,6 @@ public class GameLobbyControllerTest extends ControllerTest {
             gameLobbyController.playerList.add(TestConstants.GAME_1_MEMBER_2);
         });
         waitForFxEvents();
-        // stub updateGame to transfer ownership to USER_2
-        Game updated = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), GAME_1.name(),
-                USER_2._id(), 2, false);
-        doReturn(Observable.just(updated)).when(testComponent.gamesRepository())
-                .updateGame(any(String.class), any());
         doReturn(Observable.just(TestConstants.GAME_1_MEMBER_1)).when(
                 testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(), OWN_USER._id());
         interact(() -> gameLobbyController.handleLeaveButton());

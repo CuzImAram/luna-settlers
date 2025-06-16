@@ -9,11 +9,14 @@ import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent
 import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.di.modules.MainModule;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.repositories.AuthRepository;
 import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
 import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
+import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
+import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
 import de.uniks.stp25.settletp.services.rest.AuthService;
@@ -38,9 +41,15 @@ public interface TestComponent extends MainComponent {
     // ---------------------------------------------------------------------------------------------
     // Repositories
 
-    GameMembersRepository gameMembersRepository();
+    AuthRepository authRepository();
+    
+    GroupsRepository groupsRepository();
+
+    UserRepository userRepository();
 
     GamesRepository gamesRepository();
+
+    GameMembersRepository gameMembersRepository();
 
     MessagesRepository messagesRepository();
 

@@ -3,11 +3,13 @@ package de.uniks.stp25.settletp.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.mocking.TestAuthRepository;
+import de.uniks.stp25.settletp.mocking.TestGamesRepository;
 import de.uniks.stp25.settletp.mocking.TestGroupsRepository;
 import de.uniks.stp25.settletp.mocking.TestUserRepository;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -39,7 +41,7 @@ public class TestModule {
     @Provides
     @Singleton
     AuthRepository authRepository() {
-        return new TestAuthRepository();
+        return spy(TestAuthRepository.class);
     }
 
     @Provides
@@ -86,13 +88,13 @@ public class TestModule {
     @Provides
     @Singleton
     GamesRepository gamesRepository() {
-        return mock(GamesRepository.class);
+        return spy(TestGamesRepository.class);
     }
 
     @Provides
     @Singleton
     GroupsRepository groupsRepository() {
-        return new TestGroupsRepository();
+        return spy(TestGroupsRepository.class);
     }
 
     @Provides
@@ -144,7 +146,7 @@ public class TestModule {
     @Provides
     @Singleton
     UserRepository userRepository() {
-        return new TestUserRepository();
+        return spy(TestUserRepository.class);
     }
 
 

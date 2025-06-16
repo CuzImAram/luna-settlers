@@ -59,9 +59,6 @@ public class MainLobbyControllerTest extends ControllerTest {
         this.mainLobbyController = testComponent.mainLobbyController().get();
 
         // -----------------------------------------------------------------------------------------
-        // REST mocks
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.gamesRepository()).getGames();
         // Both the repository and the service are used inside the production code. Stub both to
         // avoid null-returns and keep the expected 2-player setup in sync with the assertions.
         doReturn(Observable.just(List.of(OWN_USER, USER_2)))

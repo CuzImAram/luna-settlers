@@ -1,5 +1,10 @@
 package de.uniks.stp25.settletp.mocking;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
+import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
+import static java.util.Collections.emptyList;
+
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.dto.CreateGameDto;
 import de.uniks.stp25.settletp.model.dto.UpdateGameDto;
@@ -11,7 +16,7 @@ public class TestGamesRepository implements GamesRepository {
 
     @Override
     public Observable<List<Game>> getGames() {
-        return null;
+        return success(emptyList());
     }
 
     @Override
@@ -26,11 +31,22 @@ public class TestGamesRepository implements GamesRepository {
 
     @Override
     public Observable<Game> updateGame(String gameId, UpdateGameDto updateGameDto) {
-        return null;
+        if (updateGameDto.started()) {
+            return success(GAME_1_started);
+        }
+        if (updateGameDto.owner() != null) {
+            return success(
+                new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), GAME_1.name(),
+                    updateGameDto.owner(), 0, false));
+        }
+        return success(GAME_1);
     }
 
     @Override
     public Observable<Game> deleteGame(String gameId) {
+        if (gameId.equals(GAME_1._id())) {
+            return success(GAME_1);
+        }
         return null;
     }
 }
