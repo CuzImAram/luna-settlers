@@ -10,17 +10,13 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import io.reactivex.rxjava3.core.Scheduler;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javafx.animation.PauseTransition;
-import java.util.Random;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -28,6 +24,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -46,8 +43,6 @@ import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
-import javafx.scene.Node;
-import javafx.animation.PauseTransition;
 
 @Component(view = "HudComponent.fxml")
 public class HudComponent extends HBox {
@@ -147,8 +142,7 @@ public class HudComponent extends HBox {
     // _____ Burger Menu and Sound Toggle Logic _____
 
     /**
-     * Renders the burger menu component.
-     * Initializes and prepares the burger menu in the HUD.
+     * Renders the burger menu component. Initializes and prepares the burger menu in the HUD.
      */
     @OnRender(1)
     public void renderBurgerMenu() {
@@ -159,8 +153,8 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Renders the sound toggle button and sets its initial state.
-     * Also sets up the event handler for toggling sound.
+     * Renders the sound toggle button and sets its initial state. Also sets up the event handler
+     * for toggling sound.
      */
     @OnRender(2)
     public void renderSoundToggle() {
@@ -169,8 +163,7 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Handles the action of the sound toggle button.
-     * Updates the mute state in the token provider.
+     * Handles the action of the sound toggle button. Updates the mute state in the token provider.
      */
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
@@ -184,7 +177,7 @@ public class HudComponent extends HBox {
      * Renders the player's resources and structures. Sets up listeners to update the display when
      * player data changes.
      */
-    @OnRender(0)
+    @OnRender()
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
         activeGameCache.currentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
@@ -214,8 +207,9 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Updates the display of resources and structures based on player data.
-     * Also handles showing change tooltips and updating previous values.
+     * Updates the display of resources and structures based on player data. Also handles showing
+     * change tooltips and updating previous values.
+     *
      * @param player The current player whose data is displayed
      */
     private void updateResourcesAndStructures(Player player) {
@@ -255,7 +249,8 @@ public class HudComponent extends HBox {
 
     /**
      * Checks for a change in value and shows a change tooltip if needed.
-     * @param label The label to show the tooltip for
+     *
+     * @param label     The label to show the tooltip for
      * @param newAmount The new value
      * @param oldAmount The previous value
      */
@@ -268,7 +263,8 @@ public class HudComponent extends HBox {
 
     /**
      * Shows a tooltip indicating the change amount.
-     * @param targetLabel The label to show the tooltip for
+     *
+     * @param targetLabel  The label to show the tooltip for
      * @param changeAmount The amount of change to display
      */
     private void showChangeTooltip(Label targetLabel, int changeAmount) {
@@ -291,7 +287,8 @@ public class HudComponent extends HBox {
         // After the tooltip is shown, move it so its center (not top left) is at the label's bottom center
         Platform.runLater(() -> {
             double tooltipWidth = changeTooltip.getWidth();
-            double textWidth = changeTooltip.getGraphic() == null ? changeTooltip.getWidth() : changeTooltip.getGraphic().getBoundsInParent().getWidth();
+            double textWidth = changeTooltip.getGraphic() == null ? changeTooltip.getWidth()
+                : changeTooltip.getGraphic().getBoundsInParent().getWidth();
             // If the tooltip has a graphic, use its width, else fallback to tooltip width
             double centerOffset = textWidth > 0 ? textWidth / 2 : tooltipWidth / 2;
             changeTooltip.setX(labelBottomCenter.getX() - centerOffset);
@@ -299,7 +296,8 @@ public class HudComponent extends HBox {
         });
 
         PauseTransition delay = new PauseTransition(Duration.seconds(2));
-        delay.setOnFinished(event -> ControllerUtil.fadeOutTooltip(changeTooltip, changeTooltip::hide));
+        delay.setOnFinished(
+            event -> ControllerUtil.fadeOutTooltip(changeTooltip, changeTooltip::hide));
         delay.play();
     }
 
@@ -311,17 +309,17 @@ public class HudComponent extends HBox {
      */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            Platform.runLater(() -> {
+        tokenProvider.currentUserProperty()
+            .addListener((obs, oldUser, newUser) -> Platform.runLater(() -> {
                 updateAvatarAndName(newUser);
                 // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
                 // which will trigger its own listener in renderPlayerResourcesAndStructures.
-            });
-        });
+            }));
     }
 
     /**
      * Updates the avatar and username display.
+     *
      * @param user The user whose avatar and name to display
      */
     private void updateAvatarAndName(User user) {
@@ -343,8 +341,8 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Subscribes to WebSocket events for user updates.
-     * Updates the avatar and name when the current user is updated.
+     * Subscribes to WebSocket events for user updates. Updates the avatar and name when the current
+     * user is updated.
      */
     private void subscribeToUserUpdates() {
         if (tokenProvider.getCurrentUser() == null) {
@@ -370,8 +368,8 @@ public class HudComponent extends HBox {
     // ___ Tooltip Initialization for Structures ___
 
     /**
-     * Initializes the tooltips for structure HBoxes.
-     * Sets up the tooltips for outpost, hyperlane, and starbase structures.
+     * Initializes the tooltips for structure HBoxes. Sets up the tooltips for outpost, hyperlane,
+     * and starbase structures.
      */
     @OnRender(3)
     public void initializeToolTip() {
@@ -380,13 +378,15 @@ public class HudComponent extends HBox {
             activeGameCache.getHyperlaneResourcesCache() == null ||
             activeGameCache.getStarbaseResourcesCache() == null ||
             activeGameCache.getImageToResourceTypeMapCache().isEmpty()) {
-            log.warn("HUD", "Attempting to initialize tooltips in initializePopUp, but resource data in ActiveGameCache appears uninitialized. Deferring or skipping.");
+            log.warn("HUD",
+                "Attempting to initialize tooltips in initializePopUp, but resource data in ActiveGameCache appears uninitialized. Deferring or skipping.");
             // Optionally, schedule a retry or listen for an event indicating data readiness
             return;
         }
         log.info("HUD", "Proceeding with tooltip initialization in initializePopUp.");
         setupStructuredTooltip(structureOutpostHbox, activeGameCache.getOutpostResourcesCache());
-        setupStructuredTooltip(structureHyperlaneHbox, activeGameCache.getHyperlaneResourcesCache());
+        setupStructuredTooltip(structureHyperlaneHbox,
+            activeGameCache.getHyperlaneResourcesCache());
         setupStructuredTooltip(structureStarbaseHbox, activeGameCache.getStarbaseResourcesCache());
     }
 
@@ -406,7 +406,8 @@ public class HudComponent extends HBox {
         // Add each resource line to the tooltip content VBox
         if (resources != null) { // Null check for resources is fine to keep
             for (ResourceDetail resource : resources) {
-                tooltipContent.getChildren().add(createResourceHBox(resource.getLabelText(), resource.getImage()));
+                tooltipContent.getChildren()
+                    .add(createResourceHBox(resource.getLabelText(), resource.getImage()));
             }
         }
 
@@ -459,9 +460,10 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Helper method to update styles for all labels within a tooltip's graphic.
-     * Colors the label based on whether the player has enough resources.
-     * @param tooltip The tooltip whose labels to update
+     * Helper method to update styles for all labels within a tooltip's graphic. Colors the label
+     * based on whether the player has enough resources.
+     *
+     * @param tooltip       The tooltip whose labels to update
      * @param currentPlayer The current player for resource comparison
      */
     private void updateTooltipResourceStyles(Tooltip tooltip, Player currentPlayer) {
@@ -491,18 +493,23 @@ public class HudComponent extends HBox {
                 }
 
                 if (label != null && image != null && labelText != null) {
-                    Resources resourceType = activeGameCache.getImageToResourceTypeMapCache().get(image);
+                    Resources resourceType = activeGameCache.getImageToResourceTypeMapCache()
+                        .get(image);
                     boolean isSufficient = false; // Assume insufficient initially
 
                     int requiredAmount = 0;
                     try {
                         requiredAmount = Integer.parseInt(labelText);
                     } catch (NumberFormatException e) {
-                        log.warn("HUD", "Tooltip: Could not parse required amount '{}' for resource: {}. Marking as insufficient.", labelText, resourceType, e);
+                        log.warn("HUD",
+                            "Tooltip: Could not parse required amount '{}' for resource: {}. Marking as insufficient.",
+                            labelText, resourceType, e);
                         // isSufficient remains false
                     }
 
-                    if (resourceType != null && currentPlayer != null && currentPlayer.resources() != null && currentPlayer.resources().containsKey(resourceType)) {
+                    if (resourceType != null && currentPlayer != null
+                        && currentPlayer.resources() != null && currentPlayer.resources()
+                        .containsKey(resourceType)) {
                         if (requiredAmount <= 0) {
                             isSufficient = true;
                         } else {
@@ -525,15 +532,17 @@ public class HudComponent extends HBox {
         }
     }
 
-
     // ___ InGame Chat ___
 
+    /**
+     * This method can be called externally to trigger the appearance of the inGame chat
+     */
     public void handleNewMessages() {
         // only switch to chat preview if chat isn't open
         if (!chatPopup.isShowing()) {
             Bounds bounds = chatButton.localToScreen(chatButton.getBoundsInLocal());
             double x =
-                bounds.getMinX() + 2; // add two pixels so macos can render the popup correctly
+                bounds.getMinX() + 2; // add two pixels so macOS can render the popup correctly
             double y = bounds.getMaxY(); // directly below button
             // set popup to stay when opened by external message
             chatPopup.setAutoHide(false);
@@ -545,6 +554,9 @@ public class HudComponent extends HBox {
         }
     }
 
+    /**
+     * This method renders and initializes the inGame chat
+     */
     @OnRender(4)
     public void render_inGame_chat() {
         // Add a chat component to chatPopup
@@ -566,17 +578,16 @@ public class HudComponent extends HBox {
         // update automatically
         app.stage().widthProperty().addListener(
             (obs, oldVal, newVal) -> chatComponent.setPrefWidth(newVal.doubleValue() * 0.4));
-        app.stage().heightProperty().addListener((obs, oldVal, newVal) -> {
-            chatComponent.setPrefHeight(newVal.doubleValue() * 0.4);
-        });
+        app.stage().heightProperty().addListener(
+            (obs, oldVal, newVal) -> chatComponent.setPrefHeight(newVal.doubleValue() * 0.4));
 
         // add button event for displaying chat
         chatButton.setOnAction(event -> {
             Bounds bounds = chatButton.localToScreen(chatButton.getBoundsInLocal());
             double x =
-                bounds.getMinX() + 2; // add two pixels so macos can render the popup correctly
+                bounds.getMinX() + 2; // add two pixels so macOS can render the popup correctly
             double y = bounds.getMaxY(); // directly below button
-            // set popup to auto disapeare when opened by button
+            // set popup to auto disappear when opened by button
             chatPopup.setAutoHide(true);
             // enable chat bar
             chatComponent.setRenderWithoutChatBar(false);
@@ -587,7 +598,7 @@ public class HudComponent extends HBox {
 
         // always display chat bar if chat is clicked
         chatComponent.setOnMouseClicked(event -> {
-                // set popup to auto disapeare when opened by button
+                // set popup to auto disappear when opened by button
                 chatPopup.setAutoHide(true);
                 // enable chat bar
                 chatComponent.setRenderWithoutChatBar(false);
