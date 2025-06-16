@@ -23,30 +23,26 @@ import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
-
-import javafx.geometry.VPos;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.image.Image;
-import javafx.scene.text.TextAlignment;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.VPos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -161,12 +157,12 @@ public class InGameController extends SimpleController {
     private final java.util.Map<Building, BuildingComponent> vertexNodes = new java.util.HashMap<>();
 
     /**
-     * Flag enabling the new canvas-based tile rendering. When set to {@code true} the controller
-     * no longer creates individual {@link HexTileComponent} nodes for every tile but instead draws
-     * the complete static board (hexagons + number tokens) onto a single {@link javafx.scene.canvas.Canvas}.
-     * This reduces the total node count drastically which in turn improves scene-graph and CSS
-     * performance.  Dynamic elements (roads, settlements, preview hitboxes …) remain regular nodes
-     * so they stay interactive.
+     * Flag enabling the new canvas-based tile rendering. When set to {@code true} the controller no
+     * longer creates individual {@link HexTileComponent} nodes for every tile but instead draws the
+     * complete static board (hexagons + number tokens) onto a single
+     * {@link javafx.scene.canvas.Canvas}. This reduces the total node count drastically which in
+     * turn improves scene-graph and CSS performance.  Dynamic elements (roads, settlements, preview
+     * hitboxes …) remain regular nodes so they stay interactive.
      */
     private static final boolean USE_CANVAS_TILES = true;
 
@@ -267,12 +263,29 @@ public class InGameController extends SimpleController {
             }
         }
 
+        // Collect keys of placeholders that already exist so we don't create duplicates.
+        java.util.Set<String> existingPlaceholderKeys = new java.util.HashSet<>();
+        for (RoadComponent rcExisting : roadPreviewHitboxes) {
+            int[] ud = (int[]) rcExisting.getUserData();
+            if (ud != null && ud.length >= 4) {
+                existingPlaceholderKeys.add(ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3]);
+            }
+        }
+
         double hexSize = geometryService.hexSizeProperty().get();
         if (hexSize <= 0) {
             hexSize = 30;
         }
         double roadWidth = HexTileComponent.strokeWidth(hexSize);
         double roadLen = hexSize;
+
+        // Collect keys of already created placeholder hitboxes so duplicates are avoided.
+        for (RoadComponent rcExisting : roadPreviewHitboxes) {
+            int[] ud = (int[]) rcExisting.getUserData();
+            if (ud != null && ud.length >= 4) {
+                existingPlaceholderKeys.add(ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3]);
+            }
+        }
 
         for (java.util.Map.Entry<String, RoadComponent> entry : roadComponentsByKey.entrySet()) {
             String key = entry.getKey();
@@ -705,8 +718,8 @@ public class InGameController extends SimpleController {
             // DEV coordinate label is now part of BuildingComponent itself
         }
 
-        // Ensure roads remain on top after vertices were (re)created.
-        roadComponentsByKey.values().forEach(javafx.scene.Node::toFront);
+        // Ensure that vertex components render above roads (inverse order)
+        vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
 
         // Recalculate the position of all board elements if we added new vertices so that they
         // don’t stick at their default (0,0) location until the next resize event occurs.
@@ -831,8 +844,8 @@ public class InGameController extends SimpleController {
             bc.setLayoutY(corner.getY() + offsetY);
         }
 
-        // Ensure roads stay on top of all other board elements.
-        roadNodes.values().forEach(javafx.scene.Node::toFront);
+        // Ensure built settlements/cities render above roads – bring vertex components forward
+        vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
 
         // Ausgeblendete globale Koordinaten-Labels (ehemaliger DEV-Modus) wurden dauerhaft
         // entfernt, um den Rendering-Pfad zu vereinfachen.
@@ -904,7 +917,8 @@ public class InGameController extends SimpleController {
         }
 
         // Only redraw when hex size changed or board offset changed (resize/zoom)
-        if (hexSize == lastCanvasHexSize && offsetX == lastCanvasOffsetX && offsetY == lastCanvasOffsetY) {
+        if (hexSize == lastCanvasHexSize && offsetX == lastCanvasOffsetX
+            && offsetY == lastCanvasOffsetY) {
             return;
         }
 
@@ -1223,9 +1237,11 @@ public class InGameController extends SimpleController {
         javafx.scene.paint.Color col = ownerColors.getOrDefault(b.owner(),
             javafx.scene.paint.Color.SIENNA);
 
-        // Configure appearance and bring road to front so it remains visible over other elements.
+        // Configure appearance – leave Z-order untouched so roads stay beneath settlements.
         rc.configureAsRoad(roadLen, roadWidth, orientation, col);
-        rc.toFront();
+
+        // ensure all vertex components remain above this newly updated/created road
+        vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
 
         // Initial positioning – will also be updated in updateAllPositions() on resize/zoom
         updateSingleRoadPosition(rc, b);
@@ -1682,9 +1698,12 @@ public class InGameController extends SimpleController {
         }
         log.info("Preview", "Road preview disabled");
 
-        // remove temporary hitboxes
-        roadPreviewHitboxes.forEach(boardPane.getChildren()::remove);
-        roadPreviewHitboxes.clear();
+        // keep hitboxes so they can be reused on next activation; just ensure they are invisible
+        // and non-interactive until preview mode is re-enabled.
+        for (RoadComponent rc : roadPreviewHitboxes) {
+            rc.setInteractHandler(null);
+            rc.setMouseTransparent(true);
+        }
 
         if (rerender) {
             // Trigger a rerender without the preview visuals so the board state is clean.
@@ -1694,9 +1713,6 @@ public class InGameController extends SimpleController {
 
     /* ------------------------------------------------ road hitboxes for preview -------------------- */
     private void createRoadHitboxes(Color previewColor) {
-        roadPreviewHitboxes.forEach(boardPane.getChildren()::remove);
-        roadPreviewHitboxes.clear();
-
         double hexSize = geometryService.hexSizeProperty().get();
         if (hexSize <= 0) {
             return;
@@ -1737,6 +1753,21 @@ public class InGameController extends SimpleController {
             }
         }
 
+        // ---------------------------------------------------------------------
+        // Keys of preview-hitbox placeholders that are already present on the board.
+        // We skip these when creating additional hitboxes so no duplicates occur
+        // if createRoadHitboxes is invoked multiple times within the same preview
+        // session (e.g. after a board re-render).
+        // ---------------------------------------------------------------------
+
+        java.util.Set<String> existingPlaceholderKeys = new java.util.HashSet<>();
+        for (RoadComponent rcExisting : roadPreviewHitboxes) {
+            int[] ud = (int[]) rcExisting.getUserData();
+            if (ud != null && ud.length >= 4) {
+                existingPlaceholderKeys.add(ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3]);
+            }
+        }
+
         // Deduplicate by pixel centre so each physical road receives only one hitbox.
         java.util.Set<String> pixelDone = new java.util.HashSet<>();
 
@@ -1749,8 +1780,8 @@ public class InGameController extends SimpleController {
 
             for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : roads) {
                 String exactKey = rk.x() + "_" + rk.y() + "_" + rk.z() + "_" + rk.side();
-                if (occupied.contains(exactKey)) {
-                    continue; // already built
+                if (occupied.contains(exactKey) || existingPlaceholderKeys.contains(exactKey)) {
+                    continue; // already built or placeholder present
                 }
 
                 // Compute layout for this road
@@ -1859,7 +1890,7 @@ public class InGameController extends SimpleController {
 
                 roadPreviewHitboxes.add(rc);
                 boardPane.getChildren().add(rc);
-                rc.toFront();
+                // keep global roads behind vertex components – no toFront()
             }
         }
     }
@@ -2056,6 +2087,7 @@ public class InGameController extends SimpleController {
                 // placeholder does not react to clicks while the preview mode is inactive.  The
                 // handler will be re-assigned when the next preview gets activated.
                 bc.setInteractHandler(null);
+                bc.setMouseTransparent(true);
             }
         }
 

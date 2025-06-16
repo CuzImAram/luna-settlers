@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.concurrent.atomic.AtomicInteger;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -338,6 +339,7 @@ public class BuildingComponent extends BoardElementComponent {
         // ensure preview is rendered above existing nodes – delay move until current iteration
         // over parent children list (if any) is finished to avoid ConcurrentModificationException
         javafx.application.Platform.runLater(this::toFront);
+        setMouseTransparent(false);
     }
 
     /**
@@ -351,6 +353,7 @@ public class BuildingComponent extends BoardElementComponent {
         this.showBuilding = false;
         this.showHitbox = false;
         render();
+        setMouseTransparent(true);
     }
 
     /**

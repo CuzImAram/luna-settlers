@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.application.Platform;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import org.fulib.fx.annotation.param.Param;
@@ -132,6 +133,7 @@ public class RoadComponent extends BoardElementComponent {
         this.previewColor = color != null ? color : Color.DARKGRAY;
         attachPreviewHandlers();
         javafx.application.Platform.runLater(this::toFront);
+        setMouseTransparent(false);
     }
 
     public void disablePreview() {
@@ -141,6 +143,7 @@ public class RoadComponent extends BoardElementComponent {
         if (!showRoad) {
             roadLine.setStroke(Color.TRANSPARENT);
         }
+        setMouseTransparent(true);
     }
 
     private void attachPreviewHandlers() {
