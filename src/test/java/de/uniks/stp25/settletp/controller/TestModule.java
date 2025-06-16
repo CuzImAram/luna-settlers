@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.mocking.TestAuthRepository;
+import de.uniks.stp25.settletp.mocking.TestGroupsRepository;
 import de.uniks.stp25.settletp.mocking.TestUserRepository;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.repositories.AuthRepository;
@@ -91,7 +92,7 @@ public class TestModule {
     @Provides
     @Singleton
     GroupsRepository groupsRepository() {
-        return mock(GroupsRepository.class);
+        return new TestGroupsRepository();
     }
 
     @Provides

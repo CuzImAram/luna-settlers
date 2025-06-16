@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller;
 
 import de.uniks.stp25.settletp.model.*;
+import java.util.List;
 
 public class TestConstants {
 
@@ -18,6 +19,9 @@ public class TestConstants {
             OWN_USER.avatar(),
             "access",
             "refresh");
+
+    public static final Group GROUP_1=  new Group("0", "0", "group1",
+        OWN_USER.name() + "-" + USER_2.name(), List.of(OWN_USER._id(), USER_2._id()));
 
     public static final Game GAME_1 = new Game(
             "0",

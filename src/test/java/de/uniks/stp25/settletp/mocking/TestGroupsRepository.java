@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.mocking;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
+import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
+
 import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.dto.CreateGroupDto;
 import de.uniks.stp25.settletp.model.dto.UpdateGroupDto;
@@ -11,7 +14,7 @@ public class TestGroupsRepository implements GroupsRepository {
 
     @Override
     public Observable<List<Group>> getGroups() {
-        return null;
+        return success(List.of(GROUP_1));
     }
 
     @Override

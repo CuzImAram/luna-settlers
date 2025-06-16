@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,7 +33,6 @@ public class DirectMessageComponentTest extends ControllerTest {
     private DirectMessageComponent dmComponent;
     private ObservableList<de.uniks.stp25.settletp.model.User> newMessages;
     private Subject<de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message>> groupSubj;
-    private static final String GROUP_ID = "group1";
     private de.uniks.stp25.settletp.model.Message m1;
     private de.uniks.stp25.settletp.model.Message m2;
 
@@ -44,12 +44,6 @@ public class DirectMessageComponentTest extends ControllerTest {
         stage.show();
 
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
-        de.uniks.stp25.settletp.model.Group dmGroup =
-            new de.uniks.stp25.settletp.model.Group("0", "0", GROUP_ID,
-                OWN_USER.name() + "-" + USER_2.name(),
-                java.util.List.of(OWN_USER._id(), USER_2._id()));
-        doReturn(Observable.just(java.util.List.of(dmGroup)))
-            .when(testComponent.groupsRepository()).getGroups();
 
         // initial messages
         this.m1 = new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
@@ -57,14 +51,14 @@ public class DirectMessageComponentTest extends ControllerTest {
         this.m2 = new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
             "2025-05-30T07:58:26.751Z", "m2", USER_2._id(), "Hello");
         doReturn(Observable.just(java.util.List.of(this.m1, this.m2)))
-            .when(testComponent.messagesRepository()).getMessages(eq("groups"), eq(GROUP_ID));
+            .when(testComponent.messagesRepository()).getMessages(eq("groups"), eq(GROUP_1._id()));
 
         de.uniks.stp25.settletp.model.Message sent =
             new de.uniks.stp25.settletp.model.Message("2025-05-30T07:58:26.751Z",
                 "2025-05-30T07:58:26.751Z", "m3", OWN_USER._id(), "TestMsg");
         doReturn(Observable.just(sent))
             .when(testComponent.messagesRepository())
-            .createMessage(eq("groups"), eq(GROUP_ID), any());
+            .createMessage(eq("groups"), eq(GROUP_1._id()), any());
 
         // Stub WebSocketBus for direct message events
         groupSubj = BehaviorSubject.create();
@@ -96,7 +90,7 @@ public class DirectMessageComponentTest extends ControllerTest {
                 "2025-05-30T07:58:26.751Z", "m4", USER_2._id(), "WSMsg");
         Platform.runLater(() ->
             groupSubj.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
-                "groups." + GROUP_ID + ".messages.created", m3
+                "groups." + GROUP_1._id() + ".messages.created", m3
             ))
         );
         waitForFxEvents();
@@ -108,7 +102,7 @@ public class DirectMessageComponentTest extends ControllerTest {
         interact(() -> sendBtn.getOnMouseClicked().handle(null));
         waitForFxEvents();
         verify(testComponent.messagesRepository())
-            .createMessage(eq("groups"), eq(GROUP_ID), any());
+            .createMessage(eq("groups"), eq(GROUP_1._id()), any());
         assertEquals("", field.getText());
     }
 
@@ -120,7 +114,7 @@ public class DirectMessageComponentTest extends ControllerTest {
         );
         Platform.runLater(() ->
             groupSubj.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
-                "groups." + GROUP_ID + ".messages.updated", updated
+                "groups." + GROUP_1._id() + ".messages.updated", updated
             ))
         );
         waitForFxEvents();
@@ -132,7 +126,7 @@ public class DirectMessageComponentTest extends ControllerTest {
         // Delete existing message m2
         Platform.runLater(() ->
             groupSubj.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
-                "groups." + GROUP_ID + ".messages.deleted", m2
+                "groups." + GROUP_1._id() + ".messages.deleted", m2
             ))
         );
         waitForFxEvents();

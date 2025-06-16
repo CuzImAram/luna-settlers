@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_3;
+import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,7 +22,6 @@ import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
@@ -488,31 +488,25 @@ public class MainLobbyControllerTest extends ControllerTest {
                 .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
         doReturn(Observable.just(List.of(acceptedFriend)))
                 .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        // Prepare direct message group
-        String groupId = "group1";
-        Group dmGroup = new Group("0", "0", groupId,
-                OWN_USER.name() + "-" + USER_2.name(), List.of(OWN_USER._id(), USER_2._id()));
-        doReturn(Observable.just(List.of(dmGroup)))
-                .when(testComponent.groupsRepository()).getGroups();
         // Stub initial messages
         Message m1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:01:00Z", "m1",
                 OWN_USER._id(), "Msg1");
         Message m2 = new Message("2021-01-01T12:02:00Z", "2021-01-01T12:03:00Z", "m2",
                 USER_2._id(), "Msg2");
         doReturn(Observable.just(List.of(m1, m2)))
-                .when(testComponent.messagesRepository()).getMessages("groups", groupId);
+                .when(testComponent.messagesRepository()).getMessages("groups", GROUP_1._id());
         // Stub send
         Message sent = new Message("2021-01-01T12:04:00Z", "2021-01-01T12:04:00Z", "m3",
                 OWN_USER._id(), "TestMsg");
         doReturn(Observable.just(sent))
                 .when(testComponent.messagesRepository()).createMessage(
-                        eq("groups"), eq(groupId), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
+                        eq("groups"), eq(GROUP_1._id()), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
                 );
         // WS subject
         Subject<Event<Message>> groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)
                 .when(testComponent.webSocketClient())
-                .listen("groups." + groupId + ".messages.*.*", Message.class);
+                .listen("groups." + GROUP_1._id() + ".messages.*.*", Message.class);
         // Open direct message via chat button in friend list
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
@@ -551,7 +545,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         Message m3 = new Message("2021-01-01T12:05:00Z", "2021-01-01T12:05:00Z", "m3",
                 USER_2._id(), "WSMsg");
         Platform.runLater(() -> groupSubj.onNext(new Event<>(
-                "groups." + groupId + ".messages.created", m3
+                "groups." + GROUP_1._id() + ".messages.created", m3
         )));
         waitForFxEvents();
         assertEquals(3, msgBox.getChildren().size());
@@ -561,7 +555,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         interact(() -> sendBtn.getOnMouseClicked().handle(null));
         waitForFxEvents();
         verify(testComponent.messagesRepository()).createMessage(
-                eq("groups"), eq(groupId), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
+                eq("groups"), eq(GROUP_1._id()), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
         );
         assertEquals("", field.getText());
         // Close DM and verify UI is hidden
