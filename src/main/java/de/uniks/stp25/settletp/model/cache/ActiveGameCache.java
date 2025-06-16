@@ -52,7 +52,6 @@ public class ActiveGameCache {
 
     // _______ Fields ______________
     private String gameId = null;
-    private final ObjectProperty<Player> ownPlayer = new SimpleObjectProperty<>();
     private final ObjectProperty<Integer> lastRoll = new SimpleObjectProperty<>(null);
     // Always keep non-null property references so listeners can be attached safely
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
@@ -140,12 +139,6 @@ public class ActiveGameCache {
                     )
                 )
         );
-        for(Player p : this.players) {
-            if(p.userId().equals(tokenProvider.getCurrentUser()._id())){
-                this.ownPlayer.set(p);
-                logger.info("AGC", "Own player set in active game cache: {}", p);
-            }
-        }
         setWebSocketConnection();
     }
 
@@ -287,7 +280,10 @@ public class ActiveGameCache {
                         logger.info("AGC", "got moveEvent " + moveEvent.event());
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
-                            this.lastRoll.set(moveEvent.data().roll());
+                            if(moveEvent.data().roll() != 0) {
+                                this.lastRoll.set(moveEvent.data().roll());
+                                System.out.println(this.lastRoll.get());
+                            }
                         }
                     },
                     throwable -> logger.error(
@@ -414,8 +410,17 @@ public class ActiveGameCache {
      *
      * @return ObjectProperty of Player
      */
-    public ObjectProperty<Player> currentPlayerProperty() {
+    public ObjectProperty<Player> getCurrentPlayerProperty() {
         return currentPlayer;
+    }
+
+    /**
+     * Returns the property representing the last rolled number in the game.
+     *
+     * @return ObjectProperty of Integer
+     */
+    public ObjectProperty<Integer> getLastRollProperty() {
+        return lastRoll;
     }
 
     /**
@@ -513,10 +518,6 @@ public class ActiveGameCache {
                 currentPlayer::set,
                 () -> currentPlayer.set(null)
             );
-    }
-
-    public Player getOwnPlayer() {
-        return ownPlayer.get();
     }
 
     /**
