@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.application.Platform;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
+import javafx.scene.control.Tooltip;
 import org.fulib.fx.annotation.param.Param;
 
 /**
@@ -55,6 +56,9 @@ public class RoadComponent extends BoardElementComponent {
     /* -------------------------------- DEV label support ------------------------------- */
     private javafx.scene.control.Label devLabel;
     private String devText;
+
+    /* -------------------------------- DEV tooltip ------------------------------- */
+    private Tooltip devTooltip;
 
     /* ------------------------------------------------ geometry helpers ------------------- */
 
@@ -328,9 +332,37 @@ public class RoadComponent extends BoardElementComponent {
             devLabel.setTranslateY(-lh / 2);
             devLabel.toFront();
 
-        } else if (devLabel != null) {
-            getChildren().remove(devLabel);
-            devLabel = null;
+            /* -------------------------- DEV hover tooltip ------------------------------ */
+            String tooltipText;
+            if (building != null) {
+                tooltipText = String.format("(%d,%d,%d) side %d", building.x(), building.y(),
+                    building.z(), building.side());
+            } else {
+                Object ud = getUserData();
+                if (ud instanceof int[] d && d.length >= 4) {
+                    tooltipText = String.format("(%d,%d,%d) side %d", d[0], d[1], d[2], d[3]);
+                } else {
+                    tooltipText = "Koordinaten nicht verfügbar";
+                }
+            }
+
+            if (devTooltip == null) {
+                devTooltip = new Tooltip(tooltipText);
+                devTooltip.setShowDelay(javafx.util.Duration.millis(50));
+                Tooltip.install(this, devTooltip);
+            } else {
+                devTooltip.setText(tooltipText);
+            }
+
+        } else if (!de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            if (devLabel != null) {
+                getChildren().remove(devLabel);
+                devLabel = null;
+            }
+            if (devTooltip != null) {
+                Tooltip.uninstall(this, devTooltip);
+                devTooltip = null;
+            }
         }
 
         // ------------- auto relayout -----------------------------------------------

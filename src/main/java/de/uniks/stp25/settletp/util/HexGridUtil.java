@@ -409,44 +409,46 @@ public class HexGridUtil {
      * <pre>
      * (q,r) → [(q+1,r-1,s7), (q,r,s3), (q,r-1,s11), (q,r,s7), (q-1,r,s3), (q,r,s11)]
      * </pre>
-     * No deduplication is performed – duplicates are returned as-is so calling code can apply its
-     * own canonicalisation or filtering strategy.
+     * Jede physische Straße erscheint exakt einmal im gesamten Board: Die Kante wird immer dem
+     *jenigen der beiden angrenzenden Hexes zugeordnet, dessen Cube-Koordinaten in numerischer
+     *lexikografischer Ordnung (x → y → z) nicht größer sind.  Dadurch entfallen Dubletten und die
+     *fragwürdige „side-7-Verschiebung“.
      */
     public static java.util.List<RoadKey> enumerateAdjacentRoads(int q, int r) {
         java.util.List<RoadKey> res = new java.util.ArrayList<>(6);
 
         // ------------------------------------------------------------------
-        // Algorithmische Version:
-        //   – Iterate über alle 6 physikalischen Edges (edgeIdx 0‥5)
-        //   – Bestimme die öffentliche REST-Side (3,7,11)
-        //   – Erzeuge genau einen RoadKey pro edgeIdx
-        //   – Für einen der beiden NE–SW-Edges (side 7, edgeIdx == 2) wird der
-        //     RoadKey beim Nachbar-Hex abgelegt, damit nicht beide side-7-Keys
-        //     auf dasselbe Hex verweisen.
+        // Kanonischer Owner-Algorithmus
+        // Für jede der sechs Kanten wird genau ein RoadKey erzeugt und dem
+        //jenigen Hex zugeordnet, dessen Cube-Koordinaten numerisch (x→y→z)
+        //lexikographisch kleiner oder gleich dem Nachbarn sind. Dadurch gibt
+        //es pro physikalischer Straße exakt einen RoadKey im gesamten Board
+        //und keine handcodierten Spezialfälle mehr.
         // ------------------------------------------------------------------
 
-        int cx = q;
-        int cz = r;
-        int cy = -cx - cz;
-
-        Axial self = new Axial(q, r);
+        Cube selfCube = new Cube(q, -q - r, r);
+        Axial selfAxial = new Axial(q, r);
 
         for (int edgeIdx = 0; edgeIdx < 6; edgeIdx++) {
             int apiSide = edgeIndexToApiSide(edgeIdx);
 
-            int tx = cx;
-            int ty = cy;
-            int tz = cz;
+            Axial neighAx = getNeighbors(selfAxial).get(edgeIdx);
+            Cube neighCube = neighAx.toCube();
 
-            // Für edgeIdx == 2 (eine der beiden Kanten mit REST-Side 7)
-            // verlagern wir den Bezug auf das benachbarte Hex, das in
-            // Richtung edgeIdx liegt – beim Pointy-Top-Layout ist das (q+1,r-1).
-            if (apiSide == 7 && edgeIdx == 2) {
-                Axial neighbor = getNeighbors(self).get(edgeIdx);
-                Cube nCube = neighbor.toCube();
-                tx = nCube.x;
-                ty = nCube.y;
-                tz = nCube.z;
+            int cmp = compareCubeCoords(selfCube.x, selfCube.y, selfCube.z,
+                neighCube.x, neighCube.y, neighCube.z);
+
+            int tx, ty, tz;
+            if (cmp <= 0) {
+                // current tile is canonical owner
+                tx = selfCube.x;
+                ty = selfCube.y;
+                tz = selfCube.z;
+            } else {
+                // neighbour owns this road
+                tx = neighCube.x;
+                ty = neighCube.y;
+                tz = neighCube.z;
             }
 
             res.add(new RoadKey(tx, ty, tz, apiSide));

@@ -11,6 +11,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
+import javafx.scene.control.Tooltip;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
@@ -96,6 +97,9 @@ public class BuildingComponent extends BoardElementComponent {
      * the associated {@link #building} model instance when available.
      */
     private String devText;
+
+    /* -------------------------------- DEV tooltip support --------------------------- */
+    private javafx.scene.control.Tooltip devTooltip;
 
     /* ------------------------------------------------ geometry helpers --------------------- */
 
@@ -323,6 +327,29 @@ public class BuildingComponent extends BoardElementComponent {
                     devLabel = null;
                 }
             }
+
+            /* -------------------------- DEV hover tooltip ------------------------------ */
+            // Build coordinate string for tooltip (same as label text but full cube coords)
+            String tooltipText;
+            if (building != null) {
+                tooltipText = String.format("(%d,%d,%d) side %d", building.x(), building.y(),
+                    building.z(), building.side());
+            } else {
+                Object ud = getUserData();
+                if (ud instanceof int[] d && d.length >= 4) {
+                    tooltipText = String.format("(%d,%d,%d) side %d", d[0], d[1], d[2], d[3]);
+                } else {
+                    tooltipText = "Koordinaten nicht verfügbar";
+                }
+            }
+
+            if (devTooltip == null) {
+                devTooltip = new Tooltip(tooltipText);
+                devTooltip.setShowDelay(javafx.util.Duration.millis(50));
+                Tooltip.install(this, devTooltip);
+            } else {
+                devTooltip.setText(tooltipText);
+            }
         } else {
             // Dev mode disabled – ensure no leftover label
             if (devLabel != null) {
@@ -330,11 +357,16 @@ public class BuildingComponent extends BoardElementComponent {
                 devLabel = null;
             }
 
+            if (devTooltip != null) {
+                Tooltip.uninstall(this, devTooltip);
+                devTooltip = null;
+            }
+
+        }
+
         // -------- auto-relayout based on pane/hexSize ----------------------------------
         updatePosition();
         attachListenersIfNeeded();
-        }
-
     }
 
     /* ------------------------------------------------ preview API ------------------------- */
