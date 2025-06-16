@@ -203,8 +203,7 @@ public class HudComponent extends HBox {
 
         // Initial display based on the current player from the cache
         Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        updateResourcesAndStructures(
-            initialPlayer); // This will now also trigger initial tooltip styling
+        updateResourcesAndStructures(initialPlayer); // This will now also trigger initial tooltip styling
 
         // Initial avatar/name update based on current token and player color
         User initialUser = tokenProvider.getCurrentUser();
