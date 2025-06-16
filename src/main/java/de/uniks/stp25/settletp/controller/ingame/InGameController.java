@@ -1023,13 +1023,15 @@ public class InGameController extends SimpleController {
 
             // Number token
             if (t.numberToken() > 0) {
+                // Draw the number token value with white text so it clearly contrasts against the
+                // background image of the tile.  We intentionally omit an additional stroke
+                // outline to keep the visual style identical to the node-based rendering path
+                // (HexTileComponent) which also shows plain white text.
                 gc.setFill(javafx.scene.paint.Color.WHITE);
                 gc.setFont(new javafx.scene.text.Font(hexSize * 0.6));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setTextBaseline(VPos.CENTER);
                 gc.fillText(String.valueOf(t.numberToken()), cx, cy);
-                gc.setStroke(javafx.scene.paint.Color.BLACK);
-                gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
             }
 
             /* ----------------------------------------------------
