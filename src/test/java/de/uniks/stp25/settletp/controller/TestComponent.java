@@ -50,11 +50,11 @@ public interface TestComponent extends MainComponent {
     GamesRepository gamesRepository();
 
     GameMembersRepository gameMembersRepository();
-    //TODO:
+
     MessagesRepository messagesRepository();
 
     PioneersRepository pioneersRepository();
-
+    //TODO:
     FriendsRepository friendsRepository();
 
     // ---------------------------------------------------------------------------------------------

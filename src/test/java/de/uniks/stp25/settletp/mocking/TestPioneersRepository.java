@@ -1,5 +1,9 @@
 package de.uniks.stp25.settletp.mocking;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
+import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
+
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Move;
@@ -14,12 +18,12 @@ public class TestPioneersRepository implements PioneersRepository {
 
     @Override
     public Observable<Map> getMap(String gameId) {
-        return null;
+        return success(new Map(GAME_1._id(), null));
     }
 
     @Override
     public Observable<List<Player>> getPlayers(String gameId) {
-        return null;
+        return success(List.of(PLAYER));
     }
 
     @Override
@@ -29,7 +33,7 @@ public class TestPioneersRepository implements PioneersRepository {
 
     @Override
     public Observable<State> getState(String gameId) {
-        return null;
+        return success(new State("0", "1", null));
     }
 
     @Override

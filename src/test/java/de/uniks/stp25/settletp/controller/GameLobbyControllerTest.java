@@ -5,7 +5,6 @@ import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -137,15 +136,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(moveSubject)
                 .when(testComponent.webSocketBus())
                 .moveEvents(any(Predicate.class));
-        doReturn(Observable.just(List.of(PLAYER)))
-                .when(testComponent.pioneersRepository())
-                .getPlayers(GAME_1._id());
-        doReturn(Observable.just(new Map(
-                GAME_1._id(), null)))
-                .when(testComponent.pioneersRepository()).getMap(GAME_1._id());
-        doReturn(Observable.just(new State("0","1",  null)))
-                .when(testComponent.pioneersRepository()).getState(GAME_1._id());
-
         // The GameLobby related UI does not use the list directly, but underlying components such
         // as the BurgerMenu might call the UserService as well. Stub both repository and service
         // to ensure consistent behaviour and to avoid NullPointerExceptions during observable
