@@ -1969,7 +1969,7 @@ public class InGameController extends SimpleController {
         int enabled = 0;
         for (javafx.scene.Node n : boardPane.getChildren()) {
             if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
-                bc.enablePreview(ownColor.get(), BuildingType.SETTLEMENT);
+                bc.enablePreview(ownColor.get(), BuildingType.SETTLEMENT, b -> true);
                 // on click, place settlement via service and exit preview mode
                 bc.setInteractHandler(evt -> {
                     int[] data = (int[]) bc.getUserData();
@@ -2016,7 +2016,7 @@ public class InGameController extends SimpleController {
 
         for (javafx.scene.Node n : boardPane.getChildren()) {
             if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
-                bc.enablePreview(settlementPreviewColor, BuildingType.SETTLEMENT);
+                bc.enablePreview(settlementPreviewColor, BuildingType.SETTLEMENT, b -> true);
             }
         }
     }

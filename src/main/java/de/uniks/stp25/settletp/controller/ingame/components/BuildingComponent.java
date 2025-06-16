@@ -56,6 +56,16 @@ public class BuildingComponent extends BoardElementComponent {
     private BuildingType previewType = BuildingType.NONE;
     private boolean showHitboxOriginal = false;
 
+    /**
+     * Predicate that decides whether the preview should be shown for the coordinates of this
+     * component.  The predicate receives the associated {@link #building} instance so callers can
+     * inspect its x / y / z / side values.  By default the predicate always returns {@code true}
+     * which means the preview is shown unconditionally – callers may supply a custom predicate to
+     * suppress the preview for logically impossible placements.
+     */
+    private java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> previewPredicate =
+        b -> true;
+
     // Preparation for fxFor: model reference injected via @Param so the component can determine
     // its own position and appearance without requiring an external renderer.
     @Param("building")
@@ -331,15 +341,37 @@ public class BuildingComponent extends BoardElementComponent {
      * pointer moves over the hitbox. Only has an effect if this component is currently configured
      * as a hitbox (no building visible).
      */
-    public void enablePreview(Color color, BuildingType type) {
+    /**
+     * Enables a hover preview that temporarily shows the building in the given colour when the
+     * mouse pointer moves over the hitbox.  The preview will only be displayed if the supplied
+     * {@code predicate} evaluates to {@code true} for the coordinates (building model) represented
+     * by this component.  This allows callers to filter out logically impossible placements by
+     * providing their own validation logic.
+     *
+     * @param color      Colour used for the preview tint (may be {@code null} for default)
+     * @param type       Building type that should be previewed (settlement, city, …)
+     * @param predicate  Predicate that receives this component's {@link #building} reference and
+     *                   returns {@code true} if the preview is allowed or {@code false} otherwise.
+     */
+    public void enablePreview(Color color,
+        BuildingType type,
+        java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> predicate) {
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
+        this.previewPredicate = predicate != null ? predicate : b -> true;
         attachPreviewHandlers();
         // ensure preview is rendered above existing nodes – delay move until current iteration
         // over parent children list (if any) is finished to avoid ConcurrentModificationException
         javafx.application.Platform.runLater(this::toFront);
         setMouseTransparent(false);
+    }
+
+    /**
+     * Backwards-compatibility overload that always shows the preview (previous behaviour).
+     */
+    public void enablePreview(Color color, BuildingType type) {
+        enablePreview(color, type, b -> true);
     }
 
     /**
@@ -366,7 +398,7 @@ public class BuildingComponent extends BoardElementComponent {
     private void attachPreviewHandlers() {
         if (getOnMouseEntered() == null) {
             setOnMouseEntered(e -> {
-                if (previewEnabled) {
+                if (previewEnabled && (building == null || previewPredicate.test(building))) {
                     configureAsBuilding(previewType, baseSize, previewColor);
                 }
             });
