@@ -425,7 +425,10 @@ public class ActiveGameCache {
                         logger.info("AGC", "got moveEvent " + moveEvent.event());
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
-                            this.lastRoll.set(moveEvent.data().roll());
+                            if(moveEvent.data().roll() != 0) {
+                                this.lastRoll.set(moveEvent.data().roll());
+                                System.out.println(this.lastRoll.get());
+                            }
                         }
                     },
                     throwable -> logger.error(
@@ -643,8 +646,17 @@ public class ActiveGameCache {
      *
      * @return ObjectProperty of Player
      */
-    public ObjectProperty<Player> currentPlayerProperty() {
+    public ObjectProperty<Player> getCurrentPlayerProperty() {
         return currentPlayer;
+    }
+
+    /**
+     * Returns the property representing the last rolled number in the game.
+     *
+     * @return ObjectProperty of Integer
+     */
+    public ObjectProperty<Integer> getLastRollProperty() {
+        return lastRoll;
     }
 
     /**

@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static java.lang.Thread.sleep;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
@@ -1545,7 +1546,7 @@ public class InGameController extends SimpleController {
 
     @OnEvent("build")
     private void handleBuild() {
-        setBuildText();
+        pauseForDiceResult();
     }
 
     @OnEvent("not-my-turn")
@@ -1557,8 +1558,18 @@ public class InGameController extends SimpleController {
             case "founding-road-1" -> setFoundingRoad1Text();
             case "founding-road-2" -> setFoundingRoad2Text();
             case "roll" -> setRollText();
-            case "build" -> setBuildText();
+            case "build" -> pauseForDiceResult();
         }
+    }
+
+    private void pauseForDiceResult() {
+        double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+        pause.setOnFinished(event -> {
+            setBuildText();
+            log.info("Ingame", "Pause done, setting build text");
+        });
+        pause.play();
     }
 
     private void setFoundingSettlement1Text() {
