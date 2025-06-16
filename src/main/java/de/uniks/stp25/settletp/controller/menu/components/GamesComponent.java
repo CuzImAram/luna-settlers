@@ -81,7 +81,9 @@ public class GamesComponent extends HBox {
      */
     @FXML
     public void handleJoinGameButton() {
-        joinGame();
+        if (!game.started()) {
+            joinGame();
+        }
     }
 
     /**
@@ -89,7 +91,9 @@ public class GamesComponent extends HBox {
      */
     @FXML
     public void handleMouseClicked() {
-        joinGame();
+        if (!game.started()) {
+            joinGame();
+        }
     }
 
     /**
