@@ -174,6 +174,61 @@ public class BuildingComponent extends BoardElementComponent {
         this.showBuilding = show;
     }
 
+    /* ------------------------------------------------ unified state API (for refactored controller) ------------------- */
+
+    /**
+     * Shows this component as an empty vertex hitbox without any building visuals.
+     */
+    public void showEmptyHitbox() {
+        configureAsHitbox(baseSize, false);
+    }
+
+    /**
+     * Shows a coloured preview of a potential building (settlement / city) while the mouse hovers
+     * over the vertex.
+     */
+    public void showPreview(Color color, BuildingType type) {
+        enablePreview(color, type);
+    }
+
+    /**
+     * Switches this component into its final, built state.
+     */
+    public void showBuilt(BuildingType type, Color color) {
+        configureAsBuilding(type, baseSize, color);
+    }
+
+    /**
+     * Disable all mouse interaction for this component.
+     */
+    public void disableInteraction() {
+        setInteractHandler(null);
+        setMouseTransparent(true);
+    }
+
+    /**
+     * Enable mouse interaction using the supplied click handler.
+     */
+    public void enableInteraction(javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        setInteractHandler(handler);
+        setMouseTransparent(false);
+    }
+
+    /**
+     * Returns {@code true} if no building (settlement or city) has yet been placed on this
+     * component.
+     */
+    public boolean isEmpty() {
+        return type == BuildingType.NONE && !showBuilding;
+    }
+
+    /**
+     * Returns {@code true} if this component is currently displaying a preview.
+     */
+    public boolean isInPreview() {
+        return previewEnabled;
+    }
+
     /* ------------------------------------------------ convenience API ------------------- */
 
     /**

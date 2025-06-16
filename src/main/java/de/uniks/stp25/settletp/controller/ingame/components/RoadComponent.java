@@ -125,6 +125,76 @@ public class RoadComponent extends BoardElementComponent {
         return showRoad;
     }
 
+    /* ------------------------------------------------ unified state API  (for refactored controller) ---------------------- */
+
+    /**
+     * Shows this component as an empty, interactive hitbox (no visible road). Convenience wrapper
+     * around {@link #configureAsHitbox(double, double, double, boolean)} preserving the current
+     * cached geometry values.
+     */
+    public void showEmptyHitbox() {
+        configureAsHitbox(length, thickness, orientationDeg, false);
+    }
+
+    /**
+     * Enables a coloured preview of the still un-built road while the mouse hovers over the
+     * hitbox.
+     *
+     * @param color Colour that should be displayed during preview.
+     */
+    public void showPreview(Color color) {
+        showEmptyHitbox(); // ensure hitbox state applied first
+        enablePreview(color);
+    }
+
+    /**
+     * Switch component into its final, built state.
+     *
+     * @param color Owner/player colour of the road.
+     */
+    public void showBuilt(Color color) {
+        configureAsRoad(length, thickness, orientationDeg, color);
+    }
+
+    /**
+     * Removes any mouse interaction from this road.
+     */
+    public void disableInteraction() {
+        setInteractHandler(null);
+        setMouseTransparent(true);
+    }
+
+    /**
+     * Enables mouse interaction using the supplied handler and makes the hitbox receptive for
+     * events.
+     */
+    public void enableInteraction(javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        setInteractHandler(handler);
+        setMouseTransparent(false);
+    }
+
+    /**
+     * Returns {@code true} if no road has been placed on this component yet (i.e. it is only a
+     * hitbox placeholder).
+     */
+    public boolean isEmpty() {
+        return !showRoad;
+    }
+
+    /**
+     * Returns {@code true} if this component is currently displaying a coloured preview.
+     */
+    public boolean isInPreview() {
+        return previewEnabled;
+    }
+
+    /**
+     * Convenience alias used by InGameController during visual updates.
+     */
+    public boolean isBuilt() {
+        return showRoad;
+    }
+
     /* ------------------------------------------------ preview API ---------------------- */
 
     /**

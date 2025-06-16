@@ -203,6 +203,10 @@ public class InGameController extends SimpleController {
             double roadLen = hexSize;
 
             for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : activeGameCache.getRoadPositions()) {
+                // ---------------------------------------------------------------------
+                // DEBUG: limit road/hitbox generation to the central tile only
+                // ---------------------------------------------------------------------
+
                 String canonKey = canonicalRoadKey(rk);
                 if (roadComponentsByKey.containsKey(canonKey)) {
                     continue;
@@ -218,7 +222,10 @@ public class InGameController extends SimpleController {
                 double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(
                     edgeIdx);
 
-                rc.configureAsHitbox(roadLen, roadWidth, orientation, false);
+                rc.setLength(roadLen);
+                rc.setStrokeThickness(roadWidth);
+                rc.setOrientationDeg(orientation);
+                rc.showEmptyHitbox();
 
                 // Re-render so DEV label picks up userData coordinates
                 if (Constants.DEV_MODE) {
@@ -226,6 +233,7 @@ public class InGameController extends SimpleController {
                 }
 
                 roadComponentsByKey.put(canonKey, rc);
+                rc.disableInteraction(); // start inert until preview activation
                 boardPane.getChildren().add(rc);
             }
 
@@ -300,27 +308,13 @@ public class InGameController extends SimpleController {
 
             Building b = placed.get(key);
             if (b != null) {
-                int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
-                    b.side(), b.x(), b.y(), b.z());
-                double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(
-                    edgeIdx);
-
                 javafx.scene.paint.Color col = ownerColors.getOrDefault(b.owner(),
                     javafx.scene.paint.Color.SIENNA);
-
-                rc.configureAsRoad(roadLen, roadWidth, orientation, col);
-            } else {
-                // remains hitbox (invisible outline)
-                int[] data = (int[]) rc.getUserData();
-                if (data != null && data.length >= 4) {
-                    int side = data[3];
-                    int x = data[0], y = data[1], z = data[2];
-                    int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(side, x,
-                        y, z);
-                    double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(
-                        edgeIdx);
-                    rc.configureAsHitbox(roadLen, roadWidth, orientation, false);
-                }
+                rc.showBuilt(col);
+                rc.disableInteraction();
+            } else if (rc.isBuilt()) {
+                rc.showEmptyHitbox();
+                rc.disableInteraction();
             }
         }
     }
@@ -348,14 +342,15 @@ public class InGameController extends SimpleController {
             BuildingComponent bc = buildingProvider.get();
             // Store userData first so dev label can access coordinates during render()
             bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
-            bc.configureAsHitbox(baseSize, false);
+            bc.setBaseSize(baseSize);
+            bc.showEmptyHitbox();
+            bc.disableInteraction();
 
             if (Constants.DEV_MODE) {
                 bc.setDevText(null);
             }
 
             vertexComponentsByKey.put(key, bc);
-            settlementPreviewHitboxes.add(bc);
             boardPane.getChildren().add(bc);
         }
 
@@ -365,6 +360,24 @@ public class InGameController extends SimpleController {
             (javafx.collections.ListChangeListener<Building>) change -> updateVertexVisuals());
 
         updateVertexVisuals();
+
+        // If the player has already triggered the settlement-placement mode before the board
+        // topology (and therefore the global vertex components) was available, the preview
+        // activation in {@link #activateSettlementPreview()} could not attach any hover/click
+        // handlers because {@code vertexComponentsByKey} was still empty.  Now that the
+        // placeholders have finally been created we need to (re-)apply the preview so the
+        // hitboxes become interactive immediately without requiring an additional renderBoard()
+        // cycle or a manual mode toggle by the user.
+        if (settlementPreviewActive && !roadPreviewActive) {
+            reapplySettlementPreview();
+            // Remove obsolete temporary hitboxes created by createSettlementHitboxes() to prevent
+            // duplicate invisible nodes that could intercept mouse events. These placeholders were
+            // only intended as a fallback while the canonical vertex list was still unavailable.
+            if (!settlementPreviewHitboxes.isEmpty()) {
+                boardPane.getChildren().removeAll(settlementPreviewHitboxes);
+                settlementPreviewHitboxes.clear();
+            }
+        }
     }
 
     /**
@@ -416,14 +429,14 @@ public class InGameController extends SimpleController {
 
             Building b = placed.get(key);
             if (b == null) {
-                // empty vertex → plain hitbox
-                bc.configureAsHitbox(baseSize, false);
+                bc.showEmptyHitbox();
             } else {
                 de.uniks.stp25.settletp.model.enums.BuildingType bt =
                     (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
                 javafx.scene.paint.Color col = ownerColors.getOrDefault(b.owner(),
                     javafx.scene.paint.Color.GREY);
-                bc.configureAsBuilding(bt, baseSize, col);
+                bc.showBuilt(bt, col);
+                bc.disableInteraction();
             }
         }
     }
@@ -688,7 +701,7 @@ public class InGameController extends SimpleController {
                 // Versuche existierende Platzhalter-Komponente zu finden und zu „recyclen“
                 int apiSideKey = b.side();
                 String keyMatch = b.x() + "_" + b.y() + "_" + b.z() + "_" + apiSideKey;
-                for (BuildingComponent placeholder : settlementPreviewHitboxes) {
+                for (BuildingComponent placeholder : vertexComponentsByKey.values()) {
                     int[] ud = (int[]) placeholder.getUserData();
                     if (ud != null) {
                         String pk = ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3];
@@ -834,27 +847,7 @@ public class InGameController extends SimpleController {
             bc.setLayoutY(corner.getY() + offsetY);
         });
 
-        // Reposition placeholders (BuildingType.NONE)
-        for (BuildingComponent bc : settlementPreviewHitboxes) {
-            if (bc.getBuildingType() != de.uniks.stp25.settletp.model.enums.BuildingType.NONE) {
-                continue;
-            }
-            int[] ud = (int[]) bc.getUserData();
-            if (ud == null || ud.length < 4) {
-                continue;
-            }
-            int x = ud[0], y = ud[1], z = ud[2], side = ud[3];
-            de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(x, z);
-            javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                axial, hexSize);
-            int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(side);
-            javafx.geometry.Point2D corner = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
-                tileCenter, hexSize)[cornerIdx % 6];
-            bc.setBaseSize(buildingBase);
-            bc.setLayoutX(corner.getX() + offsetX);
-            bc.setLayoutY(corner.getY() + offsetY);
-        }
+        // Empty vertex placeholders were already repositioned as part of vertexComponentsByKey loop
 
         // Ensure built settlements/cities render above roads – bring vertex components forward
         vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
@@ -1153,9 +1146,7 @@ public class InGameController extends SimpleController {
         int keyZ = b.z();
         int keySide = b.side();
 
-        java.util.Iterator<BuildingComponent> it = settlementPreviewHitboxes.iterator();
-        while (it.hasNext()) {
-            BuildingComponent ph = it.next();
+        for (BuildingComponent ph : vertexComponentsByKey.values()) {
             if (ph == null) {
                 continue;
             }
@@ -1167,8 +1158,7 @@ public class InGameController extends SimpleController {
                 continue;
             }
             if (arr[0] == keyX && arr[1] == keyY && arr[2] == keyZ && arr[3] == keySide) {
-                boardPane.getChildren().remove(ph);
-                it.remove();
+                ph.setMouseTransparent(true);
                 break;
             }
         }
@@ -1678,8 +1668,8 @@ public class InGameController extends SimpleController {
         if (settlementPreviewActive) {
             deactivateSettlementPreview();
         }
-        // Determine own player colour
-        AtomicReference<Color> ownColor = new AtomicReference<>(Color.LIGHTGREEN);
+        // Determine current player's chosen colour so previews match the final road colour.
+        AtomicReference<Color> playerColorRef = new AtomicReference<>(Color.LIGHTGREEN);
         if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
             String myId = tokenProvider.getCurrentUser()._id();
             activeGameCache.getPlayers().stream()
@@ -1687,74 +1677,43 @@ public class InGameController extends SimpleController {
                 .findFirst()
                 .ifPresent(p -> {
                     try {
-                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                        playerColorRef.set(Color.web(
+                            (p.color() == null || p.color().isBlank()) ? "#00ff00" : p.color()));
                     } catch (IllegalArgumentException ignored) {
                     }
                 });
         }
-        // Remember colour so that subsequent board re-renders can recreate the preview.
-        this.roadPreviewColor = ownColor.get();
 
-        // Remember colour so that reapply can restore previews after rerender
-        this.settlementPreviewColor = ownColor.get();
+        Color playerColor = playerColorRef.get();
+        this.roadPreviewColor = playerColor; // remember for potential re-activation
 
         int enabled = 0;
-        for (javafx.scene.Node n : boardPane.getChildren()) {
-            if (n instanceof RoadComponent rc && !rc.isRoadVisible()) {
-                rc.enablePreview(ownColor.get());
-                // Attach click handler to send building to server
-                rc.setInteractHandler(evt -> {
+        for (RoadComponent rc : roadComponentsByKey.values()) {
+            if (rc.isEmpty()) {
+                rc.showPreview(playerColor);
+                rc.enableInteraction(evt -> {
                     int[] data = (int[]) rc.getUserData();
-                    int x = data[0], y = data[1], z = data[2], side = data[3];
+                    if (data == null || data.length < 4) {
+                        return;
+                    }
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-road-1";
-                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}", x,
-                        y, z, side, action);
+                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}",
+                        data[0], data[1], data[2], data[3], action);
+
                     activeGameService.createBuilding(action,
-                        new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
+                        new CreateBuildingDto(data[0], data[1], data[2], data[3],
+                            BuildingEnum.ROAD));
 
-                    /*
-                     * Wir warten jetzt, bis der Server die neue Straße bestätigt und sie über
-                     * das reguläre Model-Update in der ObservableList erscheint.  Kein
-                     * sofortiges („optimistisches“) Zeichnen mehr, damit Position und Farbe erst
-                     * gesetzt werden, wenn die Spiel-Logik die tatsächliche Koordinate kennt.
-                     */
-                    rc.disablePreview();
-
-                    /*
-                     * Entferne nur dann den Knoten aus der Scene-Graph, wenn es sich um einen
-                     * temporär erzeugten Preview-Hitbox handelt (roadPreviewHitboxes).  Globale
-                     * Platzhalter, die bereits im Map-Registry roadComponentsByKey enthalten
-                     * sind, müssen im Graph verbleiben, damit sie nach dem Model-Update in eine
-                     * sichtbare Straße umgewandelt werden können.  Wird ein solcher Knoten hier
-                     * entfernt, verschwindet die Straße dauerhaft.
-                     */
-                    if (!roadComponentsByKey.containsValue(rc)) {
-                        log.debug("Preview", "Removing temporary road preview component {}", rc);
-                        boardPane.getChildren().remove(rc);
-                    } else {
-                        log.debug("Preview",
-                            "Keeping global road placeholder component {} for final rendering", rc);
-                    }
-
-                    // Deaktivieren der übrigen Previews, damit keine weitere Straße gewählt werden
-                    roadPreviewActive = false;
-                    for (javafx.scene.Node n2 : boardPane.getChildren()) {
-                        if (n2 instanceof RoadComponent rcOther && rcOther != rc) {
-                            rcOther.disablePreview();
-                        }
-                    }
-
+                    rc.disableInteraction();
+                    rc.showEmptyHitbox();
+                    deactivateRoadPreview();
                     evt.consume();
                 });
                 enabled++;
             }
         }
 
-        if (enabled == 0) {
-            createRoadHitboxes(ownColor.get());
-            enabled = roadPreviewHitboxes.size();
-        }
         log.info("Preview", "Road preview enabled on {} hitboxes", enabled);
     }
 
@@ -1768,47 +1727,29 @@ public class InGameController extends SimpleController {
             return;
         }
 
-        for (javafx.scene.Node n : boardPane.getChildren()) {
-            if (n instanceof RoadComponent rc && !rc.isRoadVisible()) {
-                rc.enablePreview(roadPreviewColor);
+        for (RoadComponent rc : roadComponentsByKey.values()) {
+            if (roadPreviewActive && rc.isEmpty()) {
+                rc.showPreview(roadPreviewColor);
             }
         }
     }
 
     private void deactivateRoadPreview() {
-        deactivateRoadPreview(true);
-    }
-
-    /**
-     * Disables all road previews.
-     *
-     * @param rerender If {@code true}, the board is re-rendered afterwards to remove any remaining
-     *                 preview outlines. Set to {@code false} when an optimistic road visualisation
-     *                 was drawn so the board remains unchanged until the server update arrives.
-     */
-    private void deactivateRoadPreview(boolean rerender) {
         if (!roadPreviewActive) {
             return;
         }
         roadPreviewActive = false;
-        for (javafx.scene.Node n : boardPane.getChildren()) {
-            if (n instanceof RoadComponent rc) {
+
+        for (RoadComponent rc : roadComponentsByKey.values()) {
+            if (rc.isInPreview()) {
                 rc.disablePreview();
+                rc.showEmptyHitbox();
+                rc.disableInteraction();
             }
         }
+
         log.info("Preview", "Road preview disabled");
-
-        // keep hitboxes so they can be reused on next activation; just ensure they are invisible
-        // and non-interactive until preview mode is re-enabled.
-        for (RoadComponent rc : roadPreviewHitboxes) {
-            rc.setInteractHandler(null);
-            rc.setMouseTransparent(true);
-        }
-
-        if (rerender) {
-            // Trigger a rerender without the preview visuals so the board state is clean.
-            renderBoard();
-        }
+        // No need to rerender – components already updated.
     }
 
     /* ------------------------------------------------ road hitboxes for preview -------------------- */
@@ -1994,7 +1935,7 @@ public class InGameController extends SimpleController {
                     log.debug("Preview", "Removing temporary road hitbox component {} after click",
                         rc);
                     boardPane.getChildren().remove(rc);
-                    deactivateRoadPreview(false);
+                    deactivateRoadPreview();
                     evt.consume();
                 });
 
@@ -2010,12 +1951,23 @@ public class InGameController extends SimpleController {
             throw new IllegalStateException(
                 "Settlement preview is already active – deactivate before reactivating.");
         }
+        /*
+         * Activate preview only when the global vertex placeholders (hitboxes) are available.  If
+         * they are not yet created – typically because the map topology has not been received –
+         * we postpone the activation until createGlobalVertexComponents() finishes its work.
+         */
+        if (vertexComponentsByKey.isEmpty()) {
+            settlementPreviewPending = true;
+            log.info("Preview", "Settlement preview postponed – hitboxes not ready yet");
+            return;
+        }
+
         settlementPreviewActive = true;
         if (roadPreviewActive) {
             deactivateRoadPreview();
         }
-        // Determine own player colour
-        AtomicReference<Color> ownColor = new AtomicReference<>(Color.LIGHTGREEN);
+        // Determine player's colour for preview tint
+        AtomicReference<Color> playerColorRef = new AtomicReference<>(Color.LIGHTGREEN);
         if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
             String myId = tokenProvider.getCurrentUser()._id();
             activeGameCache.getPlayers().stream()
@@ -2023,47 +1975,43 @@ public class InGameController extends SimpleController {
                 .findFirst()
                 .ifPresent(p -> {
                     try {
-                        ownColor.set(Color.web(p.color() == null ? "#00ff00" : p.color()));
+                        playerColorRef.set(Color.web(
+                            (p.color() == null || p.color().isBlank()) ? "#00ff00" : p.color()));
                     } catch (IllegalArgumentException ignored) {
                     }
                 });
         }
+
+        Color playerColor = playerColorRef.get();
+        this.settlementPreviewColor = playerColor;
+
         int enabled = 0;
-        for (javafx.scene.Node n : boardPane.getChildren()) {
-            if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
-                bc.enablePreview(ownColor.get(), BuildingType.SETTLEMENT, b -> true);
-                // on click, place settlement via service and exit preview mode
-                bc.setInteractHandler(evt -> {
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc.isEmpty()) {
+                bc.showPreview(playerColor, BuildingType.SETTLEMENT);
+                bc.enableInteraction(evt -> {
                     int[] data = (int[]) bc.getUserData();
-                    int x = data[0], y = data[1], z = data[2], side = data[3];
+                    if (data == null || data.length < 4) {
+                        return;
+                    }
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-settlement-1";
-                    log.info("Place", "Request settlement ({},{},{}) side {} action {}", x, y, z,
-                        side, action);
+                    log.info("Place", "Request settlement ({},{},{}) side {} action {}", data[0],
+                        data[1], data[2], data[3], action);
+
                     activeGameService.createBuilding(action,
-                        new CreateBuildingDto(x, y, z, side, BuildingEnum.SETTLEMENT));
+                        new CreateBuildingDto(data[0], data[1], data[2], data[3],
+                            BuildingEnum.SETTLEMENT));
 
-                    /*
-                     * Kein optimistisches Zeichnen mehr: Wir warten, bis der Server das neue
-                     * Settlement bestätigt und es über das normale Model-Update auf dem Board
-                     * erscheint.  Daher nur die Vorschau deaktivieren und aus dem Preview-Modus
-                     * aussteigen.
-                     */
-                    bc.disablePreview();
-
-                    // Alle übrigen Vorschau-Nodes ebenfalls abschalten, damit der Nutzer nicht
-                    // versehentlich mehrere Siedlungen auswählt.
+                    bc.disableInteraction();
+                    bc.showEmptyHitbox();
                     deactivateSettlementPreview();
-
                     evt.consume();
                 });
                 enabled++;
             }
         }
 
-        // Falls noch keine Hitboxen existieren (enabled == 0), erzeugen wir für alle freien
-        // Vertex-Positionen temporäre BuildingComponents als Hover-Hitboxen.
-        // Placeholder-Komponenten sind bereits dauerhaft vorhanden – kein On-Demand-Erzeugen mehr nötig.
         log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
     }
 
@@ -2076,9 +2024,12 @@ public class InGameController extends SimpleController {
             return;
         }
 
-        for (javafx.scene.Node n : boardPane.getChildren()) {
-            if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
-                bc.enablePreview(settlementPreviewColor, BuildingType.SETTLEMENT, b -> true);
+        if (!settlementPreviewActive) {
+            return;
+        }
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc.isEmpty()) {
+                bc.showPreview(settlementPreviewColor, BuildingType.SETTLEMENT);
             }
         }
     }
@@ -2193,25 +2144,13 @@ public class InGameController extends SimpleController {
             return;
         }
         settlementPreviewActive = false;
-        for (javafx.scene.Node n : boardPane.getChildren()) {
-            if (n instanceof BuildingComponent bc && bc.getBuildingType() == BuildingType.NONE) {
-                // Switch back to plain hitbox state and ensure no preview visuals remain.
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc.isInPreview()) {
                 bc.disablePreview();
-
-                // Deactivate any interaction logic that was attached during the preview so the
-                // placeholder does not react to clicks while the preview mode is inactive.  The
-                // handler will be re-assigned when the next preview gets activated.
-                bc.setInteractHandler(null);
-                bc.setMouseTransparent(true);
+                bc.showEmptyHitbox();
+                bc.disableInteraction();
             }
         }
-
-        /*
-         * Die Vertex-Hitboxen bleiben nun dauerhaft Bestandteil des Board-Pane. Dadurch können
-         * sie für den nächsten Siedlungs-Vorschau-Durchgang wiederverwendet werden und müssen
-         * nicht jedes Mal neu erzeugt werden.  Lediglich die temporären Vorschau-Eigenschaften
-         * werden abgeschaltet, nicht aber die zugrunde liegenden Nodes entfernt.
-         */
 
         log.info("Preview", "Settlement preview disabled");
     }
