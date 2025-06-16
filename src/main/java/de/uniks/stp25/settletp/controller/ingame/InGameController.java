@@ -1713,6 +1713,7 @@ public class InGameController extends SimpleController {
                     int x = data[0], y = data[1], z = data[2], side = data[3];
                     String action = (currentFoundingAction != null) ? currentFoundingAction :
                         "founding-road-1";
+                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}", x, y, z, side, action);
                     activeGameService.createBuilding(action,
                         new CreateBuildingDto(x, y, z, side, BuildingEnum.ROAD));
 
@@ -1723,9 +1724,21 @@ public class InGameController extends SimpleController {
                      * gesetzt werden, wenn die Spiel-Logik die tatsächliche Koordinate kennt.
                      */
                     rc.disablePreview();
-                    // Entferne temporäre Hitbox aus dem Board, die endgültige Straße kommt
-                    // später über das Model-Update herein.
-                    boardPane.getChildren().remove(rc);
+
+                    /*
+                     * Entferne nur dann den Knoten aus der Scene-Graph, wenn es sich um einen
+                     * temporär erzeugten Preview-Hitbox handelt (roadPreviewHitboxes).  Globale
+                     * Platzhalter, die bereits im Map-Registry roadComponentsByKey enthalten
+                     * sind, müssen im Graph verbleiben, damit sie nach dem Model-Update in eine
+                     * sichtbare Straße umgewandelt werden können.  Wird ein solcher Knoten hier
+                     * entfernt, verschwindet die Straße dauerhaft.
+                     */
+                    if (!roadComponentsByKey.containsValue(rc)) {
+                        log.debug("Preview", "Removing temporary road preview component {}", rc);
+                        boardPane.getChildren().remove(rc);
+                    } else {
+                        log.debug("Preview", "Keeping global road placeholder component {} for final rendering", rc);
+                    }
 
                     // Deaktivieren der übrigen Previews, damit keine weitere Straße gewählt werden
                     roadPreviewActive = false;
@@ -1970,6 +1983,7 @@ public class InGameController extends SimpleController {
                 // click handler identical to existing preview ones
                 rc.setInteractHandler(evt -> {
                     int[] data = (int[]) rc.getUserData();
+                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}", data[0], data[1], data[2], data[3], (currentFoundingAction != null) ? currentFoundingAction : "founding-road-1");
                     activeGameService.createBuilding(
                         (currentFoundingAction != null) ? currentFoundingAction : "founding-road-1",
                         new CreateBuildingDto(data[0], data[1], data[2], data[3],
@@ -1977,6 +1991,7 @@ public class InGameController extends SimpleController {
 
                     rc.disablePreview();
                     // Vorschau‐Hitbox aus der Scene entfernen, auf Antwort warten.
+                    log.debug("Preview", "Removing temporary road hitbox component {} after click", rc);
                     boardPane.getChildren().remove(rc);
                     deactivateRoadPreview(false);
                     evt.consume();

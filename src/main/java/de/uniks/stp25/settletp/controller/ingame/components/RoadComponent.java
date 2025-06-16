@@ -129,6 +129,7 @@ public class RoadComponent extends BoardElementComponent {
      * as a hitbox (i.e., the road is not already placed).
      */
     public void enablePreview(Color color) {
+        logger.debug("Preview", "enablePreview color {}", color);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         attachPreviewHandlers();
@@ -137,6 +138,7 @@ public class RoadComponent extends BoardElementComponent {
     }
 
     public void disablePreview() {
+        logger.debug("Preview", "disablePreview on component {}", this);
         this.previewEnabled = false;
         detachPreviewHandlers();
         // ensure road line hidden if it was only preview
@@ -179,6 +181,8 @@ public class RoadComponent extends BoardElementComponent {
      */
     public void configureAsHitbox(double length, double strokeWidth, double orientationDeg,
         boolean showOutline) {
+        logger.debug("Config", "configureAsHitbox len {} stroke {} orient {} outline {}", length,
+            strokeWidth, orientationDeg, showOutline);
         setLength(length);
         setStrokeThickness(strokeWidth);
         setOrientationDeg(orientationDeg);
@@ -194,6 +198,8 @@ public class RoadComponent extends BoardElementComponent {
         double strokeWidth,
         double orientationDeg,
         Color playerColor) {
+        logger.debug("Config", "configureAsRoad len {} stroke {} orient {} color {}", length,
+            strokeWidth, orientationDeg, playerColor);
         setLength(length);
         setStrokeThickness(strokeWidth);
         setOrientationDeg(orientationDeg);

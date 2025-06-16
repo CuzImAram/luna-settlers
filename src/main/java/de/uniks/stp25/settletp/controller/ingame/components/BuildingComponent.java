@@ -176,6 +176,7 @@ public class BuildingComponent extends BoardElementComponent {
      * Quick configuration for a plain vertex hitbox (no visible building yet).
      */
     public void configureAsHitbox(double baseSize, boolean showOutline) {
+        log.debug("Config", "configureAsHitbox baseSize {} outline {}", baseSize, showOutline);
         setBuildingType(BuildingType.NONE);
         setBaseSize(baseSize);
         setShowBuilding(false);
@@ -189,6 +190,8 @@ public class BuildingComponent extends BoardElementComponent {
     public void configureAsBuilding(BuildingType type,
         double baseSize,
         Color playerColor) {
+        log.debug("Config", "configureAsBuilding type {} baseSize {} color {}", type, baseSize,
+            playerColor);
         setBuildingType(type);
         setBaseSize(baseSize);
         this.buildingColor = (playerColor != null) ? playerColor : Color.BEIGE;
@@ -356,6 +359,7 @@ public class BuildingComponent extends BoardElementComponent {
     public void enablePreview(Color color,
         BuildingType type,
         java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> predicate) {
+        log.debug("Preview", "enablePreview color {} type {} pred {}", color, type, predicate);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
@@ -378,6 +382,7 @@ public class BuildingComponent extends BoardElementComponent {
      * Disables the hover preview and reverts to the original hitbox state.
      */
     public void disablePreview() {
+        log.debug("Preview", "disablePreview on component {}", this);
         this.previewEnabled = false;
         detachPreviewHandlers();
         // Reset to plain hitbox state so the next preview activation works on this component.

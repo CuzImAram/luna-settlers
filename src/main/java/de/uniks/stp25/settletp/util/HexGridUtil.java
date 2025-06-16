@@ -569,16 +569,43 @@ public class HexGridUtil {
         int nz = neigh.r;
         int ny = -nx - nz;
 
-        String a = x + "," + y + "," + z;
-        String b = nx + "," + ny + "," + nz;
+        // -------------------------------------------------------------------
+        // Determine which of the two adjacent tiles (the current one or the
+        // neighbour in the direction of <baseEdge>) is the *canonical* tile
+        // that should “own” the shared road.  Earlier versions relied on a
+        // lexicographic String comparison of the cube coordinate triples which
+        // fails for negative numbers or different string lengths ("-2" < "-10"
+        //   → "-10" < "-2" in lexicographic order).
+        //
+        // Instead we compare the integer tuples numerically: first by x, then
+        // y, then z.  This yields a stable total ordering for all integer
+        // triples and is independent of string length or sign.
+        // -------------------------------------------------------------------
 
-        // If current tile is lexicographically smaller (canonical), keep baseEdge; otherwise use
-        // opposite edge on neighbour tile.
-        if (a.compareTo(b) <= 0) {
+        int cmp = compareCubeCoords(x, y, z, nx, ny, nz);
+
+        // If current tile is numerically smaller (canonical), keep baseEdge;
+        // otherwise use the opposite edge relative to the neighbour.
+        if (cmp <= 0) {
             return baseEdge;
         } else {
             return (baseEdge + 3) % 6;
         }
+    }
+
+    /**
+     * Numeric lexicographic comparison of two cube coordinate triples. Returns
+     * a negative value if (x1,y1,z1) is smaller, zero if equal, and a positive
+     * value if greater.
+     */
+    private static int compareCubeCoords(int x1, int y1, int z1, int x2, int y2, int z2) {
+        if (x1 != x2) {
+            return Integer.compare(x1, x2);
+        }
+        if (y1 != y2) {
+            return Integer.compare(y1, y2);
+        }
+        return Integer.compare(z1, z2);
     }
 
     /* ------------------------------------------------------------------------
