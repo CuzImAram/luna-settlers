@@ -77,7 +77,6 @@ public class TimeDiceComponent extends VBox {
     private Timeline countdownTimeline;
     private boolean isCountdownRunning = false;
     private boolean diceAnimationCompleted = false;
-    private Timeline animationCompletionWatchdog; // Watchdog for animation completion
 
     // Store last dice values for hover exit
     private int lastDiceVal0, lastDiceVal1, lastDiceVal2, lastDiceVal3;
