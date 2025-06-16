@@ -737,8 +737,8 @@ public class InGameController extends SimpleController {
         double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            javafx.geometry.Point2D pix = geometryService.geometryProperty().get().centre(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()));
             if (pix.getX() < minX) {
                 minX = pix.getX();
             }
@@ -1146,8 +1146,8 @@ public class InGameController extends SimpleController {
         double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            javafx.geometry.Point2D pix = geometryService.geometryProperty().get().centre(
+                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()));
             if (pix.getX() < minX) {
                 minX = pix.getX();
             }
@@ -1411,8 +1411,13 @@ public class InGameController extends SimpleController {
         }
         // Renderer entfällt – Komponenten werden über ObservableLists erzeugt.
         updateTileComponents();
-        // Road and vertex components are now static – only their position is updated during the
-        // general layout pass. No per-frame component creation necessary.
+
+        // Aktualisiere Vertex-Komponenten, damit neu gebaute Siedlungen / Städte sofort sichtbar
+        // werden und Platzhalter ihre korrekte Visualisierung erhalten.
+        updateVertexComponents();
+
+        // Road-Komponenten werden bereits global erzeugt, benötigen nur Relayout in
+        // updateAllPositions (wird indirekt durch updateTileComponents aufgerufen).
 
         // Re-attach preview listeners for an active road preview without re-activating it.
         if (roadPreviewActive) {
@@ -1854,6 +1859,7 @@ public class InGameController extends SimpleController {
 
                 roadPreviewHitboxes.add(rc);
                 boardPane.getChildren().add(rc);
+                rc.toFront();
             }
         }
     }
@@ -2030,6 +2036,8 @@ public class InGameController extends SimpleController {
 
                 settlementPreviewHitboxes.add(bc);
                 boardPane.getChildren().add(bc);
+                // ensure hitbox is above all other board elements so it receives mouse events
+                bc.toFront();
             }
         }
     }

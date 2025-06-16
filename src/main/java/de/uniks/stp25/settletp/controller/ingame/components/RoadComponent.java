@@ -131,6 +131,7 @@ public class RoadComponent extends BoardElementComponent {
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         attachPreviewHandlers();
+        javafx.application.Platform.runLater(this::toFront);
     }
 
     public void disablePreview() {

@@ -335,6 +335,9 @@ public class BuildingComponent extends BoardElementComponent {
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
         attachPreviewHandlers();
+        // ensure preview is rendered above existing nodes – delay move until current iteration
+        // over parent children list (if any) is finished to avoid ConcurrentModificationException
+        javafx.application.Platform.runLater(this::toFront);
     }
 
     /**
