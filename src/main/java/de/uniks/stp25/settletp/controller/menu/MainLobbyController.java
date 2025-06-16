@@ -154,8 +154,8 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
+        app.stage().setResizable(true);
         app.stage().setMaximized(true);
-
         toggleSoundButton.setOnAction(this::handleSoundButton);
         toggleSoundButton.setSelected(tokenProvider.isMuted());
     }
