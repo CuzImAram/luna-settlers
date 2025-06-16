@@ -163,44 +163,42 @@ public class GameLobbyController extends SimpleController {
                 .orElse(null);
         }, throwable -> ErrorHandler.create().handle(throwable)));
         disposables.subscribe(
-            subscribeEvent(this.webSocketBus.memberEvents(
-                    memberEvent -> memberEvent.event().contains(this.game._id())),
-                addEvt -> {
-                    if (!playerList.contains(addEvt.data())) {
-                        playerList.add(addEvt.data());
-                    }
-                },
-                updateEvt -> {
-                    for (int i = 0; i < playerList.size(); i++) {
-                        if (playerList.get(i).userId().equals(updateEvt.data().userId())) {
-                            playerList.set(i, updateEvt.data());
-                            break;
+            this.webSocketBus.memberEvents(
+                    memberEvent -> memberEvent.event().contains(this.game._id()))
+                .observeOn(fx_Scheduler).subscribe(evt -> {
+                    String evtName = evt.event();
+                    Member m = evt.data();
+                    if (evtName.endsWith(".created")) {
+                        // Add new member only if not already present
+                        if (!playerList.contains(m)) {
+                            playerList.add(m);
+                        }
+                    } else if (evtName.endsWith(".updated")) {
+                        for (int i = 0; i < playerList.size(); i++) {
+                            if (playerList.get(i).userId().equals(m.userId())) {
+                                playerList.set(i, m);
+                                break;
+                            }
+                        }
+                    } else if (evtName.endsWith(".deleted")) {
+                        playerList.removeIf(x -> x.userId().equals(m.userId()));
+                        // If the current player was removed (kicked / left), leave a lobby
+                        if (m.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                            Label icon = new Label("ℹ️"); // Unicode info symbol
+                            icon.setStyle("-fx-font-size: 18;");
+                            Notifications.create().title("You got kicked")
+                                .owner(overlayPane.getScene().getWindow())
+                                .hideAfter(Duration.seconds(5))
+                                .text("The owner of the game: " + this.game.name() + " : kicked you")
+                                .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
+                            app.show("/login/mainLobby");
                         }
                     }
-                },
-                removeEvt -> {
-                    playerList.removeIf(x -> x.userId().equals(removeEvt.data().userId()));
-                    // If the current player was removed (kicked / left), leave a lobby
-                    if (removeEvt.data().userId().equals(tokenProvider.getCurrentUser()._id())) {
-                        Label icon = new Label("ℹ️"); // Unicode info symbol
-                        icon.setStyle("-fx-font-size: 18;");
-                        Notifications.create().title("You got kicked")
-                            .owner(overlayPane.getScene().getWindow())
-                            .hideAfter(Duration.seconds(5))
-                            .text("The owner of the game: " + this.game.name() + " : kicked you")
-                            .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
-                        app.show("/login/mainLobby");
-                    }
-                },
-                error -> {
-                    log.error("GameLobby",
-                        "GameLobbyController.manageMemberList: WebSocket error: {}",
-                        error);
-                    ErrorHandler.create().handle(error);
-                }
-            )
-        );
-
+                }, throwable -> {
+                    log.error("GameLobby", "GameLobbyController.manageMemberList: WebSocket error: {}",
+                        throwable);
+                    ErrorHandler.create().handle(throwable);
+                }));
         playerList.addListener((ListChangeListener<Member>) change -> {
             while (change.next()) {
                 if (change.wasAdded() || change.wasUpdated()) {
@@ -217,8 +215,7 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame",
-                                Map.of("game", evt.data()));
+                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
                         }
                     },
                     throwable -> {
@@ -358,7 +355,7 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setText("Cannot start until all players are ready.");
                 readyErrorLabel.setVisible(true);
             } else if (!allColor) {
-                readyErrorLabel.setText("Cannot start until all players chosen their color.");
+                readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
@@ -489,7 +486,9 @@ public class GameLobbyController extends SimpleController {
         // Add a chat component to left side and let it grow to fill
         var chatNode = app.initAndRender(
             chatComponentProvider.get(),
-            Map.of("game", game)
+            Map.of("gameID", game._id(),
+                "notifyForNewMessages", (Runnable) () -> {
+                })
         );
         chatContainer.getChildren().add(chatNode);
         javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
