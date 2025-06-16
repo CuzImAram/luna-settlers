@@ -617,15 +617,12 @@ public class BuildingComponent extends BoardElementComponent {
         javafx.geometry.Point2D cp = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
             tileCenter, hexSize)[cornerIdx % 6];
 
-        // The layout position is the top-left of the component.  We want the *centre* of the
-        // component to coincide with the vertex coordinates `cp`.  Therefore we shift by half of
-        // the component’s preferred width / height so the visual appears perfectly centred on the
-        // corner of the hex.
-        double halfW = getPrefWidth() > 0 ? getPrefWidth() / 2.0 : baseSize;
-        double halfH = getPrefHeight() > 0 ? getPrefHeight() / 2.0 : baseSize;
-
-        setLayoutX(cp.getX() + offsetX - halfW);
-        setLayoutY(cp.getY() + offsetY - halfH);
+        // Place the component such that its internal origin (0,0) – which we use as logical
+        // centre for both hitbox and building graphic – matches the pixel position of the board
+        // vertex.  No additional offset is necessary because all child visuals are already
+        // centred around (0,0) via their individual translations (see render()).
+        setLayoutX(cp.getX() + offsetX);
+        setLayoutY(cp.getY() + offsetY);
     }
 
     /**
