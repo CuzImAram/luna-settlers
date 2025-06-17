@@ -26,6 +26,10 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
@@ -1725,11 +1729,46 @@ public class InGameController extends SimpleController {
      */
     private String currentFoundingAction = null;
 
+    /**
+     * Holds the cube coordinates + side (int[4]) of the settlement that was just placed during the
+     * founding phase.  Used to restrict the subsequent road preview to the three edges incident to
+     * this particular vertex.
+     */
+    private int[] foundingOriginVertex = null;
+
     private void activateRoadPreview() {
         if (roadPreviewActive) {
             throw new IllegalStateException(
                 "Road preview is already active – deactivate before reactivating.");
         }
+        // Determine whether we are in founding phase (action string present) to apply different
+        // validation rules later on (roads can always be placed during founding).
+        boolean foundingMode = currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+
+        /* ----------------------------------------------------------------
+         * Pre-check: is there at least one vertex where a settlement could
+         * legally be built?  Only relevant outside the founding phase – we
+         * want to suppress a road preview that would never enable a future
+         * settlement.
+         * -------------------------------------------------------------- */
+        if (!foundingMode) {
+            boolean settlementPossible = vertexComponentsByKey.values().stream().anyMatch(v -> {
+                if (!v.isEmpty()) {
+                    return false;
+                }
+                int[] d = (int[]) v.getUserData();
+                if (d == null || d.length < 4) {
+                    return false;
+                }
+                return activeGameService.validateSettlementPlacement(d[0], d[1], d[2], d[3], false);
+            });
+
+            if (!settlementPossible) {
+                log.info("Preview", "Road preview suppressed – no valid settlement position available");
+                return; // abort activation entirely
+            }
+        }
+
         roadPreviewActive = true;
         if (settlementPreviewActive) {
             deactivateSettlementPreview();
@@ -1753,7 +1792,66 @@ public class InGameController extends SimpleController {
         Color playerColor = playerColorRef.get();
         this.roadPreviewColor = playerColor; // remember for potential re-activation
 
+        //------------------------------------------------------------------
+        // Determine allowed road set during founding (only the 3 incident
+        // edges to the just placed settlement). For regular turns this set
+        // stays null so all roads pass this filter.
+        //------------------------------------------------------------------
+
+        java.util.Set<String> foundingAllowed = null;
+        if (foundingMode && foundingOriginVertex != null) {
+
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {vx = fx + 1; vz = fz - 1; vSide = 6;}
+                case 4 -> {vz = fz + 1; vSide = 0;}
+                case 8 -> {vx = fx - 1; vz = fz + 1; vSide = 0;}
+                case 10 -> {vz = fz - 1; vSide = 6;}
+            }
+
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+
+            foundingAllowed = new java.util.HashSet<>();
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
+                foundingAllowed.add(key);
+            }
+        }
+
         int enabled = 0;
+        // Determine founding-filter set similar to activateRoadPreview (if still relevant)
+        if (foundingMode && foundingOriginVertex != null) {
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {vx = fx + 1; vz = fz - 1; vSide = 6;}
+                case 4 -> {vz = fz + 1; vSide = 0;}
+                case 8 -> {vx = fx - 1; vz = fz + 1; vSide = 0;}
+                case 10 -> {vz = fz - 1; vSide = 6;}
+            }
+
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> inc =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            foundingAllowed = new java.util.HashSet<>();
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : inc) {
+                foundingAllowed.add(de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null)));
+            }
+        }
+
         for (RoadComponent rc : roadComponentsByKey.values()) {
             if (!rc.isEmpty()) {
                 continue; // already built – skip
@@ -1762,6 +1860,15 @@ public class InGameController extends SimpleController {
             int[] data = (int[]) rc.getUserData();
             if (data == null || data.length < 4) {
                 continue; // insufficient coordinate data – skip
+            }
+
+            // If founding allowed set defined, skip roads not in it
+            if (foundingAllowed != null) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null, data[3], BuildingEnum.ROAD, null, null));
+                if (!foundingAllowed.contains(key)) {
+                    continue;
+                }
             }
 
             // Validate placement with game logic
@@ -1802,6 +1909,8 @@ public class InGameController extends SimpleController {
                 rc.disableInteraction();
                 rc.showEmptyHitbox();
                 deactivateRoadPreview();
+                // founding road placed – reset stored origin vertex
+                foundingOriginVertex = null;
                 evt.consume();
             });
             enabled++;
@@ -1820,6 +1929,34 @@ public class InGameController extends SimpleController {
             return;
         }
 
+        // Limit preview to three incident roads during founding phase
+        java.util.Set<String> foundingAllowed = null;
+        boolean foundingMode = currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+        if (foundingMode && foundingOriginVertex != null) {
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {vx = fx + 1; vz = fz - 1; vSide = 6;}
+                case 4 -> {vz = fz + 1; vSide = 0;}
+                case 8 -> {vx = fx - 1; vz = fz + 1; vSide = 0;}
+                case 10 -> {vz = fz - 1; vSide = 6;}
+            }
+
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> inc =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            foundingAllowed = new java.util.HashSet<>();
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : inc) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
+                foundingAllowed.add(key);
+            }
+        }
+
         for (RoadComponent rc : roadComponentsByKey.values()) {
             if (!roadPreviewActive || !rc.isEmpty()) {
                 continue;
@@ -1828,6 +1965,16 @@ public class InGameController extends SimpleController {
             int[] data = (int[]) rc.getUserData();
             if (data == null || data.length < 4) {
                 continue;
+            }
+
+            // Apply founding filter
+            if (foundingAllowed != null) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null, data[3], BuildingEnum.ROAD, null, null));
+                if (!foundingAllowed.contains(key)) {
+                    rc.disablePreview();
+                    continue;
+                }
             }
 
             boolean valid;
@@ -1911,10 +2058,13 @@ public class InGameController extends SimpleController {
                 continue;
             }
 
+
+            boolean foundingMode = currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+
             boolean valid;
             try {
-                valid = activeGameService.validateBuildingPlacement(
-                    data[0], data[1], data[2], data[3], BuildingEnum.SETTLEMENT);
+                valid = activeGameService.validateSettlementPlacement(
+                    data[0], data[1], data[2], data[3], foundingMode);
             } catch (Exception ex) {
                 log.warn("Preview", "Settlement validation threw: {}", ex.getMessage());
                 valid = false;
@@ -1928,7 +2078,16 @@ public class InGameController extends SimpleController {
                 continue;
             }
 
-            bc.showPreview(playerColor, BuildingType.SETTLEMENT);
+            // Use preview predicate for future extensibility (currently not evaluated for empty hitboxes)
+            java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> pred = b -> {
+                if (b == null) {
+                    return true;
+                }
+                return activeGameService.validateSettlementPlacement(
+                    b.x(), b.y(), b.z(), b.side(), foundingMode);
+            };
+
+            bc.enablePreview(playerColor, BuildingType.SETTLEMENT, pred);
             if (Constants.DEV_MODE) {
                 log.debug("Preview", "Enabled preview on vertex {} ({})", bc,
                     java.util.Arrays.toString(data));
@@ -1946,6 +2105,10 @@ public class InGameController extends SimpleController {
                 activeGameService.createBuilding(action,
                     new CreateBuildingDto(clickData[0], clickData[1], clickData[2], clickData[3],
                         BuildingEnum.SETTLEMENT));
+
+                // Remember this vertex so the following road preview can be limited to the
+                // three adjacent edges (founding rule)
+                foundingOriginVertex = java.util.Arrays.copyOf(clickData, 4);
 
                 bc.disableInteraction();
                 bc.showEmptyHitbox();

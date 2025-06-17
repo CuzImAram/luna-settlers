@@ -527,6 +527,83 @@ public class ActiveGameService {
         return true;
     }
 
+    /**
+     * Validates whether a settlement (or city) can be placed at the given vertex according to the
+     * game rules.  During the founding phase only the distance rule (no adjacent settlement) is
+     * checked.  Afterwards the vertex must additionally be connected to at least one of the current
+     * player's own roads.
+     *
+     * @param x     Cube X coord
+     * @param y     Cube Y coord
+     * @param z     Cube Z coord
+     * @param side  REST side value (even) referring to the corner
+     * @param foundingPhase {@code true} if the initial setup phase is still in progress
+     * @return {@code true} if placement is legal
+     */
+    public boolean validateSettlementPlacement(
+        int x,
+        int y,
+        int z,
+        int side,
+        boolean foundingPhase
+    ) {
+        // 1) distance rule – reuse existing helper
+        boolean spacingOk = validateBuildingPlacement(x, y, z, side, BuildingEnum.SETTLEMENT);
+        if (!spacingOk) {
+            return false;
+        }
+
+        if (foundingPhase) {
+            // No further conditions during setup
+            return true;
+        }
+
+        // 2) Must connect to one of the current player's own roads
+        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
+
+        // Canonicalise vertex (side 0 or 6) so it matches road enumeration
+        int vSide = Math.floorMod(side, 12);
+        int vx = x;
+        int vz = z;
+
+        switch (vSide) {
+            case 2 -> {
+                vx = x + 1;
+                vz = z - 1;
+                vSide = 6;
+            }
+            case 4 -> {
+                vz = z + 1;
+                vSide = 0;
+            }
+            case 8 -> {
+                vx = x - 1;
+                vz = z + 1;
+                vSide = 0;
+            }
+            case 10 -> {
+                vz = z - 1;
+                vSide = 6;
+            }
+        }
+
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
+            de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.ROAD || !ownPlayerId.equals(b.owner())) {
+                continue;
+            }
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
+                if (rk.x() == b.x() && rk.y() == b.y() && rk.z() == b.z() && rk.side() == b.side()) {
+                    return true; // connected to own road
+                }
+            }
+        }
+
+        return false;
+    }
+
     // _______ Functions _____________
 
     /**
