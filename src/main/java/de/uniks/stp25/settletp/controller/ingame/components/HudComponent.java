@@ -829,7 +829,7 @@ public class HudComponent extends HBox {
             Color tintColor = Color.web(hexColor); // Convert hex string to Color object
 
             // Assuming BuildingComponent.tintImage now takes a Color object and returns a new, tinted Image
-            Image tintedImage = BuildingComponent.tintImage(baseImage, tintColor);
+            Image tintedImage = ControllerUtil.tintImage(baseImage, tintColor);
 
             if (tintedImage != null) {
                 imageView.setImage(tintedImage);
@@ -960,5 +960,10 @@ public class HudComponent extends HBox {
         isClickable = false;
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
+    }
+
+    @OnEvent("build")
+    public void handleBuildEvent() {
+        log.info("HUD", "Build event received.");
     }
 }

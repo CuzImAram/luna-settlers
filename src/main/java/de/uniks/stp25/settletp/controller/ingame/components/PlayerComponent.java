@@ -1,11 +1,10 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.createColorAdjustFromHex;
-
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.collections.MapChangeListener;
@@ -13,6 +12,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -72,9 +72,9 @@ public class PlayerComponent extends StackPane {
             resourceCountLabel.setText("0");
 
         if (player.color() != null && player.color().startsWith("#")) {
-            createColorAdjustFromHex(backgroundImage, player.color());
+            backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
+                Color.web(player.color())));
         }
-
     }
 
     @OnRender
