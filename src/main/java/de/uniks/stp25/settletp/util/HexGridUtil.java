@@ -303,15 +303,6 @@ public class HexGridUtil {
         return (idx + 3) % 6; // rotate by 180°
     }
 
-    /**
-     * Inverse of {@link #apiSideToCornerIndex(int)}. Converts an internal corner index (0…5) to the
-     * REST-API side value (0,2,4,6,8,10).
-     */
-    public static int cornerIndexToApiSide(int cornerIdx) {
-        // Inverse of the above rotation: rotate back by 3 positions and multiply by two.
-        return ((Math.floorMod(cornerIdx, 6) + 3) % 6) * 2;
-    }
-
     /* ------------------------------------------------------------------------
      *  Convenience helpers for Catan-style vertex handling
      * --------------------------------------------------------------------- */
@@ -536,7 +527,8 @@ public class HexGridUtil {
         // Accept only canonical sides 0 or 6 (top / bottom). If different, caller must convert.
         int canonSide = Math.floorMod(side, 12);
         if (canonSide != 0 && canonSide != 6) {
-            throw new IllegalArgumentException("Vertex side must be canonical (0 or 6). Was " + side);
+            throw new IllegalArgumentException(
+                "Vertex side must be canonical (0 or 6). Was " + side);
         }
 
         // Cube coordinate y can be derived if needed but is not required for road keys
@@ -568,7 +560,7 @@ public class HexGridUtil {
      * Returns the three neighbouring vertices (distance 1) of the given vertex. The vertex must be
      * supplied in canonical form (side 0 or 6).  The neighbours are also returned in canonical
      * representation so the side value is either 0 or 6.
-     *
+     * <p>
      * Game rule: A new settlement must keep a distance of at least one vertex.  Therefore a
      * settlement is illegal if another settlement/city already occupies <em>any</em> of these
      * neighbouring vertices.
@@ -584,7 +576,9 @@ public class HexGridUtil {
             case 0 -> {
                 // neighbours: (q,r,6) same hex lower corner, (q,r-1,6) upper-left neighbour lower
                 // corner, (q+1,r-1,6) upper-right neighbour lower corner
-                res.add(new VertexKey(x, -x - z, z, 6));
+                int q3 = x + 1;
+                int r3 = z - 2;
+                res.add(new VertexKey(q3, -q3 - r3, r3, 6));
                 int q1 = x;
                 int r1 = z - 1;
                 res.add(new VertexKey(q1, -q1 - r1, r1, 6));
@@ -595,7 +589,9 @@ public class HexGridUtil {
             case 6 -> {
                 // neighbours: (q,r,0) same hex top corner, (q,r+1,0) lower-right neighbour top
                 // corner, (q-1,r+1,0) lower-left neighbour top corner
-                res.add(new VertexKey(x, -x - z, z, 0));
+                int q3 = x - 1;
+                int r3 = z + 2;
+                res.add(new VertexKey(q3, -q3 - r3, r3, 0));
                 int q1 = x;
                 int r1 = z + 1;
                 res.add(new VertexKey(q1, -q1 - r1, r1, 0));
@@ -623,28 +619,6 @@ public class HexGridUtil {
         };
     }
 
-    /* =====================================================================
-     * Vertex helpers
-     * ===================================================================== */
-
-    /**
-     * Immutable value object that represents a single corner (vertex) adjacent to a hex tile. Each
-     * corner is identified by the cube coordinates of the <em>reference</em> tile (the tile on
-     * whose circumference the corner lies) and the local {@code cornerIdx} (0‥5).  For convenience
-     * the corresponding REST-API {@code side} value (0,2,4,6,8,10) is pre-calculated and exposed
-     * via {@link #apiSide()}.
-     */
-    public record Corner(int tileX, int tileY, int tileZ, int cornerIdx, int apiSide) {
-
-        public Corner(int tileX, int tileY, int tileZ, int cornerIdx) {
-            this(tileX, tileY, tileZ, Math.floorMod(cornerIdx, 6),
-                cornerIndexToApiSide(cornerIdx));
-        }
-
-        public String asKey() {
-            return tileX + "_" + tileY + "_" + tileZ + "_" + apiSide;
-        }
-    }
 
     /**
      * Given a REST-API road side (3,7,11) and the cube coordinates of the tile that references this
