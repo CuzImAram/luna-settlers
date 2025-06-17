@@ -1024,7 +1024,8 @@ public class InGameController extends SimpleController {
 
         double strokeWidth = HexTileComponent.strokeWidth(hexSize);
         gc.setLineWidth(strokeWidth);
-        javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#5f5f5f");
+        // Very dark navy blue (#001533)
+        javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#001533");
         gc.setStroke(outlineCol);
 
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
@@ -1045,6 +1046,9 @@ public class InGameController extends SimpleController {
                 xs[i] = corners[i].getX();
                 ys[i] = corners[i].getY();
             }
+
+            // Ensure tile border uses desired stroke width even if previous operations changed it
+            gc.setLineWidth(strokeWidth);
 
             // ---- draw textured fill --------------------------------------
             gc.save();
@@ -1077,15 +1081,44 @@ public class InGameController extends SimpleController {
 
             // Number token
             if (t.numberToken() > 0 && t.numberToken() != 7) {
-                // Draw the number token value with white text so it clearly contrasts against the
-                // background image of the tile.  We intentionally omit an additional stroke
-                // outline to keep the visual style identical to the node-based rendering path
-                // (HexTileComponent) which also shows plain white text.
-                gc.setFill(javafx.scene.paint.Color.WHITE);
-                gc.setFont(javafx.scene.text.Font.font("Orbitron", hexSize * 0.6));
+                // Draw the number token value with white fill and a thin black outline so the
+                // text remains legible on every texture.  Stroke width scales with the font size.
+
+                double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", scale));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setTextBaseline(VPos.CENTER);
+
+                // ---------------- Drop-Shadow ------------------------------
+                javafx.scene.effect.DropShadow ds = new javafx.scene.effect.DropShadow();
+                double dsRadius = scale * 0.15;
+                if (dsRadius < 1.0) {
+                    dsRadius = 1.0;
+                }
+                ds.setRadius(dsRadius);
+                ds.setOffsetX(0);
+                ds.setOffsetY(0);
+                ds.setColor(javafx.scene.paint.Color.color(0, 0, 0, 0.9));
+                gc.setEffect(ds);
+
+                // White fill (shadow rendered by effect)
+                gc.setFill(javafx.scene.paint.Color.WHITE);
                 gc.fillText(String.valueOf(t.numberToken()), cx, cy);
+
+                // Disable effect for outline and further drawing
+                gc.setEffect(null);
+
+                // ---------------- Thin outline ------------------------------
+                gc.setStroke(javafx.scene.paint.Color.BLACK);
+                double lw = scale * 0.04;
+                if (lw < 0.6) {
+                    lw = 0.6;
+                }
+                gc.setLineWidth(lw);
+                gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
+
+                // Reset line width for subsequent drawing operations
+                gc.setLineWidth(1.0);
             }
 
             /* ----------------------------------------------------
@@ -1100,6 +1133,13 @@ public class InGameController extends SimpleController {
                 gc.fillText(label, cx, cy + hexSize * 0.2);
             }
         }
+    }
+
+    private static double calcNumber(int number) {
+        double p = Math.min(number - 1, 13 - number) / 36.0;
+        double pMin = 1.0 / 36.0;
+        double pMax = 5.0 / 36.0;
+        return 0.5 + (p - pMin) / (pMax - pMin) * 0.5;
     }
 
     @Inject
@@ -1786,7 +1826,7 @@ public class InGameController extends SimpleController {
      */
     private int[] foundingOriginVertex = null;
 
-    private void activateRoadPreview() {
+    public void activateRoadPreview() {
         if (roadPreviewActive) {
             throw new IllegalStateException(
                 "Road preview is already active – deactivate before reactivating.");
