@@ -1,6 +1,12 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_3;
+import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.NEW_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PENDING;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -9,8 +15,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
-import static org.testfx.api.FxAssert.verifyThat;
-import static org.testfx.util.NodeQueryUtils.hasText;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -20,17 +24,13 @@ import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
-
 import java.util.List;
-
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -42,7 +42,6 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-import retrofit2.Response;
 
 @ExtendWith(MockitoExtension.class)
 public class MainLobbyControllerTest extends ControllerTest {
@@ -59,36 +58,6 @@ public class MainLobbyControllerTest extends ControllerTest {
     public void start(Stage stage) throws Exception {
         super.start(stage);
         this.mainLobbyController = testComponent.mainLobbyController().get();
-
-        // -----------------------------------------------------------------------------------------
-        // REST mocks
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.gamesRepository()).getGames();
-        // Both the repository and the service are used inside the production code. Stub both to
-        // avoid null-returns and keep the expected 2-player setup in sync with the assertions.
-        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userRepository()).getUsers();
-        doReturn(Observable.just(List.of(OWN_USER, USER_2)))
-                .when(testComponent.userService()).getUsers();
-
-        // ---------------------------------------------------------------------
-        // Additional stubs required for a fully initialised controller
-        // ---------------------------------------------------------------------
-        // The MainLobbyController sets the current user to "online" during init. Therefore we
-        // need to make sure the underlying repository/service calls do not return null in the
-        // unit-test environment.
-        doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userRepository()).patchUser(any(), any());
-        doReturn(Observable.just(OWN_USER))
-                .when(testComponent.userService())
-                .updateUser(any(), any(), any(), any(), any());
-
-        // GameService is a real object – stub repository instead (already above), no additional
-        // stubbing required here.
-        doReturn(OWN_USER)
-                .when(testComponent.tokenProvider()).getCurrentUser();
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), any());
         // -----------------------------------------------------------------------------------------
 
         // -----------------------------------------------------------------------------------------
@@ -129,10 +98,10 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testInitialPlayers() {
-        // With two users stubbed (OWN_USER and USER_2) the players list should contain both of
+        // With two users stubbed (OWN_USER, USER_2 and NEW_USER) the players list should contain all of
         // them. The current user is not filtered out by the controller logic – therefore a size
-        // of 2 is expected.
-        assertEquals(2, mainLobbyController.playersListView.getItems().size());
+        // of 3 is expected.
+        assertEquals(3, mainLobbyController.playersListView.getItems().size());
     }
 
     @Test
@@ -185,12 +154,6 @@ public class MainLobbyControllerTest extends ControllerTest {
         User offline = new User("4", "offlineUser", "offline", "0", "0", null);
         User online = new User("3", "onlineUser", "online", "0", "0", null);
 
-        // keep repository and service in sync
-        doReturn(Observable.just(List.of(offline, online)))
-                .when(testComponent.userRepository()).getUsers();
-        doReturn(Observable.just(List.of(offline, online)))
-                .when(testComponent.userService()).getUsers();
-
         // Replace the current in-memory user list with the freshly stubbed data so that
         // renderPlayers() works with the expected dataset.
         Platform.runLater(() -> {
@@ -233,9 +196,6 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testHandleLogoutButton() throws Exception {
-        // stub logout via mock AuthRepository used by AuthService
-        doReturn(Observable.just(Response.success(null)))
-                .when(testComponent.authRepository()).logout();
         Platform.runLater(() -> mainLobbyController.handleLogoutButton());
         waitForFxEvents();
         verify(app).show("/login/login");
@@ -291,20 +251,6 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testFriendListPendingToAccepted() throws Exception {
-        // Stub initial pending request only
-        Friend pending = new Friend(
-                "0", "0", "fid1",
-                USER_2._id(), OWN_USER._id(), "requested"
-        );
-        doReturn(Observable.just(List.of(pending)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        doReturn(Observable.just(List.of(pending)))
-                .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
-
         // ensure users list has these users for friend list component
         Platform.runLater(() -> {
             mainLobbyController.users.clear();
@@ -331,8 +277,8 @@ public class MainLobbyControllerTest extends ControllerTest {
                 .anyMatch(u -> u._id().equals(USER_2._id())));
         // Simulate WS update event: accepted
         Friend accepted = new Friend(
-                pending.createdAt(), pending.updatedAt(), pending._id(),
-                pending.from(), pending.to(), "accepted"
+                PENDING.createdAt(), PENDING.updatedAt(), PENDING._id(),
+                PENDING.from(), PENDING.to(), "accepted"
         );
         friendsSubject.onNext(new Event<>(
                 "users." + OWN_USER._id() + ".friends.updated", accepted
@@ -347,15 +293,6 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testFriendListSearchFiltering() throws Exception {
-        // Stub no friends, so only non-friends present
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                     .filter(c -> c instanceof BurgerMenuComponent)
@@ -379,29 +316,15 @@ public class MainLobbyControllerTest extends ControllerTest {
         interact(searchBtn::fire);
         waitForFxEvents();
         assertTrue(flc.addableListView.getItems().isEmpty());
-        interact(() -> search.setText(USER_2.name()));
+        interact(() -> search.setText(NEW_USER.name()));
         interact(searchBtn::fire);
         waitForFxEvents();
         assertTrue(flc.addableListView.getItems().stream()
-                .anyMatch(u -> u.name().equals(USER_2.name())));
+                .anyMatch(u -> u.name().equals(NEW_USER.name())));
     }
 
     @Test
     public void testBurgerMenuFriendListRendering() throws Exception {
-        // stub friend repos for requested and accepted
-        Friend accepted = new Friend(
-                "c1", "u1", "f1",
-                OWN_USER._id(), USER_2._id(), "accepted"
-        );
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(accepted)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        // keep service in sync with repository
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsService()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(accepted)))
-                .when(testComponent.friendsService()).getFriends(any(), eq("accepted"));
         // locate burger menu component
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                 .filter(c -> c instanceof BurgerMenuComponent)
@@ -425,8 +348,8 @@ public class MainLobbyControllerTest extends ControllerTest {
                 .filter(c -> c instanceof FriendListComponent)
                 .map(c -> (FriendListComponent) c)
                 .findAny().orElseThrow();
-        // pending empty, accepted has one entry (USER_2)
-        assertEquals(0, flc.pendingRequests.getItems().size());
+        // pending 1, accepted has one entry (USER_2)
+        assertEquals(1, flc.pendingRequests.getItems().size());
         // friendsList should include the accepted friend
         assertTrue(flc.friendsList.getItems().stream()
                 .anyMatch(u -> u.name().equals(USER_2.name())));
@@ -454,8 +377,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         Event<User> evt = new Event<>("users.updated", updated);
         Platform.runLater(() -> usersSubject.onNext(evt));
         waitForFxEvents();
-        // The number of displayed players does not change – still two users are present
-        assertEquals(2, mainLobbyController.playersListView.getItems().size());
+        // The number of displayed players does not change – still three users are present
+        assertEquals(3, mainLobbyController.playersListView.getItems().size());
         User first = mainLobbyController.playersListView.getItems().get(0);
         assertEquals(USER_2._id(), first._id());
     }
@@ -483,51 +406,11 @@ public class MainLobbyControllerTest extends ControllerTest {
     @Disabled("too complicated")
     @Test
     public void testDirectMessageOpenCloseAndMessaging() throws Exception {
-        // Stub friends for direct messaging
-        de.uniks.stp25.settletp.model.Friend acceptedFriend =
-                new de.uniks.stp25.settletp.model.Friend(
-                        "0", "0", "fid1",
-                        OWN_USER._id(), USER_2._id(), "accepted"
-                );
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(acceptedFriend)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        // Stub friends for direct messaging: one accepted friend USER_2, no pending
-        acceptedFriend =
-                new de.uniks.stp25.settletp.model.Friend(
-                        "0", "0", "fid1",
-                        OWN_USER._id(), USER_2._id(), "accepted"
-                );
-        doReturn(Observable.just(List.of()))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("requested"));
-        doReturn(Observable.just(List.of(acceptedFriend)))
-                .when(testComponent.friendsRepository()).getFriends(any(), eq("accepted"));
-        // Prepare direct message group
-        String groupId = "group1";
-        Group dmGroup = new Group("0", "0", groupId,
-                OWN_USER.name() + "-" + USER_2.name(), List.of(OWN_USER._id(), USER_2._id()));
-        doReturn(Observable.just(List.of(dmGroup)))
-                .when(testComponent.groupsRepository()).getGroups();
-        // Stub initial messages
-        Message m1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:01:00Z", "m1",
-                OWN_USER._id(), "Msg1");
-        Message m2 = new Message("2021-01-01T12:02:00Z", "2021-01-01T12:03:00Z", "m2",
-                USER_2._id(), "Msg2");
-        doReturn(Observable.just(List.of(m1, m2)))
-                .when(testComponent.messagesRepository()).getMessages("groups", groupId);
-        // Stub send
-        Message sent = new Message("2021-01-01T12:04:00Z", "2021-01-01T12:04:00Z", "m3",
-                OWN_USER._id(), "TestMsg");
-        doReturn(Observable.just(sent))
-                .when(testComponent.messagesRepository()).createMessage(
-                        eq("groups"), eq(groupId), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
-                );
         // WS subject
         Subject<Event<Message>> groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)
                 .when(testComponent.webSocketClient())
-                .listen("groups." + groupId + ".messages.*.*", Message.class);
+                .listen("groups." + GROUP_1._id() + ".messages.*.*", Message.class);
         // Open direct message via chat button in friend list
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
@@ -566,7 +449,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         Message m3 = new Message("2021-01-01T12:05:00Z", "2021-01-01T12:05:00Z", "m3",
                 USER_2._id(), "WSMsg");
         Platform.runLater(() -> groupSubj.onNext(new Event<>(
-                "groups." + groupId + ".messages.created", m3
+                "groups." + GROUP_1._id() + ".messages.created", m3
         )));
         waitForFxEvents();
         assertEquals(3, msgBox.getChildren().size());
@@ -576,7 +459,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         interact(() -> sendBtn.getOnMouseClicked().handle(null));
         waitForFxEvents();
         verify(testComponent.messagesRepository()).createMessage(
-                eq("groups"), eq(groupId), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
+                eq("groups"), eq(GROUP_1._id()), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
         );
         assertEquals("", field.getText());
         // Close DM and verify UI is hidden

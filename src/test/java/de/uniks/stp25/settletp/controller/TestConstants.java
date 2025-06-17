@@ -1,12 +1,14 @@
 package de.uniks.stp25.settletp.controller;
 
 import de.uniks.stp25.settletp.model.*;
+import java.util.List;
 
 public class TestConstants {
 
 
     public static final User OWN_USER = new User("1", "own user", "offline", "0", "0", null);
     public static final User USER_2 = new User("2", "user 2", "offline", "0", "0", null);
+    public static final User NEW_USER = new User("3", "newUser", "offline", "0", "0", null);
     public static final Player PLAYER = new Player("42", "1", "00000", 3, null, null);
     public static final LoginResult OWN_USER_LOGIN_RESULT = new LoginResult(
             OWN_USER.createdAt(),
@@ -18,6 +20,19 @@ public class TestConstants {
             "access",
             "refresh");
 
+    public static final Group GROUP_1=  new Group("0", "0", "group1",
+        OWN_USER.name() + "-" + USER_2.name(), List.of(OWN_USER._id(), USER_2._id()));
+
+    public static final Message MESSAGE_1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:01:00Z", "m1",
+        OWN_USER._id(), "Msg1");
+    public static final Message MESSAGE_2 = new Message("2021-01-01T12:02:00Z", "2021-01-01T12:03:00Z", "m2",
+        USER_2._id(), "Msg2");
+
+    public static final Message GAME_MESSAGE_1 = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:00:00Z", "m1",
+        OWN_USER._id(), "Hello");
+    public static final Message GAME_MESSAGE_2 = new Message("2021-01-01T12:01:00Z", "2021-01-01T12:01:00Z", "m2", USER_2._id(),
+        "World");
+
     public static final Game GAME_1 = new Game(
             "0",
             "0",
@@ -26,6 +41,16 @@ public class TestConstants {
             OWN_USER._id(),
             0,
             false
+    );
+
+    public static final Game GAME_1_started = new Game(
+        "0",
+        "0",
+        "game1",
+        "GAME_1",
+        OWN_USER._id(),
+        0,
+        true
     );
 
     public static final Game GAME_2 = new Game(
@@ -54,16 +79,26 @@ public class TestConstants {
             GAME_1._id(),
             OWN_USER._id(),
             false,
-            null
+        "#FF0000"
     );
 
     public static final Member GAME_1_MEMBER_2 = new Member(
             "0",
             "0",
             GAME_1._id(),
-            "2",
+            USER_2._id(),
             false,
-            null
+        "#FF0000"
+    );
+
+    public static final Friend PENDING = new Friend(
+        "0", "0", "fid1",
+        USER_2._id(), OWN_USER._id(), "requested"
+    );
+
+    public static final Friend ACCEPTED = new Friend(
+        "c1", "u1", "f1",
+        OWN_USER._id(), USER_2._id(), "accepted"
     );
 
 }
