@@ -17,6 +17,7 @@ import io.reactivex.rxjava3.core.Scheduler;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
@@ -32,6 +33,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent; // Added import
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -54,7 +56,27 @@ public class HudComponent extends HBox {
     private final Popup chatPopup = new Popup();
     private final PauseTransition chatTimer = new PauseTransition(Duration.seconds(10));
 
+    // Image fields for structure hover effects
+    private final Image hyperlaneImageNormal = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-hyperlane.png")));
+    private final Image hyperlaneImageBright = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-hyperlane-bright.png")));
+    private final Image outpostImageNormal = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-outpost.png")));
+    private final Image outpostImageBright = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-outpost-bright.png")));
+    private final Image starbaseImageNormal = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-starbase.png")));
+    private final Image starbaseImageBright = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-starbase-bright.png")));
+
     // _______ FXML Elements _____________
+    @FXML
+    public ImageView structureStarbaseImage;
+    @FXML
+    public ImageView structureOutpostImage;
+    @FXML
+    public ImageView structureHyperlaneImage;
     @FXML
     public Button chatButton;
     @FXML
@@ -181,7 +203,7 @@ public class HudComponent extends HBox {
      * Renders the player's resources and structures. Sets up listeners to update the display when
      * player data changes.
      */
-    @OnRender(0)
+    @OnRender
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
         activeGameCache.getCurrentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
@@ -683,4 +705,90 @@ public class HudComponent extends HBox {
         subscriber.dispose();
     }
 
+    // ___ Structure Image Hover Effects ___
+    // Event handlers for FXML
+    @FXML
+    public void handleHyperlaneMouseEnter(MouseEvent event) {
+        log.debug("HUD", "Mouse ENTERED Hyperlane ImageView");
+        if (structureHyperlaneImage != null && hyperlaneImageBright != null) {
+            structureHyperlaneImage.setImage(hyperlaneImageBright);
+            Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+            if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
+                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                ControllerUtil.createColorAdjustFromHex(structureHyperlaneImage, currentPlayer.color());
+            } else {
+                structureHyperlaneImage.setEffect(null);
+            }
+        } else {
+            log.warn("HUD", "Hyperlane ImageView or bright image is null on mouse enter.");
+        }
+    }
+
+    @FXML
+    public void handleHyperlaneMouseExit(MouseEvent event) {
+        log.debug("HUD", "Mouse EXITED Hyperlane ImageView");
+        if (structureHyperlaneImage != null && hyperlaneImageNormal != null) {
+            structureHyperlaneImage.setImage(hyperlaneImageNormal);
+            structureHyperlaneImage.setEffect(null);
+        } else {
+            log.warn("HUD", "Hyperlane ImageView or normal image is null on mouse exit.");
+        }
+    }
+
+    @FXML
+    public void handleOutpostMouseEnter(MouseEvent event) {
+        log.debug("HUD", "Mouse ENTERED Outpost ImageView");
+        if (structureOutpostImage != null && outpostImageBright != null) {
+            structureOutpostImage.setImage(outpostImageBright);
+            Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+            if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
+                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                ControllerUtil.createColorAdjustFromHex(structureOutpostImage, currentPlayer.color());
+            } else {
+                structureOutpostImage.setEffect(null);
+            }
+        } else {
+            log.warn("HUD", "Outpost ImageView or bright image is null on mouse enter.");
+        }
+    }
+
+    @FXML
+    public void handleOutpostMouseExit(MouseEvent event) {
+        log.debug("HUD", "Mouse EXITED Outpost ImageView");
+        if (structureOutpostImage != null && outpostImageNormal != null) {
+            structureOutpostImage.setImage(outpostImageNormal);
+            structureOutpostImage.setEffect(null);
+        } else {
+            log.warn("HUD", "Outpost ImageView or normal image is null on mouse exit.");
+        }
+    }
+
+    @FXML
+    public void handleStarbaseMouseEnter(MouseEvent event) {
+        log.debug("HUD", "Mouse ENTERED Starbase ImageView");
+        if (structureStarbaseImage != null && starbaseImageBright != null) {
+            structureStarbaseImage.setImage(starbaseImageBright);
+            Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+            if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
+                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+                ControllerUtil.createColorAdjustFromHex(structureStarbaseImage, currentPlayer.color());
+            } else {
+                structureStarbaseImage.setEffect(null);
+            }
+        } else {
+            log.warn("HUD", "Starbase ImageView or bright image is null on mouse enter.");
+        }
+    }
+
+    @FXML
+    public void handleStarbaseMouseExit(MouseEvent event) {
+        log.debug("HUD", "Mouse EXITED Starbase ImageView");
+        if (structureStarbaseImage != null && starbaseImageNormal != null) {
+            structureStarbaseImage.setImage(starbaseImageNormal);
+            structureStarbaseImage.setEffect(null);
+        } else {
+            log.warn("HUD", "Starbase ImageView or normal image is null on mouse exit.");
+        }
+    }
 }
+
