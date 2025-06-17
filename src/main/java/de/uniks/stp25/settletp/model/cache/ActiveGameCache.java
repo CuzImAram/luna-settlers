@@ -11,20 +11,14 @@ import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.User;
-<<<<<<< fix/map-design
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-=======
->>>>>>> dev
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
-<<<<<<< fix/map-design
 import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
-=======
->>>>>>> dev
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
