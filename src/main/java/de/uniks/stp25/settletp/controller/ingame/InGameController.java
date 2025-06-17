@@ -1028,7 +1028,7 @@ public class InGameController extends SimpleController {
                 // outline to keep the visual style identical to the node-based rendering path
                 // (HexTileComponent) which also shows plain white text.
                 gc.setFill(javafx.scene.paint.Color.WHITE);
-                gc.setFont(new javafx.scene.text.Font(hexSize * 0.6));
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", hexSize * 0.6));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setTextBaseline(VPos.CENTER);
                 gc.fillText(String.valueOf(t.numberToken()), cx, cy);
