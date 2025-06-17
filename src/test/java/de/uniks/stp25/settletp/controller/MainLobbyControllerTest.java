@@ -106,12 +106,15 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testInitialGames() {
-        // with no games stubbed, games container should be empty
-        assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
+        // GAME_1 should be visible
+        assertEquals(1, mainLobbyController.openGamesListView.getItems().size());
     }
 
     @Test
     public void testGameCreatedAndDeleted() throws Exception {
+        // reset list initially
+        interact(() -> mainLobbyController.gamesList.clear());
+        waitForFxEvents();
         // simulate game created event
         assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
         Event<Game> createEvent = new Event<>("games.created", TestConstants.GAME_1);
@@ -127,6 +130,9 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testGamesSortedByStatus() {
+        // reset list initially
+        interact(() -> mainLobbyController.gamesList.clear());
+        waitForFxEvents();
         // see if two games get sorted into their respected lists
         assertEquals(0, mainLobbyController.openGamesListView.getItems().size());
         assertEquals(0, mainLobbyController.runningGamesListView.getItems().size());

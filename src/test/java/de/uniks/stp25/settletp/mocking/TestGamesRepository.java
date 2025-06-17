@@ -2,8 +2,8 @@ package de.uniks.stp25.settletp.mocking;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
 import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
-import static java.util.Collections.emptyList;
 
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.dto.CreateGameDto;
@@ -16,7 +16,7 @@ public class TestGamesRepository implements GamesRepository {
 
     @Override
     public Observable<List<Game>> getGames() {
-        return success(emptyList());
+        return success(List.of(GAME_1, GAME_2));
     }
 
     @Override
