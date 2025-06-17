@@ -1,13 +1,13 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
@@ -36,7 +36,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent; // Added import
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -154,6 +154,8 @@ public class HudComponent extends HBox {
     public StackPane parentStackPane;
     @Param("parent")
     public VBox parentVBox;
+    @Param("inGameController")
+    public InGameController inGameController;
 
     // _______ State Variables _____________
     private boolean isClickable;
@@ -961,13 +963,14 @@ public class HudComponent extends HBox {
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
-            buildingComponent.enablePreview(tintColor, BuildingType.NONE);
+            inGameController.activateRoadPreview();
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
-            buildingComponent.enablePreview(tintColor, BuildingType.SETTLEMENT);
+            inGameController.activateSettlementPreview();
         } else if (selectedStructureImage == structureStarbaseImage) {
             log.debug("HUD", "Enabling Starbase preview.");
-            buildingComponent.enablePreview(tintColor, BuildingType.CITY);
+            //inGameController.activateCityPreview();
+            //TODO: Implement Starbase preview logic
         }
     }
 
