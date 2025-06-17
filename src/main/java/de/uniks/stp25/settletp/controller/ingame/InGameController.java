@@ -441,10 +441,62 @@ public class InGameController extends SimpleController {
             }
             Building b = placed.get(key);
             if (b == null) {
+                // Decide dynamically, depending on current preview mode and rule validation.
+                boolean foundingMode = currentFoundingAction != null &&
+                    currentFoundingAction.startsWith("founding");
+
+                boolean validForPreview = false;
                 if (settlementPreviewActive) {
+                    // Re-check the placement rules so vertices that became illegal (e.g. durch
+                    // neue Nachbar-Siedlung) verlieren ihr Hover-Preview automatisch.
+                    Object ud = bc.getUserData();
+                    if (ud instanceof int[] data && data.length >= 4) {
+                        try {
+                            validForPreview = activeGameService.validateSettlementPlacement(
+                                data[0], data[1], data[2], data[3], foundingMode);
+                        } catch (Exception ex) {
+                            log.warn("Preview", "Validation threw during updateVertexVisuals: {}",
+                                ex.getMessage());
+                        }
+                    }
+                }
+
+                if (settlementPreviewActive && validForPreview) {
+                    // Ensure preview + interaction active
                     bc.showPreview(settlementPreviewColor, BuildingType.SETTLEMENT);
+                    bc.enableInteraction(evt -> {
+                        int[] clickData = (int[]) bc.getUserData();
+                        if (clickData == null || clickData.length < 4) {
+                            return;
+                        }
+                        boolean stillValid = activeGameService.validateSettlementPlacement(
+                            clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
+                        if (!stillValid) {
+                            evt.consume();
+                            return;
+                        }
+
+                        String action = (currentFoundingAction != null) ? currentFoundingAction :
+                            "founding-settlement-1";
+                        log.info("Place", "Request settlement ({},{},{}) side {} action {} (reapplied)",
+                            clickData[0], clickData[1], clickData[2], clickData[3], action);
+                        activeGameService.createBuilding(action,
+                            new CreateBuildingDto(clickData[0], clickData[1], clickData[2], clickData[3],
+                                BuildingEnum.SETTLEMENT));
+
+                        foundingOriginVertex = java.util.Arrays.copyOf(clickData, 4);
+                        bc.disableInteraction();
+                        bc.showEmptyHitbox();
+                        deactivateSettlementPreview();
+                        evt.consume();
+                    });
                 } else {
+                    // Not valid – strip any lingering preview + interaction so hover is inactive.
+                    if (bc.isInPreview()) {
+                        bc.disablePreview();
+                    }
                     bc.showEmptyHitbox();
+                    bc.disableInteraction();
                 }
             } else {
                 de.uniks.stp25.settletp.model.enums.BuildingType bt =
@@ -2078,14 +2130,20 @@ public class InGameController extends SimpleController {
                 continue;
             }
 
-            // Use preview predicate for future extensibility (currently not evaluated for empty hitboxes)
-            java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> pred = b -> {
-                if (b == null) {
-                    return true;
-                }
-                return activeGameService.validateSettlementPlacement(
-                    b.x(), b.y(), b.z(), b.side(), foundingMode);
-            };
+            // Predicate that validates the vertex represented by this component *live* whenever
+            // the mouse enters the hitbox.  By closing over the static cube coordinates instead
+            // of the (usually null) {@code Building} reference, the predicate remains fully
+            // functional even for yet-to-be-built vertices and therefore reliably disables the
+            // hover preview once the placement becomes illegal (e.g. after another player built a
+            // neighbouring settlement).
+
+            final int vx = data[0];
+            final int vy = data[1];
+            final int vz = data[2];
+            final int vSide = data[3];
+
+            java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> pred = ignored ->
+                activeGameService.validateSettlementPlacement(vx, vy, vz, vSide, foundingMode);
 
             bc.enablePreview(playerColor, BuildingType.SETTLEMENT, pred);
             if (Constants.DEV_MODE) {
@@ -2097,6 +2155,19 @@ public class InGameController extends SimpleController {
                 if (clickData == null || clickData.length < 4) {
                     return;
                 }
+                // Revalidate immediately to guard against race conditions where the game state has
+                // changed (e.g. another player placed a neighbouring settlement) since the preview
+                // was first activated.
+                boolean stillValid = activeGameService.validateSettlementPlacement(
+                    clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
+
+                if (!stillValid) {
+                    log.info("Place", "Ignoring click – placement at ({},{},{}) side {} no longer valid",
+                        clickData[0], clickData[1], clickData[2], clickData[3]);
+                    evt.consume();
+                    return;
+                }
+
                 String action = (currentFoundingAction != null) ? currentFoundingAction :
                     "founding-settlement-1";
                 log.info("Place", "Request settlement ({},{},{}) side {} action {}", clickData[0],

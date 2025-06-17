@@ -547,25 +547,12 @@ public class ActiveGameService {
         int side,
         boolean foundingPhase
     ) {
-        // 1) distance rule – reuse existing helper
-        boolean spacingOk = validateBuildingPlacement(x, y, z, side, BuildingEnum.SETTLEMENT);
-        if (!spacingOk) {
-            return false;
-        }
+        // 1) distance rule – check neighbouring vertices explicitly
 
-        if (foundingPhase) {
-            // No further conditions during setup
-            return true;
-        }
-
-        // 2) Must connect to one of the current player's own roads
-        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
-
-        // Canonicalise vertex (side 0 or 6) so it matches road enumeration
-        int vSide = Math.floorMod(side, 12);
+        // Convert to canonical vertex (side 0 or 6) for neighbour enumeration
         int vx = x;
         int vz = z;
-
+        int vSide = Math.floorMod(side, 12);
         switch (vSide) {
             case 2 -> {
                 vx = x + 1;
@@ -586,6 +573,56 @@ public class ActiveGameService {
                 vSide = 6;
             }
         }
+
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> neighbours =
+            de.uniks.stp25.settletp.util.HexGridUtil.enumerateNeighbourVertices(vx, vz, vSide);
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.SETTLEMENT && b.type() != BuildingEnum.CITY) {
+                continue;
+            }
+
+            // Canonicalise existing settlement vertex key for comparison
+            int ex = b.x();
+            int ez = b.z();
+            int eSide = Math.floorMod(b.side(), 12);
+            switch (eSide) {
+                case 2 -> {
+                    ex = b.x() + 1;
+                    ez = b.z() - 1;
+                    eSide = 6;
+                }
+                case 4 -> {
+                    ez = b.z() + 1;
+                    eSide = 0;
+                }
+                case 8 -> {
+                    ex = b.x() - 1;
+                    ez = b.z() + 1;
+                    eSide = 0;
+                }
+                case 10 -> {
+                    ez = b.z() - 1;
+                    eSide = 6;
+                }
+            }
+
+            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey nv : neighbours) {
+                if (nv.x() == ex && nv.z() == ez && nv.side() == eSide) {
+                    return false; // adjacent settlement found
+                }
+            }
+        }
+
+        if (foundingPhase) {
+            // No further conditions during setup
+            return true;
+        }
+
+        // 2) Must connect to one of the current player's own roads
+        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
+
+        // vx, vz, vSide already canonicalised earlier – reuse them
 
         java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
             de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);

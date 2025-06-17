@@ -565,6 +565,49 @@ public class HexGridUtil {
     }
 
     /**
+     * Returns the three neighbouring vertices (distance 1) of the given vertex. The vertex must be
+     * supplied in canonical form (side 0 or 6).  The neighbours are also returned in canonical
+     * representation so the side value is either 0 or 6.
+     *
+     * Game rule: A new settlement must keep a distance of at least one vertex.  Therefore a
+     * settlement is illegal if another settlement/city already occupies <em>any</em> of these
+     * neighbouring vertices.
+     */
+    public static List<VertexKey> enumerateNeighbourVertices(int x, int z, int side) {
+        int canonSide = Math.floorMod(side, 12);
+        if (canonSide != 0 && canonSide != 6) {
+            throw new IllegalArgumentException("Vertex side must be canonical (0 or 6)");
+        }
+
+        List<VertexKey> res = new java.util.ArrayList<>(3);
+        switch (canonSide) {
+            case 0 -> {
+                // neighbours: (q,r,6) same hex lower corner, (q,r-1,6) upper-left neighbour lower
+                // corner, (q+1,r-1,6) upper-right neighbour lower corner
+                res.add(new VertexKey(x, -x - z, z, 6));
+                int q1 = x;
+                int r1 = z - 1;
+                res.add(new VertexKey(q1, -q1 - r1, r1, 6));
+                int q2 = x + 1;
+                int r2 = z - 1;
+                res.add(new VertexKey(q2, -q2 - r2, r2, 6));
+            }
+            case 6 -> {
+                // neighbours: (q,r,0) same hex top corner, (q,r+1,0) lower-right neighbour top
+                // corner, (q-1,r+1,0) lower-left neighbour top corner
+                res.add(new VertexKey(x, -x - z, z, 0));
+                int q1 = x;
+                int r1 = z + 1;
+                res.add(new VertexKey(q1, -q1 - r1, r1, 0));
+                int q2 = x - 1;
+                int r2 = z + 1;
+                res.add(new VertexKey(q2, -q2 - r2, r2, 0));
+            }
+        }
+        return res;
+    }
+
+    /**
      * Converts the REST-API side value for roads (3, 7, 11) to the internal edgeIndex (0 … 5).
      * <p>
      * Road side values represent edges between corner sides: 3  → edge between corners 10 and 2  (3

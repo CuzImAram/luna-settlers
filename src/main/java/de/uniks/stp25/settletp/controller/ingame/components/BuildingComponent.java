@@ -506,7 +506,12 @@ public class BuildingComponent extends BoardElementComponent {
     private void attachPreviewHandlers() {
         if (getOnMouseEntered() == null) {
             setOnMouseEntered(e -> {
-                if (previewEnabled && (building == null || previewPredicate.test(building))) {
+                // Show a coloured building preview only if preview mode is active *and* the
+                // caller-supplied predicate approves the coordinates represented by this
+                // component.  The predicate is evaluated every time the mouse enters so that
+                // changes in the game state (e.g. a newly placed neighbouring settlement)
+                // immediately take effect without requiring a full preview refresh.
+                if (previewEnabled && (previewPredicate == null || previewPredicate.test(building))) {
                     configureAsBuilding(previewType, baseSize, previewColor);
                 }
             });
