@@ -433,7 +433,7 @@ public class ActiveGameCache {
                         logger.info("AGC", "got moveEvent " + moveEvent.event());
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
-                            if(moveEvent.data().roll() != 0) {
+                            if (moveEvent.data().roll() != 0) {
                                 this.lastRoll.set(moveEvent.data().roll());
                                 System.out.println(this.lastRoll.get());
                             }
@@ -692,7 +692,7 @@ public class ActiveGameCache {
      * Cleans the cache by resetting all properties and clearing all lists and maps. Disposes of all
      * active subscriptions.
      */
-    private void clean() {
+    public void clean() {
         gameId = null;
         // Reset property values but keep property instances intact
         map.set(null);

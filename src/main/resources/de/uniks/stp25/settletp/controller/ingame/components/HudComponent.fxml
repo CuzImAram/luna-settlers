@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.text.Font?>
 
-<fx:root alignment="CENTER" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10" styleClass="hudpane" stylesheets="@../../../style/general.css" type="javafx.scene.layout.HBox" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.HudComponent">
+<fx:root alignment="CENTER" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10" styleClass="hudpane" stylesheets="@../../../style/general.css" type="javafx.scene.layout.HBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.HudComponent">
     <children>
         <Button fx:id="chatButton" maxHeight="49.18" maxWidth="49.18" minHeight="49.18" minWidth="49.18" prefHeight="49.18" prefWidth="49.18" style="-fx-background-color: transparent;">
             <graphic>
@@ -126,7 +126,7 @@
             <children>
                 <HBox fx:id="structureHyperlaneHbox" alignment="CENTER">
                     <children>
-                        <ImageView fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true">
+                        <ImageView fx:id="structureHyperlaneImage" fitHeight="60.0" fitWidth="60.0" onMouseClicked="#handleHyperlaneClick" onMouseEntered="#handleHyperlaneMouseEnter" onMouseExited="#handleHyperlaneMouseExit" pickOnBounds="true" preserveRatio="true">
                             <image>
                                 <Image url="@../../../assets/hud/structure-hyperlane.png" />
                             </image>
@@ -140,7 +140,7 @@
                 </HBox>
                 <HBox fx:id="structureOutpostHbox" alignment="CENTER">
                     <children>
-                        <ImageView fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true">
+                        <ImageView fx:id="structureOutpostImage" fitHeight="60.0" fitWidth="60.0" onMouseClicked="#handleOutpostClick" onMouseEntered="#handleOutpostMouseEnter" onMouseExited="#handleOutpostMouseExit" pickOnBounds="true" preserveRatio="true">
                             <image>
                                 <Image url="@../../../assets/hud/structure-outpost.png" />
                             </image>
@@ -154,7 +154,7 @@
                 </HBox>
                 <HBox fx:id="structureStarbaseHbox" alignment="CENTER">
                     <children>
-                        <ImageView fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true">
+                        <ImageView fx:id="structureStarbaseImage" fitHeight="60.0" fitWidth="60.0" onMouseClicked="#handleStarbaseClick" onMouseEntered="#handleStarbaseMouseEnter" onMouseExited="#handleStarbaseMouseExit" pickOnBounds="true" preserveRatio="true">
                             <image>
                                 <Image url="@../../../assets/hud/structure-starbase.png" />
                             </image>

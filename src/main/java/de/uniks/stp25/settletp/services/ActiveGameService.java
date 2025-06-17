@@ -41,7 +41,11 @@ public class ActiveGameService {
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
-    private record NeighborCheck(int q, int r, int side) {}
+
+    private record NeighborCheck(int q, int r, int side) {
+
+    }
+
     private ExpectedMove lastHandledMove = null;
     // _______ ObservableLists _____
 
@@ -84,10 +88,10 @@ public class ActiveGameService {
                 }
             }
         });
-        activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
+        activeGameCache.getMove().addListener((obs, oldValue, newValue) -> {
             EventUtil rollEvt = new EventUtil(
-                    "dice-trigger",
-                    "rollValue", newValue.roll()
+                "dice-trigger",
+                "rollValue", newValue.roll()
             );
             eventDispatcher.emit(rollEvt.getEvent());
         });
@@ -142,7 +146,7 @@ public class ActiveGameService {
         EventUtil event = new EventUtil(
             action,
             Map.of(
-                    "player", activeGameCache.getCurrentPlayerProperty().get()
+                "player", activeGameCache.getCurrentPlayerProperty().get()
             )
         );
         this.eventDispatcher.emit(event.getEvent());
@@ -723,5 +727,12 @@ public class ActiveGameService {
                 }
             )
         );
+    }
+
+    /**
+     * this method is for cleanup and disposal of this object
+     */
+    public void clean() {
+        // TODO: do cleanup / this method is called by the burger menu while leaving a active match
     }
 }

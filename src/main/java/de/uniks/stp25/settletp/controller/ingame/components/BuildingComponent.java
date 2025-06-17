@@ -3,15 +3,13 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
@@ -304,7 +302,7 @@ public class BuildingComponent extends BoardElementComponent {
         if (showBuilding && type != BuildingType.NONE) {
             Image baseImg = FigureTextures.forType(type);
             if (baseImg != null) {
-                Image tinted = tintImage(baseImg, buildingColor);
+                Image tinted = ControllerUtil.tintImage(baseImg, buildingColor);
 
                 double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
                 double size = baseSize * sizeFactor * 2; // baseSize is radius (diameter)
@@ -643,38 +641,5 @@ public class BuildingComponent extends BoardElementComponent {
         // centred around (0,0) via their individual translations (see render()).
         setLayoutX(cp.getX() + offsetX);
         setLayoutY(cp.getY() + offsetY);
-    }
-
-    /**
-     * Returns a tinted copy of the supplied image by multiplying each pixel’s RGB values with the
-     * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
-     * the original texture remains untouched.
-     */
-    private static Image tintImage(Image src, Color tint) {
-        if (src == null || tint == null) {
-            return src;
-        }
-        int width = (int) src.getWidth();
-        int height = (int) src.getHeight();
-        WritableImage dest = new WritableImage(width, height);
-        PixelReader reader = src.getPixelReader();
-        PixelWriter writer = dest.getPixelWriter();
-
-        double rTint = tint.getRed();
-        double gTint = tint.getGreen();
-        double bTint = tint.getBlue();
-
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                Color c = reader.getColor(x, y);
-                Color newC = new Color(
-                    c.getRed() * rTint,
-                    c.getGreen() * gTint,
-                    c.getBlue() * bTint,
-                    c.getOpacity());
-                writer.setColor(x, y, newC);
-            }
-        }
-        return dest;
     }
 }

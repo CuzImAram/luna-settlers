@@ -13,7 +13,7 @@
         <URL value="@../../../style/general.css" />
     </stylesheets>
     <ImageView fx:id="backgroundImage" fitHeight="180.0" fitWidth="408.0" pickOnBounds="true" preserveRatio="true">
-        <Image url="@../../../assets/overlay/player-list-element-inner-white.png" />
+        <Image url="@../../../assets/overlay/player-list-element.png" />
     </ImageView>
     <HBox spacing="10.0">
         <padding>
