@@ -24,13 +24,13 @@ import org.fulib.fx.annotation.param.Param;
 public class PlayerComponent extends StackPane {
 
     @FXML
-    private Label playerNameLabel;
+    public Label playerNameLabel;
     @FXML
-    private ImageView playerAvatarImage;
+    public ImageView playerAvatarImage;
     @FXML
-    private Label resourceCountLabel;
+    public Label resourceCountLabel;
     @FXML
-    private ImageView backgroundImage;
+    public ImageView backgroundImage;
 
     @Inject
     public ActiveGameCache activeGameCache;

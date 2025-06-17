@@ -2,6 +2,9 @@ package de.uniks.stp25.settletp.controller.ingame;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -10,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
+import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Friend;
@@ -29,6 +33,7 @@ import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.scene.canvas.Canvas;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -120,5 +125,19 @@ public class InGameControllerTest extends ControllerTest {
         // verify that mainLobby is shown
         // Not that leaving the game on the Server is not possible once the game has started
         verify(app).show(eq("/login/mainLobby"));
+    }
+
+    @Test
+    public void allComponentsShowTest() {
+        assertTrue(inGameController.playersList.isVisible());
+        assertFalse(inGameController.playersList.getItems().isEmpty());
+        assertInstanceOf(Canvas.class, inGameController.boardPane.getChildren().getFirst());
+        Platform.runLater(() -> {
+            assertTrue(inGameController.overlayPane.getChildren().stream()
+                .anyMatch(c -> c instanceof BurgerMenuComponent));
+            assertTrue(inGameController.fullScreenVbox.getChildren().stream()
+                .anyMatch(c -> c instanceof HudComponent));
+        });
+        //TODO: Add check for Eventlog
     }
 }
