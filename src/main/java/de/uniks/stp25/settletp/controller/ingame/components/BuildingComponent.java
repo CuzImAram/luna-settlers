@@ -29,6 +29,15 @@ public class BuildingComponent extends BoardElementComponent {
     public static final AppLogger log = AppLogger.of(BuildingComponent.class);
     public static final AtomicInteger INSTANCE_COUNTER = new AtomicInteger(0);
 
+    /**
+     * When set to {@code true} the component expects its layoutX / layoutY to be calculated and
+     * maintained by the surrounding {@link de.uniks.stp25.settletp.controller.ingame.InGameController}.
+     * In that mode all internal auto-relayout logic is disabled to avoid two independent
+     * positioning calculations that could diverge and cause the preview to appear a few pixels off
+     * from the final position.
+     */
+    private static final boolean EXTERNAL_POSITIONING = true;
+
     private BuildingType type = BuildingType.NONE;
 
     /**
@@ -545,6 +554,10 @@ public class BuildingComponent extends BoardElementComponent {
     }
 
     private void updatePosition() {
+        if (EXTERNAL_POSITIONING) {
+            // Positioning is handled by the controller – avoid conflicting calculations.
+            return;
+        }
         if (building == null || geometryService == null) {
             return;
         }

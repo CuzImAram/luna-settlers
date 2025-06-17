@@ -17,6 +17,13 @@ public class RoadComponent extends BoardElementComponent {
 
     public static final AppLogger log = AppLogger.of(RoadComponent.class);
 
+    /**
+     * Same rationale as in {@link BuildingComponent}: layout is now fully controlled by
+     * InGameController so any internal auto-repositioning must be disabled to prevent
+     * inconsistencies between preview and final placement.
+     */
+    private static final boolean EXTERNAL_POSITIONING = true;
+
     private double length = 30;
     /**
      * Thickness (stroke width) of the road line.  Named differently than the JavaFX layout width
@@ -471,6 +478,9 @@ public class RoadComponent extends BoardElementComponent {
     }
 
     private void updatePosition() {
+        if (EXTERNAL_POSITIONING) {
+            return;
+        }
         if (building == null || geometryService == null) {
             return;
         }
