@@ -192,6 +192,7 @@ public class HudComponent extends HBox {
 
     /**
      * Handles the action of the sound toggle button. Updates the mute state in the token provider.
+     * @param event The action event from the sound toggle button.
      */
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
@@ -709,6 +710,11 @@ public class HudComponent extends HBox {
 
     // ___ Structure Image Hover Effects ___
     // Event handlers for FXML
+    /**
+     * Handles mouse enter event on the hyperlane image view.
+     * Sets the image to its bright version and applies player color tint.
+     * @param event The mouse event.
+     */
     @FXML
     public void handleHyperlaneMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Hyperlane ImageView");
@@ -719,6 +725,11 @@ public class HudComponent extends HBox {
         }
     }
 
+    /**
+     * Handles mouse exit event on the hyperlane image view.
+     * Sets the image back to its normal version and removes any tint.
+     * @param event The mouse event.
+     */
     @FXML
     public void handleHyperlaneMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Hyperlane ImageView");
@@ -730,6 +741,11 @@ public class HudComponent extends HBox {
         }
     }
 
+    /**
+     * Handles mouse enter event on the outpost image view.
+     * Sets the image to its bright version and applies player color tint.
+     * @param event The mouse event.
+     */
     @FXML
     public void handleOutpostMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Outpost ImageView");
@@ -740,6 +756,11 @@ public class HudComponent extends HBox {
         }
     }
 
+    /**
+     * Handles mouse exit event on the outpost image view.
+     * Sets the image back to its normal version and removes any tint.
+     * @param event The mouse event.
+     */
     @FXML
     public void handleOutpostMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Outpost ImageView");
@@ -751,6 +772,11 @@ public class HudComponent extends HBox {
         }
     }
 
+    /**
+     * Handles mouse enter event on the starbase image view.
+     * Sets the image to its bright version and applies player color tint.
+     * @param event The mouse event.
+     */
     @FXML
     public void handleStarbaseMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Starbase ImageView");
@@ -761,17 +787,27 @@ public class HudComponent extends HBox {
         }
     }
 
-    private void setImageColor(ImageView structureStarbaseImage, Image starbaseImageBright) {
-        structureStarbaseImage.setImage(starbaseImageBright);
+    /**
+     * Sets the image of an ImageView and applies the current player's color as a tint.
+     * @param imageView The ImageView to modify.
+     * @param image The Image to set on the ImageView.
+     */
+    private void setImageColor(ImageView imageView, Image image) {
+        imageView.setImage(image);
         Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
         if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
             && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
-            ControllerUtil.createColorAdjustFromHex(structureStarbaseImage, currentPlayer.color());
+            ControllerUtil.createColorAdjustFromHex(imageView, currentPlayer.color());
         } else {
-            structureStarbaseImage.setEffect(null);
+            imageView.setEffect(null);
         }
     }
 
+    /**
+     * Handles mouse exit event on the starbase image view.
+     * Sets the image back to its normal version and removes any tint.
+     * @param event The mouse event.
+     */
     @FXML
     public void handleStarbaseMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Starbase ImageView");
@@ -785,4 +821,3 @@ public class HudComponent extends HBox {
 
     //@onEvent("roll")
 }
-
