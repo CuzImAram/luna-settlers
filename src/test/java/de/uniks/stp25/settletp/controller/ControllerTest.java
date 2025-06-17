@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static org.mockito.ArgumentMatchers.any;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
@@ -69,32 +70,11 @@ public class ControllerTest extends ApplicationTest {
         // these stubs via Mockito.doReturn when needed.
         // ---------------------------------------------------------------------
         try {
-            de.uniks.stp25.settletp.model.User dummyUser =
-                new de.uniks.stp25.settletp.model.User("u0", "dummy", "offline", "0", "0", null);
             Mockito.lenient().when(testComponent.tokenProvider().getCurrentUser())
-                .thenReturn(dummyUser);
+                .thenReturn(OWN_USER);
             Mockito.lenient().when(testComponent.tokenProvider().isMuted())
                 .thenReturn(false);
 
-            // stub UserService.setStatus to prevent NPE during LoginController tests
-            if (testComponent.userService() != null) {
-                Mockito.lenient()
-                    .when(testComponent.userService().setStatus(
-                        Mockito.any(de.uniks.stp25.settletp.model.User.class),
-                        Mockito.any(String.class)))
-                    .thenReturn(io.reactivex.rxjava3.core.Observable.just(dummyUser));
-            }
-
-            // Provide default stub for FriendsService.getFriends to avoid unfinished stubbing in
-            // BurgerMenuComponentTest when a specific stub is later applied. If the FriendsService
-            // instance is not a mock (should not happen after TestModule fix) this lenient call is
-            // ignored.
-            if (testComponent.friendsService() != null) {
-                Mockito.lenient()
-                    .when(testComponent.friendsService()
-                        .getFriends(Mockito.anyString(), Mockito.anyString()))
-                    .thenReturn(io.reactivex.rxjava3.core.Observable.just(java.util.List.of()));
-            }
         } catch (Exception ignored) {
             // In case tokenProvider() returns null (should not happen), ignore.
         }
