@@ -132,7 +132,7 @@ public class InGameController extends SimpleController {
     public Game game;
 
     ObservableList<Player> players = FXCollections.observableArrayList();
-    ObservableList<Map<String, String>> moves = FXCollections.observableArrayList();
+    ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
 
     @Inject
     App app;
@@ -189,7 +189,7 @@ public class InGameController extends SimpleController {
         // TODO: Add players to set
         players = activeGameCache.getPlayers();
         activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
-            moves.add(activeGameService.getGameStateLabel());
+            states.add(activeGameService.getGameStateLabel());
         });
     }
 
@@ -539,7 +539,7 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderEventLog() {
-        configureListView(app, eventLogListView, moves, state -> {
+        configureListView(app, eventLogListView, states, state -> {
             return app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state));
         });
     }
