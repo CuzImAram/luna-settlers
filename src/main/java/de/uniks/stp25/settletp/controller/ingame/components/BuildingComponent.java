@@ -643,7 +643,7 @@ public class BuildingComponent extends BoardElementComponent {
      * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
      * the original texture remains untouched.
      */
-    private static Image tintImage(Image src, Color tint) {
+    public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
             return src;
         }
