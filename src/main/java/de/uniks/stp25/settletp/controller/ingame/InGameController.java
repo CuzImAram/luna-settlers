@@ -1047,8 +1047,9 @@ public class InGameController extends SimpleController {
                 ys[i] = corners[i].getY();
             }
 
-            // Ensure tile border uses desired stroke width even if previous operations changed it
+            // Ensure tile border uses desired stroke and width even if previous operations changed them
             gc.setLineWidth(strokeWidth);
+            gc.setStroke(outlineCol);
 
             // ---- draw textured fill --------------------------------------
             gc.save();
