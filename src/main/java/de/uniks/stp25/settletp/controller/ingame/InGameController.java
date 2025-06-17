@@ -1592,6 +1592,7 @@ public class InGameController extends SimpleController {
             case "roll" -> setRollText();
             case "build" -> pauseForDiceResult();
         }
+        //TODO Matthias: disable preview if not my turn
     }
 
     private void pauseForDiceResult() {
