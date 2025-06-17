@@ -1592,7 +1592,10 @@ public class InGameController extends SimpleController {
             case "roll" -> setRollText();
             case "build" -> pauseForDiceResult();
         }
-        //TODO Matthias: disable preview if not my turn
+
+        deactivateRoadPreview();
+        deactivateSettlementPreview();
+        //deactivateCityPreview(); //TODO comment out when city preview is implemented
     }
 
     private void pauseForDiceResult() {
