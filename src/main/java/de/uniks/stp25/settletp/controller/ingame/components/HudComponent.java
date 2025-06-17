@@ -10,6 +10,8 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.ControllerUtil;
@@ -43,6 +45,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
@@ -137,6 +140,8 @@ public class HudComponent extends HBox {
     public Subscriber subscriber;
     @Inject
     public Scheduler fx_Scheduler;
+    @Inject
+    public ActiveGameService activeGameService;
 
     // _______ Params _____________
     @Param("parentOverlay")
@@ -146,11 +151,20 @@ public class HudComponent extends HBox {
     @Param("activeGameCache")
     public ActiveGameCache activeGameCache;
 
+    // _______ State Variables _____________
+    private boolean isClickable;
+
     /**
      * Constructor for HudComponent. Injected by Dagger.
      */
     @Inject
     HudComponent() {
+    }
+
+    @OnInit
+    public void init() {
+        activeGameService.init();
+        activeGameService.addDispatcher(this);
     }
 
     /**
@@ -162,8 +176,6 @@ public class HudComponent extends HBox {
         parentVBox.getChildren().addFirst(this);
         subscribeToUserUpdates();
     }
-
-
 
     // _____ Burger Menu and Sound Toggle Logic _____
 
@@ -718,10 +730,10 @@ public class HudComponent extends HBox {
     @FXML
     public void handleHyperlaneMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Hyperlane ImageView");
-        if (structureHyperlaneImage != null) {
-            setImageColor(structureHyperlaneImage, hyperlaneImageBright);
+        if (isClickable && structureHyperlaneImage != null) {
+            setImage(structureHyperlaneImage, hyperlaneImageBright);
         } else {
-            log.warn("HUD", "Hyperlane ImageView or bright image is null on mouse enter.");
+            log.debug("HUD", "Hyperlane ImageView not clickable or null on mouse enter. isClickable: {}", isClickable);
         }
     }
 
@@ -733,11 +745,15 @@ public class HudComponent extends HBox {
     @FXML
     public void handleHyperlaneMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Hyperlane ImageView");
-        if (structureHyperlaneImage != null) {
+        if (isClickable && structureHyperlaneImage != null) {
             structureHyperlaneImage.setImage(hyperlaneImageNormal);
             structureHyperlaneImage.setEffect(null);
         } else {
-            log.warn("HUD", "Hyperlane ImageView or normal image is null on mouse exit.");
+            if (structureHyperlaneImage == null) {
+                log.warn("HUD", "Hyperlane ImageView is null on mouse exit.");
+            } else { // ImageView is not null, so !isClickable must be true
+                log.debug("HUD", "Hyperlane ImageView not reverted on mouse exit because isClickable is false. isClickable: {}", isClickable);
+            }
         }
     }
 
@@ -749,10 +765,10 @@ public class HudComponent extends HBox {
     @FXML
     public void handleOutpostMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Outpost ImageView");
-        if (structureOutpostImage != null) {
-            setImageColor(structureOutpostImage, outpostImageBright);
+        if (isClickable && structureOutpostImage != null) {
+            setImage(structureOutpostImage, outpostImageBright);
         } else {
-            log.warn("HUD", "Outpost ImageView or bright image is null on mouse enter.");
+            log.debug("HUD", "Outpost ImageView not clickable or null on mouse enter. isClickable: {}", isClickable);
         }
     }
 
@@ -764,11 +780,15 @@ public class HudComponent extends HBox {
     @FXML
     public void handleOutpostMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Outpost ImageView");
-        if (structureOutpostImage != null) {
+        if (isClickable && structureOutpostImage != null) {
             structureOutpostImage.setImage(outpostImageNormal);
             structureOutpostImage.setEffect(null);
         } else {
-            log.warn("HUD", "Outpost ImageView or normal image is null on mouse exit.");
+            if (structureOutpostImage == null) {
+                log.warn("HUD", "Outpost ImageView is null on mouse exit.");
+            } else { // ImageView is not null, so !isClickable must be true
+                log.debug("HUD", "Outpost ImageView not reverted on mouse exit because isClickable is false. isClickable: {}", isClickable);
+            }
         }
     }
 
@@ -780,10 +800,10 @@ public class HudComponent extends HBox {
     @FXML
     public void handleStarbaseMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Starbase ImageView");
-        if (structureStarbaseImage != null) {
-            setImageColor(structureStarbaseImage, starbaseImageBright);
+        if (isClickable && structureStarbaseImage != null) {
+            setImage(structureStarbaseImage, starbaseImageBright);
         } else {
-            log.warn("HUD", "Starbase ImageView or bright image is null on mouse enter.");
+            log.debug("HUD", "Starbase ImageView not clickable or null on mouse enter. isClickable: {}", isClickable);
         }
     }
 
@@ -792,7 +812,7 @@ public class HudComponent extends HBox {
      * @param imageView The ImageView to modify.
      * @param image The Image to set on the ImageView.
      */
-    private void setImageColor(ImageView imageView, Image image) {
+    private void setImage(ImageView imageView, Image image) {
         imageView.setImage(image);
         Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
         if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
@@ -811,13 +831,27 @@ public class HudComponent extends HBox {
     @FXML
     public void handleStarbaseMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Starbase ImageView");
-        if (structureStarbaseImage != null) {
+        if (isClickable && structureStarbaseImage != null) {
             structureStarbaseImage.setImage(starbaseImageNormal);
             structureStarbaseImage.setEffect(null);
         } else {
-            log.warn("HUD", "Starbase ImageView or normal image is null on mouse exit.");
+            if (structureStarbaseImage == null) {
+                log.warn("HUD", "Starbase ImageView is null on mouse exit.");
+            } else { // ImageView is not null, so !isClickable must be true
+                log.debug("HUD", "Starbase ImageView not reverted on mouse exit because isClickable is false. isClickable: {}", isClickable);
+            }
         }
     }
 
-    //@onEvent("roll")
+    @OnEvent("roll")
+    public void handleWhenToClickAllowedRoll() {
+        log.info("HUD", "Roll event received.");
+        isClickable = true;
+    }
+
+    @OnEvent("not-my-turn")
+    public void handleNotMyTurn() {
+        log.info("HUD", "Not my turn event received.");
+        isClickable = false;
+    }
 }
