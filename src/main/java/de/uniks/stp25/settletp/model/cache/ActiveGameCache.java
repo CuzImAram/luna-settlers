@@ -11,14 +11,20 @@ import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.User;
+<<<<<<< fix/map-design
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+=======
+>>>>>>> dev
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+<<<<<<< fix/map-design
 import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
+=======
+>>>>>>> dev
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -433,7 +439,7 @@ public class ActiveGameCache {
                         logger.info("AGC", "got moveEvent " + moveEvent.event());
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
-                            if(moveEvent.data().roll() != 0) {
+                            if (moveEvent.data().roll() != 0) {
                                 this.lastRoll.set(moveEvent.data().roll());
                                 System.out.println(this.lastRoll.get());
                             }
@@ -692,7 +698,7 @@ public class ActiveGameCache {
      * Cleans the cache by resetting all properties and clearing all lists and maps. Disposes of all
      * active subscriptions.
      */
-    private void clean() {
+    public void clean() {
         gameId = null;
         // Reset property values but keep property instances intact
         map.set(null);
