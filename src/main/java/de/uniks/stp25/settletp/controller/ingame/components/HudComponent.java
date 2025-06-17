@@ -1041,7 +1041,7 @@ public class HudComponent extends HBox {
         } else if (selectedStructureImage == structureStarbaseImage) {
             log.debug("HUD", "Enabling Starbase preview.");
             //inGameController.activateCityPreview();
-            //TODO: Implement Starbase preview logic
+            //TODO: Matthias implement Starbase preview logic
         }
     }
 
