@@ -7,31 +7,30 @@ import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
+import javafx.scene.image.Image;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import javafx.scene.image.Image;
-import de.uniks.stp25.settletp.model.ResourceDetail;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import java.util.List;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.ArrayList;
-
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
-import javafx.collections.ListChangeListener;
 
 @Singleton
 public class ActiveGameCache {
@@ -280,7 +279,7 @@ public class ActiveGameCache {
                         logger.info("AGC", "got moveEvent " + moveEvent.event());
                         if (moveEvent.event().endsWith("created")) {
                             this.move.set(moveEvent.data());
-                            if(moveEvent.data().roll() != 0) {
+                            if (moveEvent.data().roll() != 0) {
                                 this.lastRoll.set(moveEvent.data().roll());
                                 System.out.println(this.lastRoll.get());
                             }
@@ -436,7 +435,7 @@ public class ActiveGameCache {
      * Cleans the cache by resetting all properties and clearing all lists and maps. Disposes of all
      * active subscriptions.
      */
-    private void clean() {
+    public void clean() {
         gameId = null;
         // Reset property values but keep property instances intact
         map.set(null);
