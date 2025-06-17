@@ -59,6 +59,42 @@ public class Dialog {
     }
 
     /**
+     * Displays a positive information dialog (success dialog). The {@code messageTemplate} may
+     * contain placeholder pairs "{}" that are replaced sequentially by the supplied {@code args}
+     * (similar to slf4j string formatting). Example:
+     * <pre>
+     * Dialog.success("Friend added", "User {} was added to your friend list", username);
+     * </pre>
+     * will replace the first "{}" with the value of {@code username}.
+     *
+     * @param dialogHeader     Header text for the dialog.
+     * @param messageTemplate  Template containing "{}" placeholders.
+     * @param args             Values that replace the placeholders in order.
+     */
+    public static void success(String dialogHeader, String messageTemplate, Object... args) {
+        String msg = messageTemplate != null ? messageTemplate : "";
+        if (args != null && args.length > 0) {
+            for (Object arg : args) {
+                // Replace first occurrence of '{}' (literal braces) with the argument's string
+                msg = msg.replaceFirst("\\{}",
+                    java.util.regex.Matcher.quoteReplacement(String.valueOf(arg)));
+            }
+        }
+        showSuccessAlert(dialogHeader, msg);
+    }
+
+    /**
+     * Shows a styled INFORMATION alert intended for positive feedback.
+     */
+    public static void showSuccessAlert(String title, String message) {
+        Alert alert = styleAlert(new Alert(Alert.AlertType.INFORMATION));
+        alert.setTitle("Success");
+        alert.setHeaderText(title);
+        alert.setContentText(message);
+        alert.show();
+    }
+
+    /**
      * Applies dark-pane styling to the given alert using general.css.
      */
     public static Alert styleAlert(Alert alert) {

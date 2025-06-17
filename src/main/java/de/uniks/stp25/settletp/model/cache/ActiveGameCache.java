@@ -9,13 +9,16 @@ import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -70,6 +73,50 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
 
+    // -----------------------------------------------------------------------------------------
+    // Board readiness flag – see field declaration below.
+
+    /* ---------------------------------------------------- readiness flag -------------------- */
+    /**
+     * Boolean property that becomes {@code true} once the map (including its tiles) has finished
+     * loading <em>and</em> the board topology (vertices & roads) has been computed.  UI controllers
+     * should only start interactive logic (e.g. previews) after this flag switched to {@code true}.
+     * The property switches back to {@code false} whenever the cache is cleaned (e.g. when the user
+     * leaves the game).
+     */
+    private final javafx.beans.property.BooleanProperty boardReady =
+        new javafx.beans.property.SimpleBooleanProperty(false);
+
+    /* -----------------------------------------------------------------------------
+     *  Pre-computed board topology
+     * -------------------------------------------------------------------------- */
+
+    /**
+     * Canonical list of every physical vertex (corner) that exists on the current map. A vertex is
+     * identified by the cube coordinate of the reference hex (x,y,z) and the side value (0 or 6)
+     * that uniquely selects the corner in the REST format.
+     * <p>
+     * The list is populated <strong>once</strong> after the map has been loaded and then remains
+     * unchanged for the entire game session.  UI controllers can therefore create their components
+     * exactly once and merely update their visual state when actual Building instances (settlements
+     * / cities) are added or removed.
+     */
+    private final ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> vertexPositions =
+        FXCollections.observableArrayList();
+
+    /**
+     * Canonical list of every physical road (edge) that exists on the current map.  Each road is
+     * represented in its REST coordinate form (x,y,z,side) where {@code side} is one of 3, 7 or 11.
+     * The list contains <em>no duplicates</em>; shared edges between two adjacent hexes appear
+     * exactly once.
+     */
+    private final ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> roadPositions =
+        FXCollections.observableArrayList();
+
+    // Expose tiles as observable list so UI can fxFor-bind to it
+    private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
+
+
     @Inject
     public ActiveGameCache() {
     }
@@ -111,6 +158,15 @@ public class ActiveGameCache {
                     mapEvt -> {
                         logger.info("AGC", "Init map in active game cache: {}", mapEvt);
                         this.map.set(mapEvt);
+
+                        // Update tiles observable list
+                        this.tiles.setAll(mapEvt.tiles());
+
+                        // Pre-compute board topology (vertices & roads) exactly once after the
+                        // map has become available.  If the map gets updated later (should not
+                        // happen in regular gameplay) we rebuild the lists so they always reflect
+                        // the latest board layout.
+                        computeBoardTopology();
                     },
                     throwable -> logger.error(
                         "AGC",
@@ -145,15 +201,39 @@ public class ActiveGameCache {
      * Populates the users map with User objects for all players in the current game.
      */
     private void populateUsersFromPlayers() {
+        /*
+         * Erst versuchen wir, alle User in einem Rutsch über /users abzurufen und in die Map
+         * einzutragen.  Erfahrungsgemäß liefert dieser End-Point jedoch nicht immer sämtliche
+         * Spieler-Accounts (z. B. wenn ein User gerade erst angelegt wurde oder sich das Paging
+         * ändert).  Um die daraus resultierende Race-Condition im InGameController zu vermeiden
+         * ziehen wir nach der ersten Befüllung alle noch fehlenden User einzeln nach.
+         */
         this.subscriber.subscribe(
             this.userService.getUsers()
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     userEvent -> {
+                        // 1) Bulk-Import aller gelieferten User
                         userEvent.stream()
-                            .filter(u -> players.stream().anyMatch(p -> p.userId().equals(u._id())))
+                            .filter(u -> players.stream()
+                                .anyMatch(p -> p.userId().equals(u._id())))
                             .forEach(u -> this.users.put(u._id(), u));
-                        logger.info("AGC", "Init Users in active game cache");
+
+                        // 2) Fehlende User gezielt nachladen
+                        players.stream()
+                            .map(Player::userId)
+                            .filter(id -> !users.containsKey(id) || users.get(id) == null)
+                            .forEach(missingId -> this.subscriber.subscribe(
+                                this.userService.getUserById(missingId)
+                                    .observeOn(FulibFxApp.FX_SCHEDULER)
+                                    .subscribe(single -> users.put(single._id(), single),
+                                        throwable -> logger.error(
+                                            "AGC", "Failed to fetch missing user {}", missingId,
+                                            throwable))
+                            ));
+
+                        logger.info("AGC", "Init Users in active game cache ({} / {} players)",
+                            users.size(), players.size());
                     }
                 )
         );
@@ -176,7 +256,17 @@ public class ActiveGameCache {
                     if (players.stream()
                         .noneMatch(existing -> existing.userId().equals(p.userId()))) {
                         players.add(p);
-                        users.put(p.userId(), userService.getUserById(p.userId()).blockingFirst());
+                        try {
+                            User fetched = userService.getUserById(p.userId()).blockingFirst();
+                            if (fetched != null) {
+                                users.put(p.userId(), fetched);
+                            } else {
+                                logger.warn("AGC", "Fetched user for id {} is null", p.userId());
+                            }
+                        } catch (Exception e) {
+                            logger.error("AGC", "Error fetching user {} for new player", p.userId(),
+                                e);
+                        }
                         updateCurrentPlayer();
                     }
                 },
@@ -213,37 +303,101 @@ public class ActiveGameCache {
         );
 
         subscriber.subscribe(
-            subscribeEvent(
-                this.webSocketBus.buildingEvents(
+            this.webSocketBus.buildingEvents(
                     buildingEvent ->
                         buildingEvent.data() != null &&
-                            buildingEvent.event().contains(this.gameId)),
-                buildingEvt -> logger.info("AGC", "got buildingEvent " + buildingEvt.event()),
-                addEvt -> buildings.add(addEvt.data()),
-                updateEvt -> {
-                    buildings.removeIf(
-                        building -> building._id().equals(updateEvt.data()._id()));
-                    buildings.add(updateEvt.data());
-                },
-                removeEvt -> buildings.removeIf(
-                    building -> building._id().equals(removeEvt.data()._id())),
-                error -> logger.error("WS", "WebSocket error", error)
-            )
+                            buildingEvent.event().contains(this.gameId))
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    buildingEvent -> {
+                        logger.info("AGC", "got buildingEvent " + buildingEvent.event());
+                        if (buildingEvent.event().endsWith("created")) {
+                            // Remove any optimistic placeholder OR any already present version of
+                            // the *same logical* building before adding the authoritative
+                            // instance. For roads, the same physical road can be referenced by
+                            // two adjacent tiles with different cube coordinates.  Therefore, we
+                            // must de-duplicate not only by the exact (x,y,z,side) tuple but by
+                            // the canonical road identity shared by both representations.  This
+                            // avoids the situation where two road components with slightly
+                            // different coordinates are rendered on top of each other.
+
+                            buildings.removeIf(existing -> {
+                                // Fast path: identical record (previous optimistic placeholder)
+                                boolean identical = existing.x() == buildingEvent.data().x()
+                                    && existing.y() == buildingEvent.data().y()
+                                    && existing.z() == buildingEvent.data().z()
+                                    && existing.side() == buildingEvent.data().side()
+                                    && existing.type() == buildingEvent.data().type();
+
+                                if (identical) {
+                                    return true;
+                                }
+
+                                // For roads we also remove an entry that represents the same
+                                // physical road but from the neighbour tile.
+                                if (existing.type() == BuildingEnum.ROAD
+                                    && buildingEvent.data().type() == BuildingEnum.ROAD) {
+                                    String canonicalExisting = canonicalRoadKey(existing);
+                                    String canonicalIncoming = canonicalRoadKey(
+                                        buildingEvent.data());
+                                    return canonicalExisting.equals(canonicalIncoming);
+                                }
+
+                                return false;
+                            });
+                            if (buildingEvent.data().type()
+                                == de.uniks.stp25.settletp.model.enums.BuildingEnum.ROAD) {
+                                logger.info("Road",
+                                    "BuildingEvent  type=ROAD  x={} y={} z={} side={}",
+                                    buildingEvent.data().x(), buildingEvent.data().y(),
+                                    buildingEvent.data().z(), buildingEvent.data().side());
+                            }
+                            buildings.add(buildingEvent.data());
+                        }
+                        if (buildingEvent.event().endsWith("updated")) {
+                            buildings.removeIf(
+                                building -> building._id().equals(buildingEvent.data()._id()));
+                            buildings.add(buildingEvent.data());
+                        }
+                        if (buildingEvent.event().endsWith("deleted")) {
+                            buildings.removeIf(
+                                building -> building._id().equals(buildingEvent.data()._id()));
+                        }
+                    }
+                )
         );
 
         subscriber.subscribe(
-            subscribeEvent(
-                this.webSocketBus.mapEvents(
+            this.webSocketBus.mapEvents(
                     mapEvent -> mapEvent.data() != null &&
-                        mapEvent.data().gameId().equals(this.gameId)),
-                mapEvt -> logger.info("AGC", "got mapEvent " + mapEvt.event()),
-                addEvt -> {
-                },
-                updateEvt -> this.map.set(updateEvt.data()),
-                removeEvt -> this.map.set(null),
-                error -> logger.error("AGC", "Error fetching map update for game " + this.gameId,
-                    error)
-            )
+                        mapEvent.data().gameId().equals(this.gameId))
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    mapEvent -> {
+                        logger.info("AGC", "got mapEvent " + mapEvent.event());
+                        if (mapEvent.event().endsWith("created")) {
+                            logger.warn("AGC", "got mapEvent " + mapEvent.event());
+                        }
+                        if (mapEvent.event().endsWith("updated")) {
+                            logger.info("AGC", "got mapEvent " + mapEvent.event());
+                            this.map.set(mapEvent.data());
+                            this.tiles.setAll(mapEvent.data().tiles());
+
+                            // Rebuild topology lists so listeners stay consistent with the new
+                            // map layout.
+                            computeBoardTopology();
+                        }
+                        if (mapEvent.event().endsWith("deleted")) {
+                            logger.warn("AGC", "got mapEvent " + mapEvent.event());
+                            this.map.set(null);
+                        }
+                    },
+                    throwable -> logger.error(
+                        "AGC",
+                        "Error fetching map update for game " + this.gameId,
+                        throwable
+                    )
+                )
         );
 
         subscriber.subscribe(
@@ -378,10 +532,41 @@ public class ActiveGameCache {
     }
 
     /**
+     * Returns the tiles
+     *
+     * @return ObservableList of Tile
+     */
+    public ObservableList<Tile> getTiles() {
+        return tiles;
+    }
+
+    /**
      * Returns the property representing the current game map.
      *
      * @return ObjectProperty of Map
      */
+    // ---------------------------------------------------------------------
+    //  Board topology accessors
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns an <strong>immutable view</strong> of all vertex positions that exist on the current
+     * map. The returned list itself is observable so UI code can attach listeners, but callers
+     * must
+     * <em>not</em> modify its content.
+     */
+    public ObservableList<VertexKey> getVertexPositions() {
+        return FXCollections.unmodifiableObservableList(vertexPositions);
+    }
+
+    /**
+     * Returns an <strong>immutable view</strong> of all road positions that exist on the current
+     * map.
+     */
+    public ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> getRoadPositions() {
+        return FXCollections.unmodifiableObservableList(roadPositions);
+    }
+
     public ObjectProperty<Map> getMap() {
         return map;
     }
@@ -403,6 +588,66 @@ public class ActiveGameCache {
     public ObjectProperty<State> getState() {
         return state;
     }
+
+    /**
+     * Returns a canonical identifier for a road that is identical irrespective of which of the two
+     * adjacent tiles is used to specify it. The algorithm mirrors the one used in
+     * BoardRendererOptimized so that the same physical road is always mapped to the same key.
+     *
+     * @param b Building instance (road or other).
+     * @return Canonical key string.
+     */
+    public static String canonicalRoadKey(de.uniks.stp25.settletp.model.Building b) {
+        if (b == null) {
+            return "";
+        }
+
+        // For non-road types, the exact tuple is unique already.
+        if (b.type() != BuildingEnum.ROAD) {
+            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+        }
+
+        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(b.side());
+        if (edgeIdx < 0) {
+            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+        }
+
+        // Current tile (axial)
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(b.x(), b.z());
+
+        // Neighbouring tile sharing the road
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
+            de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
+
+        int nx = neighbour.q;
+        int nz = neighbour.r;
+        int ny = -nx - nz;
+
+        int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
+            b.x(), b.y(), b.z(), nx, ny, nz);
+
+        int ax, ay, az, bx, by, bz;
+        if (cmp <= 0) {
+            ax = b.x();
+            ay = b.y();
+            az = b.z();
+            bx = nx;
+            by = ny;
+            bz = nz;
+        } else {
+            ax = nx;
+            ay = ny;
+            az = nz;
+            bx = b.x();
+            by = b.y();
+            bz = b.z();
+        }
+
+        return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
+    }
+
+    // Added getter for currentPlayer property
 
     /**
      * Returns the property representing the current player.
@@ -431,6 +676,18 @@ public class ActiveGameCache {
         return gameId;
     }
 
+    // -----------------------------------------------------------------------------------------
+    // Board readiness property
+    // -----------------------------------------------------------------------------------------
+
+    public javafx.beans.property.ReadOnlyBooleanProperty boardReadyProperty() {
+        return boardReady;
+    }
+
+    public boolean isBoardReady() {
+        return boardReady.get();
+    }
+
     /**
      * Cleans the cache by resetting all properties and clearing all lists and maps. Disposes of all
      * active subscriptions.
@@ -447,6 +704,11 @@ public class ActiveGameCache {
         users.clear();
         buildings.clear();
         expectedMove.clear();
+
+        vertexPositions.clear();
+        roadPositions.clear();
+
+        boardReady.set(false);
 
         // Clear resource data
         if (outpostResourcesCache != null) {
@@ -530,5 +792,108 @@ public class ActiveGameCache {
 
         // Listen to changes in the players list
         players.addListener((ListChangeListener<Player>) c -> updateCurrentPlayer());
+    }
+
+    /* ---------------------------------------------------------------------
+     *  Board topology calculation
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Rebuilds {@link #vertexPositions} and {@link #roadPositions} from the current map. Performs
+     * deduplication so every physical vertex / road is present exactly once. Invoked when the map
+     * gets loaded for the first time or whenever the server pushes a map update.
+     */
+    private void computeBoardTopology() {
+        if (this.map.get() == null || this.map.get().tiles() == null) {
+            return; // map not yet available
+        }
+
+        java.util.Set<String> uniqueVertexKeys = new java.util.HashSet<>();
+        java.util.Set<String> uniqueRoadKeys = new java.util.HashSet<>();
+
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> newVertices =
+            new java.util.ArrayList<>();
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> newRoads =
+            new java.util.ArrayList<>();
+
+        for (de.uniks.stp25.settletp.model.Tile t : this.map.get().tiles()) {
+            int q = t.x();
+            int r = t.z();
+
+            // --- vertices ---------------------------------------------------
+            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey vk :
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentVertices(q, r)) {
+                String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
+                if (uniqueVertexKeys.add(key)) {
+                    newVertices.add(vk);
+                }
+            }
+
+            // --- roads ------------------------------------------------------
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentRoads(q, r)) {
+
+                // Canonicalise so each physical edge appears only once.
+                String canonKey = canonicalRoadKey(rk);
+                if (uniqueRoadKeys.add(canonKey)) {
+                    newRoads.add(rk);
+                }
+            }
+        }
+
+        // Update observable lists atomically so listeners receive proper change events.
+        vertexPositions.setAll(newVertices);
+        roadPositions.setAll(newRoads);
+
+        // Signal that the board is now fully described and ready for interaction
+        boardReady.set(!vertexPositions.isEmpty() && !roadPositions.isEmpty());
+    }
+
+    /**
+     * Returns a canonical identifier for a road specified by
+     * {@link de.uniks.stp25.settletp.util.HexGridUtil.RoadKey}. Uses the same algorithm as
+     * {@link #canonicalRoadKey(de.uniks.stp25.settletp.model.Building)} so that both helpers stay
+     * interchangeable.
+     */
+    private static String canonicalRoadKey(de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk) {
+        if (rk == null) {
+            return "";
+        }
+
+        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(rk.side());
+        if (edgeIdx < 0) {
+            return rk.x() + "," + rk.y() + "," + rk.z() + "|" + rk.side();
+        }
+
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
+            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(rk.x(), rk.z());
+        de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
+            de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
+
+        int nx = neighbour.q;
+        int nz = neighbour.r;
+        int ny = -nx - nz;
+
+        int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
+            rk.x(), rk.y(), rk.z(), nx, ny, nz);
+
+        int ax, ay, az, bx, by, bz;
+        if (cmp <= 0) {
+            ax = rk.x();
+            ay = rk.y();
+            az = rk.z();
+            bx = nx;
+            by = ny;
+            bz = nz;
+        } else {
+            ax = nx;
+            ay = ny;
+            az = nz;
+            bx = rk.x();
+            by = rk.y();
+            bz = rk.z();
+        }
+
+        return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
     }
 }

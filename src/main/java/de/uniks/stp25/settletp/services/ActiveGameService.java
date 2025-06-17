@@ -10,6 +10,7 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.ArrayList;
@@ -178,6 +179,31 @@ public class ActiveGameService {
      */
     public void createBuilding(String action, CreateBuildingDto building) {
         log.info("AGS", "Creating building with action: {}, building: {}", action, building);
+        // Optimistic UI update: add a temporary building to the cache so the board updates
+        // immediately. This is especially noticeable for roads that would otherwise only appear
+        // once the server pushes the WebSocket update (which can be delayed until another move is
+        // performed). We create a minimal Building record with a locally generated ID so it can
+        // be replaced seamlessly by the authoritative update later.
+
+        try {
+            de.uniks.stp25.settletp.model.Building optimistic = new de.uniks.stp25.settletp.model.Building(
+                (int) building.x(),
+                (int) building.y(),
+                (int) building.z(),
+                "temp-" + java.util.UUID.randomUUID(),
+                building.side(),
+                building.type(),
+                activeGameCache.getGameId(),
+                tokenProvider.getCurrentUser() != null ? tokenProvider.getCurrentUser()._id() : null
+            );
+            activeGameCache.getBuildings().add(optimistic);
+            // The subsequent WebSocket "created" event will arrive with the official ID and will
+            // therefore replace this optimistic entry automatically via the cache's listener.
+        } catch (Exception ex) {
+            // Optimistic update failed – continue without it (UI will update on WS event)
+            log.warn("AGS", "Unable to apply optimistic building update: {}", ex.getMessage());
+        }
+
         this.pioneersService.move(
             this.activeGameCache.getGameId(),
             action,
@@ -185,9 +211,11 @@ public class ActiveGameService {
         ).blockingSubscribe(
             move -> {
                 log.info("AGS", "Building created successfully");
+                //Dialog.success("Building", "Building created successfully: {}", building);
             },
             throwable -> {
                 log.error("AGS", "Error creating building: {}", throwable);
+                Dialog.error(throwable, "Error creating building: " + building);
             }
         );
     }
