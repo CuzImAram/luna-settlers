@@ -153,7 +153,7 @@ public class HudComponent extends HBox {
             "parent", parentStackPane,
             "button", burgerMenuButton
         ));
-        burgerMenuComponent.prepare(true);
+        burgerMenuComponent.prepare();
     }
 
     /**
@@ -203,8 +203,7 @@ public class HudComponent extends HBox {
 
         // Initial display based on the current player from the cache
         Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        updateResourcesAndStructures(
-            initialPlayer); // This will now also trigger initial tooltip styling
+        updateResourcesAndStructures(initialPlayer); // This will now also trigger initial tooltip styling
 
         // Initial avatar/name update based on current token and player color
         User initialUser = tokenProvider.getCurrentUser();
@@ -500,8 +499,7 @@ public class HudComponent extends HBox {
         // Fade out when hidden
         currentTooltip.setOnHiding(e -> ControllerUtil.fadeOutTooltip(currentTooltip, null));
 
-        updateTooltipResourceStyles(currentTooltip,
-            activeGameCache.getCurrentPlayerProperty().get());
+        updateTooltipResourceStyles(currentTooltip, activeGameCache.getCurrentPlayerProperty().get());
     }
 
     /**
@@ -625,7 +623,7 @@ public class HudComponent extends HBox {
      * This method renders and initializes the inGame chat
      */
     @OnRender(4)
-    public void renderInGameChat() {
+    public void render_inGame_chat() {
         // Add a chat component to chatPopup
         chatComponent = app.initAndRender(chatComponentProvider.get(),
             Map.of("gameID", this.activeGameCache.getGameId(), "notifyForNewMessages",

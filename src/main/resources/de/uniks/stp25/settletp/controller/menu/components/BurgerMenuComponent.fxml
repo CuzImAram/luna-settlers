@@ -6,63 +6,60 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 <fx:root fx:id="entryListBox" alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity"
-  prefWidth="200.0"
-  stylesheets="@../../../style/general.css" type="VBox" xmlns="http://javafx.com/javafx/21"
-  xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent">
-  <Button fx:id="burgerMenuReturnButton" alignment="CENTER_RIGHT"
-    maxWidth="1.7976931348623157E308"
-    mnemonicParsing="false" prefHeight="40.0" styleClass="burger-menu-button">
-    <font>
-      <Font size="16.0"/>
-    </font>
-    <graphic>
-      <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-        preserveRatio="true">
-        <Image url="@../../../assets/icons/burger_menu.png"/>
-      </ImageView>
-    </graphic>
-  </Button>
-  <Button fx:id="friendListButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-    prefHeight="40.0"
-    styleClass="burger-menu-button" text="Friendlist">
-    <font>
-      <Font size="16.0"/>
-    </font>
-  </Button>
-  <Button fx:id="changeIconButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-    prefHeight="40.0"
-    styleClass="burger-menu-button" text="Change Icon">
-    <font>
-      <Font size="16.0"/>
-    </font>
-  </Button>
-  <Button fx:id="changeStatusButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-    prefHeight="40.0"
-    styleClass="burger-menu-button" text="Status: x">
-    <font>
-      <Font size="16.0"/>
-    </font>
-  </Button>
-  <Button fx:id="leaveMatchButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-    prefHeight="40.0"
-    styleClass="burger-menu-button" text="Leave Match">
-    <font>
-      <Font size="16.0"/>
-    </font>
-  </Button>
-  <Button fx:id="closeGameButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-    prefHeight="40.0"
-    styleClass="burger-menu-button" text="Close Game">
-    <font>
-      <Font size="16.0"/>
-    </font>
-  </Button>
-  <Button fx:id="logoutButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-    prefHeight="40.0"
-    styleClass="burger-menu-bottom-button" text="Logout">
-    <font>
-      <Font size="16.0"/>
-    </font>
-  </Button>
+    prefWidth="200.0"
+    stylesheets="@../../../style/general.css" type="VBox" xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent">
+    <children>
+        <Button fx:id="burgerMenuReturnButton" alignment="CENTER_RIGHT"
+            maxWidth="1.7976931348623157E308"
+            mnemonicParsing="false" prefHeight="40.0" styleClass="burger-menu-button">
+            <font>
+                <Font size="16.0"/>
+            </font>
+            <graphic>
+                <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
+                    preserveRatio="true">
+                    <image>
+                        <Image url="@../../../assets/icons/burger_menu.png"/>
+                    </image>
+                </ImageView>
+            </graphic>
+        </Button>
+        <Button fx:id="friendListButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+            prefHeight="40.0"
+            styleClass="burger-menu-button" text="Friendlist">
+            <font>
+                <Font size="16.0"/>
+            </font>
+        </Button>
+        <Button fx:id="changeIconButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+            prefHeight="40.0"
+            styleClass="burger-menu-button" text="Change Icon">
+            <font>
+                <Font size="16.0"/>
+            </font>
+        </Button>
+        <Button fx:id="changeStatusButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+            prefHeight="40.0"
+            styleClass="burger-menu-button" text="Status: x">
+            <font>
+                <Font size="16.0"/>
+            </font>
+        </Button>
+        <Button fx:id="closeGameButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+            prefHeight="40.0"
+            styleClass="burger-menu-button" text="Close Game">
+            <font>
+                <Font size="16.0"/>
+            </font>
+        </Button>
+        <Button fx:id="logoutButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+            prefHeight="40.0"
+            styleClass="burger-menu-bottom-button" text="Logout">
+            <font>
+                <Font size="16.0"/>
+            </font>
+        </Button>
+    </children>
 </fx:root>
