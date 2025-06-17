@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
@@ -143,14 +144,16 @@ public class HudComponent extends HBox {
     public Scheduler fx_Scheduler;
     @Inject
     public ActiveGameService activeGameService;
+    @Inject
+    public ActiveGameCache activeGameCache;
+    @Inject
+    public BuildingComponent buildingComponent;
 
     // _______ Params _____________
     @Param("parentOverlay")
     public StackPane parentStackPane;
     @Param("parent")
     public VBox parentVBox;
-    @Param("activeGameCache")
-    public ActiveGameCache activeGameCache;
 
     // _______ State Variables _____________
     private boolean isClickable;
@@ -935,6 +938,37 @@ public class HudComponent extends HBox {
             selectedStructureImage = clickedImage;
             log.debug("HUD", "Selected new: {}", clickedImage);
         }
+        updatePreview(); // Add this call
+    }
+
+    /**
+     * Updates the building preview based on the currently selected structure.
+     */
+    private void updatePreview() {
+        buildingComponent.disablePreview(); // Always disable any existing preview first
+
+        if (selectedStructureImage == null) {
+            // No structure selected, so no preview to enable.
+            // The disablePreview() call above ensures no preview is shown.
+            log.debug("HUD", "No structure selected, preview disabled.");
+            return;
+        }
+
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        Color tintColor = (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty())
+            ? Color.web(currentPlayer.color())
+            : Color.DARKGRAY;
+
+        if (selectedStructureImage == structureHyperlaneImage) {
+            log.debug("HUD", "Enabling Hyperlane preview.");
+            buildingComponent.enablePreview(tintColor, BuildingType.NONE);
+        } else if (selectedStructureImage == structureOutpostImage) {
+            log.debug("HUD", "Enabling Outpost preview.");
+            buildingComponent.enablePreview(tintColor, BuildingType.SETTLEMENT);
+        } else if (selectedStructureImage == structureStarbaseImage) {
+            log.debug("HUD", "Enabling Starbase preview.");
+            buildingComponent.enablePreview(tintColor, BuildingType.CITY);
+        }
     }
 
 
@@ -963,7 +997,8 @@ public class HudComponent extends HBox {
     }
 
     @OnEvent("build")
-    public void handleBuildEvent() {
+    public void handleBuild() {
         log.info("HUD", "Build event received.");
+        updatePreview(); // Call the new updatePreview method
     }
 }

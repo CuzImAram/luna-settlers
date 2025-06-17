@@ -7,17 +7,13 @@ import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
-import javafx.scene.control.Tooltip;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
 import javax.inject.Inject;
-import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.param.Param;
 
 /**
