@@ -63,17 +63,23 @@ public class HudComponent extends HBox {
 
     // Image fields for structure hover effects
     private final Image hyperlaneImageNormal = new Image(Objects.requireNonNull(
-        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-hyperlane.png")));
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/structure-hyperlane.png")));
     private final Image hyperlaneImageBright = new Image(Objects.requireNonNull(
-        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-hyperlane-bright.png")));
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/structure-hyperlane-bright.png")));
     private final Image outpostImageNormal = new Image(Objects.requireNonNull(
-        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-outpost.png")));
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/structure-outpost.png")));
     private final Image outpostImageBright = new Image(Objects.requireNonNull(
-        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-outpost-bright.png")));
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/structure-outpost-bright.png")));
     private final Image starbaseImageNormal = new Image(Objects.requireNonNull(
-        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-starbase.png")));
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/structure-starbase.png")));
     private final Image starbaseImageBright = new Image(Objects.requireNonNull(
-        getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/hud/structure-starbase-bright.png")));
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/structure-starbase-bright.png")));
 
     // _______ FXML Elements _____________
     @FXML
@@ -169,8 +175,8 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Initializes the component. Called once after all fields have been injected.
-     * This method initializes the ActiveGameService and adds this component as a dispatcher.
+     * Initializes the component. Called once after all fields have been injected. This method
+     * initializes the ActiveGameService and adds this component as a dispatcher.
      */
     @OnInit
     public void init() {
@@ -215,6 +221,7 @@ public class HudComponent extends HBox {
 
     /**
      * Handles the action of the sound toggle button. Updates the mute state in the token provider.
+     *
      * @param event The action event from the sound toggle button.
      */
     private void handleSoundButton(ActionEvent event) {
@@ -272,7 +279,7 @@ public class HudComponent extends HBox {
             if (player != null && player.resources() != null
                 && player.remainingBuildings() != null) {
                 Map<Resources, Integer> newResources = player.resources();
-                Map<BuildingEnum, Integer> buildings = player.remainingBuildings();
+                Map<BuildingEnum, Integer> newBuildings = player.remainingBuildings();
 
                 resourceHeliumLabel.setText(
                     String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
@@ -286,11 +293,11 @@ public class HudComponent extends HBox {
                     String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
 
                 structureHyperlaneLabel.setText(
-                    String.valueOf(buildings.getOrDefault(BuildingEnum.ROAD, 0)));
+                    String.valueOf(newBuildings.getOrDefault(BuildingEnum.ROAD, 0)));
                 structureOutpostLabel.setText(
-                    String.valueOf(buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
+                    String.valueOf(newBuildings.getOrDefault(BuildingEnum.SETTLEMENT, 0)));
                 structureStarbaseLabel.setText(
-                    String.valueOf(buildings.getOrDefault(BuildingEnum.CITY, 0)));
+                    String.valueOf(newBuildings.getOrDefault(BuildingEnum.CITY, 0)));
 
                 // Show resource change tooltips
                 if (previousResources != null) {
@@ -310,17 +317,47 @@ public class HudComponent extends HBox {
                         newResources.getOrDefault(Resources.GRAIN, 0),
                         previousResources.getOrDefault(Resources.GRAIN, 0));
                 }
-                // Show structure change tooltips
+                // Show structure change tooltips and handle deselection
                 if (previousBuildings != null) {
                     checkAndShowChangeTooltip(structureHyperlaneLabel,
-                        buildings.getOrDefault(BuildingEnum.ROAD, 0),
+                        newBuildings.getOrDefault(BuildingEnum.ROAD, 0),
                         previousBuildings.getOrDefault(BuildingEnum.ROAD, 0));
                     checkAndShowChangeTooltip(structureOutpostLabel,
-                        buildings.getOrDefault(BuildingEnum.SETTLEMENT, 0),
+                        newBuildings.getOrDefault(BuildingEnum.SETTLEMENT, 0),
                         previousBuildings.getOrDefault(BuildingEnum.SETTLEMENT, 0));
                     checkAndShowChangeTooltip(structureStarbaseLabel,
-                        buildings.getOrDefault(BuildingEnum.CITY, 0),
+                        newBuildings.getOrDefault(BuildingEnum.CITY, 0),
                         previousBuildings.getOrDefault(BuildingEnum.CITY, 0));
+
+                    // Check if selected structure count decreased and deselect if necessary
+                    if (selectedStructureImage != null) {
+                        BuildingEnum buildingTypeToCheck = null;
+                        Image normalImageToReset = null;
+
+                        if (selectedStructureImage == structureHyperlaneImage) {
+                            buildingTypeToCheck = BuildingEnum.ROAD;
+                            normalImageToReset = hyperlaneImageNormal;
+                        } else if (selectedStructureImage == structureOutpostImage) {
+                            buildingTypeToCheck = BuildingEnum.SETTLEMENT;
+                            normalImageToReset = outpostImageNormal;
+                        } else if (selectedStructureImage == structureStarbaseImage) {
+                            buildingTypeToCheck = BuildingEnum.CITY;
+                            normalImageToReset = starbaseImageNormal;
+                        }
+
+                        if (buildingTypeToCheck != null) {
+                            int oldCount = previousBuildings.getOrDefault(buildingTypeToCheck, 0);
+                            int newCount = newBuildings.getOrDefault(buildingTypeToCheck, 0);
+                            if (newCount < oldCount) {
+                                log.debug("HUD",
+                                    "Building count for {} decreased from {} to {}. Deselecting.",
+                                    buildingTypeToCheck, oldCount, newCount);
+                                resetImageViewToNormal(selectedStructureImage, normalImageToReset);
+                                selectedStructureImage = null;
+                                updatePreview(); // Disable preview
+                            }
+                        }
+                    }
                 }
 
                 // After updating main HUD, refresh tooltip styles
@@ -336,7 +373,7 @@ public class HudComponent extends HBox {
 
                 // Update previous resources and buildings
                 previousResources = new HashMap<>(newResources);
-                previousBuildings = new HashMap<>(buildings);
+                previousBuildings = new HashMap<>(newBuildings);
 
             } else {
                 // Set to "0" if player or their data is null
@@ -735,24 +772,30 @@ public class HudComponent extends HBox {
 
     // ___ Structure Image Hover Effects ___
     // Event handlers for FXML
+
     /**
-     * Handles mouse enter event on the hyperlane image view.
-     * Sets the image to its bright version and applies player color tint.
+     * Handles mouse enter event on the hyperlane image view. Sets the image to its bright version
+     * and applies player color tint.
+     *
      * @param event The mouse event.
      */
     @FXML
     public void handleHyperlaneMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Hyperlane ImageView");
-        if (isClickable && structureHyperlaneImage != null && structureHyperlaneImage != selectedStructureImage) {
+        if (isClickable && structureHyperlaneImage != null
+            && structureHyperlaneImage != selectedStructureImage) {
             setImage(structureHyperlaneImage, hyperlaneImageBright);
         } else {
-            log.debug("HUD", "Hyperlane ImageView not hovered or already selected. isClickable: {}, selected: {}", isClickable, selectedStructureImage == structureHyperlaneImage);
+            log.debug("HUD",
+                "Hyperlane ImageView not hovered or already selected. isClickable: {}, selected: {}",
+                isClickable, selectedStructureImage == structureHyperlaneImage);
         }
     }
 
     /**
-     * Handles mouse exit event on the hyperlane image view.
-     * Sets the image back to its normal version and removes any tint.
+     * Handles mouse exit event on the hyperlane image view. Sets the image back to its normal
+     * version and removes any tint.
+     *
      * @param event The mouse event.
      */
     @FXML
@@ -765,28 +808,34 @@ public class HudComponent extends HBox {
         if (!isClickable || structureHyperlaneImage != selectedStructureImage) {
             resetImageViewToNormal(structureHyperlaneImage, hyperlaneImageNormal);
         } else {
-            log.debug("HUD", "Hyperlane ImageView is selected and clickable, not reverting on mouse exit.");
+            log.debug("HUD",
+                "Hyperlane ImageView is selected and clickable, not reverting on mouse exit.");
         }
     }
 
     /**
-     * Handles mouse enter event on the outpost image view.
-     * Sets the image to its bright version and applies player color tint.
+     * Handles mouse enter event on the outpost image view. Sets the image to its bright version and
+     * applies player color tint.
+     *
      * @param event The mouse event.
      */
     @FXML
     public void handleOutpostMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Outpost ImageView");
-        if (isClickable && structureOutpostImage != null && structureOutpostImage != selectedStructureImage) {
+        if (isClickable && structureOutpostImage != null
+            && structureOutpostImage != selectedStructureImage) {
             setImage(structureOutpostImage, outpostImageBright);
         } else {
-            log.debug("HUD", "Outpost ImageView not hovered or already selected. isClickable: {}, selected: {}", isClickable, selectedStructureImage == structureOutpostImage);
+            log.debug("HUD",
+                "Outpost ImageView not hovered or already selected. isClickable: {}, selected: {}",
+                isClickable, selectedStructureImage == structureOutpostImage);
         }
     }
 
     /**
-     * Handles mouse exit event on the outpost image view.
-     * Sets the image back to its normal version and removes any tint.
+     * Handles mouse exit event on the outpost image view. Sets the image back to its normal version
+     * and removes any tint.
+     *
      * @param event The mouse event.
      */
     @FXML
@@ -799,35 +848,43 @@ public class HudComponent extends HBox {
         if (!isClickable || structureOutpostImage != selectedStructureImage) {
             resetImageViewToNormal(structureOutpostImage, outpostImageNormal);
         } else {
-            log.debug("HUD", "Outpost ImageView is selected and clickable, not reverting on mouse exit.");
+            log.debug("HUD",
+                "Outpost ImageView is selected and clickable, not reverting on mouse exit.");
         }
     }
 
     /**
-     * Handles mouse enter event on the starbase image view.
-     * Sets the image to its bright version and applies player color tint.
+     * Handles mouse enter event on the starbase image view. Sets the image to its bright version
+     * and applies player color tint.
+     *
      * @param event The mouse event.
      */
     @FXML
     public void handleStarbaseMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Starbase ImageView");
-        if (isClickable && structureStarbaseImage != null && structureStarbaseImage != selectedStructureImage) {
+        if (isClickable && structureStarbaseImage != null
+            && structureStarbaseImage != selectedStructureImage) {
             setImage(structureStarbaseImage, starbaseImageBright);
         } else {
-            log.debug("HUD", "Starbase ImageView not hovered or already selected. isClickable: {}, selected: {}", isClickable, selectedStructureImage == structureStarbaseImage);
+            log.debug("HUD",
+                "Starbase ImageView not hovered or already selected. isClickable: {}, selected: {}",
+                isClickable, selectedStructureImage == structureStarbaseImage);
         }
     }
 
     /**
-     * Sets the image of an ImageView. If a player color is available,
-     * a tinted version of the input image is created using BuildingComponent.tintImage
-     * and set. Otherwise, the original input image is set.
+     * Sets the image of an ImageView. If a player color is available, a tinted version of the input
+     * image is created using BuildingComponent.tintImage and set. Otherwise, the original input
+     * image is set.
+     *
      * @param imageView The ImageView to modify.
-     * @param baseImage The Image to set on the ImageView (e.g., the bright version for hover/selection).
+     * @param baseImage The Image to set on the ImageView (e.g., the bright version for
+     *                  hover/selection).
      */
     private void setImage(ImageView imageView, Image baseImage) {
         Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
+        if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color()
+            .isEmpty()
             && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
 
             String hexColor = currentPlayer.color();
@@ -841,9 +898,12 @@ public class HudComponent extends HBox {
             } else {
                 // Fallback if tintImage returns null (e.g., error in tinting)
                 imageView.setImage(baseImage);
-                log.warn("HUD", "BuildingComponent.tintImage returned null. Using base image for {}.", imageView.getId());
+                log.warn("HUD",
+                    "BuildingComponent.tintImage returned null. Using base image for {}.",
+                    imageView.getId());
             }
-            imageView.setEffect(null); // Clear any prior JavaFX effects, as the image itself is (or should be) tinted.
+            imageView.setEffect(
+                null); // Clear any prior JavaFX effects, as the image itself is (or should be) tinted.
         } else {
             // No valid player color, set the original base image
             imageView.setImage(baseImage);
@@ -852,8 +912,9 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Handles mouse exit event on the starbase image view.
-     * Sets the image back to its normal version and removes any tint.
+     * Handles mouse exit event on the starbase image view. Sets the image back to its normal
+     * version and removes any tint.
+     *
      * @param event The mouse event.
      */
     @FXML
@@ -866,13 +927,15 @@ public class HudComponent extends HBox {
         if (!isClickable || structureStarbaseImage != selectedStructureImage) {
             resetImageViewToNormal(structureStarbaseImage, starbaseImageNormal);
         } else {
-            log.debug("HUD", "Starbase ImageView is selected and clickable, not reverting on mouse exit.");
+            log.debug("HUD",
+                "Starbase ImageView is selected and clickable, not reverting on mouse exit.");
         }
     }
 
     /**
      * Resets a given ImageView to its normal image and removes any effects.
-     * @param imageView The ImageView to reset.
+     *
+     * @param imageView   The ImageView to reset.
      * @param normalImage The normal state image for this ImageView.
      */
     private void resetImageViewToNormal(ImageView imageView, Image normalImage) {
@@ -909,14 +972,17 @@ public class HudComponent extends HBox {
 
     /**
      * Generic click handler for structure ImageViews.
+     *
      * @param clickedImage The ImageView that was clicked.
-     * @param normalImage The normal state image for this ImageView.
-     * @param brightImage The bright state image for this ImageView.
+     * @param normalImage  The normal state image for this ImageView.
+     * @param brightImage  The bright state image for this ImageView.
      */
-    private void handleStructureClick(ImageView clickedImage, Image normalImage, Image brightImage) {
+    private void handleStructureClick(ImageView clickedImage, Image normalImage,
+        Image brightImage) {
         log.debug("HUD", "Structure clicked: {}, isClickable: {}", clickedImage, isClickable);
         if (!isClickable || clickedImage == null) {
-            log.debug("HUD", "Click ignored. isClickable: {}, clickedImage: {}", isClickable, clickedImage);
+            log.debug("HUD", "Click ignored. isClickable: {}, clickedImage: {}", isClickable,
+                clickedImage);
             return;
         }
 
@@ -930,9 +996,12 @@ public class HudComponent extends HBox {
             if (selectedStructureImage != null) {
                 // Determine the correct normal image for the previously selected one
                 Image oldNormalImage = null;
-                if (selectedStructureImage == structureHyperlaneImage) oldNormalImage = hyperlaneImageNormal;
-                else if (selectedStructureImage == structureOutpostImage) oldNormalImage = outpostImageNormal;
-                else if (selectedStructureImage == structureStarbaseImage) oldNormalImage = starbaseImageNormal;
+                if (selectedStructureImage == structureHyperlaneImage)
+                    oldNormalImage = hyperlaneImageNormal;
+                else if (selectedStructureImage == structureOutpostImage)
+                    oldNormalImage = outpostImageNormal;
+                else if (selectedStructureImage == structureStarbaseImage)
+                    oldNormalImage = starbaseImageNormal;
                 resetImageViewToNormal(selectedStructureImage, oldNormalImage);
                 log.debug("HUD", "Deselected old: {}", selectedStructureImage);
             }
@@ -957,9 +1026,11 @@ public class HudComponent extends HBox {
         }
 
         Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        Color tintColor = (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty())
-            ? Color.web(currentPlayer.color())
-            : Color.DARKGRAY;
+        Color tintColor =
+            (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color()
+                .isEmpty())
+                ? Color.web(currentPlayer.color())
+                : Color.DARKGRAY;
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
@@ -976,8 +1047,8 @@ public class HudComponent extends HBox {
 
 
     /**
-     * Handles the "roll" event.
-     * Sets the HUD elements to a clickable state and resets any selections or highlights.
+     * Handles the "roll" event. Sets the HUD elements to a clickable state and resets any
+     * selections or highlights.
      */
     @OnEvent("roll")
     public void handleWhenToClickAllowedRoll() {
@@ -988,8 +1059,8 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Handles the "not-my-turn" event.
-     * Sets the HUD elements to a non-clickable state and resets any selections or highlights.
+     * Handles the "not-my-turn" event. Sets the HUD elements to a non-clickable state and resets
+     * any selections or highlights.
      */
     @OnEvent("not-my-turn")
     public void handleNotMyTurn() {
