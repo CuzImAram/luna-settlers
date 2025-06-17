@@ -353,31 +353,76 @@ public class HexGridUtil {
      * cover every physical corner exactly once across the whole board.
      */
     public static java.util.List<VertexKey> enumerateAdjacentVertices(int q, int r) {
-        java.util.List<VertexKey> res = new java.util.ArrayList<>(6);
+        /*
+         * Liefert alle sechs physischen Vertexe (Ecken) der Kachel in ihrer kanonischen
+         * Repräsentation.  „Kanonisch“ bedeutet:
+         *   • Der Side-Wert ist immer 0 (12-Uhr-Ecke) oder 6 (6-Uhr-Ecke).
+         *   • Für Seiten 2,4,8,10 wird der Referenz-Hex so verschoben, dass der obige Punkt erfüllt
+         *     ist.  Dadurch existiert jede Ecke des gesamten Boards exakt einmal und die
+         *     Platzhalter-Liste kann ohne weitere Dubletten-Prüfung verwendet werden.
+         *
+         * Diese Vorgehensweise entspricht der Methode enumerateAdjacentRoads() (dort wird jede der
+         * sechs Kanten genau einmal geliefert) und behebt den bisherigen Rand-Bug: die 6-Uhr-Ecken
+         * der untersten drei Hexes – side 6 auf dem gleichen Hex – waren schlicht nicht Teil der
+         * Rückgabe­liste und erhielten deshalb keine Hitbox.
+         */
 
-        // Helper to convert axial to cube coordinates
-        java.util.function.BiFunction<Integer, Integer, VertexKey> vk0 = (qq, rr) -> {
-            int xx = qq;
-            int zz = rr;
-            int yy = -xx - zz;
-            return new VertexKey(xx, yy, zz, 0);
-        };
-        java.util.function.BiFunction<Integer, Integer, VertexKey> vk6 = (qq, rr) -> {
-            int xx = qq;
-            int zz = rr;
-            int yy = -xx - zz;
-            return new VertexKey(xx, yy, zz, 6);
-        };
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>(6);
+        java.util.List<VertexKey> result = new java.util.ArrayList<>(6);
 
-        // Sequence exactly as specified (duplicates intentionally kept)
-        res.add(vk0.apply(q, r));                // (q,r,s0)
-        res.add(vk6.apply(q + 1, r - 1));        // (q+1,r-1,s6)
-        res.add(vk0.apply(q, r + 1));            // (q,r+1,s0)
-        res.add(vk0.apply(q, r));                // duplicate as given in spec
-        res.add(vk0.apply(q - 1, r + 1));        // (q-1,r+1,s0)
-        res.add(vk6.apply(q, r - 1));            // (q,r-1,s6)
+        for (int side = 0; side < 12; side += 2) { // 0,2,4,6,8,10
+            VertexKey vk;
+            switch (side) {
+                case 0 -> {
+                    int xx = q;
+                    int zz = r;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 0);
+                }
+                case 2 -> {
+                    // obere-rechte Ecke ⇒ Nachbar (q+1,r-1)  mit side 6
+                    int xx = q + 1;
+                    int zz = r - 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 6);
+                }
+                case 4 -> {
+                    // untere-rechte Ecke ⇒ Nachbar (q, r+1)  mit side 0
+                    int xx = q;
+                    int zz = r + 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 0);
+                }
+                case 6 -> {
+                    int xx = q;
+                    int zz = r;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 6);
+                }
+                case 8 -> {
+                    // untere-linke Ecke ⇒ Nachbar (q-1, r+1)  mit side 0
+                    int xx = q - 1;
+                    int zz = r + 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 0);
+                }
+                case 10 -> {
+                    // obere-linke Ecke ⇒ Nachbar (q, r-1)  mit side 6
+                    int xx = q;
+                    int zz = r - 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 6);
+                }
+                default -> throw new IllegalStateException("Unexpected side " + side);
+            }
 
-        return res;
+            String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
+            if (seen.add(key)) {
+                result.add(vk);
+            }
+        }
+
+        return result;
     }
 
     /* ------------------------------------------------------------------------
