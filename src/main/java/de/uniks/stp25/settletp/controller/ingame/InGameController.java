@@ -1755,32 +1755,59 @@ public class InGameController extends SimpleController {
 
         int enabled = 0;
         for (RoadComponent rc : roadComponentsByKey.values()) {
-            if (rc.isEmpty()) {
-                rc.showPreview(playerColor);
-                rc.enableInteraction(evt -> {
-                    int[] data = (int[]) rc.getUserData();
-                    if (data == null || data.length < 4) {
-                        return;
-                    }
-                    String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-road-1";
-                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}",
-                        data[0], data[1], data[2], data[3], action);
-
-                    activeGameService.createBuilding(action,
-                        new CreateBuildingDto(data[0], data[1], data[2], data[3],
-                            BuildingEnum.ROAD));
-
-                    rc.disableInteraction();
-                    rc.showEmptyHitbox();
-                    deactivateRoadPreview();
-                    evt.consume();
-                });
-                enabled++;
+            if (!rc.isEmpty()) {
+                continue; // already built – skip
             }
+
+            int[] data = (int[]) rc.getUserData();
+            if (data == null || data.length < 4) {
+                continue; // insufficient coordinate data – skip
+            }
+
+            // Validate placement with game logic
+            boolean valid = false;
+            try {
+                valid = activeGameService.validateRoadPlacement(
+                    data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+            } catch (Exception ex) {
+                log.warn("Preview", "Road validation threw: {}", ex.getMessage());
+            }
+
+            if (!valid) {
+                // Don't enable preview on invalid positions
+                if (Constants.DEV_MODE) {
+                    log.debug("Preview", "Road position ({},{},{}) side {} filtered out by validation",
+                        data[0], data[1], data[2], data[3]);
+                }
+                continue;
+            }
+
+            log.info("Preview", "Activating road preview for ({},{},{}) side {}", data[0],
+                data[1], data[2], data[3]);
+            rc.showPreview(playerColor);
+            rc.enableInteraction(evt -> {
+                int[] clickData = (int[]) rc.getUserData();
+                if (clickData == null || clickData.length < 4) {
+                    return;
+                }
+                String action = (currentFoundingAction != null) ? currentFoundingAction :
+                    "founding-road-1";
+                log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}",
+                    clickData[0], clickData[1], clickData[2], clickData[3], action);
+
+                activeGameService.createBuilding(action,
+                    new CreateBuildingDto(clickData[0], clickData[1], clickData[2], clickData[3],
+                        BuildingEnum.ROAD));
+
+                rc.disableInteraction();
+                rc.showEmptyHitbox();
+                deactivateRoadPreview();
+                evt.consume();
+            });
+            enabled++;
         }
 
-        log.info("Preview", "Road preview enabled on {} hitboxes", enabled);
+        log.info("Preview", "Road preview enabled on {} valid hitboxes", enabled);
     }
 
     /**
@@ -1794,8 +1821,30 @@ public class InGameController extends SimpleController {
         }
 
         for (RoadComponent rc : roadComponentsByKey.values()) {
-            if (roadPreviewActive && rc.isEmpty()) {
+            if (!roadPreviewActive || !rc.isEmpty()) {
+                continue;
+            }
+
+            int[] data = (int[]) rc.getUserData();
+            if (data == null || data.length < 4) {
+                continue;
+            }
+
+            boolean valid;
+            try {
+                valid = activeGameService.validateRoadPlacement(
+                    data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+            } catch (Exception ex) {
+                log.warn("Preview", "Road validation threw during reapply: {}", ex.getMessage());
+                valid = false;
+            }
+
+            if (valid) {
+                log.info("Preview", "Reapply road preview for ({},{},{}) side {}", data[0],
+                    data[1], data[2], data[3]);
                 rc.showPreview(roadPreviewColor);
+            } else {
+                rc.disablePreview();
             }
         }
     }
@@ -1853,36 +1902,60 @@ public class InGameController extends SimpleController {
 
         int enabled = 0;
         for (BuildingComponent bc : vertexComponentsByKey.values()) {
-            if (bc.isEmpty()) {
-                bc.showPreview(playerColor, BuildingType.SETTLEMENT);
-                if (Constants.DEV_MODE) {
-                    log.debug("Preview", "Enabled preview on vertex {} ({})", bc,
-                        java.util.Arrays.toString((int[]) bc.getUserData()));
-                }
-                bc.enableInteraction(evt -> {
-                    int[] data = (int[]) bc.getUserData();
-                    if (data == null || data.length < 4) {
-                        return;
-                    }
-                    String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-settlement-1";
-                    log.info("Place", "Request settlement ({},{},{}) side {} action {}", data[0],
-                        data[1], data[2], data[3], action);
-
-                    activeGameService.createBuilding(action,
-                        new CreateBuildingDto(data[0], data[1], data[2], data[3],
-                            BuildingEnum.SETTLEMENT));
-
-                    bc.disableInteraction();
-                    bc.showEmptyHitbox();
-                    deactivateSettlementPreview();
-                    evt.consume();
-                });
-                enabled++;
+            if (!bc.isEmpty()) {
+                continue; // already built
             }
+
+            int[] data = (int[]) bc.getUserData();
+            if (data == null || data.length < 4) {
+                continue;
+            }
+
+            boolean valid;
+            try {
+                valid = activeGameService.validateBuildingPlacement(
+                    data[0], data[1], data[2], data[3], BuildingEnum.SETTLEMENT);
+            } catch (Exception ex) {
+                log.warn("Preview", "Settlement validation threw: {}", ex.getMessage());
+                valid = false;
+            }
+
+            if (!valid) {
+                if (Constants.DEV_MODE) {
+                    log.debug("Preview", "Vertex ({},{},{}) side {} filtered out by validation",
+                        data[0], data[1], data[2], data[3]);
+                }
+                continue;
+            }
+
+            bc.showPreview(playerColor, BuildingType.SETTLEMENT);
+            if (Constants.DEV_MODE) {
+                log.debug("Preview", "Enabled preview on vertex {} ({})", bc,
+                    java.util.Arrays.toString(data));
+            }
+            bc.enableInteraction(evt -> {
+                int[] clickData = (int[]) bc.getUserData();
+                if (clickData == null || clickData.length < 4) {
+                    return;
+                }
+                String action = (currentFoundingAction != null) ? currentFoundingAction :
+                    "founding-settlement-1";
+                log.info("Place", "Request settlement ({},{},{}) side {} action {}", clickData[0],
+                    clickData[1], clickData[2], clickData[3], action);
+
+                activeGameService.createBuilding(action,
+                    new CreateBuildingDto(clickData[0], clickData[1], clickData[2], clickData[3],
+                        BuildingEnum.SETTLEMENT));
+
+                bc.disableInteraction();
+                bc.showEmptyHitbox();
+                deactivateSettlementPreview();
+                evt.consume();
+            });
+            enabled++;
         }
 
-        log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
+        log.info("Preview", "Settlement preview enabled on {} valid hitboxes", enabled);
     }
 
     // reapplySettlementPreview() removed – preview state now persists directly on the global

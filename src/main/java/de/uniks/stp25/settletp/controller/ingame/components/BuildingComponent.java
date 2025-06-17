@@ -6,12 +6,12 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
-import javafx.scene.control.Tooltip;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
@@ -31,10 +31,10 @@ public class BuildingComponent extends BoardElementComponent {
 
     /**
      * When set to {@code true} the component expects its layoutX / layoutY to be calculated and
-     * maintained by the surrounding {@link de.uniks.stp25.settletp.controller.ingame.InGameController}.
-     * In that mode all internal auto-relayout logic is disabled to avoid two independent
-     * positioning calculations that could diverge and cause the preview to appear a few pixels off
-     * from the final position.
+     * maintained by the surrounding
+     * {@link de.uniks.stp25.settletp.controller.ingame.InGameController}. In that mode all internal
+     * auto-relayout logic is disabled to avoid two independent positioning calculations that could
+     * diverge and cause the preview to appear a few pixels off from the final position.
      */
     private static final boolean EXTERNAL_POSITIONING = true;
 
@@ -218,7 +218,8 @@ public class BuildingComponent extends BoardElementComponent {
     /**
      * Enable mouse interaction using the supplied click handler.
      */
-    public void enableInteraction(javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+    public void enableInteraction(
+        javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
         setInteractHandler(handler);
         setMouseTransparent(false);
     }
@@ -359,7 +360,8 @@ public class BuildingComponent extends BoardElementComponent {
             String txt = devText;
             if (txt == null) {
                 if (building != null) {
-                    txt = String.format("V(%d,%d) s%d", building.x(), building.z(), building.side());
+                    txt = String.format("V(%d,%d) s%d", building.x(), building.z(),
+                        building.side());
                 } else {
                     // Attempt to derive coordinates from userData (int[]{x,y,z,side}) if present
                     Object ud = getUserData();
@@ -452,15 +454,15 @@ public class BuildingComponent extends BoardElementComponent {
      * by this component.  This allows callers to filter out logically impossible placements by
      * providing their own validation logic.
      *
-     * @param color      Colour used for the preview tint (may be {@code null} for default)
-     * @param type       Building type that should be previewed (settlement, city, …)
-     * @param predicate  Predicate that receives this component's {@link #building} reference and
-     *                   returns {@code true} if the preview is allowed or {@code false} otherwise.
+     * @param color     Colour used for the preview tint (may be {@code null} for default)
+     * @param type      Building type that should be previewed (settlement, city, …)
+     * @param predicate Predicate that receives this component's {@link #building} reference and
+     *                  returns {@code true} if the preview is allowed or {@code false} otherwise.
      */
     public void enablePreview(Color color,
         BuildingType type,
         java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> predicate) {
-        log.debug("Preview", "enablePreview color {} type {} pred {}", color, type, predicate);
+        log.debug("Preview", "enablePreview color {} type {}", color, type);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
