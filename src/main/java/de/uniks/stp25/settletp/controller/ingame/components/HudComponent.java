@@ -39,6 +39,7 @@ import javafx.scene.input.MouseEvent; // Added import
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Popup;
 import javafx.util.Duration;
 import javax.inject.Inject;
@@ -813,18 +814,35 @@ public class HudComponent extends HBox {
     }
 
     /**
-     * Sets the image of an ImageView and applies the current player's color as a tint.
+     * Sets the image of an ImageView. If a player color is available,
+     * a tinted version of the input image is created using BuildingComponent.tintImage
+     * and set. Otherwise, the original input image is set.
      * @param imageView The ImageView to modify.
-     * @param image The Image to set on the ImageView.
+     * @param baseImage The Image to set on the ImageView (e.g., the bright version for hover/selection).
      */
-    private void setImage(ImageView imageView, Image image) {
-        imageView.setImage(image);
+    private void setImage(ImageView imageView, Image baseImage) {
         Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
         if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
             && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
-            ControllerUtil.createColorAdjustFromHex(imageView, currentPlayer.color());
+
+            String hexColor = currentPlayer.color();
+            Color tintColor = Color.web(hexColor); // Convert hex string to Color object
+
+            // Assuming BuildingComponent.tintImage now takes a Color object and returns a new, tinted Image
+            Image tintedImage = BuildingComponent.tintImage(baseImage, tintColor);
+
+            if (tintedImage != null) {
+                imageView.setImage(tintedImage);
+            } else {
+                // Fallback if tintImage returns null (e.g., error in tinting)
+                imageView.setImage(baseImage);
+                log.warn("HUD", "BuildingComponent.tintImage returned null. Using base image for {}.", imageView.getId());
+            }
+            imageView.setEffect(null); // Clear any prior JavaFX effects, as the image itself is (or should be) tinted.
         } else {
-            imageView.setEffect(null);
+            // No valid player color, set the original base image
+            imageView.setImage(baseImage);
+            imageView.setEffect(null); // Clear any prior JavaFX effects.
         }
     }
 
