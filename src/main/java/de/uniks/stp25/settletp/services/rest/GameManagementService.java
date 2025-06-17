@@ -97,6 +97,7 @@ public class GameManagementService {
 
         return gameService.getGames()
             .flatMapIterable(games -> games) // iterate over all games
+            .filter(game -> !game.started()) // skip games that have already started
             .concatMap(game ->
                 // for each game fetch its members
                 gameMembersService.getGameMembers(game._id())

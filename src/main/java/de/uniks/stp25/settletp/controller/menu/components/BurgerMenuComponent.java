@@ -5,8 +5,10 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
@@ -67,6 +69,8 @@ public class BurgerMenuComponent extends VBox {
     public Button closeGameButton;
     @FXML
     public Button logoutButton;
+    @FXML
+    public Button leaveMatchButton;
 
     final ObservableList<User> users = FXCollections.observableArrayList();
     final ObservableList<Friend> friends = FXCollections.observableArrayList();
@@ -91,6 +95,10 @@ public class BurgerMenuComponent extends VBox {
     WebSocketBus webSocketBus;
     @Inject
     public FxFor fxFor;
+    @Inject
+    public ActiveGameCache activeGameCache;
+    @Inject
+    public ActiveGameService activeGameService;
 
 
     @Inject
@@ -125,9 +133,18 @@ public class BurgerMenuComponent extends VBox {
 
 
     /**
-     * Prepares the burger menu component. This method is called in the parent controller
+     * wrapper for prepare(false) so the default burger meue is easy to show
      */
     public void prepare() {
+        this.prepare(false);
+    }
+
+    /**
+     * Prepares the burger menu component. This method is called in the parent controller
+     *
+     * @param showLeaveMatchButton if set to true display the possibility to leave a match
+     */
+    public void prepare(boolean showLeaveMatchButton) {
         createClickBlocker();
         parentPane.getChildren().add(this);
         // pin to the top right corner of the screen
@@ -139,6 +156,14 @@ public class BurgerMenuComponent extends VBox {
         burgerMenuReturnButton.setOnAction(actionEvent -> handleBurgerMenuButton());
         closeGameButton.setOnAction(this::handleCloseGameButton);
         logoutButton.setOnAction(this::handleLogoutButton);
+        if (showLeaveMatchButton) {
+            if (!this.entryListBox.getChildren().contains(leaveMatchButton)) {
+                this.entryListBox.getChildren().add(leaveMatchButton);
+            }
+            leaveMatchButton.setOnAction(this::handleLeaveMatchButton);
+        } else {
+            this.entryListBox.getChildren().remove(leaveMatchButton);
+        }
         //  init status label
         prepareStatusLabel();
         prepareAvatarSelection();
@@ -217,6 +242,34 @@ public class BurgerMenuComponent extends VBox {
         } else {
             openMenu();
         }
+    }
+
+    private void handleLeaveMatchButton(ActionEvent actionEvent) {
+        // try to remove user from all games.
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> log.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            log.info("Logout", "User left all games");
+        } catch (Exception e) {
+            log.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
+
+        // clean active game cache
+        if (this.activeGameCache != null) {
+            this.activeGameCache.clean();
+        }
+
+        // clean active game service
+        if (this.activeGameService != null) {
+            this.activeGameService.clean();
+        }
+
+        // goto main lobby
+        app.show("/login/mainLobby");
     }
 
     private void handleLogoutButton(ActionEvent actionEvent) {
