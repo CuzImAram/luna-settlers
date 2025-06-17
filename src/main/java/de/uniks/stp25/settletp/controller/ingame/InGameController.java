@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static java.lang.Thread.sleep;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
@@ -271,6 +272,7 @@ public class InGameController extends SimpleController {
         activateRoadPreview();
         activateSettlementPreview();
         log.info("Event", "Founding roll event received: {}", event1);
+        activeGameService.rollDiceForFounding();
     }
 
     @OnEvent("founding-settlement-1")
@@ -292,6 +294,7 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         activateRoadPreview();
         setFoundingRoad1Text();
+
     }
 
     @OnEvent("founding-settlement-2")
@@ -310,13 +313,18 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
-        setFoundingSettlement2Text();
+        setFoundingRoad2Text();
     }
 
     @OnEvent("roll")
-    private void handleRoll(Map<String, Object> event) {
+    private void handleRoll() {
         activeGameService.rollDice();
         setRollText();
+    }
+
+    @OnEvent("build")
+    private void handleBuild() {
+        pauseForDiceResult();
     }
 
     @OnEvent("not-my-turn")
@@ -328,7 +336,18 @@ public class InGameController extends SimpleController {
             case "founding-road-1" -> setFoundingRoad1Text();
             case "founding-road-2" -> setFoundingRoad2Text();
             case "roll" -> setRollText();
+            case "build" -> pauseForDiceResult();
         }
+    }
+
+    private void pauseForDiceResult() {
+        double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+        pause.setOnFinished(event -> {
+            setBuildText();
+            log.info("Ingame", "Pause done, setting build text");
+        });
+        pause.play();
     }
 
     private void setFoundingSettlement1Text() {
@@ -351,7 +370,12 @@ public class InGameController extends SimpleController {
         turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
     }
 
+    private void setBuildText() {
+        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Building...");
+    }
+
     /* -------------------------- preview support --------------------------- */
+
     private boolean roadPreviewActive = false;
     private boolean settlementPreviewActive = false;
 

@@ -184,7 +184,7 @@ public class HudComponent extends HBox {
     @OnRender(0)
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
-        activeGameCache.currentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+        activeGameCache.getCurrentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
@@ -202,9 +202,8 @@ public class HudComponent extends HBox {
         });
 
         // Initial display based on the current player from the cache
-        Player initialPlayer = activeGameCache.currentPlayerProperty().get();
-        updateResourcesAndStructures(
-            initialPlayer); // This will now also trigger initial tooltip styling
+        Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        updateResourcesAndStructures(initialPlayer); // This will now also trigger initial tooltip styling
 
         // Initial avatar/name update based on current token and player color
         User initialUser = tokenProvider.getCurrentUser();
@@ -385,7 +384,7 @@ public class HudComponent extends HBox {
         username.setText(user != null && user.name() != null ? user.name() : "Guest");
         profileImage.setImage(user != null ? AvatarCache.get(user.avatar(), 64, 64) : null);
 
-        Player currentPlayer = activeGameCache.currentPlayerProperty().get();
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
         if (currentPlayer != null && user != null && currentPlayer.userId().equals(user._id())) {
             if (currentPlayer.color() != null && !currentPlayer.color().isEmpty()
                 && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
@@ -500,7 +499,7 @@ public class HudComponent extends HBox {
         // Fade out when hidden
         currentTooltip.setOnHiding(e -> ControllerUtil.fadeOutTooltip(currentTooltip, null));
 
-        updateTooltipResourceStyles(currentTooltip, activeGameCache.currentPlayerProperty().get());
+        updateTooltipResourceStyles(currentTooltip, activeGameCache.getCurrentPlayerProperty().get());
     }
 
     /**

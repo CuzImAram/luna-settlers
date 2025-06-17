@@ -38,6 +38,7 @@ public class ActiveGameService {
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
     private record NeighborCheck(int q, int r, int side) {}
+    private ExpectedMove lastHandledMove = null;
     // _______ ObservableLists _____
 
     /**
@@ -59,13 +60,34 @@ public class ActiveGameService {
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
             expectedMove(newValue);
         });
+
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
-            log.info("AGS", "Found expected moves in active game");
-            if (!activeGameCache.getExpectedMove().isEmpty()) {
-                ExpectedMove first = activeGameCache.getExpectedMove().getFirst();
-                handleExpectedMoves(first);
-                log.info("AGS", "Expected move changed: {}", first);
+            boolean changed = false;
+
+            while (c.next()) {
+                if (c.wasAdded() || c.wasReplaced()) {
+                    changed = true;
+                }
             }
+
+            if (changed && !activeGameCache.getExpectedMove().isEmpty()) {
+                ExpectedMove first = activeGameCache.getExpectedMove().getFirst();
+
+                if (!first.equals(lastHandledMove)) {
+                    lastHandledMove = first;
+
+                    log.info("AGS", "Expected move changed: {}", first);
+
+                    handleExpectedMoves(first);
+                }
+            }
+        });
+        activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
+            EventUtil rollEvt = new EventUtil(
+                    "dice-trigger",
+                    "rollValue", newValue.roll()
+            );
+            eventDispatcher.emit(rollEvt.getEvent());
         });
         activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
             EventUtil moveEvent = new EventUtil(
@@ -128,7 +150,7 @@ public class ActiveGameService {
         EventUtil event = new EventUtil(
             action,
             Map.of(
-                    "player", activeGameCache.getOwnPlayer()
+                    "player", activeGameCache.getCurrentPlayerProperty().get()
             )
         );
         this.eventDispatcher.emit(event.getEvent());
@@ -239,7 +261,7 @@ public class ActiveGameService {
                 new NeighborCheck(q + 1, r,     side + 4)   // r+1 -1 = r → already done above
         );
 
-        String ownPlayerId = activeGameCache.getOwnPlayer().userId();
+        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
 
         return activeGameCache.getBuildings().stream().anyMatch(building ->
                 neighborChecks.stream().anyMatch(nc ->
@@ -358,7 +380,7 @@ public class ActiveGameService {
         subscriber.subscribe(
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
-                null,
+                "build",
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
