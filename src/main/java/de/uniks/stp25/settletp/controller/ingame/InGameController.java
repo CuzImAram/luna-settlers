@@ -26,10 +26,6 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.Comparator;
 import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.Arrays;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
@@ -478,10 +474,12 @@ public class InGameController extends SimpleController {
 
                         String action = (currentFoundingAction != null) ? currentFoundingAction :
                             "founding-settlement-1";
-                        log.info("Place", "Request settlement ({},{},{}) side {} action {} (reapplied)",
+                        log.info("Place",
+                            "Request settlement ({},{},{}) side {} action {} (reapplied)",
                             clickData[0], clickData[1], clickData[2], clickData[3], action);
                         activeGameService.createBuilding(action,
-                            new CreateBuildingDto(clickData[0], clickData[1], clickData[2], clickData[3],
+                            new CreateBuildingDto(clickData[0], clickData[1], clickData[2],
+                                clickData[3],
                                 BuildingEnum.SETTLEMENT));
 
                         foundingOriginVertex = java.util.Arrays.copyOf(clickData, 4);
@@ -1078,7 +1076,7 @@ public class InGameController extends SimpleController {
             gc.strokePolygon(xs, ys, 6);
 
             // Number token
-            if (t.numberToken() > 0) {
+            if (t.numberToken() > 0 && t.numberToken() != 7) {
                 // Draw the number token value with white text so it clearly contrasts against the
                 // background image of the tile.  We intentionally omit an additional stroke
                 // outline to keep the visual style identical to the node-based rendering path
@@ -1795,7 +1793,8 @@ public class InGameController extends SimpleController {
         }
         // Determine whether we are in founding phase (action string present) to apply different
         // validation rules later on (roads can always be placed during founding).
-        boolean foundingMode = currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+        boolean foundingMode =
+            currentFoundingAction != null && currentFoundingAction.startsWith("founding");
 
         /* ----------------------------------------------------------------
          * Pre-check: is there at least one vertex where a settlement could
@@ -1816,7 +1815,8 @@ public class InGameController extends SimpleController {
             });
 
             if (!settlementPossible) {
-                log.info("Preview", "Road preview suppressed – no valid settlement position available");
+                log.info("Preview",
+                    "Road preview suppressed – no valid settlement position available");
                 return; // abort activation entirely
             }
         }
@@ -1861,10 +1861,24 @@ public class InGameController extends SimpleController {
             int vx = fx;
             int vz = fz;
             switch (vSide) {
-                case 2 -> {vx = fx + 1; vz = fz - 1; vSide = 6;}
-                case 4 -> {vz = fz + 1; vSide = 0;}
-                case 8 -> {vx = fx - 1; vz = fz + 1; vSide = 0;}
-                case 10 -> {vz = fz - 1; vSide = 6;}
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
             }
 
             java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
@@ -1873,7 +1887,8 @@ public class InGameController extends SimpleController {
             foundingAllowed = new java.util.HashSet<>();
             for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
                 String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
-                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null,
+                        rk.side(), BuildingEnum.ROAD, null, null));
                 foundingAllowed.add(key);
             }
         }
@@ -1889,18 +1904,34 @@ public class InGameController extends SimpleController {
             int vx = fx;
             int vz = fz;
             switch (vSide) {
-                case 2 -> {vx = fx + 1; vz = fz - 1; vSide = 6;}
-                case 4 -> {vz = fz + 1; vSide = 0;}
-                case 8 -> {vx = fx - 1; vz = fz + 1; vSide = 0;}
-                case 10 -> {vz = fz - 1; vSide = 6;}
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
             }
 
             java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> inc =
                 de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
             foundingAllowed = new java.util.HashSet<>();
             for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : inc) {
-                foundingAllowed.add(de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
-                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null)));
+                foundingAllowed.add(
+                    de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                        new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null,
+                            rk.side(), BuildingEnum.ROAD, null, null)));
             }
         }
 
@@ -1917,7 +1948,8 @@ public class InGameController extends SimpleController {
             // If founding allowed set defined, skip roads not in it
             if (foundingAllowed != null) {
                 String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
-                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null, data[3], BuildingEnum.ROAD, null, null));
+                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null,
+                        data[3], BuildingEnum.ROAD, null, null));
                 if (!foundingAllowed.contains(key)) {
                     continue;
                 }
@@ -1935,7 +1967,8 @@ public class InGameController extends SimpleController {
             if (!valid) {
                 // Don't enable preview on invalid positions
                 if (Constants.DEV_MODE) {
-                    log.debug("Preview", "Road position ({},{},{}) side {} filtered out by validation",
+                    log.debug("Preview",
+                        "Road position ({},{},{}) side {} filtered out by validation",
                         data[0], data[1], data[2], data[3]);
                 }
                 continue;
@@ -1983,7 +2016,8 @@ public class InGameController extends SimpleController {
 
         // Limit preview to three incident roads during founding phase
         java.util.Set<String> foundingAllowed = null;
-        boolean foundingMode = currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+        boolean foundingMode =
+            currentFoundingAction != null && currentFoundingAction.startsWith("founding");
         if (foundingMode && foundingOriginVertex != null) {
             int fx = foundingOriginVertex[0];
             int fz = foundingOriginVertex[2];
@@ -1993,10 +2027,24 @@ public class InGameController extends SimpleController {
             int vx = fx;
             int vz = fz;
             switch (vSide) {
-                case 2 -> {vx = fx + 1; vz = fz - 1; vSide = 6;}
-                case 4 -> {vz = fz + 1; vSide = 0;}
-                case 8 -> {vx = fx - 1; vz = fz + 1; vSide = 0;}
-                case 10 -> {vz = fz - 1; vSide = 6;}
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
             }
 
             java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> inc =
@@ -2004,7 +2052,8 @@ public class InGameController extends SimpleController {
             foundingAllowed = new java.util.HashSet<>();
             for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : inc) {
                 String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
-                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null,
+                        rk.side(), BuildingEnum.ROAD, null, null));
                 foundingAllowed.add(key);
             }
         }
@@ -2022,7 +2071,8 @@ public class InGameController extends SimpleController {
             // Apply founding filter
             if (foundingAllowed != null) {
                 String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
-                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null, data[3], BuildingEnum.ROAD, null, null));
+                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null,
+                        data[3], BuildingEnum.ROAD, null, null));
                 if (!foundingAllowed.contains(key)) {
                     rc.disablePreview();
                     continue;
@@ -2110,8 +2160,8 @@ public class InGameController extends SimpleController {
                 continue;
             }
 
-
-            boolean foundingMode = currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+            boolean foundingMode =
+                currentFoundingAction != null && currentFoundingAction.startsWith("founding");
 
             boolean valid;
             try {
@@ -2162,7 +2212,8 @@ public class InGameController extends SimpleController {
                     clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
 
                 if (!stillValid) {
-                    log.info("Place", "Ignoring click – placement at ({},{},{}) side {} no longer valid",
+                    log.info("Place",
+                        "Ignoring click – placement at ({},{},{}) side {} no longer valid",
                         clickData[0], clickData[1], clickData[2], clickData[3]);
                     evt.consume();
                     return;
