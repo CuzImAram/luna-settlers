@@ -50,8 +50,13 @@ public class PlayerComponent extends StackPane {
     @OnInit
     public void init() {
         listeners.add(change -> {
-            if(change.getKey().equals(user._id())) {
-                if(change.wasAdded()) user = change.getValueAdded();
+            if (user == null || user._id() == null) {
+                return;
+            }
+            if (change.getKey().equals(user._id())) {
+                if (change.wasAdded()) {
+                    user = change.getValueAdded();
+                }
                 renderUserInfo();
             }
         });
@@ -66,14 +71,18 @@ public class PlayerComponent extends StackPane {
         else
             resourceCountLabel.setText("0");
 
-        if(player.color().startsWith("#"))
+        if (player.color() != null && player.color().startsWith("#")) {
             createColorAdjustFromHex(backgroundImage, player.color());
+        }
 
     }
 
     @OnRender
     public void renderUserInfo() {
-        playerNameLabel.setText(user.name());
+        if (user == null) {
+            return; // nothing to render yet
+        }
+        playerNameLabel.setText(user.name() != null ? user.name() : "");
         playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
     }
 
