@@ -126,7 +126,7 @@
             <children>
                 <HBox fx:id="structureHyperlaneHbox" alignment="CENTER">
                     <children>
-                        <ImageView fx:id="structureHyperlaneImage" fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true" onMouseEntered="#handleHyperlaneMouseEnter" onMouseExited="#handleHyperlaneMouseExit">
+                        <ImageView fx:id="structureHyperlaneImage" fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true" onMouseEntered="#handleHyperlaneMouseEnter" onMouseExited="#handleHyperlaneMouseExit" onMouseClicked="#handleHyperlaneClick">
                             <image>
                                 <Image url="@../../../assets/hud/structure-hyperlane.png" />
                             </image>
@@ -140,7 +140,7 @@
                 </HBox>
                 <HBox fx:id="structureOutpostHbox" alignment="CENTER">
                     <children>
-                        <ImageView fx:id="structureOutpostImage" fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true" onMouseEntered="#handleOutpostMouseEnter" onMouseExited="#handleOutpostMouseExit">
+                        <ImageView fx:id="structureOutpostImage" fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true" onMouseEntered="#handleOutpostMouseEnter" onMouseExited="#handleOutpostMouseExit" onMouseClicked="#handleOutpostClick">
                             <image>
                                 <Image url="@../../../assets/hud/structure-outpost.png" />
                             </image>
@@ -154,7 +154,7 @@
                 </HBox>
                 <HBox fx:id="structureStarbaseHbox" alignment="CENTER">
                     <children>
-                        <ImageView fx:id="structureStarbaseImage" fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true" onMouseEntered="#handleStarbaseMouseEnter" onMouseExited="#handleStarbaseMouseExit">
+                        <ImageView fx:id="structureStarbaseImage" fitHeight="60.0" fitWidth="60.0" pickOnBounds="true" preserveRatio="true" onMouseEntered="#handleStarbaseMouseEnter" onMouseExited="#handleStarbaseMouseExit" onMouseClicked="#handleStarbaseClick">
                             <image>
                                 <Image url="@../../../assets/hud/structure-starbase.png" />
                             </image>

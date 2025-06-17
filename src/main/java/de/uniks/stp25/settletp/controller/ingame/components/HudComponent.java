@@ -153,6 +153,7 @@ public class HudComponent extends HBox {
 
     // _______ State Variables _____________
     private boolean isClickable;
+    private ImageView selectedStructureImage = null;
 
     /**
      * Constructor for HudComponent. Injected by Dagger.
@@ -161,6 +162,10 @@ public class HudComponent extends HBox {
     HudComponent() {
     }
 
+    /**
+     * Initializes the component. Called once after all fields have been injected.
+     * This method initializes the ActiveGameService and adds this component as a dispatcher.
+     */
     @OnInit
     public void init() {
         activeGameService.init();
@@ -730,10 +735,10 @@ public class HudComponent extends HBox {
     @FXML
     public void handleHyperlaneMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Hyperlane ImageView");
-        if (isClickable && structureHyperlaneImage != null) {
+        if (isClickable && structureHyperlaneImage != null && structureHyperlaneImage != selectedStructureImage) {
             setImage(structureHyperlaneImage, hyperlaneImageBright);
         } else {
-            log.debug("HUD", "Hyperlane ImageView not clickable or null on mouse enter. isClickable: {}", isClickable);
+            log.debug("HUD", "Hyperlane ImageView not hovered or already selected. isClickable: {}, selected: {}", isClickable, selectedStructureImage == structureHyperlaneImage);
         }
     }
 
@@ -745,15 +750,14 @@ public class HudComponent extends HBox {
     @FXML
     public void handleHyperlaneMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Hyperlane ImageView");
-        if (isClickable && structureHyperlaneImage != null) {
-            structureHyperlaneImage.setImage(hyperlaneImageNormal);
-            structureHyperlaneImage.setEffect(null);
+        if (structureHyperlaneImage == null) {
+            log.warn("HUD", "Hyperlane ImageView is null on mouse exit.");
+            return;
+        }
+        if (!isClickable || structureHyperlaneImage != selectedStructureImage) {
+            resetImageViewToNormal(structureHyperlaneImage, hyperlaneImageNormal);
         } else {
-            if (structureHyperlaneImage == null) {
-                log.warn("HUD", "Hyperlane ImageView is null on mouse exit.");
-            } else { // ImageView is not null, so !isClickable must be true
-                log.debug("HUD", "Hyperlane ImageView not reverted on mouse exit because isClickable is false. isClickable: {}", isClickable);
-            }
+            log.debug("HUD", "Hyperlane ImageView is selected and clickable, not reverting on mouse exit.");
         }
     }
 
@@ -765,10 +769,10 @@ public class HudComponent extends HBox {
     @FXML
     public void handleOutpostMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Outpost ImageView");
-        if (isClickable && structureOutpostImage != null) {
+        if (isClickable && structureOutpostImage != null && structureOutpostImage != selectedStructureImage) {
             setImage(structureOutpostImage, outpostImageBright);
         } else {
-            log.debug("HUD", "Outpost ImageView not clickable or null on mouse enter. isClickable: {}", isClickable);
+            log.debug("HUD", "Outpost ImageView not hovered or already selected. isClickable: {}, selected: {}", isClickable, selectedStructureImage == structureOutpostImage);
         }
     }
 
@@ -780,15 +784,14 @@ public class HudComponent extends HBox {
     @FXML
     public void handleOutpostMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Outpost ImageView");
-        if (isClickable && structureOutpostImage != null) {
-            structureOutpostImage.setImage(outpostImageNormal);
-            structureOutpostImage.setEffect(null);
+        if (structureOutpostImage == null) {
+            log.warn("HUD", "Outpost ImageView is null on mouse exit.");
+            return;
+        }
+        if (!isClickable || structureOutpostImage != selectedStructureImage) {
+            resetImageViewToNormal(structureOutpostImage, outpostImageNormal);
         } else {
-            if (structureOutpostImage == null) {
-                log.warn("HUD", "Outpost ImageView is null on mouse exit.");
-            } else { // ImageView is not null, so !isClickable must be true
-                log.debug("HUD", "Outpost ImageView not reverted on mouse exit because isClickable is false. isClickable: {}", isClickable);
-            }
+            log.debug("HUD", "Outpost ImageView is selected and clickable, not reverting on mouse exit.");
         }
     }
 
@@ -800,10 +803,10 @@ public class HudComponent extends HBox {
     @FXML
     public void handleStarbaseMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Starbase ImageView");
-        if (isClickable && structureStarbaseImage != null) {
+        if (isClickable && structureStarbaseImage != null && structureStarbaseImage != selectedStructureImage) {
             setImage(structureStarbaseImage, starbaseImageBright);
         } else {
-            log.debug("HUD", "Starbase ImageView not clickable or null on mouse enter. isClickable: {}", isClickable);
+            log.debug("HUD", "Starbase ImageView not hovered or already selected. isClickable: {}, selected: {}", isClickable, selectedStructureImage == structureStarbaseImage);
         }
     }
 
@@ -831,27 +834,111 @@ public class HudComponent extends HBox {
     @FXML
     public void handleStarbaseMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Starbase ImageView");
-        if (isClickable && structureStarbaseImage != null) {
-            structureStarbaseImage.setImage(starbaseImageNormal);
-            structureStarbaseImage.setEffect(null);
+        if (structureStarbaseImage == null) {
+            log.warn("HUD", "Starbase ImageView is null on mouse exit.");
+            return;
+        }
+        if (!isClickable || structureStarbaseImage != selectedStructureImage) {
+            resetImageViewToNormal(structureStarbaseImage, starbaseImageNormal);
         } else {
-            if (structureStarbaseImage == null) {
-                log.warn("HUD", "Starbase ImageView is null on mouse exit.");
-            } else { // ImageView is not null, so !isClickable must be true
-                log.debug("HUD", "Starbase ImageView not reverted on mouse exit because isClickable is false. isClickable: {}", isClickable);
-            }
+            log.debug("HUD", "Starbase ImageView is selected and clickable, not reverting on mouse exit.");
         }
     }
 
+    /**
+     * Resets a given ImageView to its normal image and removes any effects.
+     * @param imageView The ImageView to reset.
+     * @param normalImage The normal state image for this ImageView.
+     */
+    private void resetImageViewToNormal(ImageView imageView, Image normalImage) {
+        if (imageView != null) {
+            imageView.setImage(normalImage);
+            imageView.setEffect(null);
+        }
+    }
+
+    /**
+     * Resets all structure ImageViews to their normal state.
+     */
+    private void resetAllStructureImagesToNormal() {
+        resetImageViewToNormal(structureHyperlaneImage, hyperlaneImageNormal);
+        resetImageViewToNormal(structureOutpostImage, outpostImageNormal);
+        resetImageViewToNormal(structureStarbaseImage, starbaseImageNormal);
+    }
+
+    // Click handlers for structure images
+    @FXML
+    public void handleHyperlaneClick(MouseEvent event) {
+        handleStructureClick(structureHyperlaneImage, hyperlaneImageNormal, hyperlaneImageBright);
+    }
+
+    @FXML
+    public void handleOutpostClick(MouseEvent event) {
+        handleStructureClick(structureOutpostImage, outpostImageNormal, outpostImageBright);
+    }
+
+    @FXML
+    public void handleStarbaseClick(MouseEvent event) {
+        handleStructureClick(structureStarbaseImage, starbaseImageNormal, starbaseImageBright);
+    }
+
+    /**
+     * Generic click handler for structure ImageViews.
+     * @param clickedImage The ImageView that was clicked.
+     * @param normalImage The normal state image for this ImageView.
+     * @param brightImage The bright state image for this ImageView.
+     */
+    private void handleStructureClick(ImageView clickedImage, Image normalImage, Image brightImage) {
+        log.debug("HUD", "Structure clicked: {}, isClickable: {}", clickedImage, isClickable);
+        if (!isClickable || clickedImage == null) {
+            log.debug("HUD", "Click ignored. isClickable: {}, clickedImage: {}", isClickable, clickedImage);
+            return;
+        }
+
+        if (clickedImage == selectedStructureImage) {
+            // Clicked on the already selected image: deselect it
+            resetImageViewToNormal(clickedImage, normalImage);
+            selectedStructureImage = null;
+            log.debug("HUD", "Deselected: {}", clickedImage);
+        } else {
+            // Clicked on a new image: deselect old (if any) and select new
+            if (selectedStructureImage != null) {
+                // Determine the correct normal image for the previously selected one
+                Image oldNormalImage = null;
+                if (selectedStructureImage == structureHyperlaneImage) oldNormalImage = hyperlaneImageNormal;
+                else if (selectedStructureImage == structureOutpostImage) oldNormalImage = outpostImageNormal;
+                else if (selectedStructureImage == structureStarbaseImage) oldNormalImage = starbaseImageNormal;
+                resetImageViewToNormal(selectedStructureImage, oldNormalImage);
+                log.debug("HUD", "Deselected old: {}", selectedStructureImage);
+            }
+            setImage(clickedImage, brightImage); // Apply bright image and tint
+            selectedStructureImage = clickedImage;
+            log.debug("HUD", "Selected new: {}", clickedImage);
+        }
+    }
+
+
+    /**
+     * Handles the "roll" event.
+     * Sets the HUD elements to a clickable state and resets any selections or highlights.
+     */
     @OnEvent("roll")
     public void handleWhenToClickAllowedRoll() {
         log.info("HUD", "Roll event received.");
         isClickable = true;
+        resetAllStructureImagesToNormal(); // Reset visuals
+        selectedStructureImage = null;     // Clear selection
     }
 
+    /**
+     * Handles the "not-my-turn" event.
+     * Sets the HUD elements to a non-clickable state and resets any selections or highlights.
+     */
     @OnEvent("not-my-turn")
     public void handleNotMyTurn() {
         log.info("HUD", "Not my turn event received.");
         isClickable = false;
+        resetAllStructureImagesToNormal(); // Reset visuals
+        selectedStructureImage = null;     // Clear selection
     }
 }
