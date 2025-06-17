@@ -163,6 +163,8 @@ public class HudComponent extends HBox {
         subscribeToUserUpdates();
     }
 
+
+
     // _____ Burger Menu and Sound Toggle Logic _____
 
     /**
@@ -710,15 +712,8 @@ public class HudComponent extends HBox {
     @FXML
     public void handleHyperlaneMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Hyperlane ImageView");
-        if (structureHyperlaneImage != null && hyperlaneImageBright != null) {
-            structureHyperlaneImage.setImage(hyperlaneImageBright);
-            Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-            if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
-                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
-                ControllerUtil.createColorAdjustFromHex(structureHyperlaneImage, currentPlayer.color());
-            } else {
-                structureHyperlaneImage.setEffect(null);
-            }
+        if (structureHyperlaneImage != null) {
+            setImageColor(structureHyperlaneImage, hyperlaneImageBright);
         } else {
             log.warn("HUD", "Hyperlane ImageView or bright image is null on mouse enter.");
         }
@@ -727,7 +722,7 @@ public class HudComponent extends HBox {
     @FXML
     public void handleHyperlaneMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Hyperlane ImageView");
-        if (structureHyperlaneImage != null && hyperlaneImageNormal != null) {
+        if (structureHyperlaneImage != null) {
             structureHyperlaneImage.setImage(hyperlaneImageNormal);
             structureHyperlaneImage.setEffect(null);
         } else {
@@ -738,15 +733,8 @@ public class HudComponent extends HBox {
     @FXML
     public void handleOutpostMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Outpost ImageView");
-        if (structureOutpostImage != null && outpostImageBright != null) {
-            structureOutpostImage.setImage(outpostImageBright);
-            Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-            if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
-                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
-                ControllerUtil.createColorAdjustFromHex(structureOutpostImage, currentPlayer.color());
-            } else {
-                structureOutpostImage.setEffect(null);
-            }
+        if (structureOutpostImage != null) {
+            setImageColor(structureOutpostImage, outpostImageBright);
         } else {
             log.warn("HUD", "Outpost ImageView or bright image is null on mouse enter.");
         }
@@ -755,7 +743,7 @@ public class HudComponent extends HBox {
     @FXML
     public void handleOutpostMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Outpost ImageView");
-        if (structureOutpostImage != null && outpostImageNormal != null) {
+        if (structureOutpostImage != null) {
             structureOutpostImage.setImage(outpostImageNormal);
             structureOutpostImage.setEffect(null);
         } else {
@@ -766,29 +754,35 @@ public class HudComponent extends HBox {
     @FXML
     public void handleStarbaseMouseEnter(MouseEvent event) {
         log.debug("HUD", "Mouse ENTERED Starbase ImageView");
-        if (structureStarbaseImage != null && starbaseImageBright != null) {
-            structureStarbaseImage.setImage(starbaseImageBright);
-            Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-            if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
-                && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
-                ControllerUtil.createColorAdjustFromHex(structureStarbaseImage, currentPlayer.color());
-            } else {
-                structureStarbaseImage.setEffect(null);
-            }
+        if (structureStarbaseImage != null) {
+            setImageColor(structureStarbaseImage, starbaseImageBright);
         } else {
             log.warn("HUD", "Starbase ImageView or bright image is null on mouse enter.");
+        }
+    }
+
+    private void setImageColor(ImageView structureStarbaseImage, Image starbaseImageBright) {
+        structureStarbaseImage.setImage(starbaseImageBright);
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color().isEmpty()
+            && currentPlayer.color().matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) {
+            ControllerUtil.createColorAdjustFromHex(structureStarbaseImage, currentPlayer.color());
+        } else {
+            structureStarbaseImage.setEffect(null);
         }
     }
 
     @FXML
     public void handleStarbaseMouseExit(MouseEvent event) {
         log.debug("HUD", "Mouse EXITED Starbase ImageView");
-        if (structureStarbaseImage != null && starbaseImageNormal != null) {
+        if (structureStarbaseImage != null) {
             structureStarbaseImage.setImage(starbaseImageNormal);
             structureStarbaseImage.setEffect(null);
         } else {
             log.warn("HUD", "Starbase ImageView or normal image is null on mouse exit.");
         }
     }
+
+    //@onEvent("roll")
 }
 
