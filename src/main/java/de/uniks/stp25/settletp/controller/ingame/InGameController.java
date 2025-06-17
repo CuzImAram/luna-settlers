@@ -1487,7 +1487,7 @@ public class InGameController extends SimpleController {
         app.initAndRender(hudComponent, Map.of(
             "parent", fullScreenVbox,
             "parentOverlay", overlayPane,
-            "activeGameCache", activeGameCache
+            "inGameController", this
         ));
     }
 
@@ -1592,6 +1592,10 @@ public class InGameController extends SimpleController {
             case "roll" -> setRollText();
             case "build" -> pauseForDiceResult();
         }
+
+        deactivateRoadPreview();
+        deactivateSettlementPreview();
+        //deactivateCityPreview(); //TODO comment out when city preview is implemented
     }
 
     private void pauseForDiceResult() {
@@ -1725,7 +1729,7 @@ public class InGameController extends SimpleController {
      */
     private String currentFoundingAction = null;
 
-    private void activateRoadPreview() {
+    public void activateRoadPreview() {
         if (roadPreviewActive) {
             throw new IllegalStateException(
                 "Road preview is already active – deactivate before reactivating.");
@@ -1818,7 +1822,7 @@ public class InGameController extends SimpleController {
         // No need to rerender – components already updated.
     }
 
-    private void activateSettlementPreview() {
+    public void activateSettlementPreview() {
         if (settlementPreviewActive) {
             throw new IllegalStateException(
                 "Settlement preview is already active – deactivate before reactivating.");
