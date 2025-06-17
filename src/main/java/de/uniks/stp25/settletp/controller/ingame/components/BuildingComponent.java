@@ -64,6 +64,19 @@ public class BuildingComponent extends BoardElementComponent {
     private BuildingType previewType = BuildingType.NONE;
     private boolean showHitboxOriginal = false;
 
+    // -------------------------------------------------------------------------
+    // Fields to remember the visual state that existed before a preview gets
+    // activated so the component can be restored afterwards (important for the
+    // new City-upgrade preview that is shown on top of an already built
+    // settlement).  They are populated in {@link #enablePreview(Color,
+    // BuildingType, java.util.function.Predicate)} and used in
+    // {@link #disablePreview()} as well as the hover exit handler.
+    // -------------------------------------------------------------------------
+    private BuildingType originalType = BuildingType.NONE;
+    private boolean originalShowBuilding = false;
+    private Color originalBuildingColor = Color.BEIGE;
+    private boolean originalShowHitbox = false;
+
     /**
      * Predicate that decides whether the preview should be shown for the coordinates of this
      * component.  The predicate receives the associated {@link #building} instance so callers can
@@ -465,6 +478,15 @@ public class BuildingComponent extends BoardElementComponent {
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
         this.previewPredicate = predicate != null ? predicate : b -> true;
+
+        // Remember current visual configuration so we can restore it once the
+        // preview ends. This is crucial for the city-upgrade preview where a
+        // preview is rendered on top of an already existing settlement.
+        this.originalType = this.type;
+        this.originalShowBuilding = this.showBuilding;
+        this.originalBuildingColor = this.buildingColor;
+        this.originalShowHitbox = this.showHitbox;
+
         attachPreviewHandlers();
         // ensure preview is rendered above existing nodes – delay move until current iteration
         // over parent children list (if any) is finished to avoid ConcurrentModificationException
@@ -486,11 +508,16 @@ public class BuildingComponent extends BoardElementComponent {
         log.debug("Preview", "disablePreview on component {}", this);
         this.previewEnabled = false;
         detachPreviewHandlers();
-        // Reset to plain hitbox state so the next preview activation works on this component.
-        this.type = BuildingType.NONE;
-        this.showBuilding = false;
-        this.showHitbox = false;
-        render();
+
+        // Restore the original visual configuration captured at the start of
+        // the preview so the component seamlessly returns to its pre-preview
+        // appearance (settlement, city or plain hitbox).
+        if (originalShowBuilding) {
+            configureAsBuilding(originalType, baseSize, originalBuildingColor);
+        } else {
+            configureAsHitbox(baseSize, originalShowHitbox);
+        }
+
         setMouseTransparent(true);
     }
 
@@ -515,7 +542,17 @@ public class BuildingComponent extends BoardElementComponent {
             });
             setOnMouseExited(e -> {
                 if (previewEnabled) {
-                    configureAsHitbox(baseSize, false);
+                    // Revert to the visual state that was present before the
+                    // preview was shown.  For regular settlement previews this
+                    // means the plain hitbox; for city-upgrade previews it
+                    // restores the existing settlement graphic so the board
+                    // does not appear to "lose" the settlement when the mouse
+                    // leaves the vertex.
+                    if (originalShowBuilding) {
+                        configureAsBuilding(originalType, baseSize, originalBuildingColor);
+                    } else {
+                        configureAsHitbox(baseSize, originalShowHitbox);
+                    }
                 }
             });
         }

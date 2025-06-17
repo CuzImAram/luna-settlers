@@ -1690,7 +1690,7 @@ public class InGameController extends SimpleController {
 
         deactivateRoadPreview();
         deactivateSettlementPreview();
-        //deactivateCityPreview(); //TODO comment out when city preview is implemented
+        deactivateCityPreview();
     }
 
     private void pauseForDiceResult() {
@@ -1744,6 +1744,8 @@ public class InGameController extends SimpleController {
      * placeholders.
      */
     private boolean settlementPreviewPending = false;
+
+    private boolean cityPreviewActive = false;
 
     /* ------------------------------------------------ geometry helper ----------------------------- */
 
@@ -1835,6 +1837,10 @@ public class InGameController extends SimpleController {
         if (roadPreviewActive) {
             throw new IllegalStateException(
                 "Road preview is already active – deactivate before reactivating.");
+        }
+        // Ensure other previews are disabled
+        if (cityPreviewActive) {
+            deactivateCityPreview();
         }
         // Determine whether we are in founding phase (action string present) to apply different
         // validation rules later on (roads can always be placed during founding).
@@ -2172,6 +2178,9 @@ public class InGameController extends SimpleController {
          * loading – we postpone the activation until createGlobalVertexComponents() completes.
          */
         settlementPreviewActive = true;
+        if (cityPreviewActive) {
+            deactivateCityPreview();
+        }
         if (roadPreviewActive) {
             deactivateRoadPreview();
         }
@@ -2314,6 +2323,139 @@ public class InGameController extends SimpleController {
         }
 
         log.info("Preview", "Settlement preview disabled");
+    }
+
+    /* --------------------------------------------------------------------------
+     *  City upgrade preview (upgrade settlement -> city)
+     * ----------------------------------------------------------------------- */
+
+    public void activateCityPreview() {
+        if (cityPreviewActive) {
+            throw new IllegalStateException(
+                "City preview is already active – deactivate before reactivating.");
+        }
+
+        // Disable other previews to avoid mixed interaction states
+        if (roadPreviewActive) {
+            deactivateRoadPreview();
+        }
+        if (settlementPreviewActive) {
+            deactivateSettlementPreview();
+        }
+
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer == null) {
+            log.warn("Preview", "Cannot activate city preview – current player is null");
+            return;
+        }
+
+        int remainingCities = currentPlayer.remainingBuildings()
+            .getOrDefault(BuildingEnum.CITY, 0);
+        if (remainingCities <= 0) {
+            log.info("Preview", "Player has no remaining starbases – suppress city preview");
+            return;
+        }
+
+        // Determine colour for preview tint
+        Color playerColor = Color.LIGHTGRAY;
+        try {
+            if (currentPlayer.color() != null && !currentPlayer.color().isBlank()) {
+                playerColor = Color.web(currentPlayer.color());
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        String myUserId = currentPlayer.userId();
+
+        int enabled = 0;
+
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            // Only consider vertices that already have one of *my* settlements
+            if (bc.isEmpty() || bc.building == null) {
+                continue;
+            }
+
+            de.uniks.stp25.settletp.model.Building b = bc.building;
+            if (b.type() != BuildingEnum.SETTLEMENT) {
+                continue; // already city or road etc.
+            }
+            if (!myUserId.equals(b.owner())) {
+                continue; // not my settlement
+            }
+
+            // Enable preview that shows a city in player's colour
+            // Predicate ensures settlement still exists and is owned by the player
+            final String buildingId = b._id();
+            java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> pred = ignored -> {
+                return activeGameCache.getBuildings().stream().anyMatch(bb ->
+                    bb._id().equals(buildingId) && bb.type() == BuildingEnum.SETTLEMENT &&
+                        myUserId.equals(bb.owner()));
+            };
+
+            bc.enablePreview(playerColor, BuildingType.CITY, pred);
+
+            bc.enableInteraction(evt -> {
+                de.uniks.stp25.settletp.model.Building cur = bc.building;
+                if (cur == null) {
+                    return; // should never happen
+                }
+
+                // Revalidate – ensure settlement still present and owned
+                boolean stillValid = activeGameCache.getBuildings().stream().anyMatch(
+                    bb -> bb._id().equals(cur._id()) && bb.type() == BuildingEnum.SETTLEMENT &&
+                        myUserId.equals(bb.owner()));
+
+                if (!stillValid) {
+                    log.info("Preview",
+                        "Ignoring click – settlement no longer valid for upgrade");
+                    evt.consume();
+                    return;
+                }
+
+                // Send upgrade request (server interprets as create city on same vertex)
+                activeGameService.createBuilding(
+                    "build",
+                    new CreateBuildingDto(cur.x(), cur.y(), cur.z(), cur.side(),
+                        BuildingEnum.CITY)
+                );
+
+                // Optimistically remove the old settlement so the board does
+                // not render duplicate figures while waiting for the server
+                // confirmation.
+                activeGameCache.getBuildings().remove(cur);
+
+                // Optimistically update UI: disable interaction, reset preview
+                bc.disableInteraction();
+                deactivateCityPreview();
+                evt.consume();
+            });
+
+            enabled++;
+        }
+
+        if (enabled == 0) {
+            log.info("Preview", "No eligible settlements for city upgrade – preview not shown");
+            return;
+        }
+
+        cityPreviewActive = true;
+        log.info("Preview", "City preview enabled on {} settlements", enabled);
+    }
+
+    public void deactivateCityPreview() {
+        if (!cityPreviewActive) {
+            return;
+        }
+        cityPreviewActive = false;
+
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc.isInPreview()) {
+                bc.disablePreview();
+                bc.disableInteraction();
+            }
+        }
+
+        log.info("Preview", "City preview disabled");
     }
 
     @OnRender(1)
