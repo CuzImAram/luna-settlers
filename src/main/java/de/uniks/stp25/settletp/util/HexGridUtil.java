@@ -510,6 +510,60 @@ public class HexGridUtil {
         return res;
     }
 
+    /* ------------------------------------------------------------------------------------
+     *  Road enumeration for a given vertex (corner)
+     * ---------------------------------------------------------------------------------- */
+
+    /**
+     * Returns the three road positions (REST coordinate form) that are incident to the specified
+     * vertex (corner). The vertex must be supplied in its canonical representation where
+     * {@code side} is either {@code 0} (12-o'clock corner) or {@code 6} (6-o'clock corner). Use
+     * {@code apiSideToCornerIndex(side)} / canonical conversion helpers beforehand if you need to
+     * normalise an arbitrary side value (2,4,8,10 → 0/6).
+     * <p>
+     * The returned {@link RoadKey} tuples are identical to the ones produced by
+     * {@link #enumerateAdjacentRoads(int, int)} so they can directly be compared against existing
+     * building coordinates.  No duplicates are generated; each of the three physical edges appears
+     * exactly once.
+     * <p>
+     * Mapping (q,r correspond to cube x,z):
+     * <pre>
+     * side 0 (top corner):  [(q,r-1,s3), (q+1,r-1,s7), (q,r,s11)]
+     * side 6 (bottom corner): [(q,r+1,s11), (q-1,r+1,s3), (q,r,s7)]
+     * </pre>
+     */
+    public static List<RoadKey> enumerateRoadsAtVertex(int x, int z, int side) {
+        // Accept only canonical sides 0 or 6 (top / bottom). If different, caller must convert.
+        int canonSide = Math.floorMod(side, 12);
+        if (canonSide != 0 && canonSide != 6) {
+            throw new IllegalArgumentException("Vertex side must be canonical (0 or 6). Was " + side);
+        }
+
+        // Cube coordinate y can be derived if needed but is not required for road keys
+        java.util.List<RoadKey> roads = new java.util.ArrayList<>(3);
+
+        switch (canonSide) {
+            case 0 -> {
+                // (q,r-1,s3)
+                roads.add(new RoadKey(x, -x - (z - 1), z - 1, 3));
+                // (q+1,r-1,s7)
+                roads.add(new RoadKey(x + 1, -(x + 1) - (z - 1), z - 1, 7));
+                // (q,r,s11)
+                roads.add(new RoadKey(x, -x - z, z, 11));
+            }
+            case 6 -> {
+                // (q,r+1,s11)
+                roads.add(new RoadKey(x, -x - (z + 1), z + 1, 11));
+                // (q-1,r+1,s3)
+                roads.add(new RoadKey(x - 1, -(x - 1) - (z + 1), z + 1, 3));
+                // (q,r,s7)
+                roads.add(new RoadKey(x, -x - z, z, 7));
+            }
+        }
+
+        return roads;
+    }
+
     /**
      * Converts the REST-API side value for roads (3, 7, 11) to the internal edgeIndex (0 … 5).
      * <p>
