@@ -177,23 +177,21 @@ public class InGameControllerTest extends ControllerTest {
     public void updateBuildingsTest() {
         // get initial building count
         int size = inGameController.activeGameCache.getBuildings().size();
-        // fire ws events to add 2 new buildings
-        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_1.gameId() + ".created", SETTLEMENT_1));
-        waitForFxEvents();
-        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_2.gameId() + ".created", SETTLEMENT_2));
-        waitForFxEvents();
-        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_3.gameId() + ".created", SETTLEMENT_3));
-        waitForFxEvents();
-        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_4.gameId() + ".created", SETTLEMENT_4));
-        waitForFxEvents();
-        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_5.gameId() + ".created", SETTLEMENT_5));
-        waitForFxEvents();
-        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_6.gameId() + ".created", SETTLEMENT_6));
-        waitForFxEvents();
-
-        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + STREET.gameId() + ".created", STREET));
+        // fire ws events to add new buildings
+        List<Event<Building>> events = List.of(
+            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_1.gameId() + ".created", SETTLEMENT_1),
+            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_2.gameId() + ".created", SETTLEMENT_2),
+            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_3.gameId() + ".created", SETTLEMENT_3),
+            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_4.gameId() + ".created", SETTLEMENT_4),
+            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_5.gameId() + ".created", SETTLEMENT_5),
+            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_6.gameId() + ".created", SETTLEMENT_6),
+            new Event<>("games." + GAME_2._id() + ".buildings." + STREET.gameId() + ".created", STREET)
+        );
+        events.forEach(e -> {
+            buildingSubject.onNext(e);
+        });
         waitForFxEvents();
         // check that buildings are in cache list
-        assertEquals(size + 7, inGameController.activeGameCache.getBuildings().size());
+        assertEquals(size + events.size(), inGameController.activeGameCache.getBuildings().size());
     }
 }
