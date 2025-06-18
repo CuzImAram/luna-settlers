@@ -9,7 +9,9 @@ import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.dto.CreateMoveDto;
+import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
@@ -18,7 +20,7 @@ public class TestPioneersRepository implements PioneersRepository {
 
     @Override
     public Observable<Map> getMap(String gameId) {
-        return success(new Map(GAME_1._id(), null));
+        return success(new Map(GAME_1._id(), List.of(new Tile(0, 0, 0, TileType.DESERT, 8))));
     }
 
     @Override
