@@ -28,6 +28,7 @@ import javax.imageio.ImageIO;
  */
 public class AvatarUtil {
 
+    public static final AppLogger log = AppLogger.of(AvatarUtil.class);
     private static final String DATA_URI_PREFIX = "data:image";
 
     /**
@@ -191,7 +192,7 @@ public class AvatarUtil {
             return image;
 
         } catch (Exception e) {
-            System.err.println("Failed to load avatar image: " + e.getMessage());
+            log.error("AU", "Failed to load avatar image: " + e.getMessage());
             return new Image(Constants.DEFAULT_AVATAR_BASE64, width, height, true, true);
         }
     }

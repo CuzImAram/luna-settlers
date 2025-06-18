@@ -99,6 +99,7 @@ public class RegisterController extends SimpleController {
         app.stage().setWidth(900);
         app.stage().setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
         persistenceManager.put("rememberMe", false);
+        this.selectedAvatarString.setValue(null);
     }
 
     /**
@@ -128,6 +129,7 @@ public class RegisterController extends SimpleController {
             "selection", selectedAvatarString,
             "isBurger", false));
         avatarPickerComponent.prepare();
+        avatarPickerComponent.cancelSelection();
     }
 
 

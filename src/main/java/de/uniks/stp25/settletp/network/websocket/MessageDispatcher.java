@@ -36,7 +36,7 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
     public void addHandler(Pattern pattern, Consumer<String> handler) {
         PatternHandler newHandler = new PatternHandler(pattern, handler);
         if (handlers.contains(newHandler)) {
-            System.out.println("⚠️ Duplicate handler ignored for pattern: " + pattern);
+            log.debug("WS", "⚠️ Duplicate handler ignored for pattern: {}", pattern);
             return;
         }
         handlers.add(newHandler);
@@ -61,7 +61,7 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
             for (PatternHandler ph : handlers) {
                 if (ph.pattern.matcher(event).matches()) {
                     ph.handler.accept(message);
-                    System.out.println(ph.pattern + ": " + message);
+                    log.info("WS", "Handling event {" + ph.pattern + ": " + message + "}");
                 }
             }
         } catch (Exception e) {
