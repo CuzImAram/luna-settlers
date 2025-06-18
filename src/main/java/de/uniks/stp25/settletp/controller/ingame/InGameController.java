@@ -6,10 +6,7 @@ import static java.lang.Thread.sleep;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -133,6 +130,7 @@ public class InGameController extends SimpleController {
 
     ObservableList<Player> players = FXCollections.observableArrayList();
     ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
+    Move move;
 
     @Inject
     App app;
@@ -188,9 +186,6 @@ public class InGameController extends SimpleController {
         activeGameService.addDispatcher(this);
         // TODO: Add players to set
         players = activeGameCache.getPlayers();
-        activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
-            states.add(activeGameService.getGameStateLabel());
-        });
     }
 
     // Ensure boardPane is available (injected) before we register listeners
@@ -338,6 +333,13 @@ public class InGameController extends SimpleController {
             case "roll" -> setRollText();
             case "build" -> pauseForDiceResult();
         }
+    }
+
+    @OnEvent("eventlog-update")
+    private void handleEventLogUpdate(Map<String, Object> event) {
+        move = (Move) event.get("move");
+
+        states.add(activeGameService.getGameStateLabel());
     }
 
     private void pauseForDiceResult() {
@@ -540,7 +542,7 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, states, state -> {
-            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state));
+            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state, "move", move));
         });
     }
 

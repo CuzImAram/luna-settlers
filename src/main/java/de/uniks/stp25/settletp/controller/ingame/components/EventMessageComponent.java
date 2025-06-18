@@ -7,13 +7,11 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -32,6 +30,9 @@ public class EventMessageComponent extends VBox {
     @Param("state")
     public Map<String, String> state;
 
+    @Param("move")
+    public Move move;
+
     @Inject
     ActiveGameCache activeGameCache;
 
@@ -42,50 +43,37 @@ public class EventMessageComponent extends VBox {
     public EventMessageComponent() {
     }
 
-    @OnInit
-    public void initEventMessageComponent() {
-        this.activeGameService.addDispatcher(this);
-    }
-
-    @OnEvent("eventlog-update")
-    private void onEventlogUpdate(Map<String, Object> event) {
-        Move move = (Move) event.get("move");
-        // AGC kriegt WS update -> AGS hört auf das update -> triggert eventlog-update -> eventlog-update ruft diese Methode auf
-//        switch (move.action()) {
-//            case "roll" -> {
-//                eventLabel.setText(move._id() + " rolled a " + move.roll() + ".");
-//            }
-//        }
-    }
-
     @OnRender
     public void renderEventMessage() {
-        String actionType = state.get("action");
-        String playerName = state.get("name");
+        actionType = state.get("action");
+        playerName = state.get("name");
 
-        switch (actionType) {
-            case "founding-roll" -> {
-                int roll = activeGameCache.getMove().get().roll();
+        switch (move.action()) {
+            case "founding-roll", "roll" -> {
+                eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
             }
             case "founding-settlement-1" -> {
-                int roll = activeGameCache.getMove().get().roll();
-                eventLabel.setText(playerName + " rolled a " + roll + ".");
+                eventLabel.setText(playerName + " placed their first Outpost.");
             }
             case "founding-settlement-2" -> {
-                eventLabel.setText(playerName + " placed their first Hyperlane.");
-            }
-            case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
-            case "founding-road-2" -> {
                 State currentGameState = activeGameCache.getState().get();
                 String currentPlayerID = currentGameState.expectedMoves().getFirst().players().getFirst();
                 Player currentPlayer = activeGameService.getPlayerByID(currentPlayerID);
 
                 getResourcesSettlement(currentPlayer);
             }
-            case "roll" -> {
-                eventLabel.setText(playerName + " placed their second \n Hyperlane.");
+            case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
+            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second Hyperlane.");
+            case "build" -> {
+                eventLabel.setText("!!!!!!!!!!!!!");
+                if (move.building().equals("settlement")) {
+                    eventLabel.setText(playerName + " build an Outpost.");
+                } else if (move.building().equals("road")) {
+                    eventLabel.setText(playerName + " build a Hyperlane.");
+                } else {
+                    eventLabel.setText(playerName + " build a Starbase.");
+                }
             }
-            case "build" -> eventLabel.setText(playerName + " build.");
         }
     }
 
