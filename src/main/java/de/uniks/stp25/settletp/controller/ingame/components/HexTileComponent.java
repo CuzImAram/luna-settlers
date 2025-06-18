@@ -112,8 +112,8 @@ public class HexTileComponent extends BoardElementComponent {
         double patternWidth = hexSize * 2;
         double patternHeight = hexSize * 2;
         hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
-        // Border color: very dark navy blue for better contrast
-        hexShape.setStroke(Color.web("#001533"));
+        // Border color: updated design color
+        hexShape.setStroke(Color.web("#354351"));
         hexShape.setStrokeWidth(strokeWidth(hexSize));
 
         // Number token label

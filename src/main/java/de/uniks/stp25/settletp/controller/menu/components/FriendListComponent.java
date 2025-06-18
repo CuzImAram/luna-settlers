@@ -32,6 +32,8 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -42,6 +44,7 @@ import org.fulib.fx.controller.Subscriber;
 @Component(view = "FriendListComponent.fxml")
 public class FriendListComponent extends AnchorPane {
 
+    private static final Logger log = LogManager.getLogger(FriendListComponent.class);
     @FXML
     private Label pendingText;
     @FXML
@@ -112,7 +115,7 @@ public class FriendListComponent extends AnchorPane {
         String currentUserId = tokenProvider.getCurrentUser()._id();
 
         if (allUserList == null || userFriends == null) {
-            System.out.println("User data not initialized");
+            log.debug("FL", "User data not initialized");
             return;
         }
 

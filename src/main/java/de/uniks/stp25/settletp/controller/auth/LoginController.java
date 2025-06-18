@@ -80,6 +80,7 @@ public class LoginController extends SimpleController {
     public void init() {
         super.init();
         persistenceManager.put("rememberMe", false);
+        this.tokenProvider.clear();
     }
 
     @OnRender

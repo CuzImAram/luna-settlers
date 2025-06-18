@@ -435,7 +435,7 @@ public class ActiveGameCache {
                             this.move.set(moveEvent.data());
                             if (moveEvent.data().roll() != 0) {
                                 this.lastRoll.set(moveEvent.data().roll());
-                                System.out.println(this.lastRoll.get());
+                                logger.info("AGC", "got lastRoll " + this.lastRoll.get());
                             }
                         }
                     },
@@ -704,6 +704,9 @@ public class ActiveGameCache {
         users.clear();
         buildings.clear();
         expectedMove.clear();
+        tiles.clear();
+        roadPositions.clear();
+        vertexPositions.clear();
 
         vertexPositions.clear();
         roadPositions.clear();

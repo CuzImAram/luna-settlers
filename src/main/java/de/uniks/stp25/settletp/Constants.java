@@ -15,6 +15,6 @@ public class Constants {
      * this disabled in production builds to avoid unnecessary clutter and potential performance
      * overhead.
      */
-    public static final boolean DEV_MODE = true;
+    public static final boolean DEV_MODE = false;
 
 }

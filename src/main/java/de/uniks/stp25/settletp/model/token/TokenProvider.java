@@ -11,7 +11,8 @@ public class TokenProvider {
 
     private String accessToken;
     private String refreshToken;
-    private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser", null);
+    private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser",
+        null);
     private boolean muted = false;
 
     @Inject
@@ -54,5 +55,11 @@ public class TokenProvider {
 
     public void setRefreshToken(String refreshToken) {
         this.refreshToken = refreshToken;
+    }
+
+    public void clear() {
+        this.accessToken = null;
+        this.refreshToken = null;
+        this.currentUser.set(null);
     }
 }
