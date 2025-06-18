@@ -437,10 +437,64 @@ public class InGameController extends SimpleController {
             }
             Building b = placed.get(key);
             if (b == null) {
+                // Decide dynamically, depending on current preview mode and rule validation.
+                boolean foundingMode = currentFoundingAction != null &&
+                    currentFoundingAction.startsWith("founding");
+
+                boolean validForPreview = false;
                 if (settlementPreviewActive) {
+                    // Re-check the placement rules so vertices that became illegal (e.g. durch
+                    // neue Nachbar-Siedlung) verlieren ihr Hover-Preview automatisch.
+                    Object ud = bc.getUserData();
+                    if (ud instanceof int[] data && data.length >= 4) {
+                        try {
+                            validForPreview = activeGameService.validateSettlementPlacement(
+                                data[0], data[1], data[2], data[3], foundingMode);
+                        } catch (Exception ex) {
+                            log.warn("Preview", "Validation threw during updateVertexVisuals: {}",
+                                ex.getMessage());
+                        }
+                    }
+                }
+
+                if (settlementPreviewActive && validForPreview) {
+                    // Ensure preview + interaction active
                     bc.showPreview(settlementPreviewColor, BuildingType.SETTLEMENT);
+                    bc.enableInteraction(evt -> {
+                        int[] clickData = (int[]) bc.getUserData();
+                        if (clickData == null || clickData.length < 4) {
+                            return;
+                        }
+                        boolean stillValid = activeGameService.validateSettlementPlacement(
+                            clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
+                        if (!stillValid) {
+                            evt.consume();
+                            return;
+                        }
+
+                        String action = (currentFoundingAction != null) ? currentFoundingAction :
+                            "founding-settlement-1";
+                        log.info("Place",
+                            "Request settlement ({},{},{}) side {} action {} (reapplied)",
+                            clickData[0], clickData[1], clickData[2], clickData[3], action);
+                        activeGameService.createBuilding(action,
+                            new CreateBuildingDto(clickData[0], clickData[1], clickData[2],
+                                clickData[3],
+                                BuildingEnum.SETTLEMENT));
+
+                        foundingOriginVertex = java.util.Arrays.copyOf(clickData, 4);
+                        bc.disableInteraction();
+                        bc.showEmptyHitbox();
+                        deactivateSettlementPreview();
+                        evt.consume();
+                    });
                 } else {
+                    // Not valid – strip any lingering preview + interaction so hover is inactive.
+                    if (bc.isInPreview()) {
+                        bc.disablePreview();
+                    }
                     bc.showEmptyHitbox();
+                    bc.disableInteraction();
                 }
             } else {
                 de.uniks.stp25.settletp.model.enums.BuildingType bt =
@@ -970,7 +1024,8 @@ public class InGameController extends SimpleController {
 
         double strokeWidth = HexTileComponent.strokeWidth(hexSize);
         gc.setLineWidth(strokeWidth);
-        javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#5f5f5f");
+        // Very dark navy blue (#001533)
+        javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#001533");
         gc.setStroke(outlineCol);
 
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
@@ -991,6 +1046,10 @@ public class InGameController extends SimpleController {
                 xs[i] = corners[i].getX();
                 ys[i] = corners[i].getY();
             }
+
+            // Ensure tile border uses desired stroke and width even if previous operations changed them
+            gc.setLineWidth(strokeWidth);
+            gc.setStroke(outlineCol);
 
             // ---- draw textured fill --------------------------------------
             gc.save();
@@ -1022,16 +1081,45 @@ public class InGameController extends SimpleController {
             gc.strokePolygon(xs, ys, 6);
 
             // Number token
-            if (t.numberToken() > 0) {
-                // Draw the number token value with white text so it clearly contrasts against the
-                // background image of the tile.  We intentionally omit an additional stroke
-                // outline to keep the visual style identical to the node-based rendering path
-                // (HexTileComponent) which also shows plain white text.
-                gc.setFill(javafx.scene.paint.Color.WHITE);
-                gc.setFont(javafx.scene.text.Font.font("Orbitron", hexSize * 0.6));
+            if (t.numberToken() > 0 && t.numberToken() != 7) {
+                // Draw the number token value with white fill and a thin black outline so the
+                // text remains legible on every texture.  Stroke width scales with the font size.
+
+                double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", scale));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setTextBaseline(VPos.CENTER);
+
+                // ---------------- Drop-Shadow ------------------------------
+                javafx.scene.effect.DropShadow ds = new javafx.scene.effect.DropShadow();
+                double dsRadius = scale * 0.15;
+                if (dsRadius < 1.0) {
+                    dsRadius = 1.0;
+                }
+                ds.setRadius(dsRadius);
+                ds.setOffsetX(0);
+                ds.setOffsetY(0);
+                ds.setColor(javafx.scene.paint.Color.color(0, 0, 0, 0.9));
+                gc.setEffect(ds);
+
+                // White fill (shadow rendered by effect)
+                gc.setFill(javafx.scene.paint.Color.WHITE);
                 gc.fillText(String.valueOf(t.numberToken()), cx, cy);
+
+                // Disable effect for outline and further drawing
+                gc.setEffect(null);
+
+                // ---------------- Thin outline ------------------------------
+                gc.setStroke(javafx.scene.paint.Color.BLACK);
+                double lw = scale * 0.04;
+                if (lw < 0.6) {
+                    lw = 0.6;
+                }
+                gc.setLineWidth(lw);
+                gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
+
+                // Reset line width for subsequent drawing operations
+                gc.setLineWidth(1.0);
             }
 
             /* ----------------------------------------------------
@@ -1046,6 +1134,13 @@ public class InGameController extends SimpleController {
                 gc.fillText(label, cx, cy + hexSize * 0.2);
             }
         }
+    }
+
+    private static double calcNumber(int number) {
+        double p = Math.min(number - 1, 13 - number) / 36.0;
+        double pMin = 1.0 / 36.0;
+        double pMax = 5.0 / 36.0;
+        return 0.5 + (p - pMin) / (pMax - pMin) * 0.5;
     }
 
     @Inject
@@ -1595,7 +1690,7 @@ public class InGameController extends SimpleController {
 
         deactivateRoadPreview();
         deactivateSettlementPreview();
-        //deactivateCityPreview(); //TODO comment out when city preview is implemented
+        deactivateCityPreview();
     }
 
     private void pauseForDiceResult() {
@@ -1649,6 +1744,8 @@ public class InGameController extends SimpleController {
      * placeholders.
      */
     private boolean settlementPreviewPending = false;
+
+    private boolean cityPreviewActive = false;
 
     /* ------------------------------------------------ geometry helper ----------------------------- */
 
@@ -1729,11 +1826,52 @@ public class InGameController extends SimpleController {
      */
     private String currentFoundingAction = null;
 
+    /**
+     * Holds the cube coordinates + side (int[4]) of the settlement that was just placed during the
+     * founding phase.  Used to restrict the subsequent road preview to the three edges incident to
+     * this particular vertex.
+     */
+    private int[] foundingOriginVertex = null;
+
     public void activateRoadPreview() {
         if (roadPreviewActive) {
             throw new IllegalStateException(
                 "Road preview is already active – deactivate before reactivating.");
         }
+        // Ensure other previews are disabled
+        if (cityPreviewActive) {
+            deactivateCityPreview();
+        }
+        // Determine whether we are in founding phase (action string present) to apply different
+        // validation rules later on (roads can always be placed during founding).
+        boolean foundingMode =
+            currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+
+        /* ----------------------------------------------------------------
+         * Pre-check: is there at least one vertex where a settlement could
+         * legally be built?  Only relevant outside the founding phase – we
+         * want to suppress a road preview that would never enable a future
+         * settlement.
+         * -------------------------------------------------------------- */
+        if (!foundingMode) {
+            boolean settlementPossible = vertexComponentsByKey.values().stream().anyMatch(v -> {
+                if (!v.isEmpty()) {
+                    return false;
+                }
+                int[] d = (int[]) v.getUserData();
+                if (d == null || d.length < 4) {
+                    return false;
+                }
+                return activeGameService.validateSettlementPlacement(d[0], d[1], d[2], d[3], false);
+            });
+
+            if (!settlementPossible) {
+                log.info("Preview",
+                    "Road preview suppressed – no valid settlement position available");
+                return; // abort activation entirely
+            }
+        }
+
         roadPreviewActive = true;
         if (settlementPreviewActive) {
             deactivateSettlementPreview();
@@ -1757,34 +1895,164 @@ public class InGameController extends SimpleController {
         Color playerColor = playerColorRef.get();
         this.roadPreviewColor = playerColor; // remember for potential re-activation
 
-        int enabled = 0;
-        for (RoadComponent rc : roadComponentsByKey.values()) {
-            if (rc.isEmpty()) {
-                rc.showPreview(playerColor);
-                rc.enableInteraction(evt -> {
-                    int[] data = (int[]) rc.getUserData();
-                    if (data == null || data.length < 4) {
-                        return;
-                    }
-                    String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-road-1";
-                    log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}",
-                        data[0], data[1], data[2], data[3], action);
+        //------------------------------------------------------------------
+        // Determine allowed road set during founding (only the 3 incident
+        // edges to the just placed settlement). For regular turns this set
+        // stays null so all roads pass this filter.
+        //------------------------------------------------------------------
 
-                    activeGameService.createBuilding(action,
-                        new CreateBuildingDto(data[0], data[1], data[2], data[3],
-                            BuildingEnum.ROAD));
+        java.util.Set<String> foundingAllowed = null;
+        if (foundingMode && foundingOriginVertex != null) {
 
-                    rc.disableInteraction();
-                    rc.showEmptyHitbox();
-                    deactivateRoadPreview();
-                    evt.consume();
-                });
-                enabled++;
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+            }
+
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+
+            foundingAllowed = new java.util.HashSet<>();
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null,
+                        rk.side(), BuildingEnum.ROAD, null, null));
+                foundingAllowed.add(key);
             }
         }
 
-        log.info("Preview", "Road preview enabled on {} hitboxes", enabled);
+        int enabled = 0;
+        // Determine founding-filter set similar to activateRoadPreview (if still relevant)
+        if (foundingMode && foundingOriginVertex != null) {
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+            }
+
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> inc =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            foundingAllowed = new java.util.HashSet<>();
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : inc) {
+                foundingAllowed.add(
+                    de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                        new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null,
+                            rk.side(), BuildingEnum.ROAD, null, null)));
+            }
+        }
+
+        for (RoadComponent rc : roadComponentsByKey.values()) {
+            if (!rc.isEmpty()) {
+                continue; // already built – skip
+            }
+
+            int[] data = (int[]) rc.getUserData();
+            if (data == null || data.length < 4) {
+                continue; // insufficient coordinate data – skip
+            }
+
+            // If founding allowed set defined, skip roads not in it
+            if (foundingAllowed != null) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null,
+                        data[3], BuildingEnum.ROAD, null, null));
+                if (!foundingAllowed.contains(key)) {
+                    continue;
+                }
+            }
+
+            // Validate placement with game logic
+            boolean valid = false;
+            try {
+                valid = activeGameService.validateRoadPlacement(
+                    data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+            } catch (Exception ex) {
+                log.warn("Preview", "Road validation threw: {}", ex.getMessage());
+            }
+
+            if (!valid) {
+                // Don't enable preview on invalid positions
+                if (Constants.DEV_MODE) {
+                    log.debug("Preview",
+                        "Road position ({},{},{}) side {} filtered out by validation",
+                        data[0], data[1], data[2], data[3]);
+                }
+                continue;
+            }
+
+            log.info("Preview", "Activating road preview for ({},{},{}) side {}", data[0],
+                data[1], data[2], data[3]);
+            rc.showPreview(playerColor);
+            rc.enableInteraction(evt -> {
+                int[] clickData = (int[]) rc.getUserData();
+                if (clickData == null || clickData.length < 4) {
+                    return;
+                }
+                String action = (currentFoundingAction != null) ? currentFoundingAction :
+                    "founding-road-1";
+                log.info("REST", "Sending road createBuilding ({},{},{}) side {} action {}",
+                    clickData[0], clickData[1], clickData[2], clickData[3], action);
+
+                activeGameService.createBuilding(action,
+                    new CreateBuildingDto(clickData[0], clickData[1], clickData[2], clickData[3],
+                        BuildingEnum.ROAD));
+
+                rc.disableInteraction();
+                rc.showEmptyHitbox();
+                deactivateRoadPreview();
+                // founding road placed – reset stored origin vertex
+                foundingOriginVertex = null;
+                evt.consume();
+            });
+            enabled++;
+        }
+
+        log.info("Preview", "Road preview enabled on {} valid hitboxes", enabled);
     }
 
     /**
@@ -1797,9 +2065,86 @@ public class InGameController extends SimpleController {
             return;
         }
 
+        // Limit preview to three incident roads during founding phase
+        java.util.Set<String> foundingAllowed = null;
+        boolean foundingMode =
+            currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+        if (foundingMode && foundingOriginVertex != null) {
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+            }
+
+            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> inc =
+                de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            foundingAllowed = new java.util.HashSet<>();
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : inc) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null,
+                        rk.side(), BuildingEnum.ROAD, null, null));
+                foundingAllowed.add(key);
+            }
+        }
+
         for (RoadComponent rc : roadComponentsByKey.values()) {
-            if (roadPreviewActive && rc.isEmpty()) {
+            if (!roadPreviewActive || !rc.isEmpty()) {
+                continue;
+            }
+
+            int[] data = (int[]) rc.getUserData();
+            if (data == null || data.length < 4) {
+                continue;
+            }
+
+            // Apply founding filter
+            if (foundingAllowed != null) {
+                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(data[0], data[1], data[2], null,
+                        data[3], BuildingEnum.ROAD, null, null));
+                if (!foundingAllowed.contains(key)) {
+                    rc.disablePreview();
+                    continue;
+                }
+            }
+
+            boolean valid;
+            try {
+                valid = activeGameService.validateRoadPlacement(
+                    data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+            } catch (Exception ex) {
+                log.warn("Preview", "Road validation threw during reapply: {}", ex.getMessage());
+                valid = false;
+            }
+
+            if (valid) {
+                log.info("Preview", "Reapply road preview for ({},{},{}) side {}", data[0],
+                    data[1], data[2], data[3]);
                 rc.showPreview(roadPreviewColor);
+            } else {
+                rc.disablePreview();
             }
         }
     }
@@ -1833,6 +2178,9 @@ public class InGameController extends SimpleController {
          * loading – we postpone the activation until createGlobalVertexComponents() completes.
          */
         settlementPreviewActive = true;
+        if (cityPreviewActive) {
+            deactivateCityPreview();
+        }
         if (roadPreviewActive) {
             deactivateRoadPreview();
         }
@@ -1857,36 +2205,96 @@ public class InGameController extends SimpleController {
 
         int enabled = 0;
         for (BuildingComponent bc : vertexComponentsByKey.values()) {
-            if (bc.isEmpty()) {
-                bc.showPreview(playerColor, BuildingType.SETTLEMENT);
-                if (Constants.DEV_MODE) {
-                    log.debug("Preview", "Enabled preview on vertex {} ({})", bc,
-                        java.util.Arrays.toString((int[]) bc.getUserData()));
-                }
-                bc.enableInteraction(evt -> {
-                    int[] data = (int[]) bc.getUserData();
-                    if (data == null || data.length < 4) {
-                        return;
-                    }
-                    String action = (currentFoundingAction != null) ? currentFoundingAction :
-                        "founding-settlement-1";
-                    log.info("Place", "Request settlement ({},{},{}) side {} action {}", data[0],
-                        data[1], data[2], data[3], action);
-
-                    activeGameService.createBuilding(action,
-                        new CreateBuildingDto(data[0], data[1], data[2], data[3],
-                            BuildingEnum.SETTLEMENT));
-
-                    bc.disableInteraction();
-                    bc.showEmptyHitbox();
-                    deactivateSettlementPreview();
-                    evt.consume();
-                });
-                enabled++;
+            if (!bc.isEmpty()) {
+                continue; // already built
             }
+
+            int[] data = (int[]) bc.getUserData();
+            if (data == null || data.length < 4) {
+                continue;
+            }
+
+            boolean foundingMode =
+                currentFoundingAction != null && currentFoundingAction.startsWith("founding");
+
+            boolean valid;
+            try {
+                valid = activeGameService.validateSettlementPlacement(
+                    data[0], data[1], data[2], data[3], foundingMode);
+            } catch (Exception ex) {
+                log.warn("Preview", "Settlement validation threw: {}", ex.getMessage());
+                valid = false;
+            }
+
+            if (!valid) {
+                if (Constants.DEV_MODE) {
+                    log.debug("Preview", "Vertex ({},{},{}) side {} filtered out by validation",
+                        data[0], data[1], data[2], data[3]);
+                }
+                continue;
+            }
+
+            // Predicate that validates the vertex represented by this component *live* whenever
+            // the mouse enters the hitbox.  By closing over the static cube coordinates instead
+            // of the (usually null) {@code Building} reference, the predicate remains fully
+            // functional even for yet-to-be-built vertices and therefore reliably disables the
+            // hover preview once the placement becomes illegal (e.g. after another player built a
+            // neighbouring settlement).
+
+            final int vx = data[0];
+            final int vy = data[1];
+            final int vz = data[2];
+            final int vSide = data[3];
+
+            java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> pred = ignored ->
+                activeGameService.validateSettlementPlacement(vx, vy, vz, vSide, foundingMode);
+
+            bc.enablePreview(playerColor, BuildingType.SETTLEMENT, pred);
+            if (Constants.DEV_MODE) {
+                log.debug("Preview", "Enabled preview on vertex {} ({})", bc,
+                    java.util.Arrays.toString(data));
+            }
+            bc.enableInteraction(evt -> {
+                int[] clickData = (int[]) bc.getUserData();
+                if (clickData == null || clickData.length < 4) {
+                    return;
+                }
+                // Revalidate immediately to guard against race conditions where the game state has
+                // changed (e.g. another player placed a neighbouring settlement) since the preview
+                // was first activated.
+                boolean stillValid = activeGameService.validateSettlementPlacement(
+                    clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
+
+                if (!stillValid) {
+                    log.info("Place",
+                        "Ignoring click – placement at ({},{},{}) side {} no longer valid",
+                        clickData[0], clickData[1], clickData[2], clickData[3]);
+                    evt.consume();
+                    return;
+                }
+
+                String action = (currentFoundingAction != null) ? currentFoundingAction :
+                    "founding-settlement-1";
+                log.info("Place", "Request settlement ({},{},{}) side {} action {}", clickData[0],
+                    clickData[1], clickData[2], clickData[3], action);
+
+                activeGameService.createBuilding(action,
+                    new CreateBuildingDto(clickData[0], clickData[1], clickData[2], clickData[3],
+                        BuildingEnum.SETTLEMENT));
+
+                // Remember this vertex so the following road preview can be limited to the
+                // three adjacent edges (founding rule)
+                foundingOriginVertex = java.util.Arrays.copyOf(clickData, 4);
+
+                bc.disableInteraction();
+                bc.showEmptyHitbox();
+                deactivateSettlementPreview();
+                evt.consume();
+            });
+            enabled++;
         }
 
-        log.info("Preview", "Settlement preview enabled on {} hitboxes", enabled);
+        log.info("Preview", "Settlement preview enabled on {} valid hitboxes", enabled);
     }
 
     // reapplySettlementPreview() removed – preview state now persists directly on the global
@@ -1915,6 +2323,139 @@ public class InGameController extends SimpleController {
         }
 
         log.info("Preview", "Settlement preview disabled");
+    }
+
+    /* --------------------------------------------------------------------------
+     *  City upgrade preview (upgrade settlement -> city)
+     * ----------------------------------------------------------------------- */
+
+    public void activateCityPreview() {
+        if (cityPreviewActive) {
+            throw new IllegalStateException(
+                "City preview is already active – deactivate before reactivating.");
+        }
+
+        // Disable other previews to avoid mixed interaction states
+        if (roadPreviewActive) {
+            deactivateRoadPreview();
+        }
+        if (settlementPreviewActive) {
+            deactivateSettlementPreview();
+        }
+
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer == null) {
+            log.warn("Preview", "Cannot activate city preview – current player is null");
+            return;
+        }
+
+        int remainingCities = currentPlayer.remainingBuildings()
+            .getOrDefault(BuildingEnum.CITY, 0);
+        if (remainingCities <= 0) {
+            log.info("Preview", "Player has no remaining starbases – suppress city preview");
+            return;
+        }
+
+        // Determine colour for preview tint
+        Color playerColor = Color.LIGHTGRAY;
+        try {
+            if (currentPlayer.color() != null && !currentPlayer.color().isBlank()) {
+                playerColor = Color.web(currentPlayer.color());
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        String myUserId = currentPlayer.userId();
+
+        int enabled = 0;
+
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            // Only consider vertices that already have one of *my* settlements
+            if (bc.isEmpty() || bc.building == null) {
+                continue;
+            }
+
+            de.uniks.stp25.settletp.model.Building b = bc.building;
+            if (b.type() != BuildingEnum.SETTLEMENT) {
+                continue; // already city or road etc.
+            }
+            if (!myUserId.equals(b.owner())) {
+                continue; // not my settlement
+            }
+
+            // Enable preview that shows a city in player's colour
+            // Predicate ensures settlement still exists and is owned by the player
+            final String buildingId = b._id();
+            java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> pred = ignored -> {
+                return activeGameCache.getBuildings().stream().anyMatch(bb ->
+                    bb._id().equals(buildingId) && bb.type() == BuildingEnum.SETTLEMENT &&
+                        myUserId.equals(bb.owner()));
+            };
+
+            bc.enablePreview(playerColor, BuildingType.CITY, pred);
+
+            bc.enableInteraction(evt -> {
+                de.uniks.stp25.settletp.model.Building cur = bc.building;
+                if (cur == null) {
+                    return; // should never happen
+                }
+
+                // Revalidate – ensure settlement still present and owned
+                boolean stillValid = activeGameCache.getBuildings().stream().anyMatch(
+                    bb -> bb._id().equals(cur._id()) && bb.type() == BuildingEnum.SETTLEMENT &&
+                        myUserId.equals(bb.owner()));
+
+                if (!stillValid) {
+                    log.info("Preview",
+                        "Ignoring click – settlement no longer valid for upgrade");
+                    evt.consume();
+                    return;
+                }
+
+                // Send upgrade request (server interprets as create city on same vertex)
+                activeGameService.createBuilding(
+                    "build",
+                    new CreateBuildingDto(cur.x(), cur.y(), cur.z(), cur.side(),
+                        BuildingEnum.CITY)
+                );
+
+                // Optimistically remove the old settlement so the board does
+                // not render duplicate figures while waiting for the server
+                // confirmation.
+                activeGameCache.getBuildings().remove(cur);
+
+                // Optimistically update UI: disable interaction, reset preview
+                bc.disableInteraction();
+                deactivateCityPreview();
+                evt.consume();
+            });
+
+            enabled++;
+        }
+
+        if (enabled == 0) {
+            log.info("Preview", "No eligible settlements for city upgrade – preview not shown");
+            return;
+        }
+
+        cityPreviewActive = true;
+        log.info("Preview", "City preview enabled on {} settlements", enabled);
+    }
+
+    public void deactivateCityPreview() {
+        if (!cityPreviewActive) {
+            return;
+        }
+        cityPreviewActive = false;
+
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc.isInPreview()) {
+                bc.disablePreview();
+                bc.disableInteraction();
+            }
+        }
+
+        log.info("Preview", "City preview disabled");
     }
 
     @OnRender(1)

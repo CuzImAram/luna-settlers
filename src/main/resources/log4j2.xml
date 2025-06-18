@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN">
-    <Appenders>
-        <!-- Konsole als Ziel -->
-        <Console name="Console" target="SYSTEM_OUT">
-            <PatternLayout pattern="%msg (%C{1}:%L - %level)%n"/>
-        </Console>
-    </Appenders>
+  <Appenders>
+    <!-- Konsole als Ziel -->
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="%msg (%C{1}:%L - %level)%n"/>
+    </Console>
+  </Appenders>
 
-    <Loggers>
-        <!-- Root-Logger auf DEBUG setzen -->
-        <Root level="debug">
-            <AppenderRef ref="Console"/>
-        </Root>
-    </Loggers>
+  <Loggers>
+    <!-- Root-Logger auf DEBUG setzen -->
+    <Root level="info">
+      <AppenderRef ref="Console"/>
+    </Root>
+  </Loggers>
 </Configuration>
