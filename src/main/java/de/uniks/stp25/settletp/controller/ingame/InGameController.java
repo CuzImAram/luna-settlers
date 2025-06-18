@@ -50,6 +50,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -1596,5 +1597,14 @@ public class InGameController extends SimpleController {
                 return name != null ? name : "";
             })
         );
+    }
+
+    @OnDestroy
+    public void destroy() {
+        activeGameCache.clean();
+        boardPane.getChildren().clear();
+        this.players.clear();
+        this.subscriber.dispose();
+        dispose();
     }
 }

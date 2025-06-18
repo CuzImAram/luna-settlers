@@ -46,6 +46,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -118,6 +119,14 @@ public class InGameControllerTest extends ControllerTest {
         app.show(this.inGameController);
 
         lenient().doReturn(null).when(app).show(any(String.class));
+    }
+
+    @AfterEach
+    public void resetController() {
+        interact(() -> {
+            inGameController.destroy();
+        });
+        waitForFxEvents();
     }
 
     @Test
