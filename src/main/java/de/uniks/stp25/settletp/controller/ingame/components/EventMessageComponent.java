@@ -61,7 +61,6 @@ public class EventMessageComponent extends VBox {
             case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
             case "founding-road-2" -> eventLabel.setText(playerName + " placed their second Hyperlane.");
             case "build" -> {
-                eventLabel.setText("!!!!!!!!!!!!!");
                 if (move.building().equals("settlement")) {
                     eventLabel.setText(playerName + " build an Outpost.");
                 } else if (move.building().equals("road")) {
