@@ -158,6 +158,7 @@ public class ActiveGameCache {
                     mapEvt -> {
                         logger.info("AGC", "Init map in active game cache: {}", mapEvt);
                         this.map.set(mapEvt);
+                        System.out.println(mapEvt.tiles());
 
                         // Update tiles observable list
                         this.tiles.setAll(mapEvt.tiles());
@@ -424,28 +425,33 @@ public class ActiveGameCache {
         );
 
         subscriber.subscribe(
-            this.webSocketBus.moveEvents(
-                    moveEvent -> moveEvent.data() != null &&
-                        moveEvent.data().gameId().equals(this.gameId))
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    moveEvent -> {
-                        logger.info("AGC", "got moveEvent " + moveEvent.event());
-                        if (moveEvent.event().endsWith("created")) {
-                            this.move.set(moveEvent.data());
-                            if (moveEvent.data().roll() != 0) {
-                                this.lastRoll.set(moveEvent.data().roll());
-                                System.out.println(this.lastRoll.get());
-                            }
-                        }
-                    },
-                    throwable -> logger.error(
-                        "AGC",
-                        "Error fetching move update for game " + this.gameId,
-                        throwable
-                    )
+                subscribeEvent(
+                        this.webSocketBus.moveEvents(
+                                moveEvent -> moveEvent.data() != null &&
+                                        moveEvent.event().contains(this.gameId)
+                        ),
+                        moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
+                        addEvt -> {
+                            this.move.set(addEvt.data());
+                            System.out.println("I HAVE SET THE MOVE !!!!!");
+                        },
+                        updateEvt -> {
+                        },
+                        removeEvt -> {
+                        },
+                        error -> logger.error(
+                            "AGC",
+                            "Error fetching move update for game " + this.gameId,
+                            error
+                        )
                 )
         );
+
+    }
+
+    private void setMove(Move move, ObjectProperty<Move> moveProperty) {
+        System.out.println("Setting move in ActiveGameCache: " + move);
+        moveProperty.set(move);
     }
 
     /**
