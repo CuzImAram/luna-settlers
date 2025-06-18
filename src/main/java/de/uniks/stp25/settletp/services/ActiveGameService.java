@@ -13,14 +13,16 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
+import java.util.*;
+
+import javafx.beans.property.SimpleMapProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+
+import javafx.collections.ObservableMap;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
@@ -45,6 +47,8 @@ public class ActiveGameService {
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
+    ObservableMap<String, String> gameStateLabelMap = FXCollections.observableMap(new HashMap<>());
+
 
     private record NeighborCheck(int q, int r, int side) {
 
@@ -70,7 +74,6 @@ public class ActiveGameService {
         currentUserId = tokenProvider.getCurrentUser()._id();
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
-            System.out.println("IAMM TRIGGERED!1212121212121212121212121");
             while (c.next()) {
                 if (c.wasAdded() || c.wasReplaced()) {
                     changed = true;
@@ -92,13 +95,12 @@ public class ActiveGameService {
         activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
 
             if (Objects.equals(oldValue, newValue)) {
-                System.out.println("Ignored redundant change");
+                return;
+            }
+            if(!newValue.action().equals("roll")){
                 return;
             }
 
-            System.out.println("Triggered!");
-            System.out.println("oldValue: " + oldValue);
-            System.out.println("newValue: " + newValue);
             EventUtil rollEvt = new EventUtil(
                 "dice-trigger",
                 "rollValue", newValue.roll()
@@ -249,16 +251,16 @@ public class ActiveGameService {
         );
     }
 
-    public Map<String, String> getGameStateLabel() {
+    public void getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
         String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
         String currentPlayerName = activeGameCache.getUsers().get(currentPlayerId).name();
         String currentAction = currentGameState.expectedMoves().getFirst().action();
-
-        return Map.of(
-            "name", currentPlayerName,
-            "action", currentAction
-        );
+        this.gameStateLabelMap.clear();
+        this.gameStateLabelMap.putAll(Map.of(
+                "name", currentPlayerName,
+                "action", currentAction
+        ));
     }
 
     public boolean validateRoadPlacement(
