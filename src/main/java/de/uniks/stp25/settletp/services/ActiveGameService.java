@@ -47,8 +47,6 @@ public class ActiveGameService {
     String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
-    ObservableMap<String, String> gameStateLabelMap = FXCollections.observableMap(new HashMap<>());
-
 
     private record NeighborCheck(int q, int r, int side) {
 
@@ -257,9 +255,9 @@ public class ActiveGameService {
         String currentPlayerName = activeGameCache.getUsers().get(currentPlayerId).name();
         String currentAction = currentGameState.expectedMoves().getFirst().action();
         this.gameStateLabelMap.clear();
-        this.gameStateLabelMap.putAll(Map.of(
-                "name", currentPlayerName,
-                "action", currentAction
+        activeGameCache.setGameStateLabelMap(Map.of(
+            "name", currentPlayerName,
+            "action", currentAction
         ));
     }
 

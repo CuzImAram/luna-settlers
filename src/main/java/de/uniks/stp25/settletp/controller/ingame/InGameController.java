@@ -180,6 +180,9 @@ public class InGameController extends SimpleController {
     private double lastBoardPaneW = -1;
     private double lastBoardPaneH = -1;
 
+    // Name Label
+    private String NameLabelName = "Guest";
+
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)
      * ---------------------------------------------------------------------- */
@@ -1521,6 +1524,11 @@ public class InGameController extends SimpleController {
     public void renderTimeDice() {
         TimeDiceComponent timeDiceComponent = timeDiceComponentProvider.get();
         app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
+    }
+
+    @OnRender(2)
+    public void listenToNameLabel() {
+
     }
 
     // ______ Event and Turn handler ________

@@ -72,6 +72,7 @@ public class ActiveGameCache {
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
+    private final ObservableMap<String, String> gameStateLabelMap = FXCollections.observableMap(new HashMap<>());
 
     // -----------------------------------------------------------------------------------------
     // Board readiness flag – see field declaration below.
@@ -901,5 +902,13 @@ public class ActiveGameCache {
         }
 
         return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
+    }
+
+    public void setGameStateLabelMap(java.util.Map<String,String> gameStateLabelMap) {
+        this.gameStateLabelMap.putAll(gameStateLabelMap);
+    }
+
+    public ObservableMap<String, String> getGameStateLabelMap() {
+        return gameStateLabelMap;
     }
 }
