@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Message;
@@ -77,7 +76,7 @@ public class ChatComponent extends VBox {
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     messages::addAll,
-                    err -> System.err.println("Error loading messages: " + err)
+                    err -> log.error("CC", "Error loading messages: " + err)
                 )
         );
         // WebSocket synchronization
@@ -149,7 +148,7 @@ public class ChatComponent extends VBox {
             .subscribe(
                 sent -> {
                 },
-                err -> System.err.println("Error sending message: " + err)
+                err -> log.error("CC", "Error sending message: " + err)
             );
         subscriber.subscribe(d);
         messageField.clear();

@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.beans.property.BooleanProperty;
@@ -47,6 +48,8 @@ import org.fulib.fx.controller.Subscriber;
  */
 @Singleton
 public abstract class GenericValueCache<T> {
+
+    public static final AppLogger log = AppLogger.of(GenericValueCache.class);
 
     /**
      * Holds the latest version of the entity. Can be observed/bound by JavaFX UI code.
@@ -101,7 +104,7 @@ public abstract class GenericValueCache<T> {
         // subscribe to updates via WebSocketBus for this entity
         Disposable wsDisp = webSocketEvents
             .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(this::onWsEvent, err -> System.err.println("WS error: " + err));
+            .subscribe(this::onWsEvent, err -> log.error("GVC", "WS error: " + err));
         subscriber.subscribe(wsDisp);
     }
 

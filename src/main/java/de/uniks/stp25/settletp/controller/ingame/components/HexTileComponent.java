@@ -24,18 +24,15 @@ public class HexTileComponent extends BoardElementComponent {
      * other without leaving visible gaps, regardless of how small the board is rendered.
      */
     // Thinner borders: reduce relative stroke width from 10 % to 6 % of the hex radius.
-    public static final double BORDER_FRACTION = 0.06;
+    // Fixed stroke width in screen pixels for all zoom levels
+    public static final double BORDER_WIDTH_PX = 4.0;
 
     /**
-     * Convenience helper that converts the current hex size to a suitable stroke width.
+     * Convenience helper that returns a constant stroke width independent of hex size so the
+     * border visually remains ~4 px regardless of zoom.
      */
     public static double strokeWidth(double hexSize) {
-        double w = hexSize * BORDER_FRACTION;
-        // minimal visible width slightly reduced as well so small boards look less heavy
-        if (w < 0.4) {
-            return 0.4;
-        }
-        return w;
+        return BORDER_WIDTH_PX;
     }
 
     @FXML
@@ -115,8 +112,8 @@ public class HexTileComponent extends BoardElementComponent {
         double patternWidth = hexSize * 2;
         double patternHeight = hexSize * 2;
         hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
-        // Border: grey for fields, white otherwise – width scales with hex size
-        hexShape.setStroke(Color.GRAY);
+        // Border color: updated design color
+        hexShape.setStroke(Color.web("#354351"));
         hexShape.setStrokeWidth(strokeWidth(hexSize));
 
         // Number token label

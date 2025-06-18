@@ -14,6 +14,8 @@ public class AppLogger {
     private AppLogger(Class<?> clazz) {
         // LogManager liefert in der Praxis ein ExtendedLogger-Objekt
         this.logger = (ExtendedLogger) LogManager.getLogger(clazz);
+
+
     }
 
     public static AppLogger of(Class<?> clazz) {
