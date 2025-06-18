@@ -49,12 +49,8 @@ public class EventMessageComponent extends VBox {
         playerName = state.get("name");
 
         switch (move.action()) {
-            case "founding-roll", "roll" -> {
-                eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
-            }
-            case "founding-settlement-1" -> {
-                eventLabel.setText(playerName + " placed their first Outpost.");
-            }
+            case "founding-roll", "roll" -> eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
+            case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
             case "founding-settlement-2" -> {
                 State currentGameState = activeGameCache.getState().get();
                 String currentPlayerID = currentGameState.expectedMoves().getFirst().players().getFirst();
