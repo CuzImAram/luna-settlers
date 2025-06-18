@@ -150,9 +150,8 @@ public class InGameController extends SimpleController {
     private final java.util.Map<String, RoadComponent> roadComponentsByKey = new java.util.HashMap<>();
     private final java.util.Map<String, BuildingComponent> vertexComponentsByKey = new java.util.HashMap<>();
 
-    // Legacy mappings kept for compatibility with code paths that have not yet been migrated away
-    // from the old per-Building component management. They are no longer populated but remain to
-    // avoid compilation errors in rarely used fallback routines.
+    // The following maps are remnants of the previous per-Building renderer.  They are kept empty
+    // and never populated so the legacy rendering code paths cannot be activated anymore.
     @Deprecated
     private final java.util.Map<Building, RoadComponent> roadNodes = new java.util.HashMap<>();
     @Deprecated
@@ -603,33 +602,8 @@ public class InGameController extends SimpleController {
             vertices = new FilteredList<>(activeGameCache.getBuildings(),
                 b -> b.type() != BuildingEnum.ROAD);
 
-            // Bind listeners to (re)render components when lists change
-
-            // Central rendering via FxFor – automatic updates when list changes. Manual listener
-            // no longer required.
-            // Remove mapping entries when underlying Building objects vanish so layout updates don't
-            // try to access stale components.  The actual rendering of new/changed vertices is now
-            // handled via FxFor (see setupVertexFxFor()).
-            vertices.addListener((javafx.collections.ListChangeListener<Building>) change -> {
-                while (change.next()) {
-                    if (change.wasRemoved()) {
-                        for (Building rem : change.getRemoved()) {
-                            vertexNodes.remove(rem);
-                        }
-                    }
-                }
-            });
-
-            // Keep internal roadNodes map in sync with building list so updateAllPositions works
-            roads.addListener((javafx.collections.ListChangeListener<Building>) change -> {
-                while (change.next()) {
-                    if (change.wasRemoved()) {
-                        for (Building rem : change.getRemoved()) {
-                            roadNodes.remove(rem);
-                        }
-                    }
-                }
-            });
+            // No additional per-Building listeners required – global component maps handle
+            // appearance updates automatically via ActiveGameCache observers.
 
             // Tiles
             activeGameCache.getTiles().addListener(
@@ -676,168 +650,29 @@ public class InGameController extends SimpleController {
         boardPane.heightProperty().addListener(paneSizeListener);
     }
 
+    // ---------------------------------------------------------------------------------
+    // Legacy per-Building render paths removed – the board is now rendered exclusively via the
+    // global component maps and the canvas-based tile renderer.
+    // ---------------------------------------------------------------------------------
+
+    /**
+     * Empty stub kept so that rare code paths that still reference the former manual road update
+     * method compile without changes. The legacy renderer has been fully removed, therefore this
+     * method performs no action.
+     */
+    @Deprecated
+    @SuppressWarnings("unused")
     private void updateRoadComponents() {
-        // ---------------------------------- cleanup removed ----------------------------
-        roadNodes.keySet().removeIf(b -> {
-            if (!roads.contains(b)) {
-                RoadComponent rc = roadNodes.get(b);
-                boardPane.getChildren().remove(rc);
-                return true;
-            }
-
-            return false;
-        });
-
-        // Helper map ownerId -> Color
-        java.util.Map<String, Color> ownerColors = new java.util.HashMap<>();
-        for (Player p : activeGameCache.getPlayers()) {
-            if (p == null || p.userId() == null) {
-                continue;
-            }
-            try {
-                ownerColors.put(p.userId(), Color.web(
-                    (p.color() == null || p.color().isBlank()) ? "#a0522d" : p.color()));
-            } catch (IllegalArgumentException ex) {
-                ownerColors.put(p.userId(), Color.SIENNA);
-            }
-        }
-
-        double hexSize = geometryService.hexSizeProperty().get();
-        if (hexSize <= 0) {
-            hexSize = 30; // fallback default
-        }
-        double roadLen = hexSize;
-        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(
-            hexSize);
-
-        boolean anyChange = false;
-
-        // ------------------------------ add / update -----------------------------------
-        for (Building b : roads) {
-            RoadComponent rc = roadNodes.get(b);
-            boolean created = false;
-            if (rc == null) {
-                rc = roadProvider.get();
-                roadNodes.put(b, rc);
-                boardPane.getChildren().add(rc);
-                created = true;
-            }
-
-            rc.building = b;
-
-            int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
-                b.side(), b.x(), b.y(), b.z());
-            double orientation = de.uniks.stp25.settletp.util.HexGridUtil.roadOrientationDeg(
-                edgeIdx);
-            Color col = ownerColors.getOrDefault(b.owner(), Color.SIENNA);
-
-            // Always (re)configure to ensure showRoad flag & color are correct
-            rc.configureAsRoad(roadLen, roadWidth, orientation, col);
-
-            // Log coordinates of newly configured road component for debugging coverage
-            log.info("Create", "Road at edge ({},{},{}) side {}", b.x(), b.y(), b.z(), b.side());
-            rc.toFront();
-
-            if (created) {
-                anyChange = true;
-            }
-        }
-
-        // Reposition all components if we added new ones so they don't linger at (0,0)
-        if (anyChange) {
-            updateAllPositions();
-        }
+        // no-op (legacy renderer removed)
     }
 
+    /**
+     * Empty stub kept for backwards-compatibility. No legacy vertex updates are executed anymore.
+     */
+    @Deprecated
+    @SuppressWarnings("unused")
     private void updateVertexComponents() {
-        boolean anyChange = false; // track if we created at least one new component
-        vertexNodes.keySet().removeIf(b -> {
-            if (!vertices.contains(b)) {
-                BuildingComponent bc = vertexNodes.get(b);
-                // Recycle Komponente als leeres Vertex statt sie zu entfernen.
-                if (bc != null) {
-                    bc.configureAsHitbox(geometryService.hexSizeProperty().get() * 0.28, false);
-                    bc.setUserData(new int[]{b.x(), b.y(), b.z(), b.side()});
-                }
-                return true; // mapping wird aus vertexNodes entfernt
-            }
-            return false;
-        });
-
-        // Helper: map ownerId -> colour for quick lookup
-        java.util.Map<String, Color> ownerColors = new java.util.HashMap<>();
-        for (Player p : activeGameCache.getPlayers()) {
-            if (p == null || p.userId() == null) {
-                continue;
-            }
-            try {
-                ownerColors.put(p.userId(), Color.web(
-                    (p.color() == null || p.color().isBlank()) ? "#ff0000" : p.color()));
-            } catch (IllegalArgumentException ex) {
-                ownerColors.put(p.userId(), Color.RED);
-            }
-        }
-
-        double buildingBase = geometryService.hexSizeProperty().get() * 0.28;
-
-        for (Building b : vertices) {
-            BuildingComponent bc = vertexNodes.get(b);
-
-            if (bc == null) {
-                // Versuche existierende Platzhalter-Komponente zu finden und zu „recyclen“
-                int apiSideKey = b.side();
-                String keyMatch = b.x() + "_" + b.y() + "_" + b.z() + "_" + apiSideKey;
-                for (BuildingComponent placeholder : vertexComponentsByKey.values()) {
-                    int[] ud = (int[]) placeholder.getUserData();
-                    if (ud != null) {
-                        String pk = ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3];
-                        if (pk.equals(keyMatch)) {
-                            bc = placeholder;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (bc == null) {
-                bc = buildingProvider.get();
-            }
-
-            if (!boardPane.getChildren().contains(bc)) {
-                boardPane.getChildren().add(bc);
-                anyChange = true;     // new node added -> will need repositioning
-            }
-
-            bc.building = b;
-
-            // Determine building type (settlement / city)
-            BuildingType bt =
-                (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
-
-            Color col = ownerColors.getOrDefault(b.owner(), Color.GREY);
-
-            bc.configureAsBuilding(bt, buildingBase, col);
-
-            // Log coordinates of newly configured vertex building for debugging coverage
-            log.info("Create", "Vertex building {} at ({},{},{}) side {}", bt, b.x(), b.y(), b.z(),
-                b.side());
-            bc.toFront();
-
-            // Ensure lookup map stays up to date so future layout passes reposition this node.
-            vertexNodes.put(b, bc);
-
-            // DEV coordinate label is now part of BuildingComponent itself
-        }
-
-        // Ensure that vertex components render above roads (inverse order)
-        vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
-
-        // Recalculate the position of all board elements if we added new vertices so that they
-        // don’t stick at their default (0,0) location until the next resize event occurs.
-        if (anyChange) {
-            updateAllPositions();
-        }
-
+        // no-op (legacy renderer removed)
     }
 
     /* ----------------------------- Tiles -------------------------------------- */

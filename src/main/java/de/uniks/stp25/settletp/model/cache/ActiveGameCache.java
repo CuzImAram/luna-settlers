@@ -704,6 +704,9 @@ public class ActiveGameCache {
         users.clear();
         buildings.clear();
         expectedMove.clear();
+        tiles.clear();
+        roadPositions.clear();
+        vertexPositions.clear();
 
         vertexPositions.clear();
         roadPositions.clear();
