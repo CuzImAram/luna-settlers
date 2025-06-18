@@ -292,8 +292,7 @@ public class MainLobbyController extends SimpleController {
 
             filterList(filteredList);
 
-            configureListView((App)
-                    app,
+            configureListView((App) app,
                 openGamesListView,
                 filteredList.filtered(game -> !game.started()),
                 game -> app.initAndRender(gamesComponentProvider.get(),
@@ -440,7 +439,7 @@ public class MainLobbyController extends SimpleController {
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
             String filter = newValue.toLowerCase();
 
-            // Set the filteredList's predicate to both filter by name and respect any started/open criteria
+            // Set the filteredList's predicate to name
             filteredList.setPredicate(game ->
                 game.name().toLowerCase().contains(filter)
             );
