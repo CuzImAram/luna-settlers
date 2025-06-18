@@ -2,6 +2,15 @@ package de.uniks.stp25.settletp.controller.ingame;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_UPDATED;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_3;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_4;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_5;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_6;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,6 +23,7 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
 import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Friend;
@@ -34,6 +44,7 @@ import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -139,5 +150,50 @@ public class InGameControllerTest extends ControllerTest {
                 .anyMatch(c -> c instanceof HudComponent));
         });
         //TODO: Add check for Eventlog
+    }
+
+    @Test
+    public void updatePlayerTest() {
+        // get first PlayerComponent from Listview
+        PlayerComponent pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        int size = inGameController.playersList.getChildrenUnmodifiable().size();
+        assertInstanceOf(PlayerComponent.class, pc);
+        // check initial rendering
+        assertEquals("3", pc.resourceCountLabel.getText());
+        assertEquals("own user", pc.playerNameLabel.getText());
+        // send event
+        Platform.runLater(() -> ownPlayerSubject.onNext(new Event<>("players." + PLAYER_UPDATED.userId() + ".updated", PLAYER_UPDATED)));
+        waitForFxEvents();
+        // get first PlayerComponent again
+        pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertInstanceOf(PlayerComponent.class, pc);
+        // check that playerCard was overridden (not added) and Values have changed
+        assertEquals(size, inGameController.playersList.getChildrenUnmodifiable().size());
+        assertEquals("6", pc.resourceCountLabel.getText());
+        assertEquals("own user", pc.playerNameLabel.getText());
+    }
+
+    @Test
+    public void updateBuildingsTest() {
+        // get initial building count
+        int size = inGameController.activeGameCache.getBuildings().size();
+        // fire ws events to add 2 new buildings
+        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_1.gameId() + ".created", SETTLEMENT_1));
+        waitForFxEvents();
+        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_2.gameId() + ".created", SETTLEMENT_2));
+        waitForFxEvents();
+        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_3.gameId() + ".created", SETTLEMENT_3));
+        waitForFxEvents();
+        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_4.gameId() + ".created", SETTLEMENT_4));
+        waitForFxEvents();
+        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_5.gameId() + ".created", SETTLEMENT_5));
+        waitForFxEvents();
+        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_6.gameId() + ".created", SETTLEMENT_6));
+        waitForFxEvents();
+
+        buildingSubject.onNext(new Event<>("games." + GAME_2._id() + ".buildings." + STREET.gameId() + ".created", STREET));
+        waitForFxEvents();
+        // check that buildings are in cache list
+        assertEquals(size + 7, inGameController.activeGameCache.getBuildings().size());
     }
 }
