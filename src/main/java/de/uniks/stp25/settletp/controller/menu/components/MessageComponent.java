@@ -77,7 +77,7 @@ public class MessageComponent extends HBox {
         ZonedDateTime utcTime = ZonedDateTime.parse(messageItem.createdAt());
         ZonedDateTime cestTime = utcTime.withZoneSameInstant(ZoneId.of("Europe/Berlin"));
 
-        if (messageText.getText().contains("Ralf Schumacher") &&
+        if (messageText.getText().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher") &&
             ZonedDateTime.now(ZoneId.of("Europe/Berlin")).withNano(0).isEqual(cestTime.withNano(0))) {
             SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound2.mp3");
         }
