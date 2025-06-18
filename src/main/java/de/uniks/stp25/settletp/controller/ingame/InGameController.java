@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
@@ -32,11 +33,13 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -873,9 +876,9 @@ public class InGameController extends SimpleController {
         javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#354351");
         gc.setStroke(outlineCol);
 
-        for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
-            javafx.geometry.Point2D center = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        for (Tile t : activeGameCache.getTiles()) {
+            Point2D center = HexGridUtil.axialToPixel(
+                new HexGridUtil.Axial(t.x(), t.z()), hexSize);
 
             // Screen coordinates
             double cx = center.getX() + offsetX;
@@ -936,15 +939,18 @@ public class InGameController extends SimpleController {
                 gc.setTextBaseline(VPos.CENTER);
 
                 // ---------------- Drop-Shadow ------------------------------
-                javafx.scene.effect.DropShadow ds = new javafx.scene.effect.DropShadow();
+                DropShadow ds = new DropShadow();
+
                 double dsRadius = scale * 0.15;
                 if (dsRadius < 1.0) {
                     dsRadius = 1.0;
                 }
+
                 ds.setRadius(dsRadius);
-                ds.setOffsetX(0);
-                ds.setOffsetY(0);
+                ds.setOffsetX(scale * 0.1);
+                ds.setOffsetY(scale * 0.1);
                 ds.setColor(javafx.scene.paint.Color.color(0, 0, 0, 0.9));
+                ds.setBlurType(javafx.scene.effect.BlurType.GAUSSIAN);
                 gc.setEffect(ds);
 
                 // White fill (shadow rendered by effect)
