@@ -745,6 +745,12 @@ public class InGameController extends SimpleController {
             rc.setOrientationDeg(lay.orientationDeg());
             rc.setLayoutX(lay.centerX() + offsetX);
             rc.setLayoutY(lay.centerY() + offsetY);
+
+            // Force a re-render so geometry changes (length, thickness, orientation) take effect
+            // immediately. Without this explicit call the RoadComponent would keep its previous
+            // cached visuals until another user interaction (e.g. preview activation) triggers a
+            // render, leading to visibly outdated road lengths while the board is being resized.
+            rc.render();
         });
 
         // position vertices
@@ -766,6 +772,10 @@ public class InGameController extends SimpleController {
             bc.setBaseSize(buildingBase);
             bc.setLayoutX(corner.getX() + offsetX);
             bc.setLayoutY(corner.getY() + offsetY);
+
+            // Ensure the updated base size is reflected immediately in the visual representation
+            // of the building / vertex hitbox.
+            bc.render();
         });
 
         // Empty vertex placeholders were already repositioned as part of vertexComponentsByKey loop
