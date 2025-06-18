@@ -869,8 +869,8 @@ public class InGameController extends SimpleController {
 
         double strokeWidth = HexTileComponent.strokeWidth(hexSize);
         gc.setLineWidth(strokeWidth);
-        // Very dark navy blue (#001533)
-        javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#001533");
+        // Outline color (#354351)
+        javafx.scene.paint.Color outlineCol = javafx.scene.paint.Color.web("#354351");
         gc.setStroke(outlineCol);
 
         for (de.uniks.stp25.settletp.model.Tile t : activeGameCache.getTiles()) {
