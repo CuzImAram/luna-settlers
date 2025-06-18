@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
@@ -281,17 +282,6 @@ public class HudComponent extends HBox {
                 Map<Resources, Integer> newResources = player.resources();
                 Map<BuildingEnum, Integer> newBuildings = player.remainingBuildings();
 
-                resourceHeliumLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
-                resourceBiofiberLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
-                resourceCarbonfiberLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
-                resourceAlloysLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
-                resourceFoodLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
-
                 structureHyperlaneLabel.setText(
                     String.valueOf(newBuildings.getOrDefault(BuildingEnum.ROAD, 0)));
                 structureOutpostLabel.setText(
@@ -301,21 +291,24 @@ public class HudComponent extends HBox {
 
                 // Show resource change tooltips
                 if (previousResources != null) {
-                    checkAndShowChangeTooltip(resourceHeliumLabel,
-                        newResources.getOrDefault(Resources.ORE, 0),
-                        previousResources.getOrDefault(Resources.ORE, 0));
-                    checkAndShowChangeTooltip(resourceBiofiberLabel,
-                        newResources.getOrDefault(Resources.WOOL, 0),
-                        previousResources.getOrDefault(Resources.WOOL, 0));
-                    checkAndShowChangeTooltip(resourceCarbonfiberLabel,
-                        newResources.getOrDefault(Resources.LUMBER, 0),
-                        previousResources.getOrDefault(Resources.LUMBER, 0));
-                    checkAndShowChangeTooltip(resourceAlloysLabel,
-                        newResources.getOrDefault(Resources.BRICK, 0),
-                        previousResources.getOrDefault(Resources.BRICK, 0));
-                    checkAndShowChangeTooltip(resourceFoodLabel,
-                        newResources.getOrDefault(Resources.GRAIN, 0),
-                        previousResources.getOrDefault(Resources.GRAIN, 0));
+                    if (TimeDiceComponent.getClickedButton()) {
+                        PauseTransition pause = new PauseTransition(
+                            Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
+                        pause.setOnFinished(event -> {
+                            toolTipResourceCheckAll(newResources);
+                            updateResources(newResources);
+                            TimeDiceComponent.setClickedButton(false);
+                            previousResources = new HashMap<>(newResources);
+                        });
+                        pause.play();
+                    } else {
+                        updateResources(newResources);
+                        toolTipResourceCheckAll(newResources);
+                        previousResources = new HashMap<>(newResources);
+                    }
+                } else {
+                    updateResources(newResources);
+                    previousResources = new HashMap<>(newResources);
                 }
                 // Show structure change tooltips and handle deselection
                 if (previousBuildings != null) {
@@ -372,23 +365,43 @@ public class HudComponent extends HBox {
                 }
 
                 // Update previous resources and buildings
-                previousResources = new HashMap<>(newResources);
                 previousBuildings = new HashMap<>(newBuildings);
 
-            } else {
-                // Set to "0" if player or their data is null
-                resourceHeliumLabel.setText("0");
-                resourceBiofiberLabel.setText("0");
-                resourceCarbonfiberLabel.setText("0");
-                resourceAlloysLabel.setText("0");
-                resourceFoodLabel.setText("0");
-
-                structureHyperlaneLabel.setText("0");
-                structureOutpostLabel.setText("0");
-                structureStarbaseLabel.setText("0");
             }
         });
     }
+
+    private void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
+        checkAndShowChangeTooltip(resourceHeliumLabel,
+            newResources.getOrDefault(Resources.ORE, 0),
+            previousResources.getOrDefault(Resources.ORE, 0));
+        checkAndShowChangeTooltip(resourceBiofiberLabel,
+            newResources.getOrDefault(Resources.WOOL, 0),
+            previousResources.getOrDefault(Resources.WOOL, 0));
+        checkAndShowChangeTooltip(resourceCarbonfiberLabel,
+            newResources.getOrDefault(Resources.LUMBER, 0),
+            previousResources.getOrDefault(Resources.LUMBER, 0));
+        checkAndShowChangeTooltip(resourceAlloysLabel,
+            newResources.getOrDefault(Resources.BRICK, 0),
+            previousResources.getOrDefault(Resources.BRICK, 0));
+        checkAndShowChangeTooltip(resourceFoodLabel,
+            newResources.getOrDefault(Resources.GRAIN, 0),
+            previousResources.getOrDefault(Resources.GRAIN, 0));
+    }
+
+    private void updateResources(Map<Resources, Integer> newResources) {
+        resourceHeliumLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
+        resourceBiofiberLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
+        resourceCarbonfiberLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
+        resourceAlloysLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
+        resourceFoodLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
+    }
+
 
     /**
      * Checks for a change in value and shows a change tooltip if needed.

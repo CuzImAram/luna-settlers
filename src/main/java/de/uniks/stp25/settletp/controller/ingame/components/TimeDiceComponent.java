@@ -96,6 +96,7 @@ public class TimeDiceComponent extends VBox {
     private boolean isInDiceResultPause = false;
 
     private int finalSum = 0; // The final sum of the dice roll, used in the stopping sequence
+    private static boolean clickedButton = false; // Flag to track if the button was clicked
 
     // PauseTransition for delaying countdown start
     private PauseTransition preCountdownPause;
@@ -225,6 +226,7 @@ public class TimeDiceComponent extends VBox {
         });
 
         clockDice.setOnMouseClicked(actionEvent -> {
+            clickedButton = true;
             // Enhanced logging for better state understanding on click
             String shuffleStatus =
                 isShufflingActive ? "ACTIVE" : "INACTIVE"; // Updated logging for shuffle status
@@ -640,5 +642,13 @@ public class TimeDiceComponent extends VBox {
     // Returns the duration in milliseconds for the dice animation to complete
     public static double getDiceAnimationCompleteMilli() {
         return DICE_ANIMATION_COMPLETE.toMillis();
+    }
+
+    public static boolean getClickedButton() {
+        return clickedButton;
+    }
+
+    public static void setClickedButton(boolean clickedButton) {
+        TimeDiceComponent.clickedButton = clickedButton;
     }
 }
