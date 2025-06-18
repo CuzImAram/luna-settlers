@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.beans.property.BooleanProperty;
@@ -18,6 +19,8 @@ import org.fulib.fx.controller.Subscriber;
  */
 @Singleton
 public abstract class GenericCache<T> {
+
+    public static final AppLogger log = AppLogger.of(GenericCache.class);
 
     /**
      * The current items in the cache.
@@ -45,14 +48,14 @@ public abstract class GenericCache<T> {
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(
                 items::setAll,
-                err -> System.err.println("Error loading cache: " + err),
+                err -> log.error("GC", "Error loading cache: " + err),
                 () -> initialized.set(true)
             );
         subscriber.subscribe(restDisp);
         // WebSocket updates
         Disposable wsDisp = webSocketEvents
             .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(this::onWsEvent, err -> System.err.println("WS error: " + err));
+            .subscribe(this::onWsEvent, err -> log.error("GC", "WS error: " + err));
         subscriber.subscribe(wsDisp);
     }
 
