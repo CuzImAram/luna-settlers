@@ -13,8 +13,10 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Level;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javax.inject.Inject;
 import okhttp3.OkHttpClient;
@@ -50,6 +52,9 @@ public class App extends FulibFxApp {
 
     @Override
     public void start(Stage primaryStage) {
+
+        // optional: show on second monitor if available
+        moveStageToSecondMonitor(primaryStage, false);
 
         // inject dependencies if not already set (e.g., by tests)
         if (this.component == null) {
@@ -140,7 +145,8 @@ public class App extends FulibFxApp {
                     .blockingSubscribe(
                         next -> {
                         },
-                        err -> log.warn("Close App", "Error while leaving games: {}", err.getMessage())
+                        err -> log.warn("Close App", "Error while leaving games: {}",
+                            err.getMessage())
                     );
                 log.info("Close App", "User left all games");
             } catch (Exception e) {
@@ -171,6 +177,24 @@ public class App extends FulibFxApp {
             } catch (IOException e) {
                 log.error("Logout", "error while shutdown HttpClient", e);
             }
+        }
+    }
+
+    public static void moveStageToSecondMonitor(Stage stage, boolean maximize) {
+        var screens = Screen.getScreens();
+        if (screens.size() < 2) {           // kein zweiter Monitor
+            return;
+        }
+
+        Screen target = screens.get(1);     // Index 1 = zweiter Screen
+        Rectangle2D bounds = target.getVisualBounds();
+
+        stage.setX(bounds.getMinX());
+        stage.setY(bounds.getMinY());
+
+        if (maximize) {
+            stage.setWidth(bounds.getWidth());
+            stage.setHeight(bounds.getHeight());
         }
     }
 }

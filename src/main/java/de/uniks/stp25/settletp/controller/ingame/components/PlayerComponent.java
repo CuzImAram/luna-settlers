@@ -1,11 +1,10 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.createColorAdjustFromHex;
-
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.collections.MapChangeListener;
@@ -13,6 +12,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -24,13 +24,13 @@ import org.fulib.fx.annotation.param.Param;
 public class PlayerComponent extends StackPane {
 
     @FXML
-    private Label playerNameLabel;
+    public Label playerNameLabel;
     @FXML
-    private ImageView playerAvatarImage;
+    public ImageView playerAvatarImage;
     @FXML
-    private Label resourceCountLabel;
+    public Label resourceCountLabel;
     @FXML
-    private ImageView backgroundImage;
+    public ImageView backgroundImage;
 
     @Inject
     public ActiveGameCache activeGameCache;
@@ -50,8 +50,13 @@ public class PlayerComponent extends StackPane {
     @OnInit
     public void init() {
         listeners.add(change -> {
-            if(change.getKey().equals(user._id())) {
-                if(change.wasAdded()) user = change.getValueAdded();
+            if (user == null || user._id() == null) {
+                return;
+            }
+            if (change.getKey().equals(user._id())) {
+                if (change.wasAdded()) {
+                    user = change.getValueAdded();
+                }
                 renderUserInfo();
             }
         });
@@ -66,14 +71,18 @@ public class PlayerComponent extends StackPane {
         else
             resourceCountLabel.setText("0");
 
-        if(player.color().startsWith("#"))
-            createColorAdjustFromHex(backgroundImage, player.color());
-
+        if (player.color() != null && player.color().startsWith("#")) {
+            backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
+                Color.web(player.color())));
+        }
     }
 
     @OnRender
     public void renderUserInfo() {
-        playerNameLabel.setText(user.name());
+        if (user == null) {
+            return; // nothing to render yet
+        }
+        playerNameLabel.setText(user.name() != null ? user.name() : "");
         playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
     }
 

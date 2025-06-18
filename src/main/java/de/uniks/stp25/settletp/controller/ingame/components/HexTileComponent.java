@@ -8,8 +8,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
 import javax.inject.Inject;
-import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.annotation.controller.Component;
 
 /**
  * Visual representation of a single hexagonal tile on the board.
@@ -18,15 +18,44 @@ import org.fulib.fx.annotation.param.Param;
 public class HexTileComponent extends BoardElementComponent {
 
     /**
-     * width of the hexagon border
+     * Relative width of the hexagon border (stroke) in relation to the hex size. A value of
+     * {@code 0.1} means the stroke is 10 % of the distance from the centre to a corner. The visual
+     * width therefore scales with the overall tile size so adjacent hexagons always touch each
+     * other without leaving visible gaps, regardless of how small the board is rendered.
      */
-    public static final double BORDER_WIDTH = 4.0;
+    // Thinner borders: reduce relative stroke width from 10 % to 6 % of the hex radius.
+    // Fixed stroke width in screen pixels for all zoom levels
+    public static final double BORDER_WIDTH_PX = 4.0;
+
+    /**
+     * Convenience helper that returns a constant stroke width independent of hex size so the
+     * border visually remains ~4 px regardless of zoom.
+     */
+    public static double strokeWidth(double hexSize) {
+        return BORDER_WIDTH_PX;
+    }
 
     @FXML
     private Polygon hexShape;
     @FXML
     private Label numberLabel;
 
+    /* -------------------------------- DEV label -------------------------------------- */
+    private Label devLabel;
+    private String devText;
+
+    /**
+     * Manually sets the developer text that is shown on this tile.  If {@code null} a default
+     * text based on the tile coordinates will be generated.
+     */
+    public void setDevText(String text) {
+        this.devText = text;
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            render();
+        }
+    }
+
+    // Injected tile reference (used when component created via code-listener)
     @Param("tile")
     public Tile tile;
 
@@ -83,9 +112,9 @@ public class HexTileComponent extends BoardElementComponent {
         double patternWidth = hexSize * 2;
         double patternHeight = hexSize * 2;
         hexShape.setFill(TileTextures.forType(tile.type(), patternWidth, patternHeight));
-        // Border: grey for fields, white otherwise
-        hexShape.setStroke(Color.GRAY);
-        hexShape.setStrokeWidth(BORDER_WIDTH);
+        // Border color: very dark navy blue for better contrast
+        hexShape.setStroke(Color.web("#001533"));
+        hexShape.setStrokeWidth(strokeWidth(hexSize));
 
         // Number token label
         if (tile.numberToken() > 0) {
@@ -106,5 +135,36 @@ public class HexTileComponent extends BoardElementComponent {
 
         // Interaction handling – open dialog with tile information
         // Keine eigene Klick-Interaktion mehr
+
+        /* -------------------------- DEV coordinate label ------------------------------ */
+        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+            String txt = devText;
+            if (txt == null && tile != null) {
+                txt = String.format("T(%d,%d)", tile.x(), tile.z());
+            }
+            if (txt != null) {
+                if (devLabel == null) {
+                    devLabel = new Label();
+                    devLabel.setMouseTransparent(true);
+                    devLabel.setManaged(false);
+                    devLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
+                    getChildren().add(devLabel);
+                }
+                devLabel.setText(txt);
+                devLabel.applyCss();
+                double lw = devLabel.getWidth();
+                double lh = devLabel.getHeight();
+                // Place slightly below the centre so we don't cover the number token
+                devLabel.setTranslateX(-lw / 2);
+                devLabel.setTranslateY(hexSize * 0.55 - lh / 2);
+                devLabel.toFront();
+            } else if (devLabel != null) {
+                getChildren().remove(devLabel);
+                devLabel = null;
+            }
+        } else if (devLabel != null) {
+            getChildren().remove(devLabel);
+            devLabel = null;
+        }
     }
 }

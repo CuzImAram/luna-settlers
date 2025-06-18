@@ -139,7 +139,7 @@ public class GameLobbyController extends SimpleController {
     public void render() {
         toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
-        app.stage().setMaximized(true);
+        //app.stage().setMaximized(true);
     }
 
     @OnInit
@@ -163,42 +163,44 @@ public class GameLobbyController extends SimpleController {
                 .orElse(null);
         }, throwable -> ErrorHandler.create().handle(throwable)));
         disposables.subscribe(
-            this.webSocketBus.memberEvents(
-                    memberEvent -> memberEvent.event().contains(this.game._id()))
-                .observeOn(fx_Scheduler).subscribe(evt -> {
-                    String evtName = evt.event();
-                    Member m = evt.data();
-                    if (evtName.endsWith(".created")) {
-                        // Add new member only if not already present
-                        if (!playerList.contains(m)) {
-                            playerList.add(m);
-                        }
-                    } else if (evtName.endsWith(".updated")) {
-                        for (int i = 0; i < playerList.size(); i++) {
-                            if (playerList.get(i).userId().equals(m.userId())) {
-                                playerList.set(i, m);
-                                break;
-                            }
-                        }
-                    } else if (evtName.endsWith(".deleted")) {
-                        playerList.removeIf(x -> x.userId().equals(m.userId()));
-                        // If the current player was removed (kicked / left), leave a lobby
-                        if (m.userId().equals(tokenProvider.getCurrentUser()._id())) {
-                            Label icon = new Label("ℹ️"); // Unicode info symbol
-                            icon.setStyle("-fx-font-size: 18;");
-                            Notifications.create().title("You got kicked")
-                                .owner(overlayPane.getScene().getWindow())
-                                .hideAfter(Duration.seconds(5))
-                                .text("The owner of the game: " + this.game.name() + " : kicked you")
-                                .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
-                            app.show("/login/mainLobby");
+            subscribeEvent(this.webSocketBus.memberEvents(
+                    memberEvent -> memberEvent.event().contains(this.game._id())),
+                addEvt -> {
+                    if (!playerList.contains(addEvt.data())) {
+                        playerList.add(addEvt.data());
+                    }
+                },
+                updateEvt -> {
+                    for (int i = 0; i < playerList.size(); i++) {
+                        if (playerList.get(i).userId().equals(updateEvt.data().userId())) {
+                            playerList.set(i, updateEvt.data());
+                            break;
                         }
                     }
-                }, throwable -> {
-                    log.error("GameLobby", "GameLobbyController.manageMemberList: WebSocket error: {}",
-                        throwable);
-                    ErrorHandler.create().handle(throwable);
-                }));
+                },
+                removeEvt -> {
+                    playerList.removeIf(x -> x.userId().equals(removeEvt.data().userId()));
+                    // If the current player was removed (kicked / left), leave a lobby
+                    if (removeEvt.data().userId().equals(tokenProvider.getCurrentUser()._id())) {
+                        Label icon = new Label("ℹ️"); // Unicode info symbol
+                        icon.setStyle("-fx-font-size: 18;");
+                        Notifications.create().title("You got kicked")
+                            .owner(overlayPane.getScene().getWindow())
+                            .hideAfter(Duration.seconds(5))
+                            .text("The owner of the game: " + this.game.name() + " : kicked you")
+                            .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
+                        app.show("/login/mainLobby");
+                    }
+                },
+                error -> {
+                    log.error("GameLobby",
+                        "GameLobbyController.manageMemberList: WebSocket error: {}",
+                        error);
+                    ErrorHandler.create().handle(error);
+                }
+            )
+        );
+
         playerList.addListener((ListChangeListener<Member>) change -> {
             while (change.next()) {
                 if (change.wasAdded() || change.wasUpdated()) {
@@ -215,7 +217,8 @@ public class GameLobbyController extends SimpleController {
                     evt -> {
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame", Map.of("game", game));
+                            app.show("/login/mainLobby/gameLobby/inGame",
+                                Map.of("game", evt.data()));
                         }
                     },
                     throwable -> {
@@ -289,17 +292,26 @@ public class GameLobbyController extends SimpleController {
                         .filter(m -> m.userId().equals(currentUserId))
                         .findFirst()
                         .filter(m -> !m.ready())
-                        .ifPresent(m -> disposables.subscribe(
-                            gameMembersService.updateGameMember(
-                                    newVal._id(),
-                                    currentUserId,
-                                    new UpdateMemberDto(true, this.color)
-                                )
-                                .subscribe(
-                                    updated -> {/* noop – will be updated via WebSocket event */},
-                                    ErrorHandler.create()::handle
-                                )
-                        ));
+                        .ifPresent(m -> {
+                            // Nur senden, falls eine gültige Farbe vorliegt (nicht null)
+                            String usedColor = this.color != null ? this.color : m.color();
+                            if (usedColor == null || usedColor.isBlank()) {
+                                log.warn("GameLobbyController",
+                                    "Kein gültiger Farbwert für Member-Patch, überspringe Update");
+                                return;
+                            }
+                            disposables.subscribe(
+                                gameMembersService.updateGameMember(
+                                        newVal._id(),
+                                        currentUserId,
+                                        new UpdateMemberDto(true, usedColor)
+                                    )
+                                    .subscribe(
+                                        updated -> {/* noop – wird per WebSocket-Event aktualisiert */},
+                                        ErrorHandler.create()::handle
+                                    )
+                            );
+                        });
                 }
 
                 updateStartButton();

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
@@ -15,12 +16,11 @@ import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
-import java.util.Collections;
 import javafx.application.Platform;
+import javafx.scene.control.Button;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,56 +47,6 @@ public class BurgerMenuComponentTest extends ControllerTest {
 
         // stub current user
         doReturn(OWN_USER).when(testComponent.tokenProvider()).getCurrentUser();
-        // stub logout via mock AuthRepository
-        doReturn(io.reactivex.rxjava3.core.Observable.just(retrofit2.Response.success(null)))
-            .when(testComponent.authRepository()).logout();
-        // stub user status/avatar updates via mock UserRepository
-        doReturn(io.reactivex.rxjava3.core.Observable.just(OWN_USER))
-            .when(testComponent.userRepository())
-            .patchUser(eq(OWN_USER._id()),
-                any(de.uniks.stp25.settletp.model.dto.UpdateUserDto.class));
-        // stub basic user list fetch to avoid NPE in renderFriendList
-        //  ___________ Services & Repository Stubs ___________
-        // User list loading (used during component initialization)
-        doReturn(Observable.just(Collections.<User>emptyList()))
-            .when(testComponent.userService()).getUsers();
-
-        // Still provide the fallback on repository level (other components might call it)
-        doReturn(Observable.just(Collections.<User>emptyList()))
-            .when(testComponent.userRepository()).getUsers();
-
-        doReturn(Observable.just(OWN_USER))
-            .when(testComponent.userService())
-            .updateUser(any(), any(), any(), any(), any());
-
-        // Status / avatar update helpers utilised by the component logic. We return a dummy
-        // observable so that the subsequent ``subscribe()`` calls in the production code do not
-        // hit a null-pointer during test execution.
-        doReturn(Observable.just(OWN_USER))
-            .when(testComponent.userService())
-            .setStatus(any(User.class), any());
-
-        doReturn(Observable.just(OWN_USER))
-            .when(testComponent.userService())
-            .setAvatar(any(User.class), any(String.class));
-        // stub friends fetch to avoid NPE
-        // Friends list loading via service
-        doReturn(Observable.just(Collections.<Friend>emptyList()))
-            .when(testComponent.friendsService())
-            .getFriends(eq(OWN_USER._id()), eq("requested"));
-
-        doReturn(Observable.just(Collections.<Friend>emptyList()))
-            .when(testComponent.friendsService())
-            .getFriends(eq(OWN_USER._id()), eq("accepted"));
-
-        // Preserve older repository stubs for potential direct usages
-        doReturn(Observable.just(Collections.<Friend>emptyList()))
-            .when(testComponent.friendsRepository())
-            .getFriends(eq(OWN_USER._id()), eq("requested"));
-
-        doReturn(Observable.just(Collections.<Friend>emptyList()))
-            .when(testComponent.friendsRepository())
-            .getFriends(eq(OWN_USER._id()), eq("accepted"));
         // stub websocket bus streams used by BurgerMenuComponent
 
         Subject<Event<Friend>> friendWs = BehaviorSubject.create();
@@ -115,7 +65,7 @@ public class BurgerMenuComponentTest extends ControllerTest {
             .userEvents(any());
 
         // initialize and render burger menu component standalone
-        javafx.scene.control.Button menuButton = new javafx.scene.control.Button();
+        Button menuButton = new Button();
         burger = app.initAndRender(
             // use main lobby controller's provider for BurgerMenuComponent
             testComponent.mainLobbyController().get().burgerMenuComponentProvider.get(),
@@ -192,8 +142,8 @@ public class BurgerMenuComponentTest extends ControllerTest {
         Platform.runLater(() -> burger.changeStatusButton.getOnMouseClicked().handle(null));
         waitForFxEvents();
         // verify service call for status change
-        verify(testComponent.userService())
-            .setStatus(eq(OWN_USER), any());
+        verify(testComponent.userRepository())
+            .patchUser(eq(OWN_USER._id()), any());
     }
 
     @Test
@@ -221,16 +171,10 @@ public class BurgerMenuComponentTest extends ControllerTest {
         waitForFxEvents();
         // simulate selecting an avatar via the onSelect property
         String avatarData = "avatarBase64";
-        // Provide stub so that returned user contains the avatar to satisfy assertion in component
-        User updatedWithAvatar = new User(OWN_USER._id(), OWN_USER.name(), OWN_USER.status(),
-            OWN_USER.createdAt(), OWN_USER.updatedAt(), avatarData);
-        doReturn(Observable.just(updatedWithAvatar))
-            .when(testComponent.userService())
-            .setAvatar(eq(OWN_USER), eq(avatarData));
         Platform.runLater(() -> burger.avatarPickerComponent.onSelect.set(avatarData));
         waitForFxEvents();
         // verify service call for avatar update
-        verify(testComponent.userService())
-            .setAvatar(eq(OWN_USER), any(String.class));
+        verify(testComponent.userRepository())
+            .patchUser(eq(OWN_USER._id()), argThat(u -> u.avatar().equals(avatarData)));
     }
 }

@@ -7,6 +7,7 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import javafx.animation.FadeTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -19,13 +20,12 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.Tooltip;
-import javafx.animation.FadeTransition;
-import javafx.util.Duration;
-import javafx.scene.effect.Blend;
-import javafx.scene.effect.BlendMode;
-import javafx.scene.effect.ColorInput;
-import javafx.scene.image.ImageView;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 
 public class ControllerUtil {
@@ -263,26 +263,36 @@ public class ControllerUtil {
     }
 
     /**
-     * Tints the ImageView
-     *
-     * @param hexColor the hex color string (e.g., "#RRGGBB" or "#RRGGBBAA").
+     * Returns a tinted copy of the supplied image by multiplying each pixel’s RGB values with the
+     * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
+     * the original texture remains untouched.
      */
-    public static void createColorAdjustFromHex(ImageView imageView, String hexColor) {
-        // Parse the color
-        Color color = Color.web(hexColor);
-        color = new Color(color.getRed(), color.getGreen(), color.getBlue(), 0.8).darker();
+    public static Image tintImage(Image src, Color tint) {
+        if (src == null || tint == null) {
+            return src;
+        }
+        int width = (int) src.getWidth();
+        int height = (int) src.getHeight();
+        WritableImage dest = new WritableImage(width, height);
+        PixelReader reader = src.getPixelReader();
+        PixelWriter writer = dest.getPixelWriter();
 
-        ColorInput colorInput = new ColorInput(
-            0, 0, // Start position
-            imageView.getFitWidth(), imageView.getFitHeight(), // Width and height match the image
-            color
-        );
+        double rTint = tint.getRed();
+        double gTint = tint.getGreen();
+        double bTint = tint.getBlue();
 
-        // Create a Blend effect to combine the image with the tint
-        Blend blend = new Blend(BlendMode.SRC_ATOP);
-        blend.setTopInput(colorInput);
-
-        imageView.setEffect(blend); // Apply the Blend effect to the ImageView
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Color c = reader.getColor(x, y);
+                Color newC = new Color(
+                    c.getRed() * rTint,
+                    c.getGreen() * gTint,
+                    c.getBlue() * bTint,
+                    c.getOpacity());
+                writer.setColor(x, y, newC);
+            }
+        }
+        return dest;
     }
 
     /**

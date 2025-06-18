@@ -10,6 +10,8 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
+<?import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent?>
+<?import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent?>
 
 <StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1080.0" prefWidth="1920.0" styleClass="background" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.InGameController">
     <VBox fx:id="fullScreenVbox" alignment="TOP_CENTER" spacing="10" StackPane.alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
