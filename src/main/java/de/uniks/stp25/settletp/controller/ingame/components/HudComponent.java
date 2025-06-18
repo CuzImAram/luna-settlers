@@ -189,7 +189,6 @@ public class HudComponent extends HBox {
      */
     @OnInit
     public void init() {
-        activeGameService.init();
         activeGameService.addDispatcher(this);
         user = tokenProvider.getCurrentUser();
     }

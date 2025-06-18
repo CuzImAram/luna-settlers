@@ -1406,7 +1406,6 @@ public class InGameController extends SimpleController {
     public void init() {
         //app.stage().setMaximized(true);
         //app.stage().setFullScreen(true);
-        activeGameService.init();
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(
