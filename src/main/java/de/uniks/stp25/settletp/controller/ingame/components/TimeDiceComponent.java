@@ -110,7 +110,6 @@ public class TimeDiceComponent extends VBox {
 
     @OnInit
     public void init() {
-        activeGameService.init();
         activeGameService.addDispatcher(this);
     }
 

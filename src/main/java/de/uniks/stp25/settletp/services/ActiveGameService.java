@@ -22,6 +22,7 @@ import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
@@ -63,6 +64,7 @@ public class ActiveGameService {
      * Initializes the ActiveGameService. Sets up listeners for game moves and expected moves.
      * Initializes resource records.
      */
+    @Inject
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
         currentUserId = tokenProvider.getCurrentUser()._id();
@@ -225,19 +227,6 @@ public class ActiveGameService {
                 Dialog.error(throwable, "Error creating building: " + building);
             }
         );
-    }
-
-    // Emits an event when a move is expected.
-    private void expectedMove(Move move) {
-        EventUtil eventUtil = new EventUtil(
-            "init",
-            Map.of(
-                "gameId", activeGameCache.getGameId(),
-                "move", move,
-                "userId", currentUserId
-            )
-        );
-        eventDispatcher.emit(eventUtil.getEvent());
     }
 
     /**
