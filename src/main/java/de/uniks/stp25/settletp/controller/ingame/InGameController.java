@@ -43,6 +43,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.effect.BlurType;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -51,6 +52,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 import javax.inject.Inject;
@@ -946,24 +948,33 @@ public class InGameController extends SimpleController {
                 // Draw the number token value with white fill and a thin black outline so the
                 // text remains legible on every texture.  Stroke width scales with the font size.
 
-                double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
-                gc.setFont(javafx.scene.text.Font.font("Orbitron", scale));
+                // Font size scales with the size of the hexagon as before, however we switch from
+                // the regular BOLD weight to EXTRA_BOLD to gain a little more thickness of the
+                // glyphs themselves.  Together with the now slightly thicker stroke (below) this
+                // improves readability, especially for the small "2" and "12" tokens that are
+                // rendered with the smallest font size.
+
+                double scale = calcNumber(t.numberToken()) * 0.75D * hexSize;
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.EXTRA_BOLD, scale));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setTextBaseline(VPos.CENTER);
 
                 // ---------------- Drop-Shadow ------------------------------
                 DropShadow ds = new DropShadow();
 
-                double dsRadius = scale * 0.15;
-                if (dsRadius < 1.0) {
-                    dsRadius = 1.0;
+                // Make the drop-shadow a little stronger: increase blur radius as well as the
+                // offset so the shadow is clearly visible even for smaller font sizes.
+
+                double dsRadius = scale * 0.22;
+                if (dsRadius < 1.5) {
+                    dsRadius = 1.5;
                 }
 
                 ds.setRadius(dsRadius);
-                ds.setOffsetX(scale * 0.1);
-                ds.setOffsetY(scale * 0.1);
-                ds.setColor(javafx.scene.paint.Color.color(0, 0, 0, 0.9));
-                ds.setBlurType(javafx.scene.effect.BlurType.GAUSSIAN);
+                ds.setOffsetX(scale * 0.12);
+                ds.setOffsetY(scale * 0.12);
+                ds.setColor(Color.color(0, 0, 0, 1.0));
+                ds.setBlurType(BlurType.GAUSSIAN);
                 gc.setEffect(ds);
 
                 // White fill (shadow rendered by effect)
@@ -975,9 +986,11 @@ public class InGameController extends SimpleController {
 
                 // ---------------- Thin outline ------------------------------
                 gc.setStroke(javafx.scene.paint.Color.BLACK);
-                double lw = scale * 0.04;
-                if (lw < 0.6) {
-                    lw = 0.6;
+                // Slightly thicker outline to further separate the white text from bright tile
+                // textures – improves contrast in addition to the stronger shadow.
+                double lw = scale * 0.06;
+                if (lw < 0.8) {
+                    lw = 0.8;
                 }
                 gc.setLineWidth(lw);
                 gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
@@ -2408,7 +2421,8 @@ public class InGameController extends SimpleController {
         configureListView(
             app,
             playersList,
-            players.filtered(p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+            players.filtered(
+                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
@@ -2436,7 +2450,8 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
-            move -> app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+            move -> app.initAndRender(eventMessageComponentProvider.get(),
+                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
         );
     }
 }
