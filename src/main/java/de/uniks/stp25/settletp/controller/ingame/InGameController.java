@@ -954,22 +954,47 @@ public class InGameController extends SimpleController {
                 // improves readability, especially for the small "2" and "12" tokens that are
                 // rendered with the smallest font size.
 
-                double scale = calcNumber(t.numberToken()) * 0.75D * hexSize;
-                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.EXTRA_BOLD, scale));
+                double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
+                // Verwende die stärkste im FontWeight-Enum verfügbare Gewichtung – BLACK – um die
+                // Ziffern noch dicker zu zeichnen.  Damit werden die Glyphen nochmals ein gutes
+                // Stück fetter als mit EXTRA_BOLD.
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setTextBaseline(VPos.CENTER);
 
-                // ---------------- Drop-Shadow ------------------------------
-                DropShadow ds = new DropShadow();
+                /* -------------------------- Outline (gleichmäßig außen) --------------- */
+                // Wir zeichnen die Kontur als mehrfach versetzte schwarze Schrift. Dadurch liegt
+                // sie vollständig außerhalb der weißen Ziffer und besitzt rundherum die gleiche
+                // visuelle Stärke.
 
-                // Make the drop-shadow a little stronger: increase blur radius as well as the
-                // offset so the shadow is clearly visible even for smaller font sizes.
+                String numStr = String.valueOf(t.numberToken());
+
+                double outlinePx = scale * 0.06; // gewünschte Dicke der Outline in Pixeln
+                if (outlinePx < 0.8) {
+                    outlinePx = 0.8;
+                }
+
+                gc.setFill(javafx.scene.paint.Color.BLACK);
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+
+                // Uniformer Rand: Text in vielen Winkelrichtungen leicht versetzt zeichnen
+                // (radiale Sampling-Methode).  Dadurch entstehen keine ausgeprägten „Zacken“ wie
+                // bei der 8-Richtungs-Variante.
+
+                for (int deg = 0; deg < 360; deg += 15) { // 24 Samples
+                    double rad = Math.toRadians(deg);
+                    double dx = Math.cos(rad) * outlinePx;
+                    double dy = Math.sin(rad) * outlinePx;
+                    gc.fillText(numStr, cx + dx, cy + dy);
+                }
+
+                /* -------------------------- Drop-Shadow ------------------------------- */
+                DropShadow ds = new DropShadow();
 
                 double dsRadius = scale * 0.22;
                 if (dsRadius < 1.5) {
                     dsRadius = 1.5;
                 }
-
                 ds.setRadius(dsRadius);
                 ds.setOffsetX(scale * 0.12);
                 ds.setOffsetY(scale * 0.12);
@@ -977,25 +1002,13 @@ public class InGameController extends SimpleController {
                 ds.setBlurType(BlurType.GAUSSIAN);
                 gc.setEffect(ds);
 
-                // White fill (shadow rendered by effect)
+                /* -------------------------- Weißer Fülltext --------------------------- */
                 gc.setFill(javafx.scene.paint.Color.WHITE);
-                gc.fillText(String.valueOf(t.numberToken()), cx, cy);
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+                gc.fillText(numStr, cx, cy);
 
-                // Disable effect for outline and further drawing
+                // Effekt und Strichbreite zurücksetzen
                 gc.setEffect(null);
-
-                // ---------------- Thin outline ------------------------------
-                gc.setStroke(javafx.scene.paint.Color.BLACK);
-                // Slightly thicker outline to further separate the white text from bright tile
-                // textures – improves contrast in addition to the stronger shadow.
-                double lw = scale * 0.06;
-                if (lw < 0.8) {
-                    lw = 0.8;
-                }
-                gc.setLineWidth(lw);
-                gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
-
-                // Reset line width for subsequent drawing operations
                 gc.setLineWidth(1.0);
             }
 
