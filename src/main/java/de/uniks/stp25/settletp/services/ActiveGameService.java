@@ -13,15 +13,19 @@ import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameService {
-
+    // TODO: AGS und AGC auf Race conditions prüfen und mögliche Flags setzen
+    // TODO: Testen der Validierung von Gebäude- und Straßenplatzierungen -> warten auf Map fixes
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
     // _______ Injects _____________
     @Inject
@@ -57,16 +61,13 @@ public class ActiveGameService {
      * Initializes the ActiveGameService. Sets up listeners for game moves and expected moves.
      * Initializes resource records.
      */
+    @Inject
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
         currentUserId = tokenProvider.getCurrentUser()._id();
-        activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
-            expectedMove(newValue);
-        });
-
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
-
+            System.out.println("IAMM TRIGGERED!1212121212121212121212121");
             while (c.next()) {
                 if (c.wasAdded() || c.wasReplaced()) {
                     changed = true;
@@ -85,7 +86,16 @@ public class ActiveGameService {
                 }
             }
         });
-        activeGameCache.getMove().addListener((obs, oldValue, newValue) -> {
+        activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
+
+            if (Objects.equals(oldValue, newValue) || newValue.roll() == 0) {
+                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue.roll(), oldValue.roll());
+                return;
+            }
+
+            log.info("AGS", "Triggered!");
+            log.info("AGS", "oldValue: {}", oldValue != null ? oldValue.roll() : "null");
+            log.info("AGS", "newValue: {}", newValue.roll());
             EventUtil rollEvt = new EventUtil(
                 "dice-trigger",
                 "rollValue", newValue.roll()
@@ -162,8 +172,7 @@ public class ActiveGameService {
     private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
         EventUtil event = new EventUtil(
             actionEvt,
-            "expectedMove", expectedMove,
-            "test", "hi"
+                "expectedMove", expectedMove
         );
         this.eventDispatcher.emit(event.getEvent());
     }
@@ -224,19 +233,6 @@ public class ActiveGameService {
                 Dialog.error(throwable, "Error creating building: " + building);
             }
         );
-    }
-
-    // Emits an event when a move is expected.
-    private void expectedMove(Move move) {
-        EventUtil eventUtil = new EventUtil(
-            "init",
-            Map.of(
-                "gameId", activeGameCache.getGameId(),
-                "move", move,
-                "userId", currentUserId
-            )
-        );
-        eventDispatcher.emit(eventUtil.getEvent());
     }
 
     /**

@@ -98,7 +98,7 @@ public class TimeDiceComponent extends VBox {
     private int finalSum = 0; // The final sum of the dice roll, used in the stopping sequence
     private static boolean clickedButton = false; // Flag to track if the button was clicked
 
-    // PauseTransition for delaying countdown start
+    // PauseTransition for delaying countdown startA1
     private PauseTransition preCountdownPause;
 
     /**
@@ -111,7 +111,6 @@ public class TimeDiceComponent extends VBox {
 
     @OnInit
     public void init() {
-        activeGameService.init();
         activeGameService.addDispatcher(this);
     }
 
@@ -162,8 +161,9 @@ public class TimeDiceComponent extends VBox {
      */
     @OnEvent("dice-trigger")
     public void handleDiceTrigger(Map<String,Object> params) {
-        log.info("TimeDiceComponent", "Dice trigger event received with params: " + params);
+        log.info("TimeDiceComponent", "Dice trigger event received with rollVal: {} ", params.get("rollValue"));
         finalSum = (int) params.get("rollValue");
+        log.info("TimeDiceComponent", "Final sum set to: {}", finalSum);
     }
 
     /**
@@ -244,7 +244,6 @@ public class TimeDiceComponent extends VBox {
                 log.info("TimeDiceComponent: Countdown", "Player clicked clock. Stopping countdown and finishing turn.");
                 stopCountdownLogic();
                 activeGameService.finishTurn();
-                startAnimation();
             } else {
                 // Click ignored: only actionable during countdown
                 log.warn("TimeDiceComponent: Clock dice click ignored.", "Not in countdown state.");
@@ -280,6 +279,13 @@ public class TimeDiceComponent extends VBox {
         clockDice.setDisable(true); // Ensure dice is locked during DICE_RESULT_VIEW_DURATION
         log.info("TimeDiceComponent", "Dice locked for DICE_RESULT_VIEW_DURATION.");
 
+        PauseTransition checkNixiePause = new PauseTransition(DICE_ANIMATION_COMPLETE);
+        checkNixiePause.setOnFinished(evt -> {
+            checkNixieResult();
+            log.info("TimeDiceComponent", "CheckNixiePause finished. Dice animation completed.");
+        });
+        checkNixiePause.play();
+
         preCountdownPause = new PauseTransition(DICE_RESULT_VIEW_DURATION);
         preCountdownPause.setOnFinished(evt -> {
             if (currentTime == null || currentTime.toMillis() <= 0) {
@@ -310,7 +316,8 @@ public class TimeDiceComponent extends VBox {
                 log.info("TimeDiceComponent", "Dice unlocked for current player's build phase.");
             } else {
                 clockDice.setDisable(true); // Ensure dice remains locked for not-my-turn player
-                log.info("TimeDiceComponent", "Dice remains locked (not my build phase).");
+                clickedButton = true;
+                log.info("TimeDiceComponent", "Dice remains locked (not my build phase) and Clicked Button true.");
             }
         });
         preCountdownPause.play();
@@ -531,6 +538,8 @@ public class TimeDiceComponent extends VBox {
 
         isShufflingActive = false; // Stop the shuffling loop
         diceAnimationCompleted = true; // Dice values are set and stable
+        checkNixieResult();
+        log.info("TimeDiceComponent", "Overall dice animation completed. Stopping shuffling.");
 
         //clockDice.setDisable(true); // Keep button disabled during the pause
 
@@ -650,5 +659,14 @@ public class TimeDiceComponent extends VBox {
 
     public static void setClickedButton(boolean clickedButton) {
         TimeDiceComponent.clickedButton = clickedButton;
+    }
+
+    private void checkNixieResult() {
+        if (lastDiceVal2 != finalSum / 10 || lastDiceVal3 != finalSum % 10) {
+            loadNixie(2, finalSum / 10);
+            loadNixie(3, finalSum % 10);
+            log.info("TimeDiceComponent: Nixie Result Check", "Nixie 2 and 3 updated to final sum: {}",
+                finalSum);
+        }
     }
 }
