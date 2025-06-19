@@ -40,7 +40,7 @@
                 <Label styleClass="text" text="Event Log" />
                 <VBox minHeight="420.0" prefWidth="420.0" styleClass="event-log"
                       VBox.vgrow="ALWAYS">
-                    <ListView fx:id="eventLogListView" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent">
+                    <ListView fx:id="eventLogListView" style="-fx-background-color: transparent">
                         <VBox.margin>
                             <Insets bottom="40.0" left="20.0" right="20.0" top="40.0"/>
                         </VBox.margin>
