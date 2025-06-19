@@ -18,12 +18,15 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
 import io.reactivex.rxjava3.core.Scheduler;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -1082,79 +1085,75 @@ public class HudComponent extends HBox {
      * method purely checks for physical adjacency.
      */
     private boolean isRoadAdjacentToExisting(int x, int y, int z, int side) {
-        // Build set with canonical keys of the candidate endpoints
-        java.util.Set<String> candidateEndpoints = getRoadEndpointKeys(x, z, side);
+        // candidate to test road endpoints
+        Set<RoadKey> candidate = getRoadEndpoints(new RoadKey(x, z, side));
+        String me = activeGameCache.getCurrentPlayerProperty().get().userId();
 
-        // Iterate over all placed buildings and test adjacency
         for (Building b : activeGameCache.getBuildings()) {
-            if (b == null) {
-                continue;
+            if (b == null || !me.equals(b.owner())) {
+                continue;  // nur eigene Gebäude betrachten
             }
 
             if (b.type() == BuildingEnum.ROAD) {
-                java.util.Set<String> otherEndpoints = getRoadEndpointKeys(b.x(), b.z(), b.side());
-                for (String e : otherEndpoints) {
-                    if (candidateEndpoints.contains(e)) {
-                        return true; // adjacent to another road
+                for (RoadKey end : getRoadEndpoints(new RoadKey(b.x(), b.z(), b.side()))) {
+                    if (candidate.contains(end)) {
+                        return true;
                     }
                 }
-            } else { // Settlement or City
-                String vertexKey = canonicalVertexKey(b.x(), b.y(), b.z(), b.side());
-                if (candidateEndpoints.contains(vertexKey)) {
-                    return true; // adjacent to a settlement/city
+            } else {
+                // building is a settlement or city
+                int by = -b.x() - b.z();
+                RoadKey vert = canonicalVertexKey(b.x(), by, b.z(), b.side());
+                if (candidate.contains(vert)) {
+                    return true;
                 }
             }
         }
         return false;
     }
 
-    /**
-     * Returns the canonical vertex keys (x,y,z|side) for the two endpoints of the road identified
-     * by (x,z,side). Only sides 3, 7 or 11 are valid. Cube y is reconstructed from x and z.
-     */
-    private java.util.Set<String> getRoadEndpointKeys(int x, int z, int side) {
-        // Delegate to the shared implementation in ActiveGameService
-        return de.uniks.stp25.settletp.services.ActiveGameService.getRoadEndpointKeys(x, z, side);
-    }
+    private Set<RoadKey> getRoadEndpoints(RoadKey road) {
+        Set<RoadKey> keys = new HashSet<>();
+        int q = road.x();
+        int r = road.z();
+        switch (road.side()) {
+            case 3 -> {
+                keys.add(new RoadKey(q + 1, r - 1, 6));
+                keys.add(new RoadKey(q, r + 1, 0));
+            }
 
-    /**
-     * Converts the given vertex (x,y,z,side) into its canonical representation where side is 0 or 6
-     * so that each physical corner appears exactly once. Returns key string x,y,z|side.
-     */
-    private String canonicalVertexKey(int x, int y, int z, int side) {
-        int s = Math.floorMod(side, 12);
-        switch (s) {
-            case 0, 6 -> {
-                return x + "," + y + "," + z + "|" + s;
+            case 7 -> {
+                keys.add(new RoadKey(q - 1, r + 1, 0));
+                keys.add(new RoadKey(q, r, 6));
             }
-            case 2 -> {
-                int nx = x + 1;
-                int nz = z - 1;
-                int ny = -nx - nz;
-                return nx + "," + ny + "," + nz + "|6";
-            }
-            case 4 -> {
-                int nx = x;
-                int nz = z + 1;
-                int ny = -nx - nz;
-                return nx + "," + ny + "," + nz + "|0";
-            }
-            case 8 -> {
-                int nx = x - 1;
-                int nz = z + 1;
-                int ny = -nx - nz;
-                return nx + "," + ny + "," + nz + "|0";
-            }
-            case 10 -> {
-                int nx = x;
-                int nz = z - 1;
-                int ny = -nx - nz;
-                return nx + "," + ny + "," + nz + "|6";
-            }
-            default -> {
-                return x + "," + y + "," + z + "|" + s; // fallback, should not occur
+
+            case 11 -> {
+                keys.add(new RoadKey(q, r, 0));
+                keys.add(new RoadKey(q, r - 1, 6));
             }
         }
+        return keys;
+    }
+
+    //TODO: remove, because of what the fuck???
+    private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
+        int s = Math.floorMod(side, 12);
+        return switch (s) {
+            case 0 -> new RoadKey(x, y, z, 0);
+            case 6 -> new RoadKey(x, y, z, 6);
+            // … edge‐midpoints wie gehabt …
+            case 3 ->
+                // NE corner → keep on this hex as side 0
+                new RoadKey(x, y, z, 0);
+            case 7 ->
+                // SW corner → keep on this hex as side 6
+                new RoadKey(x, y, z, 6);
+            case 11 ->
+                // **NW corner → map to side 6 statt 0**
+                new RoadKey(x, y, z, 6);
+            // … rest …
+            default -> throw new IllegalArgumentException("Invalid side: " + s);
+        };
     }
 
 
