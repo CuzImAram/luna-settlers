@@ -2,8 +2,8 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.collections.MapChangeListener;
@@ -1010,12 +1011,13 @@ public class HudComponent extends HBox {
             if (selectedStructureImage != null) {
                 // Determine the correct normal image for the previously selected one
                 Image oldNormalImage = null;
-                if (selectedStructureImage == structureHyperlaneImage)
+                if (selectedStructureImage == structureHyperlaneImage) {
                     oldNormalImage = hyperlaneImageNormal;
-                else if (selectedStructureImage == structureOutpostImage)
+                } else if (selectedStructureImage == structureOutpostImage) {
                     oldNormalImage = outpostImageNormal;
-                else if (selectedStructureImage == structureStarbaseImage)
+                } else if (selectedStructureImage == structureStarbaseImage) {
                     oldNormalImage = starbaseImageNormal;
+                }
                 resetImageViewToNormal(selectedStructureImage, oldNormalImage);
                 log.debug("HUD", "Deselected old: {}", selectedStructureImage);
             }
@@ -1030,7 +1032,6 @@ public class HudComponent extends HBox {
      * Updates the building preview based on the currently selected structure.
      */
     private void updatePreview() {
-        buildingComponent.disablePreview(); // Always disable any existing preview first
 
         if (selectedStructureImage == null) {
             // No structure selected, so no preview to enable.
@@ -1048,10 +1049,20 @@ public class HudComponent extends HBox {
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
-            inGameController.activateRoadPreview();
+            // Predicate: allow preview only for roads that are adjacent to any existing road OR
+            // to any settlement/city – irrespective of owner.
+            Predicate<int[]> roadPredicate = coords -> {
+                int x = coords[0];
+                int z = coords[2];
+                int y = -x - z;        // cube coordinate
+                int side = coords[3];
+                return isRoadAdjacentToExisting(x, y, z, side);
+            };
+
+            inGameController.activateRoadPreview(roadPredicate, "build");
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
-            inGameController.activateSettlementPreview();
+            inGameController.activateSettlementPreview(null, "build");
         } else if (selectedStructureImage == structureStarbaseImage) {
             log.debug("HUD", "Enabling Starbase preview.");
             inGameController.activateCityPreview();
@@ -1061,6 +1072,127 @@ public class HudComponent extends HBox {
         // starbase icon is no longer selected.
         if (selectedStructureImage != structureStarbaseImage) {
             inGameController.deactivateCityPreview();
+        }
+    }
+
+    /**
+     * Returns {@code true} if the candidate road described by the REST coordinate tuple
+     * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a
+     * settlement / city on the board. Ownership of the neighbouring building is ignored – the
+     * method purely checks for physical adjacency.
+     */
+    private boolean isRoadAdjacentToExisting(int x, int y, int z, int side) {
+        // Build set with canonical keys of the candidate endpoints
+        java.util.Set<String> candidateEndpoints = getRoadEndpointKeys(x, z, side);
+
+        // Iterate over all placed buildings and test adjacency
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b == null) {
+                continue;
+            }
+
+            if (b.type() == BuildingEnum.ROAD) {
+                java.util.Set<String> otherEndpoints = getRoadEndpointKeys(b.x(), b.z(), b.side());
+                for (String e : otherEndpoints) {
+                    if (candidateEndpoints.contains(e)) {
+                        return true; // adjacent to another road
+                    }
+                }
+            } else { // Settlement or City
+                String vertexKey = canonicalVertexKey(b.x(), b.y(), b.z(), b.side());
+                if (candidateEndpoints.contains(vertexKey)) {
+                    return true; // adjacent to a settlement/city
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns the canonical vertex keys (x,y,z|side) for the two endpoints of the road identified
+     * by (x,z,side). Only sides 3, 7 or 11 are valid. Cube y is reconstructed from x and z.
+     */
+    private java.util.Set<String> getRoadEndpointKeys(int x, int z, int side) {
+        java.util.Set<String> set = new java.util.HashSet<>(2);
+
+        switch (Math.floorMod(side, 12)) {
+            case 3 -> {
+                // Between corners 10 and 2 (both canonical side 6)
+                int v1x = x;
+                int v1z = z - 1;
+                int v1y = -v1x - v1z;
+                int v2x = x + 1;
+                int v2z = z - 1;
+                int v2y = -v2x - v2z;
+                set.add(v1x + "," + v1y + "," + v1z + "|6");
+                set.add(v2x + "," + v2y + "," + v2z + "|6");
+            }
+            case 7 -> {
+                // Between corners 6 (side 6) and 10 (side 6)
+                int v1x = x;
+                int v1z = z;
+                int v1y = -v1x - v1z;
+                int v2x = x;
+                int v2z = z - 1;
+                int v2y = -v2x - v2z;
+                set.add(v1x + "," + v1y + "," + v1z + "|6");
+                set.add(v2x + "," + v2y + "," + v2z + "|6");
+            }
+            case 11 -> {
+                // Between corners 2 (side 6) and 6 (side 6)
+                int v1x = x + 1;
+                int v1z = z - 1;
+                int v1y = -v1x - v1z;
+                int v2x = x;
+                int v2z = z;
+                int v2y = -v2x - v2z;
+                set.add(v1x + "," + v1y + "," + v1z + "|6");
+                set.add(v2x + "," + v2y + "," + v2z + "|6");
+            }
+            default -> {
+                // invalid side – leave set empty
+            }
+        }
+        return set;
+    }
+
+    /**
+     * Converts the given vertex (x,y,z,side) into its canonical representation where side is 0 or 6
+     * so that each physical corner appears exactly once. Returns key string x,y,z|side.
+     */
+    private String canonicalVertexKey(int x, int y, int z, int side) {
+        int s = Math.floorMod(side, 12);
+        switch (s) {
+            case 0, 6 -> {
+                return x + "," + y + "," + z + "|" + s;
+            }
+            case 2 -> {
+                int nx = x + 1;
+                int nz = z - 1;
+                int ny = -nx - nz;
+                return nx + "," + ny + "," + nz + "|6";
+            }
+            case 4 -> {
+                int nx = x;
+                int nz = z + 1;
+                int ny = -nx - nz;
+                return nx + "," + ny + "," + nz + "|0";
+            }
+            case 8 -> {
+                int nx = x - 1;
+                int nz = z + 1;
+                int ny = -nx - nz;
+                return nx + "," + ny + "," + nz + "|0";
+            }
+            case 10 -> {
+                int nx = x;
+                int nz = z - 1;
+                int ny = -nx - nz;
+                return nx + "," + ny + "," + nz + "|6";
+            }
+            default -> {
+                return x + "," + y + "," + z + "|" + s; // fallback, should not occur
+            }
         }
     }
 

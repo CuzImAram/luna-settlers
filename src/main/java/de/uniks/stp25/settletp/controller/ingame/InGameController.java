@@ -5,8 +5,19 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -16,7 +27,9 @@ import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
@@ -1547,7 +1560,6 @@ public class InGameController extends SimpleController {
     }
 
 
-
     private void pauseForDiceResult() {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
@@ -1682,6 +1694,15 @@ public class InGameController extends SimpleController {
     private String currentFoundingAction = null;
 
     /**
+     * Backwards-compatibility overload without parameters. Delegates to
+     * {@link #activateRoadPreview(java.util.function.Predicate, String)} with {@code null}
+     * arguments so existing call sites keep compiling.
+     */
+    public void activateRoadPreview() {
+        activateRoadPreview(null, null);
+    }
+
+    /**
      * Holds the cube coordinates + side (int[4]) of the settlement that was just placed during the
      * founding phase.  Used to restrict the subsequent road preview to the three edges incident to
      * this particular vertex.
@@ -1692,9 +1713,9 @@ public class InGameController extends SimpleController {
      * Activates the road preview on every edge placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the controller falls back to
      * the internal validation using
-     * {@link de.uniks.stp25.settletp.services.ActiveGameService#validateRoadPlacement(int, int, int, int, de.uniks.stp25.settletp.model.enums.BuildingEnum)}.
-     * The {@code action} string is forwarded to the backend when the player actually places the
-     * road.
+     * {@link de.uniks.stp25.settletp.services.ActiveGameService#validateRoadPlacement(int, int,
+     * int, int, de.uniks.stp25.settletp.model.enums.BuildingEnum)}. The {@code action} string is
+     * forwarded to the backend when the player actually places the road.
      *
      * @param placementPredicate Optional predicate that receives the int[4] cube coordinate (x, y,
      *                           z, side) of a road and returns {@code true} if the preview should
@@ -1719,32 +1740,8 @@ public class InGameController extends SimpleController {
         if (action != null) {
             foundingMode = action.startsWith("founding");
         } else {
-            foundingMode = currentFoundingAction != null && currentFoundingAction.startsWith("founding");
-        }
-
-        /* ----------------------------------------------------------------
-         * Pre-check: is there at least one vertex where a settlement could
-         * legally be built?  Only relevant outside the founding phase – we
-         * want to suppress a road preview that would never enable a future
-         * settlement.
-         * -------------------------------------------------------------- */
-        if (!foundingMode) {
-            boolean settlementPossible = vertexComponentsByKey.values().stream().anyMatch(v -> {
-                if (!v.isEmpty()) {
-                    return false;
-                }
-                int[] d = (int[]) v.getUserData();
-                if (d == null || d.length < 4) {
-                    return false;
-                }
-                return activeGameService.validateSettlementPlacement(d[0], d[1], d[2], d[3], false);
-            });
-
-            if (!settlementPossible) {
-                log.info("Preview",
-                    "Road preview suppressed – no valid settlement position available");
-                return; // abort activation entirely
-            }
+            foundingMode =
+                currentFoundingAction != null && currentFoundingAction.startsWith("founding");
         }
 
         roadPreviewActive = true;
@@ -1808,13 +1805,13 @@ public class InGameController extends SimpleController {
                 }
             }
 
-            java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
-                de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            java.util.List<HexGridUtil.RoadKey> incident =
+                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
 
-            foundingAllowed = new java.util.HashSet<>();
-            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
-                String key = de.uniks.stp25.settletp.model.cache.ActiveGameCache.canonicalRoadKey(
-                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(), null,
+            foundingAllowed = new HashSet<>();
+            for (RoadKey rk : incident) {
+                String key = ActiveGameCache.canonicalRoadKey(
+                    new Building(rk.x(), rk.y(), rk.z(), null,
                         rk.side(), BuildingEnum.ROAD, null, null));
                 foundingAllowed.add(key);
             }
@@ -1943,15 +1940,6 @@ public class InGameController extends SimpleController {
     }
 
     /**
-     * Backwards-compatibility overload without parameters. Delegates to
-     * {@link #activateRoadPreview(java.util.function.Predicate, String)} with {@code null}
-     * arguments so existing call sites keep compiling.
-     */
-    public void activateRoadPreview() {
-        activateRoadPreview(null, null);
-    }
-
-    /**
      * Re-attaches hover handlers and preview colouring for all existing road hitboxes when a board
      * re-render has recreated the Node instances.  Does nothing if der Previewmodus nicht aktiv
      * ist.
@@ -2066,10 +2054,11 @@ public class InGameController extends SimpleController {
     /**
      * Activates the settlement preview on every vertex placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic
-     * ({@link de.uniks.stp25.settletp.services.ActiveGameService#validateSettlementPlacement(int, int, int, int, boolean)})
-     * is used instead – thereby preserving the existing behaviour.  The {@code action} string is
-     * forwarded to {@link de.uniks.stp25.settletp.services.ActiveGameService#createBuilding(String, de.uniks.stp25.settletp.model.dto.CreateBuildingDto)}
-     * once the user confirms the placement.
+     * ({@link de.uniks.stp25.settletp.services.ActiveGameService#validateSettlementPlacement(int,
+     * int, int, int, boolean)}) is used instead – thereby preserving the existing behaviour.  The
+     * {@code action} string is forwarded to
+     * {@link de.uniks.stp25.settletp.services.ActiveGameService#createBuilding(String,
+     * de.uniks.stp25.settletp.model.dto.CreateBuildingDto)} once the user confirms the placement.
      * <p>
      * The original no-argument variant of this method is kept for backwards compatibility and
      * delegates to this overload with {@code null} arguments.
@@ -2441,7 +2430,8 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, states, state -> {
-            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state, "move", move));
+            return app.initAndRender(eventMessageComponentProvider.get(),
+                Map.of("state", state, "move", move));
         });
     }
 }
