@@ -18,3 +18,10 @@
     -fx-background-radius: 5px;
     -fx-font-size: 24;
 }
+
+.event-log {
+    -fx-background-image: url("../assets/overlay/event-log.png");
+    -fx-background-size: contain;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center center;
+}

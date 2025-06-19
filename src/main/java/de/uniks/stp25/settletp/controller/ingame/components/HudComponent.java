@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
@@ -15,14 +16,17 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import io.reactivex.rxjava3.core.Scheduler;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.collections.MapChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
@@ -163,6 +167,11 @@ public class HudComponent extends HBox {
     @Param("inGameController")
     public InGameController inGameController;
 
+    private User user;
+
+    // _______ listeners _____________
+    private List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+
     // _______ State Variables _____________
     private boolean isClickable;
     private ImageView selectedStructureImage = null;
@@ -182,6 +191,7 @@ public class HudComponent extends HBox {
     public void init() {
         activeGameService.init();
         activeGameService.addDispatcher(this);
+        user = tokenProvider.getCurrentUser();
     }
 
     /**
@@ -243,29 +253,12 @@ public class HudComponent extends HBox {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-
-            // Avatar and Name update also needs to be on FX thread if newPlayer might affect it.
-            Platform.runLater(() -> {
-                User currentUserFromToken = tokenProvider.getCurrentUser();
-                if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id()
-                    .equals(newPlayer.userId())) {
-                    updateAvatarAndName(currentUserFromToken);
-                } else if (newPlayer == null) {
-                    updateAvatarAndName(null);
-                }
-            });
         });
 
         // Initial display based on the current player from the cache
         Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
         updateResourcesAndStructures(
             initialPlayer); // This will now also trigger initial tooltip styling
-
-        // Initial avatar/name update based on current token and player color
-        User initialUser = tokenProvider.getCurrentUser();
-        if (initialUser != null) {
-            updateAvatarAndName(initialUser);
-        }
     }
 
     /**
@@ -281,17 +274,6 @@ public class HudComponent extends HBox {
                 Map<Resources, Integer> newResources = player.resources();
                 Map<BuildingEnum, Integer> newBuildings = player.remainingBuildings();
 
-                resourceHeliumLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
-                resourceBiofiberLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
-                resourceCarbonfiberLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
-                resourceAlloysLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
-                resourceFoodLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
-
                 structureHyperlaneLabel.setText(
                     String.valueOf(newBuildings.getOrDefault(BuildingEnum.ROAD, 0)));
                 structureOutpostLabel.setText(
@@ -301,21 +283,24 @@ public class HudComponent extends HBox {
 
                 // Show resource change tooltips
                 if (previousResources != null) {
-                    checkAndShowChangeTooltip(resourceHeliumLabel,
-                        newResources.getOrDefault(Resources.ORE, 0),
-                        previousResources.getOrDefault(Resources.ORE, 0));
-                    checkAndShowChangeTooltip(resourceBiofiberLabel,
-                        newResources.getOrDefault(Resources.WOOL, 0),
-                        previousResources.getOrDefault(Resources.WOOL, 0));
-                    checkAndShowChangeTooltip(resourceCarbonfiberLabel,
-                        newResources.getOrDefault(Resources.LUMBER, 0),
-                        previousResources.getOrDefault(Resources.LUMBER, 0));
-                    checkAndShowChangeTooltip(resourceAlloysLabel,
-                        newResources.getOrDefault(Resources.BRICK, 0),
-                        previousResources.getOrDefault(Resources.BRICK, 0));
-                    checkAndShowChangeTooltip(resourceFoodLabel,
-                        newResources.getOrDefault(Resources.GRAIN, 0),
-                        previousResources.getOrDefault(Resources.GRAIN, 0));
+                    if (TimeDiceComponent.getClickedButton()) {
+                        TimeDiceComponent.setClickedButton(false);
+                        PauseTransition pause = new PauseTransition(
+                            Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
+                        pause.setOnFinished(event -> {
+                            toolTipResourceCheckAll(newResources);
+                            updateResources(newResources);
+                            previousResources = new HashMap<>(newResources);
+                        });
+                        pause.play();
+                    } else {
+                        updateResources(newResources);
+                        toolTipResourceCheckAll(newResources);
+                        previousResources = new HashMap<>(newResources);
+                    }
+                } else {
+                    updateResources(newResources);
+                    previousResources = new HashMap<>(newResources);
                 }
                 // Show structure change tooltips and handle deselection
                 if (previousBuildings != null) {
@@ -372,23 +357,43 @@ public class HudComponent extends HBox {
                 }
 
                 // Update previous resources and buildings
-                previousResources = new HashMap<>(newResources);
                 previousBuildings = new HashMap<>(newBuildings);
 
-            } else {
-                // Set to "0" if player or their data is null
-                resourceHeliumLabel.setText("0");
-                resourceBiofiberLabel.setText("0");
-                resourceCarbonfiberLabel.setText("0");
-                resourceAlloysLabel.setText("0");
-                resourceFoodLabel.setText("0");
-
-                structureHyperlaneLabel.setText("0");
-                structureOutpostLabel.setText("0");
-                structureStarbaseLabel.setText("0");
             }
         });
     }
+
+    private void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
+        checkAndShowChangeTooltip(resourceHeliumLabel,
+            newResources.getOrDefault(Resources.ORE, 0),
+            previousResources.getOrDefault(Resources.ORE, 0));
+        checkAndShowChangeTooltip(resourceBiofiberLabel,
+            newResources.getOrDefault(Resources.WOOL, 0),
+            previousResources.getOrDefault(Resources.WOOL, 0));
+        checkAndShowChangeTooltip(resourceCarbonfiberLabel,
+            newResources.getOrDefault(Resources.LUMBER, 0),
+            previousResources.getOrDefault(Resources.LUMBER, 0));
+        checkAndShowChangeTooltip(resourceAlloysLabel,
+            newResources.getOrDefault(Resources.BRICK, 0),
+            previousResources.getOrDefault(Resources.BRICK, 0));
+        checkAndShowChangeTooltip(resourceFoodLabel,
+            newResources.getOrDefault(Resources.GRAIN, 0),
+            previousResources.getOrDefault(Resources.GRAIN, 0));
+    }
+
+    private void updateResources(Map<Resources, Integer> newResources) {
+        resourceHeliumLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
+        resourceBiofiberLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
+        resourceCarbonfiberLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
+        resourceAlloysLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
+        resourceFoodLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
+    }
+
 
     /**
      * Checks for a change in value and shows a change tooltip if needed.
@@ -452,13 +457,21 @@ public class HudComponent extends HBox {
      */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            Platform.runLater(() -> {
-                updateAvatarAndName(newUser);
-                // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
-                // which will trigger its own listener in renderPlayerResourcesAndStructures.
-            });
+        listeners.add(change -> {
+            if (user == null || user._id() == null) {
+                return;
+            }
+            if (change.getKey().equals(user._id())) {
+                if (change.wasAdded()) {
+                    user = change.getValueAdded();
+                }
+                updateAvatarAndName(user);
+            }
         });
+
+        listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+        username.setText(user.name() != null ? user.name() : "");
+        profileImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 64, 64));
     }
 
     /**
@@ -763,11 +776,12 @@ public class HudComponent extends HBox {
     // ___ Destroy Logic ___
 
     /**
-     * Called when the component is destroyed. Disposes of any subscriptions.
+     * Called when the component is destroyed. Disposes of any subscriptions and listeners.
      */
     @OnDestroy
     public void destroy() {
         subscriber.dispose();
+        listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
     }
 
     // ___ Structure Image Hover Effects ___

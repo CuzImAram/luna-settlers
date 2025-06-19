@@ -1,7 +1,9 @@
 package de.uniks.stp25.settletp.controller;
 
 import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import java.util.List;
+import java.util.Map;
 
 public class TestConstants {
 
@@ -9,7 +11,6 @@ public class TestConstants {
     public static final User OWN_USER = new User("1", "own user", "offline", "0", "0", null);
     public static final User USER_2 = new User("2", "user 2", "offline", "0", "0", null);
     public static final User NEW_USER = new User("3", "newUser", "offline", "0", "0", null);
-    public static final Player PLAYER = new Player("42", "1", "00000", 3, null, null);
     public static final LoginResult OWN_USER_LOGIN_RESULT = new LoginResult(
             OWN_USER.createdAt(),
             OWN_USER.updatedAt(),
@@ -90,6 +91,9 @@ public class TestConstants {
             false,
         "#FF0000"
     );
+
+    public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", 3, Map.of(
+        Resources.GRAIN, 1, Resources.BRICK, 2), null);
 
     public static final Friend PENDING = new Friend(
         "0", "0", "fid1",

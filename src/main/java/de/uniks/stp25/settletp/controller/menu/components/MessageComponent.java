@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -75,6 +76,11 @@ public class MessageComponent extends HBox {
         messageText.setText(messageItem.body());
         ZonedDateTime utcTime = ZonedDateTime.parse(messageItem.createdAt());
         ZonedDateTime cestTime = utcTime.withZoneSameInstant(ZoneId.of("Europe/Berlin"));
+
+        if (messageText.getText().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher") &&
+            ZonedDateTime.now(ZoneId.of("Europe/Berlin")).withNano(0).isEqual(cestTime.withNano(0))) {
+            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound2.mp3");
+        }
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
         timeStamp.setText(cestTime.format(formatter));
