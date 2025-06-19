@@ -91,14 +91,14 @@ public class ActiveGameService {
         });
         activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
 
-            if (Objects.equals(oldValue, newValue)) {
-                System.out.println("Ignored redundant change");
+            if (Objects.equals(oldValue, newValue) || newValue.roll() == 0) {
+                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue.roll(), oldValue.roll());
                 return;
             }
 
-            System.out.println("Triggered!");
-            System.out.println("oldValue: " + oldValue);
-            System.out.println("newValue: " + newValue);
+            log.info("AGS", "Triggered!");
+            log.info("AGS", "oldValue: {}", oldValue != null ? oldValue.roll() : "null");
+            log.info("AGS", "newValue: {}", newValue.roll());
             EventUtil rollEvt = new EventUtil(
                 "dice-trigger",
                 "rollValue", newValue.roll()
