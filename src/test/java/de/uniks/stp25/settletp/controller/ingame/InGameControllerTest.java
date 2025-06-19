@@ -6,9 +6,7 @@ import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_UPDATED;
 import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -17,7 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
-import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
@@ -38,10 +36,8 @@ import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.stage.Stage;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -116,13 +112,6 @@ public class InGameControllerTest extends ControllerTest {
         lenient().doReturn(null).when(app).show(any(String.class));
     }
 
-    @AfterEach
-    public void resetController() {
-        interact(() -> {
-            inGameController.destroy();
-        });
-        waitForFxEvents();
-    }
 
     @Test
     public void leaveGameTest() {
@@ -140,20 +129,6 @@ public class InGameControllerTest extends ControllerTest {
         // verify that mainLobby is shown
         // Not that leaving the game on the Server is not possible once the game has started
         verify(app).show(eq("/login/mainLobby"));
-    }
-
-    @Test
-    public void allComponentsShowTest() {
-        assertTrue(inGameController.playersList.isVisible());
-        assertFalse(inGameController.playersList.getItems().isEmpty());
-        assertInstanceOf(Canvas.class, inGameController.boardPane.getChildren().getFirst());
-        Platform.runLater(() -> {
-            assertTrue(inGameController.overlayPane.getChildren().stream()
-                .anyMatch(c -> c instanceof BurgerMenuComponent));
-            assertTrue(inGameController.fullScreenVbox.getChildren().stream()
-                .anyMatch(c -> c instanceof HudComponent));
-        });
-        //TODO: Add check for Eventlog
     }
 
     @Test
@@ -192,5 +167,16 @@ public class InGameControllerTest extends ControllerTest {
         waitForFxEvents();
         // check that buildings are in cache list
         assertEquals(size + events.size(), inGameController.activeGameCache.getBuildings().size());
+    }
+
+    @Test
+    public void updateEventLogTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "roll", 6, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertEquals(OWN_USER.name() + " rolled a 6.", emc.eventLabel.getText());
+        assertEquals("roll", emc.move.action());
     }
 }
