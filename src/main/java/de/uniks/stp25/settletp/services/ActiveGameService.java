@@ -93,8 +93,8 @@ public class ActiveGameService {
         });
         activeGameCache.getCurrentMove().addListener((obs, oldValue, newValue )-> {
 
-            if (Objects.equals(oldValue, newValue) || newValue.roll() == 0) {
-                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue.roll(), oldValue.roll());
+            if (Objects.equals(oldValue, newValue) || newValue == null || newValue.roll() == 0) {
+                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue != null ?  newValue.roll() : null, oldValue.roll());
                 return;
             }
 
