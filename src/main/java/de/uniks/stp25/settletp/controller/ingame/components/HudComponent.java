@@ -1034,6 +1034,8 @@ public class HudComponent extends HBox {
     private void updatePreview() {
         buildingComponent.disablePreview(); // Always disable any existing preview first
 
+        deactivateAllPreviews();
+
         if (selectedStructureImage == null) {
             // No structure selected, so no preview to enable.
             // The disablePreview() call above ensures no preview is shown.
@@ -1041,12 +1043,9 @@ public class HudComponent extends HBox {
             return;
         }
 
-        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        Color tintColor =
-            (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color()
-                .isEmpty())
-                ? Color.web(currentPlayer.color())
-                : Color.DARKGRAY;
+
+        log.info("HUD", "Updating preview for selected structure: {}",
+            selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
@@ -1064,6 +1063,12 @@ public class HudComponent extends HBox {
         if (selectedStructureImage != structureStarbaseImage) {
             inGameController.deactivateCityPreview();
         }
+    }
+
+    private void deactivateAllPreviews() {
+        inGameController.deactivateRoadPreview();
+        inGameController.deactivateSettlementPreview();
+        inGameController.deactivateCityPreview();
     }
 
 

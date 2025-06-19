@@ -67,9 +67,9 @@ public class TimeDiceComponent extends VBox {
     private static final Duration COUNTDOWN_STEP_INTERVAL = MAX_SHUFFLE_INTERVAL;
     // Constant for nixie countdown step interval
     private static final Duration DURATION_ANIMATION = Duration.seconds(
-        1); // Total animation duration
+        0.2); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
-        0.4); // Interval between each nixie stopping
+        0.2); // Interval between each nixie stopping
     private static final Duration DICE_ANIMATION_COMPLETE = DURATION_ANIMATION.add(DICE_STOP.multiply(4)); // Complete animation duration
     private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3).add(DICE_ANIMATION_COMPLETE);
     private static final Duration TIME_TURN = Duration.seconds(
