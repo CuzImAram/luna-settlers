@@ -43,6 +43,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.effect.BlurType;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -51,6 +52,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 import javax.inject.Inject;
@@ -946,43 +948,67 @@ public class InGameController extends SimpleController {
                 // Draw the number token value with white fill and a thin black outline so the
                 // text remains legible on every texture.  Stroke width scales with the font size.
 
+                // Font size scales with the size of the hexagon as before, however we switch from
+                // the regular BOLD weight to EXTRA_BOLD to gain a little more thickness of the
+                // glyphs themselves.  Together with the now slightly thicker stroke (below) this
+                // improves readability, especially for the small "2" and "12" tokens that are
+                // rendered with the smallest font size.
+
                 double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
-                gc.setFont(javafx.scene.text.Font.font("Orbitron", scale));
+                // Verwende die stärkste im FontWeight-Enum verfügbare Gewichtung – BLACK – um die
+                // Ziffern noch dicker zu zeichnen.  Damit werden die Glyphen nochmals ein gutes
+                // Stück fetter als mit EXTRA_BOLD.
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
                 gc.setTextAlign(TextAlignment.CENTER);
                 gc.setTextBaseline(VPos.CENTER);
 
-                // ---------------- Drop-Shadow ------------------------------
+                /* -------------------------- Outline (gleichmäßig außen) --------------- */
+                // Wir zeichnen die Kontur als mehrfach versetzte schwarze Schrift. Dadurch liegt
+                // sie vollständig außerhalb der weißen Ziffer und besitzt rundherum die gleiche
+                // visuelle Stärke.
+
+                String numStr = String.valueOf(t.numberToken());
+
+                double outlinePx = scale * 0.06; // gewünschte Dicke der Outline in Pixeln
+                if (outlinePx < 0.8) {
+                    outlinePx = 0.8;
+                }
+
+                gc.setFill(javafx.scene.paint.Color.BLACK);
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+
+                // Uniformer Rand: Text in vielen Winkelrichtungen leicht versetzt zeichnen
+                // (radiale Sampling-Methode).  Dadurch entstehen keine ausgeprägten „Zacken“ wie
+                // bei der 8-Richtungs-Variante.
+
+                for (int deg = 0; deg < 360; deg += 15) { // 24 Samples
+                    double rad = Math.toRadians(deg);
+                    double dx = Math.cos(rad) * outlinePx;
+                    double dy = Math.sin(rad) * outlinePx;
+                    gc.fillText(numStr, cx + dx, cy + dy);
+                }
+
+                /* -------------------------- Drop-Shadow ------------------------------- */
                 DropShadow ds = new DropShadow();
 
-                double dsRadius = scale * 0.15;
-                if (dsRadius < 1.0) {
-                    dsRadius = 1.0;
+                double dsRadius = scale * 0.22;
+                if (dsRadius < 1.5) {
+                    dsRadius = 1.5;
                 }
-
                 ds.setRadius(dsRadius);
-                ds.setOffsetX(scale * 0.1);
-                ds.setOffsetY(scale * 0.1);
-                ds.setColor(javafx.scene.paint.Color.color(0, 0, 0, 0.9));
-                ds.setBlurType(javafx.scene.effect.BlurType.GAUSSIAN);
+                ds.setOffsetX(scale * 0.12);
+                ds.setOffsetY(scale * 0.12);
+                ds.setColor(Color.color(0, 0, 0, 1.0));
+                ds.setBlurType(BlurType.GAUSSIAN);
                 gc.setEffect(ds);
 
-                // White fill (shadow rendered by effect)
+                /* -------------------------- Weißer Fülltext --------------------------- */
                 gc.setFill(javafx.scene.paint.Color.WHITE);
-                gc.fillText(String.valueOf(t.numberToken()), cx, cy);
+                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+                gc.fillText(numStr, cx, cy);
 
-                // Disable effect for outline and further drawing
+                // Effekt und Strichbreite zurücksetzen
                 gc.setEffect(null);
-
-                // ---------------- Thin outline ------------------------------
-                gc.setStroke(javafx.scene.paint.Color.BLACK);
-                double lw = scale * 0.04;
-                if (lw < 0.6) {
-                    lw = 0.6;
-                }
-                gc.setLineWidth(lw);
-                gc.strokeText(String.valueOf(t.numberToken()), cx, cy);
-
-                // Reset line width for subsequent drawing operations
                 gc.setLineWidth(1.0);
             }
 
@@ -2408,7 +2434,8 @@ public class InGameController extends SimpleController {
         configureListView(
             app,
             playersList,
-            players.filtered(p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+            players.filtered(
+                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
@@ -2436,7 +2463,8 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
-            move -> app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+            move -> app.initAndRender(eventMessageComponentProvider.get(),
+                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
         );
     }
 }
