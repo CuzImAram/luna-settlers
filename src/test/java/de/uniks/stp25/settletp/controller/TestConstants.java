@@ -94,6 +94,8 @@ public class TestConstants {
 
     public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", 3, Map.of(
         Resources.GRAIN, 1, Resources.BRICK, 2), null);
+    public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
+        Resources.GRAIN, 3, Resources.BRICK, 1), null);
 
     public static final Friend PENDING = new Friend(
         "0", "0", "fid1",
