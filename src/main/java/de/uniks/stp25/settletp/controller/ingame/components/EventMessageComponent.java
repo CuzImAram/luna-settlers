@@ -60,22 +60,18 @@ public class EventMessageComponent extends VBox {
                 getResourcesSettlement(currentPlayer);
             }
             case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
-            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second Hyperlane.");
+            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second \n Hyperlane.");
             case "build" -> {
-                System.out.println("I have been called.");
 
                 if (move.building() != null) {
-                    if (move.building().equals("settlement")) {
-                        eventLabel.setText(playerName + " build an Outpost.");
-                    } else if (move.building().equals("road")) {
-                        eventLabel.setText(playerName + " build a Hyperlane.");
-                    } else if (move.building().equals("city")) {
-                        eventLabel.setText(playerName + " build a Starbase.");
+                    switch (move.building()) {
+                        case "settlement" -> eventLabel.setText(playerName + " build an Outpost.");
+                        case "road" -> eventLabel.setText(playerName + " build a Hyperlane.");
+                        case "city" -> eventLabel.setText(playerName + " build a Starbase.");
                     }
+                } else {
+                    eventLabel.setText(playerName + " ended their turn.");
                 }
-
-                eventLabel.setText(playerName + " ended their turn.");
-
             }
         }
     }
