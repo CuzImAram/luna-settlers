@@ -82,7 +82,7 @@ public class InGameController extends SimpleController {
     @FXML
     public Pane boardPane;
     @FXML
-    public ListView<Map<String, String>> eventLogListView;
+    public ListView<Move> eventLogListView;
     @FXML
     public ListView<Player> playersList;
     @FXML
@@ -1421,7 +1421,6 @@ public class InGameController extends SimpleController {
     public void init() {
         //app.stage().setMaximized(true);
         //app.stage().setFullScreen(true);
-        activeGameService.init();
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(
@@ -2040,7 +2039,7 @@ public class InGameController extends SimpleController {
         }
     }
 
-    private void deactivateRoadPreview() {
+    public void deactivateRoadPreview() {
         if (!roadPreviewActive) {
             return;
         }
@@ -2241,7 +2240,7 @@ public class InGameController extends SimpleController {
         activateSettlementPreview(null, null);
     }
 
-    private void deactivateSettlementPreview() {
+    public void deactivateSettlementPreview() {
         if (!settlementPreviewActive) {
             // even if not yet active, cancel any pending activation request
             settlementPreviewPending = false;
@@ -2409,7 +2408,7 @@ public class InGameController extends SimpleController {
         configureListView(
             app,
             playersList,
-            players,
+            players.filtered(p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
@@ -2436,9 +2435,8 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderEventLog() {
-        configureListView(app, eventLogListView, states, state -> {
-            return app.initAndRender(eventMessageComponentProvider.get(),
-                Map.of("state", state, "move", move));
-        });
+        configureListView(app, eventLogListView, activeGameCache.getMoves(),
+            move -> app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+        );
     }
 }

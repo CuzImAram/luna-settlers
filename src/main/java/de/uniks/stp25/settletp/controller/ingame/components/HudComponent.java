@@ -193,7 +193,6 @@ public class HudComponent extends HBox {
      */
     @OnInit
     public void init() {
-        activeGameService.init();
         activeGameService.addDispatcher(this);
         user = tokenProvider.getCurrentUser();
     }
@@ -294,12 +293,14 @@ public class HudComponent extends HBox {
                         pause.setOnFinished(event -> {
                             toolTipResourceCheckAll(newResources);
                             updateResources(newResources);
+                            updateTooltipStyles(player);
                             previousResources = new HashMap<>(newResources);
                         });
                         pause.play();
                     } else {
                         updateResources(newResources);
                         toolTipResourceCheckAll(newResources);
+                        updateTooltipStyles(player);
                         previousResources = new HashMap<>(newResources);
                     }
                 } else {
@@ -349,17 +350,6 @@ public class HudComponent extends HBox {
                     }
                 }
 
-                // After updating main HUD, refresh tooltip styles
-                if (outpostTooltip != null) {
-                    updateTooltipResourceStyles(outpostTooltip, player);
-                }
-                if (hyperlaneTooltip != null) {
-                    updateTooltipResourceStyles(hyperlaneTooltip, player);
-                }
-                if (starbaseTooltip != null) {
-                    updateTooltipResourceStyles(starbaseTooltip, player);
-                }
-
                 // Update previous resources and buildings
                 previousBuildings = new HashMap<>(newBuildings);
 
@@ -396,6 +386,18 @@ public class HudComponent extends HBox {
             String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
         resourceFoodLabel.setText(
             String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
+    }
+
+    private void updateTooltipStyles(Player player) {
+        if (outpostTooltip != null) {
+            updateTooltipResourceStyles(outpostTooltip, player);
+        }
+        if (hyperlaneTooltip != null) {
+            updateTooltipResourceStyles(hyperlaneTooltip, player);
+        }
+        if (starbaseTooltip != null) {
+            updateTooltipResourceStyles(starbaseTooltip, player);
+        }
     }
 
 
@@ -1036,6 +1038,8 @@ public class HudComponent extends HBox {
      */
     private void updatePreview() {
 
+        deactivateAllPreviews();
+
         if (selectedStructureImage == null) {
             // No structure selected, so no preview to enable.
             // The disablePreview() call above ensures no preview is shown.
@@ -1043,12 +1047,9 @@ public class HudComponent extends HBox {
             return;
         }
 
-        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        Color tintColor =
-            (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color()
-                .isEmpty())
-                ? Color.web(currentPlayer.color())
-                : Color.DARKGRAY;
+
+        log.info("HUD", "Updating preview for selected structure: {}",
+            selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
@@ -1109,6 +1110,11 @@ public class HudComponent extends HBox {
         }
     }
 
+    private void deactivateAllPreviews() {
+        inGameController.deactivateRoadPreview();
+        inGameController.deactivateSettlementPreview();
+        inGameController.deactivateCityPreview();
+    }
     /**
      * Returns {@code true} if the candidate road described by the REST coordinate tuple
      * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a
