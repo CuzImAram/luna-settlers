@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.mocking;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_2;
 import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
 
 import de.uniks.stp25.settletp.model.Building;
@@ -25,7 +26,7 @@ public class TestPioneersRepository implements PioneersRepository {
 
     @Override
     public Observable<List<Player>> getPlayers(String gameId) {
-        return success(List.of(PLAYER));
+        return success(List.of(PLAYER, PLAYER_2));
     }
 
     @Override
