@@ -3,20 +3,19 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
-
+import java.util.Map;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
-
-import javax.inject.Inject;
-import java.util.Map;
 
 @Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
@@ -27,11 +26,11 @@ public class EventMessageComponent extends VBox {
     String actionType;
     String playerName;
 
-    @Param("state")
-    public Map<String, String> state;
-
     @Param("move")
     public Move move;
+
+    @Param("user")
+    public User user;
 
     @Inject
     ActiveGameCache activeGameCache;
@@ -45,8 +44,8 @@ public class EventMessageComponent extends VBox {
 
     @OnRender
     public void renderEventMessage() {
-        actionType = state.get("action");
-        playerName = state.get("name");
+        actionType = move.action();
+        playerName = user.name();
 
         switch (move.action()) {
             case "founding-roll", "roll" -> eventLabel.setText(playerName + " rolled a " + move.roll() + ".");

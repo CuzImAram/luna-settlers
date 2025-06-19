@@ -5,19 +5,8 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -81,7 +70,7 @@ public class InGameController extends SimpleController {
     @FXML
     public Pane boardPane;
     @FXML
-    public ListView<Map<String, String>> eventLogListView;
+    public ListView<Move> eventLogListView;
     @FXML
     public ListView<Player> playersList;
     @FXML
@@ -1133,7 +1122,6 @@ public class InGameController extends SimpleController {
     public void init() {
         //app.stage().setMaximized(true);
         //app.stage().setFullScreen(true);
-        activeGameService.init();
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(
@@ -1736,7 +1724,7 @@ public class InGameController extends SimpleController {
         }
     }
 
-    private void deactivateRoadPreview() {
+    public void deactivateRoadPreview() {
         if (!roadPreviewActive) {
             return;
         }
@@ -1890,7 +1878,7 @@ public class InGameController extends SimpleController {
     // createSettlementHitboxes removed – the controller now relies solely on the global vertex
     // components that are created in createGlobalVertexComponents().
 
-    private void deactivateSettlementPreview() {
+    public void deactivateSettlementPreview() {
         if (!settlementPreviewActive) {
             // even if not yet active, cancel any pending activation request
             settlementPreviewPending = false;
@@ -2085,8 +2073,8 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderEventLog() {
-        configureListView(app, eventLogListView, states,
-            state -> app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state, "move", move))
+        configureListView(app, eventLogListView, activeGameCache.getMoves(),
+            move -> app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
         );
     }
 

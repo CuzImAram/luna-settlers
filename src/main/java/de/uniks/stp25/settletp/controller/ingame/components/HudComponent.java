@@ -16,14 +16,17 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import io.reactivex.rxjava3.core.Scheduler;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.collections.MapChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
@@ -164,6 +167,11 @@ public class HudComponent extends HBox {
     @Param("inGameController")
     public InGameController inGameController;
 
+    private User user;
+
+    // _______ listeners _____________
+    private List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+
     // _______ State Variables _____________
     private boolean isClickable;
     private ImageView selectedStructureImage = null;
@@ -181,8 +189,8 @@ public class HudComponent extends HBox {
      */
     @OnInit
     public void init() {
-        activeGameService.init();
         activeGameService.addDispatcher(this);
+        user = tokenProvider.getCurrentUser();
     }
 
     /**
@@ -244,29 +252,12 @@ public class HudComponent extends HBox {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-
-            // Avatar and Name update also needs to be on FX thread if newPlayer might affect it.
-            Platform.runLater(() -> {
-                User currentUserFromToken = tokenProvider.getCurrentUser();
-                if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id()
-                    .equals(newPlayer.userId())) {
-                    updateAvatarAndName(currentUserFromToken);
-                } else if (newPlayer == null) {
-                    updateAvatarAndName(null);
-                }
-            });
         });
 
         // Initial display based on the current player from the cache
         Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
         updateResourcesAndStructures(
             initialPlayer); // This will now also trigger initial tooltip styling
-
-        // Initial avatar/name update based on current token and player color
-        User initialUser = tokenProvider.getCurrentUser();
-        if (initialUser != null) {
-            updateAvatarAndName(initialUser);
-        }
     }
 
     /**
@@ -292,18 +283,20 @@ public class HudComponent extends HBox {
                 // Show resource change tooltips
                 if (previousResources != null) {
                     if (TimeDiceComponent.getClickedButton()) {
+                        TimeDiceComponent.setClickedButton(false);
                         PauseTransition pause = new PauseTransition(
                             Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
                         pause.setOnFinished(event -> {
                             toolTipResourceCheckAll(newResources);
                             updateResources(newResources);
-                            TimeDiceComponent.setClickedButton(false);
+                            updateTooltipStyles(player);
                             previousResources = new HashMap<>(newResources);
                         });
                         pause.play();
                     } else {
                         updateResources(newResources);
                         toolTipResourceCheckAll(newResources);
+                        updateTooltipStyles(player);
                         previousResources = new HashMap<>(newResources);
                     }
                 } else {
@@ -353,17 +346,6 @@ public class HudComponent extends HBox {
                     }
                 }
 
-                // After updating main HUD, refresh tooltip styles
-                if (outpostTooltip != null) {
-                    updateTooltipResourceStyles(outpostTooltip, player);
-                }
-                if (hyperlaneTooltip != null) {
-                    updateTooltipResourceStyles(hyperlaneTooltip, player);
-                }
-                if (starbaseTooltip != null) {
-                    updateTooltipResourceStyles(starbaseTooltip, player);
-                }
-
                 // Update previous resources and buildings
                 previousBuildings = new HashMap<>(newBuildings);
 
@@ -400,6 +382,18 @@ public class HudComponent extends HBox {
             String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
         resourceFoodLabel.setText(
             String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
+    }
+
+    private void updateTooltipStyles(Player player) {
+        if (outpostTooltip != null) {
+            updateTooltipResourceStyles(outpostTooltip, player);
+        }
+        if (hyperlaneTooltip != null) {
+            updateTooltipResourceStyles(hyperlaneTooltip, player);
+        }
+        if (starbaseTooltip != null) {
+            updateTooltipResourceStyles(starbaseTooltip, player);
+        }
     }
 
 
@@ -465,13 +459,21 @@ public class HudComponent extends HBox {
      */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            Platform.runLater(() -> {
-                updateAvatarAndName(newUser);
-                // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
-                // which will trigger its own listener in renderPlayerResourcesAndStructures.
-            });
+        listeners.add(change -> {
+            if (user == null || user._id() == null) {
+                return;
+            }
+            if (change.getKey().equals(user._id())) {
+                if (change.wasAdded()) {
+                    user = change.getValueAdded();
+                }
+                updateAvatarAndName(user);
+            }
         });
+
+        listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+        username.setText(user.name() != null ? user.name() : "");
+        profileImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 64, 64));
     }
 
     /**
@@ -776,11 +778,12 @@ public class HudComponent extends HBox {
     // ___ Destroy Logic ___
 
     /**
-     * Called when the component is destroyed. Disposes of any subscriptions.
+     * Called when the component is destroyed. Disposes of any subscriptions and listeners.
      */
     @OnDestroy
     public void destroy() {
         subscriber.dispose();
+        listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
     }
 
     // ___ Structure Image Hover Effects ___
@@ -1031,6 +1034,8 @@ public class HudComponent extends HBox {
     private void updatePreview() {
         buildingComponent.disablePreview(); // Always disable any existing preview first
 
+        deactivateAllPreviews();
+
         if (selectedStructureImage == null) {
             // No structure selected, so no preview to enable.
             // The disablePreview() call above ensures no preview is shown.
@@ -1038,12 +1043,9 @@ public class HudComponent extends HBox {
             return;
         }
 
-        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        Color tintColor =
-            (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color()
-                .isEmpty())
-                ? Color.web(currentPlayer.color())
-                : Color.DARKGRAY;
+
+        log.info("HUD", "Updating preview for selected structure: {}",
+            selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
@@ -1061,6 +1063,12 @@ public class HudComponent extends HBox {
         if (selectedStructureImage != structureStarbaseImage) {
             inGameController.deactivateCityPreview();
         }
+    }
+
+    private void deactivateAllPreviews() {
+        inGameController.deactivateRoadPreview();
+        inGameController.deactivateSettlementPreview();
+        inGameController.deactivateCityPreview();
     }
 
 

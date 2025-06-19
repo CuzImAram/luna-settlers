@@ -58,7 +58,7 @@ public class ActiveGameCache {
     // Always keep non-null property references so listeners can be attached safely
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
-    private final ObjectProperty<Move> move = new SimpleObjectProperty<>();
+    private final ObjectProperty<Move> currentMove = new SimpleObjectProperty<>();
     private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null);
 
     // Resource data fields
@@ -71,6 +71,7 @@ public class ActiveGameCache {
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
+    private final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
 
     // -----------------------------------------------------------------------------------------
@@ -424,28 +425,36 @@ public class ActiveGameCache {
         );
 
         subscriber.subscribe(
-            this.webSocketBus.moveEvents(
+            subscribeEvent(
+                this.webSocketBus.moveEvents(
                     moveEvent -> moveEvent.data() != null &&
-                        moveEvent.data().gameId().equals(this.gameId))
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    moveEvent -> {
-                        logger.info("AGC", "got moveEvent " + moveEvent.event());
-                        if (moveEvent.event().endsWith("created")) {
-                            this.move.set(moveEvent.data());
-                            if (moveEvent.data().roll() != 0) {
-                                this.lastRoll.set(moveEvent.data().roll());
-                                logger.info("AGC", "got lastRoll " + this.lastRoll.get());
-                            }
-                        }
-                    },
-                    throwable -> logger.error(
-                        "AGC",
-                        "Error fetching move update for game " + this.gameId,
-                        throwable
-                    )
+                        moveEvent.event().contains(this.gameId)
+                ),
+                moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
+                addEvt -> {
+                    this.currentMove.set(addEvt.data());
+                    this.moves.add(addEvt.data());
+                    System.out.println("I HAVE SET THE MOVE !!!!!");
+                },
+                updateEvt -> {
+                    moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
+                    moves.add(updateEvt.data());
+                },
+                removeEvt -> moves.removeIf(
+                    existing -> existing._id().equals(removeEvt.data()._id())),
+                error -> logger.error(
+                    "AGC",
+                    "Error fetching move update for game " + this.gameId,
+                    error
                 )
+            )
         );
+
+    }
+
+    private void setMove(Move move, ObjectProperty<Move> moveProperty) {
+        System.out.println("Setting move in ActiveGameCache: " + move);
+        moveProperty.set(move);
     }
 
     /**
@@ -576,8 +585,8 @@ public class ActiveGameCache {
      *
      * @return ObjectProperty of Move
      */
-    public ObjectProperty<Move> getMove() {
-        return move;
+    public ObjectProperty<Move> getCurrentMove() {
+        return currentMove;
     }
 
     /**
@@ -697,13 +706,14 @@ public class ActiveGameCache {
         // Reset property values but keep property instances intact
         map.set(null);
         state.set(null);
-        move.set(null);
+        currentMove.set(null);
         currentPlayer.set(null); // Clear currentPlayer on clean
 
         players.clear();
         users.clear();
         buildings.clear();
         expectedMove.clear();
+        moves.clear();
         tiles.clear();
         roadPositions.clear();
         vertexPositions.clear();
@@ -898,5 +908,9 @@ public class ActiveGameCache {
         }
 
         return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
+    }
+
+    public ObservableList<Move> getMoves() {
+        return moves;
     }
 }

@@ -119,7 +119,7 @@ public class ChatComponent extends VBox {
         Message m = evt.data();
         if (evtName.endsWith(".created")) {
             messages.add(m);
-            if(m.body().contains("Ralf Schumacher")) {
+            if(m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
                 SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound2.mp3");
             }
             // notify so new message is received
