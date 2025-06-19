@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
@@ -1028,9 +1027,17 @@ public class HudComponent extends HBox {
         updatePreview(); // Add this call
     }
 
-    private boolean hasEnoughResources(List<ResourceDetail> requiredResources) {
+    private boolean hasEnoughResourcesAndBuildings(List<ResourceDetail> requiredResources,
+        BuildingEnum buildingType) {
         Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        if (currentPlayer == null || currentPlayer.resources() == null) {
+        if (currentPlayer == null || currentPlayer.resources() == null
+            || currentPlayer.remainingBuildings() == null) {
+            return false;
+        }
+
+        if (currentPlayer.remainingBuildings().getOrDefault(buildingType, 0) <= 0) {
+            log.warn("HUD", "Not enough buildings of type {}. Required: > 0, Has: {}", buildingType,
+                currentPlayer.remainingBuildings().getOrDefault(buildingType, 0));
             return false;
         }
 
@@ -1040,7 +1047,8 @@ public class HudComponent extends HBox {
         for (ResourceDetail resourceDetail : requiredResources) {
             Resources resourceType = imageMap.get(resourceDetail.getImage());
             if (resourceType == null) {
-                log.warn("HUD", "Resource type for image not found in cache. Cannot verify resources.");
+                log.warn("HUD",
+                    "Resource type for image not found in cache. Cannot verify resources.");
                 return false; // Or handle as error
             }
 
@@ -1048,17 +1056,19 @@ public class HudComponent extends HBox {
             try {
                 requiredAmount = Integer.parseInt(resourceDetail.getLabelText());
             } catch (NumberFormatException e) {
-                log.error("HUD", "Could not parse required amount from resource detail: " + resourceDetail.getLabelText(), e);
+                log.error("HUD", "Could not parse required amount from resource detail: "
+                    + resourceDetail.getLabelText(), e);
                 return false; // Cannot verify
             }
 
             int playerAmount = playerResources.getOrDefault(resourceType, 0);
             if (playerAmount < requiredAmount) {
-                log.warn("HUD", "Not enough {}. Required: {}, Has: {}", resourceType, requiredAmount, playerAmount);
+                log.warn("HUD", "Not enough {}. Required: {}, Has: {}", resourceType,
+                    requiredAmount, playerAmount);
                 return false;
             }
         }
-        log.info("HUD", "Has enough resources");
+        log.info("HUD", "Has enough resources and buildings");
         return true;
     }
 
@@ -1082,17 +1092,20 @@ public class HudComponent extends HBox {
             selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
-            if (hasEnoughResources(activeGameCache.getHyperlaneResourcesCache())) {
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
+                BuildingEnum.ROAD)) {
                 log.info("HUD", "Enabling Hyperlane preview.");
                 inGameController.activateRoadPreview();
             }
         } else if (selectedStructureImage == structureOutpostImage) {
-            if (hasEnoughResources(activeGameCache.getOutpostResourcesCache())) {
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getOutpostResourcesCache(),
+                BuildingEnum.SETTLEMENT)) {
                 log.info("HUD", "Enabling Outpost preview.");
                 inGameController.activateSettlementPreview();
             }
         } else if (selectedStructureImage == structureStarbaseImage) {
-            if (hasEnoughResources(activeGameCache.getStarbaseResourcesCache())) {
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getStarbaseResourcesCache(),
+                BuildingEnum.CITY)) {
                 log.info("HUD", "Enabling Starbase preview.");
                 inGameController.activateCityPreview();
             }
