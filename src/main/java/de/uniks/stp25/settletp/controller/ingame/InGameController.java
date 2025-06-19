@@ -1298,8 +1298,6 @@ public class InGameController extends SimpleController {
     public Game game;
 
     ObservableList<Player> players = FXCollections.observableArrayList();
-    ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
-    Move move;
 
     @Inject
     App app;
@@ -1537,15 +1535,6 @@ public class InGameController extends SimpleController {
         deactivateSettlementPreview();
         deactivateCityPreview();
     }
-
-    @OnEvent("eventlog-update")
-    private void handleEventLogUpdate(Map<String, Object> event) {
-        move = (Move) event.get("move");
-
-        states.add(activeGameService.getGameStateLabel());
-    }
-
-
 
     private void pauseForDiceResult() {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
