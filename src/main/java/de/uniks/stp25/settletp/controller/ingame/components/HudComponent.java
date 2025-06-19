@@ -1028,6 +1028,40 @@ public class HudComponent extends HBox {
         updatePreview(); // Add this call
     }
 
+    private boolean hasEnoughResources(List<ResourceDetail> requiredResources) {
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer == null || currentPlayer.resources() == null) {
+            return false;
+        }
+
+        Map<Resources, Integer> playerResources = currentPlayer.resources();
+        Map<Image, Resources> imageMap = activeGameCache.getImageToResourceTypeMapCache();
+
+        for (ResourceDetail resourceDetail : requiredResources) {
+            Resources resourceType = imageMap.get(resourceDetail.getImage());
+            if (resourceType == null) {
+                log.warn("HUD", "Resource type for image not found in cache. Cannot verify resources.");
+                return false; // Or handle as error
+            }
+
+            int requiredAmount;
+            try {
+                requiredAmount = Integer.parseInt(resourceDetail.getLabelText());
+            } catch (NumberFormatException e) {
+                log.error("HUD", "Could not parse required amount from resource detail: " + resourceDetail.getLabelText(), e);
+                return false; // Cannot verify
+            }
+
+            int playerAmount = playerResources.getOrDefault(resourceType, 0);
+            if (playerAmount < requiredAmount) {
+                log.warn("HUD", "Not enough {}. Required: {}, Has: {}", resourceType, requiredAmount, playerAmount);
+                return false;
+            }
+        }
+        log.info("HUD", "Has enough resources");
+        return true;
+    }
+
     /**
      * Updates the building preview based on the currently selected structure.
      */
@@ -1044,18 +1078,24 @@ public class HudComponent extends HBox {
         }
 
 
-        log.info("HUD", "Updating preview for selected structure: {}",
+        log.info("HUD", "Checking preview for selected structure: {}",
             selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
-            log.debug("HUD", "Enabling Hyperlane preview.");
-            inGameController.activateRoadPreview();
+            if (hasEnoughResources(activeGameCache.getHyperlaneResourcesCache())) {
+                log.info("HUD", "Enabling Hyperlane preview.");
+                inGameController.activateRoadPreview();
+            }
         } else if (selectedStructureImage == structureOutpostImage) {
-            log.debug("HUD", "Enabling Outpost preview.");
-            inGameController.activateSettlementPreview();
+            if (hasEnoughResources(activeGameCache.getOutpostResourcesCache())) {
+                log.info("HUD", "Enabling Outpost preview.");
+                inGameController.activateSettlementPreview();
+            }
         } else if (selectedStructureImage == structureStarbaseImage) {
-            log.debug("HUD", "Enabling Starbase preview.");
-            inGameController.activateCityPreview();
+            if (hasEnoughResources(activeGameCache.getStarbaseResourcesCache())) {
+                log.info("HUD", "Enabling Starbase preview.");
+                inGameController.activateCityPreview();
+            }
         }
 
         // Ensure that a previously active city preview is disabled when the
