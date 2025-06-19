@@ -5,17 +5,8 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -78,7 +69,7 @@ public class InGameController extends SimpleController {
     @FXML
     public Pane boardPane;
     @FXML
-    public VBox eventLogBox;
+    public ListView<Map<String, String>> eventLogListView;
     @FXML
     public ListView<Player> playersList;
     @FXML
@@ -121,6 +112,8 @@ public class InGameController extends SimpleController {
     public Provider<PlayerComponent> playerComponentProvider;
     @Inject
     public Provider<TimeDiceComponent> timeDiceComponentProvider;
+    @Inject
+    public Provider<EventMessageComponent> eventMessageComponentProvider;
     @Inject
     public Provider<RoadComponent> roadProvider;
     @Inject
@@ -1305,6 +1298,8 @@ public class InGameController extends SimpleController {
     public Game game;
 
     ObservableList<Player> players = FXCollections.observableArrayList();
+    ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
+    Move move;
 
     @Inject
     App app;
@@ -1542,6 +1537,15 @@ public class InGameController extends SimpleController {
         deactivateSettlementPreview();
         deactivateCityPreview();
     }
+
+    @OnEvent("eventlog-update")
+    private void handleEventLogUpdate(Map<String, Object> event) {
+        move = (Move) event.get("move");
+
+        states.add(activeGameService.getGameStateLabel());
+    }
+
+
 
     private void pauseForDiceResult() {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
@@ -2344,5 +2348,12 @@ public class InGameController extends SimpleController {
                 return name != null ? name : "";
             })
         );
+    }
+
+    @OnRender(1)
+    public void renderEventLog() {
+        configureListView(app, eventLogListView, states, state -> {
+            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state, "move", move));
+        });
     }
 }

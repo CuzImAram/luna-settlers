@@ -1,9 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -104,6 +101,15 @@ public class ActiveGameService {
                 "rollValue", newValue.roll()
             );
             eventDispatcher.emit(rollEvt.getEvent());
+        });
+        activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
+            EventUtil moveEvent = new EventUtil(
+                    "eventlog-update",
+                    "gameId", activeGameCache.getGameId(),
+                    "move", newValue,
+                    "userId", currentUserId
+            );
+            this.eventDispatcher.emit(moveEvent.getEvent());
         });
     }
 
@@ -730,5 +736,14 @@ public class ActiveGameService {
      */
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+    }
+
+    public Player getPlayerByID(String userId) {
+        for (Player player: activeGameCache.getPlayers()) {
+            if (userId.equals(player.userId())){
+                return player;
+            }
+        }
+        return null;
     }
 }
