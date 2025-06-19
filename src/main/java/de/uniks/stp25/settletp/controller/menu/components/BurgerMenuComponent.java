@@ -368,8 +368,14 @@ public class BurgerMenuComponent extends VBox {
         // cause a NullPointerException when calling observeOn(..). Therefore we first check the
         // returned observable and only subscribe when it is not null.
         var selfStatusObservable = this.webSocketBus.userEvents(
-            userEvent -> userEvent.event().endsWith("updated")
-                && userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id()));
+            userEvent -> {
+                if (tokenProvider.getCurrentUser() != null) {
+                    return userEvent.event().endsWith("updated")
+                        && userEvent.data()._id().equals(tokenProvider.getCurrentUser()._id());
+                } else {
+                    return false;
+                }
+            });
 
         if (selfStatusObservable != null) {
             subscriber.subscribe(

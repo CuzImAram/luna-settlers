@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Message;
@@ -9,6 +8,7 @@ import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
@@ -77,7 +77,7 @@ public class ChatComponent extends VBox {
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     messages::addAll,
-                    err -> System.err.println("Error loading messages: " + err)
+                    err -> log.error("CC", "Error loading messages: " + err)
                 )
         );
         // WebSocket synchronization
@@ -119,6 +119,9 @@ public class ChatComponent extends VBox {
         Message m = evt.data();
         if (evtName.endsWith(".created")) {
             messages.add(m);
+            if(m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
+                SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound2.mp3");
+            }
             // notify so new message is received
             this.notifyForNewMessages.run();
         } else if (evtName.endsWith(".updated")) {
@@ -149,7 +152,7 @@ public class ChatComponent extends VBox {
             .subscribe(
                 sent -> {
                 },
-                err -> System.err.println("Error sending message: " + err)
+                err -> log.error("CC", "Error sending message: " + err)
             );
         subscriber.subscribe(d);
         messageField.clear();

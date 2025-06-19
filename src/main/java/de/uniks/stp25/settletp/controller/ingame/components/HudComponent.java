@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
@@ -15,14 +16,21 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
 import io.reactivex.rxjava3.core.Scheduler;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.collections.MapChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
@@ -163,6 +171,11 @@ public class HudComponent extends HBox {
     @Param("inGameController")
     public InGameController inGameController;
 
+    private User user;
+
+    // _______ listeners _____________
+    private List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+
     // _______ State Variables _____________
     private boolean isClickable;
     private ImageView selectedStructureImage = null;
@@ -181,6 +194,7 @@ public class HudComponent extends HBox {
     @OnInit
     public void init() {
         activeGameService.addDispatcher(this);
+        user = tokenProvider.getCurrentUser();
     }
 
     /**
@@ -242,29 +256,12 @@ public class HudComponent extends HBox {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-
-            // Avatar and Name update also needs to be on FX thread if newPlayer might affect it.
-            Platform.runLater(() -> {
-                User currentUserFromToken = tokenProvider.getCurrentUser();
-                if (currentUserFromToken != null && newPlayer != null && currentUserFromToken._id()
-                    .equals(newPlayer.userId())) {
-                    updateAvatarAndName(currentUserFromToken);
-                } else if (newPlayer == null) {
-                    updateAvatarAndName(null);
-                }
-            });
         });
 
         // Initial display based on the current player from the cache
         Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
         updateResourcesAndStructures(
             initialPlayer); // This will now also trigger initial tooltip styling
-
-        // Initial avatar/name update based on current token and player color
-        User initialUser = tokenProvider.getCurrentUser();
-        if (initialUser != null) {
-            updateAvatarAndName(initialUser);
-        }
     }
 
     /**
@@ -280,17 +277,6 @@ public class HudComponent extends HBox {
                 Map<Resources, Integer> newResources = player.resources();
                 Map<BuildingEnum, Integer> newBuildings = player.remainingBuildings();
 
-                resourceHeliumLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
-                resourceBiofiberLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
-                resourceCarbonfiberLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
-                resourceAlloysLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
-                resourceFoodLabel.setText(
-                    String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
-
                 structureHyperlaneLabel.setText(
                     String.valueOf(newBuildings.getOrDefault(BuildingEnum.ROAD, 0)));
                 structureOutpostLabel.setText(
@@ -300,21 +286,26 @@ public class HudComponent extends HBox {
 
                 // Show resource change tooltips
                 if (previousResources != null) {
-                    checkAndShowChangeTooltip(resourceHeliumLabel,
-                        newResources.getOrDefault(Resources.ORE, 0),
-                        previousResources.getOrDefault(Resources.ORE, 0));
-                    checkAndShowChangeTooltip(resourceBiofiberLabel,
-                        newResources.getOrDefault(Resources.WOOL, 0),
-                        previousResources.getOrDefault(Resources.WOOL, 0));
-                    checkAndShowChangeTooltip(resourceCarbonfiberLabel,
-                        newResources.getOrDefault(Resources.LUMBER, 0),
-                        previousResources.getOrDefault(Resources.LUMBER, 0));
-                    checkAndShowChangeTooltip(resourceAlloysLabel,
-                        newResources.getOrDefault(Resources.BRICK, 0),
-                        previousResources.getOrDefault(Resources.BRICK, 0));
-                    checkAndShowChangeTooltip(resourceFoodLabel,
-                        newResources.getOrDefault(Resources.GRAIN, 0),
-                        previousResources.getOrDefault(Resources.GRAIN, 0));
+                    if (TimeDiceComponent.getClickedButton()) {
+                        TimeDiceComponent.setClickedButton(false);
+                        PauseTransition pause = new PauseTransition(
+                            Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
+                        pause.setOnFinished(event -> {
+                            toolTipResourceCheckAll(newResources);
+                            updateResources(newResources);
+                            updateTooltipStyles(player);
+                            previousResources = new HashMap<>(newResources);
+                        });
+                        pause.play();
+                    } else {
+                        updateResources(newResources);
+                        toolTipResourceCheckAll(newResources);
+                        updateTooltipStyles(player);
+                        previousResources = new HashMap<>(newResources);
+                    }
+                } else {
+                    updateResources(newResources);
+                    previousResources = new HashMap<>(newResources);
                 }
                 // Show structure change tooltips and handle deselection
                 if (previousBuildings != null) {
@@ -359,35 +350,56 @@ public class HudComponent extends HBox {
                     }
                 }
 
-                // After updating main HUD, refresh tooltip styles
-                if (outpostTooltip != null) {
-                    updateTooltipResourceStyles(outpostTooltip, player);
-                }
-                if (hyperlaneTooltip != null) {
-                    updateTooltipResourceStyles(hyperlaneTooltip, player);
-                }
-                if (starbaseTooltip != null) {
-                    updateTooltipResourceStyles(starbaseTooltip, player);
-                }
-
                 // Update previous resources and buildings
-                previousResources = new HashMap<>(newResources);
                 previousBuildings = new HashMap<>(newBuildings);
 
-            } else {
-                // Set to "0" if player or their data is null
-                resourceHeliumLabel.setText("0");
-                resourceBiofiberLabel.setText("0");
-                resourceCarbonfiberLabel.setText("0");
-                resourceAlloysLabel.setText("0");
-                resourceFoodLabel.setText("0");
-
-                structureHyperlaneLabel.setText("0");
-                structureOutpostLabel.setText("0");
-                structureStarbaseLabel.setText("0");
             }
         });
     }
+
+    private void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
+        checkAndShowChangeTooltip(resourceHeliumLabel,
+            newResources.getOrDefault(Resources.ORE, 0),
+            previousResources.getOrDefault(Resources.ORE, 0));
+        checkAndShowChangeTooltip(resourceBiofiberLabel,
+            newResources.getOrDefault(Resources.WOOL, 0),
+            previousResources.getOrDefault(Resources.WOOL, 0));
+        checkAndShowChangeTooltip(resourceCarbonfiberLabel,
+            newResources.getOrDefault(Resources.LUMBER, 0),
+            previousResources.getOrDefault(Resources.LUMBER, 0));
+        checkAndShowChangeTooltip(resourceAlloysLabel,
+            newResources.getOrDefault(Resources.BRICK, 0),
+            previousResources.getOrDefault(Resources.BRICK, 0));
+        checkAndShowChangeTooltip(resourceFoodLabel,
+            newResources.getOrDefault(Resources.GRAIN, 0),
+            previousResources.getOrDefault(Resources.GRAIN, 0));
+    }
+
+    private void updateResources(Map<Resources, Integer> newResources) {
+        resourceHeliumLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
+        resourceBiofiberLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.WOOL, 0)));
+        resourceCarbonfiberLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0)));
+        resourceAlloysLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.BRICK, 0)));
+        resourceFoodLabel.setText(
+            String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0)));
+    }
+
+    private void updateTooltipStyles(Player player) {
+        if (outpostTooltip != null) {
+            updateTooltipResourceStyles(outpostTooltip, player);
+        }
+        if (hyperlaneTooltip != null) {
+            updateTooltipResourceStyles(hyperlaneTooltip, player);
+        }
+        if (starbaseTooltip != null) {
+            updateTooltipResourceStyles(starbaseTooltip, player);
+        }
+    }
+
 
     /**
      * Checks for a change in value and shows a change tooltip if needed.
@@ -451,13 +463,21 @@ public class HudComponent extends HBox {
      */
     @OnRender(1)
     public void renderAvatarAndNameHud() {
-        tokenProvider.currentUserProperty().addListener((obs, oldUser, newUser) -> {
-            Platform.runLater(() -> {
-                updateAvatarAndName(newUser);
-                // If the user logs out/in, the currentPlayer in ActiveGameCache will also update,
-                // which will trigger its own listener in renderPlayerResourcesAndStructures.
-            });
+        listeners.add(change -> {
+            if (user == null || user._id() == null) {
+                return;
+            }
+            if (change.getKey().equals(user._id())) {
+                if (change.wasAdded()) {
+                    user = change.getValueAdded();
+                }
+                updateAvatarAndName(user);
+            }
         });
+
+        listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+        username.setText(user.name() != null ? user.name() : "");
+        profileImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 64, 64));
     }
 
     /**
@@ -762,11 +782,12 @@ public class HudComponent extends HBox {
     // ___ Destroy Logic ___
 
     /**
-     * Called when the component is destroyed. Disposes of any subscriptions.
+     * Called when the component is destroyed. Disposes of any subscriptions and listeners.
      */
     @OnDestroy
     public void destroy() {
         subscriber.dispose();
+        listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
     }
 
     // ___ Structure Image Hover Effects ___
@@ -995,12 +1016,13 @@ public class HudComponent extends HBox {
             if (selectedStructureImage != null) {
                 // Determine the correct normal image for the previously selected one
                 Image oldNormalImage = null;
-                if (selectedStructureImage == structureHyperlaneImage)
+                if (selectedStructureImage == structureHyperlaneImage) {
                     oldNormalImage = hyperlaneImageNormal;
-                else if (selectedStructureImage == structureOutpostImage)
+                } else if (selectedStructureImage == structureOutpostImage) {
                     oldNormalImage = outpostImageNormal;
-                else if (selectedStructureImage == structureStarbaseImage)
+                } else if (selectedStructureImage == structureStarbaseImage) {
                     oldNormalImage = starbaseImageNormal;
+                }
                 resetImageViewToNormal(selectedStructureImage, oldNormalImage);
                 log.debug("HUD", "Deselected old: {}", selectedStructureImage);
             }
@@ -1015,7 +1037,8 @@ public class HudComponent extends HBox {
      * Updates the building preview based on the currently selected structure.
      */
     private void updatePreview() {
-        buildingComponent.disablePreview(); // Always disable any existing preview first
+
+        deactivateAllPreviews();
 
         if (selectedStructureImage == null) {
             // No structure selected, so no preview to enable.
@@ -1024,24 +1047,150 @@ public class HudComponent extends HBox {
             return;
         }
 
-        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        Color tintColor =
-            (currentPlayer != null && currentPlayer.color() != null && !currentPlayer.color()
-                .isEmpty())
-                ? Color.web(currentPlayer.color())
-                : Color.DARKGRAY;
+
+        log.info("HUD", "Updating preview for selected structure: {}",
+            selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
-            inGameController.activateRoadPreview();
+            // Predicate: allow preview only for roads that are adjacent to any existing road OR
+            // to any settlement/city – irrespective of owner.
+            Predicate<int[]> roadPredicate = coords -> {
+                int x = coords[0];
+                int z = coords[2];
+                int y = -x - z;        // cube coordinate
+                int side = coords[3];
+                return isRoadAdjacentToExisting(x, y, z, side);
+            };
+
+            inGameController.activateRoadPreview(roadPredicate, "build");
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
-            inGameController.activateSettlementPreview();
+            // Predicate for valid settlement placement: a vertex is only eligible when
+            // 1) it is connected to at least one of the current player's own roads and
+            // 2) no neighbouring vertex is already occupied by another settlement or city
+            //    – irrespective of the owner.
+
+            Predicate<int[]> settlementPredicate = coords -> {
+                if (coords == null || coords.length < 4) {
+                    return false;
+                }
+
+                int x = coords[0];
+                int y = coords[1];
+                int z = coords[2];
+                int side = coords[3];
+
+                /*
+                 * Re-use the authoritative validation logic from the ActiveGameService instead of
+                 * re-implementing the complex checks here.  Passing `false` for the founding phase
+                 * parameter ensures we enforce the regular build-phase rules which require a
+                 * connection to one of the player's own roads and maintain the distance rule to
+                 * neighbouring settlements.
+                 */
+                try {
+                    return activeGameService.validateSettlementPlacement(x, y, z, side, false);
+                } catch (Exception ex) {
+                    log.warn("Preview", "Settlement predicate validation failed: {}",
+                        ex.getMessage());
+                    return false;
+                }
+            };
+
+            inGameController.activateSettlementPreview(settlementPredicate, "build");
         } else if (selectedStructureImage == structureStarbaseImage) {
             log.debug("HUD", "Enabling Starbase preview.");
-            //inGameController.activateCityPreview();
-            //TODO: Matthias implement Starbase preview logic
+            inGameController.activateCityPreview();
         }
+
+        // Ensure that a previously active city preview is disabled when the
+        // starbase icon is no longer selected.
+        if (selectedStructureImage != structureStarbaseImage) {
+            inGameController.deactivateCityPreview();
+        }
+    }
+
+    private void deactivateAllPreviews() {
+        inGameController.deactivateRoadPreview();
+        inGameController.deactivateSettlementPreview();
+        inGameController.deactivateCityPreview();
+    }
+    /**
+     * Returns {@code true} if the candidate road described by the REST coordinate tuple
+     * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a
+     * settlement / city on the board. Ownership of the neighbouring building is ignored – the
+     * method purely checks for physical adjacency.
+     */
+    private boolean isRoadAdjacentToExisting(int x, int y, int z, int side) {
+        // candidate to test road endpoints
+        Set<RoadKey> candidate = getRoadEndpoints(new RoadKey(x, z, side));
+        String me = activeGameCache.getCurrentPlayerProperty().get().userId();
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b == null || !me.equals(b.owner())) {
+                continue;  // nur eigene Gebäude betrachten
+            }
+
+            if (b.type() == BuildingEnum.ROAD) {
+                for (RoadKey end : getRoadEndpoints(new RoadKey(b.x(), b.z(), b.side()))) {
+                    if (candidate.contains(end)) {
+                        return true;
+                    }
+                }
+            } else {
+                // building is a settlement or city
+                int by = -b.x() - b.z();
+                RoadKey vert = canonicalVertexKey(b.x(), by, b.z(), b.side());
+                if (candidate.contains(vert)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private Set<RoadKey> getRoadEndpoints(RoadKey road) {
+        Set<RoadKey> keys = new HashSet<>();
+        int q = road.x();
+        int r = road.z();
+        switch (road.side()) {
+            case 3 -> {
+                keys.add(new RoadKey(q + 1, r - 1, 6));
+                keys.add(new RoadKey(q, r + 1, 0));
+            }
+
+            case 7 -> {
+                keys.add(new RoadKey(q - 1, r + 1, 0));
+                keys.add(new RoadKey(q, r, 6));
+            }
+
+            case 11 -> {
+                keys.add(new RoadKey(q, r, 0));
+                keys.add(new RoadKey(q, r - 1, 6));
+            }
+        }
+        return keys;
+    }
+
+    //TODO: remove, because of what the fuck???
+    private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
+        int s = Math.floorMod(side, 12);
+        return switch (s) {
+            case 0 -> new RoadKey(x, y, z, 0);
+            case 6 -> new RoadKey(x, y, z, 6);
+            // … edge‐midpoints wie gehabt …
+            case 3 ->
+                // NE corner → keep on this hex as side 0
+                new RoadKey(x, y, z, 0);
+            case 7 ->
+                // SW corner → keep on this hex as side 6
+                new RoadKey(x, y, z, 6);
+            case 11 ->
+                // **NW corner → map to side 6 statt 0**
+                new RoadKey(x, y, z, 6);
+            // … rest …
+            default -> throw new IllegalArgumentException("Invalid side: " + s);
+        };
     }
 
 

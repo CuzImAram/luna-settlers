@@ -230,7 +230,7 @@ public class AvatarPickerComponent extends StackPane {
      * indicating no avatar is selected. - Updates the preview button to use the default avatar
      * image. - Closes the selection overlay by making it invisible and unmanaged in the UI.
      */
-    private void cancelSelection() {
+    public void cancelSelection() {
         onSelect.set("");
         fillPreviewButton(DEFAULT_AVATAR);
         closeOverlay();

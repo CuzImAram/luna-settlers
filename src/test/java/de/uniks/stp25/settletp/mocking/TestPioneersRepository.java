@@ -1,10 +1,11 @@
 package de.uniks.stp25.settletp.mocking;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
 import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_2;
 import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
 
 import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
@@ -20,22 +21,22 @@ public class TestPioneersRepository implements PioneersRepository {
 
     @Override
     public Observable<Map> getMap(String gameId) {
-        return success(new Map(GAME_1._id(), List.of(new Tile(0, 0, 0, TileType.DESERT, 8))));
+        return success(new Map(gameId, List.of(new Tile(0, 0, 0, TileType.DESERT, 8))));
     }
 
     @Override
     public Observable<List<Player>> getPlayers(String gameId) {
-        return success(List.of(PLAYER));
+        return success(List.of(PLAYER, PLAYER_2));
     }
 
     @Override
     public Observable<Player> getPlayer(String gameId, String userId) {
-        return null;
+        return success(PLAYER);
     }
 
     @Override
     public Observable<State> getState(String gameId) {
-        return success(new State("0", "1", null));
+        return success(new State("0", gameId, List.of(new ExpectedMove("founding-roll", List.of(PLAYER.userId())))));
     }
 
     @Override
@@ -50,6 +51,6 @@ public class TestPioneersRepository implements PioneersRepository {
 
     @Override
     public Observable<Move> move(String gameId, CreateMoveDto move) {
-        return null;
+        return success(new Move("1", "0", gameId, PLAYER.userId(), move.action(), 8, null));
     }
 }

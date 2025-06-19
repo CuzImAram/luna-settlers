@@ -255,11 +255,11 @@ public class ChatUserComponent extends AnchorPane {
                 .subscribe(
                     response -> {
                         // Handle a successful friend request
-                        System.out.println("Friend request sent successfully");
+                        log.info("CU", "Friend request sent successfully");
                     },
                     error -> {
                         // Handle error
-                        System.err.println("Error sending friend request: " + error.getMessage());
+                        log.error("CU", "Friend request failed: " + error.getMessage());
                     }
                 )
         );

@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.util;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import javafx.geometry.Point2D;
 
 /**
@@ -303,15 +304,6 @@ public class HexGridUtil {
         return (idx + 3) % 6; // rotate by 180°
     }
 
-    /**
-     * Inverse of {@link #apiSideToCornerIndex(int)}. Converts an internal corner index (0…5) to the
-     * REST-API side value (0,2,4,6,8,10).
-     */
-    public static int cornerIndexToApiSide(int cornerIdx) {
-        // Inverse of the above rotation: rotate back by 3 positions and multiply by two.
-        return ((Math.floorMod(cornerIdx, 6) + 3) % 6) * 2;
-    }
-
     /* ------------------------------------------------------------------------
      *  Convenience helpers for Catan-style vertex handling
      * --------------------------------------------------------------------- */
@@ -353,31 +345,76 @@ public class HexGridUtil {
      * cover every physical corner exactly once across the whole board.
      */
     public static java.util.List<VertexKey> enumerateAdjacentVertices(int q, int r) {
-        java.util.List<VertexKey> res = new java.util.ArrayList<>(6);
+        /*
+         * Liefert alle sechs physischen Vertexe (Ecken) der Kachel in ihrer kanonischen
+         * Repräsentation.  „Kanonisch“ bedeutet:
+         *   • Der Side-Wert ist immer 0 (12-Uhr-Ecke) oder 6 (6-Uhr-Ecke).
+         *   • Für Seiten 2,4,8,10 wird der Referenz-Hex so verschoben, dass der obige Punkt erfüllt
+         *     ist.  Dadurch existiert jede Ecke des gesamten Boards exakt einmal und die
+         *     Platzhalter-Liste kann ohne weitere Dubletten-Prüfung verwendet werden.
+         *
+         * Diese Vorgehensweise entspricht der Methode enumerateAdjacentRoads() (dort wird jede der
+         * sechs Kanten genau einmal geliefert) und behebt den bisherigen Rand-Bug: die 6-Uhr-Ecken
+         * der untersten drei Hexes – side 6 auf dem gleichen Hex – waren schlicht nicht Teil der
+         * Rückgabe­liste und erhielten deshalb keine Hitbox.
+         */
 
-        // Helper to convert axial to cube coordinates
-        java.util.function.BiFunction<Integer, Integer, VertexKey> vk0 = (qq, rr) -> {
-            int xx = qq;
-            int zz = rr;
-            int yy = -xx - zz;
-            return new VertexKey(xx, yy, zz, 0);
-        };
-        java.util.function.BiFunction<Integer, Integer, VertexKey> vk6 = (qq, rr) -> {
-            int xx = qq;
-            int zz = rr;
-            int yy = -xx - zz;
-            return new VertexKey(xx, yy, zz, 6);
-        };
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>(6);
+        java.util.List<VertexKey> result = new java.util.ArrayList<>(6);
 
-        // Sequence exactly as specified (duplicates intentionally kept)
-        res.add(vk0.apply(q, r));                // (q,r,s0)
-        res.add(vk6.apply(q + 1, r - 1));        // (q+1,r-1,s6)
-        res.add(vk0.apply(q, r + 1));            // (q,r+1,s0)
-        res.add(vk0.apply(q, r));                // duplicate as given in spec
-        res.add(vk0.apply(q - 1, r + 1));        // (q-1,r+1,s0)
-        res.add(vk6.apply(q, r - 1));            // (q,r-1,s6)
+        for (int side = 0; side < 12; side += 2) { // 0,2,4,6,8,10
+            VertexKey vk;
+            switch (side) {
+                case 0 -> {
+                    int xx = q;
+                    int zz = r;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 0);
+                }
+                case 2 -> {
+                    // obere-rechte Ecke ⇒ Nachbar (q+1,r-1)  mit side 6
+                    int xx = q + 1;
+                    int zz = r - 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 6);
+                }
+                case 4 -> {
+                    // untere-rechte Ecke ⇒ Nachbar (q, r+1)  mit side 0
+                    int xx = q;
+                    int zz = r + 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 0);
+                }
+                case 6 -> {
+                    int xx = q;
+                    int zz = r;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 6);
+                }
+                case 8 -> {
+                    // untere-linke Ecke ⇒ Nachbar (q-1, r+1)  mit side 0
+                    int xx = q - 1;
+                    int zz = r + 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 0);
+                }
+                case 10 -> {
+                    // obere-linke Ecke ⇒ Nachbar (q, r-1)  mit side 6
+                    int xx = q;
+                    int zz = r - 1;
+                    int yy = -xx - zz;
+                    vk = new VertexKey(xx, yy, zz, 6);
+                }
+                default -> throw new IllegalStateException("Unexpected side " + side);
+            }
 
-        return res;
+            String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
+            if (seen.add(key)) {
+                result.add(vk);
+            }
+        }
+
+        return result;
     }
 
     /* ------------------------------------------------------------------------
@@ -397,9 +434,26 @@ public class HexGridUtil {
             this.side = side;
         }
 
+        public RoadKey(int x, int z, int side) {
+            this(x, -x - z, z, side);
+        }
+
         @Override
         public String toString() {
-            return x + "," + y + "," + z + ",s" + side;
+            return "(" + x + "," + y + "," + z + ",s" + side + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof RoadKey roadKey)) {
+                return false;
+            }
+            return x == roadKey.x && z == roadKey.z && side == roadKey.side;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, z, side);
         }
     }
 
@@ -465,6 +519,108 @@ public class HexGridUtil {
         return res;
     }
 
+    /* ------------------------------------------------------------------------------------
+     *  Road enumeration for a given vertex (corner)
+     * ---------------------------------------------------------------------------------- */
+
+    /**
+     * Returns the three road positions (REST coordinate form) that are incident to the specified
+     * vertex (corner). The vertex must be supplied in its canonical representation where
+     * {@code side} is either {@code 0} (12-o'clock corner) or {@code 6} (6-o'clock corner). Use
+     * {@code apiSideToCornerIndex(side)} / canonical conversion helpers beforehand if you need to
+     * normalise an arbitrary side value (2,4,8,10 → 0/6).
+     * <p>
+     * The returned {@link RoadKey} tuples are identical to the ones produced by
+     * {@link #enumerateAdjacentRoads(int, int)} so they can directly be compared against existing
+     * building coordinates.  No duplicates are generated; each of the three physical edges appears
+     * exactly once.
+     * <p>
+     * Mapping (q,r correspond to cube x,z):
+     * <pre>
+     * side 0 (top corner):  [(q,r-1,s3), (q+1,r-1,s7), (q,r,s11)]
+     * side 6 (bottom corner): [(q,r+1,s11), (q-1,r+1,s3), (q,r,s7)]
+     * </pre>
+     */
+    public static List<RoadKey> enumerateRoadsAtVertex(int x, int z, int side) {
+        // Accept only canonical sides 0 or 6 (top / bottom). If different, caller must convert.
+        int canonSide = Math.floorMod(side, 12);
+        if (canonSide != 0 && canonSide != 6) {
+            throw new IllegalArgumentException(
+                "Vertex side must be canonical (0 or 6). Was " + side);
+        }
+
+        // Cube coordinate y can be derived if needed but is not required for road keys
+        java.util.List<RoadKey> roads = new java.util.ArrayList<>(3);
+
+        switch (canonSide) {
+            case 0 -> {
+                // (q,r-1,s3)
+                roads.add(new RoadKey(x, -x - (z - 1), z - 1, 3));
+                // (q+1,r-1,s7)
+                roads.add(new RoadKey(x + 1, -(x + 1) - (z - 1), z - 1, 7));
+                // (q,r,s11)
+                roads.add(new RoadKey(x, -x - z, z, 11));
+            }
+            case 6 -> {
+                // (q,r+1,s11)
+                roads.add(new RoadKey(x, -x - (z + 1), z + 1, 11));
+                // (q-1,r+1,s3)
+                roads.add(new RoadKey(x - 1, -(x - 1) - (z + 1), z + 1, 3));
+                // (q,r,s7)
+                roads.add(new RoadKey(x, -x - z, z, 7));
+            }
+        }
+
+        return roads;
+    }
+
+    /**
+     * Returns the three neighbouring vertices (distance 1) of the given vertex. The vertex must be
+     * supplied in canonical form (side 0 or 6).  The neighbours are also returned in canonical
+     * representation so the side value is either 0 or 6.
+     * <p>
+     * Game rule: A new settlement must keep a distance of at least one vertex.  Therefore a
+     * settlement is illegal if another settlement/city already occupies <em>any</em> of these
+     * neighbouring vertices.
+     */
+    public static List<VertexKey> enumerateNeighbourVertices(int x, int z, int side) {
+        int canonSide = Math.floorMod(side, 12);
+        if (canonSide != 0 && canonSide != 6) {
+            throw new IllegalArgumentException("Vertex side must be canonical (0 or 6)");
+        }
+
+        List<VertexKey> res = new java.util.ArrayList<>(3);
+        switch (canonSide) {
+            case 0 -> {
+                // neighbours: (q,r,6) same hex lower corner, (q,r-1,6) upper-left neighbour lower
+                // corner, (q+1,r-1,6) upper-right neighbour lower corner
+                int q3 = x + 1;
+                int r3 = z - 2;
+                res.add(new VertexKey(q3, -q3 - r3, r3, 6));
+                int q1 = x;
+                int r1 = z - 1;
+                res.add(new VertexKey(q1, -q1 - r1, r1, 6));
+                int q2 = x + 1;
+                int r2 = z - 1;
+                res.add(new VertexKey(q2, -q2 - r2, r2, 6));
+            }
+            case 6 -> {
+                // neighbours: (q,r,0) same hex top corner, (q,r+1,0) lower-right neighbour top
+                // corner, (q-1,r+1,0) lower-left neighbour top corner
+                int q3 = x - 1;
+                int r3 = z + 2;
+                res.add(new VertexKey(q3, -q3 - r3, r3, 0));
+                int q1 = x;
+                int r1 = z + 1;
+                res.add(new VertexKey(q1, -q1 - r1, r1, 0));
+                int q2 = x - 1;
+                int r2 = z + 1;
+                res.add(new VertexKey(q2, -q2 - r2, r2, 0));
+            }
+        }
+        return res;
+    }
+
     /**
      * Converts the REST-API side value for roads (3, 7, 11) to the internal edgeIndex (0 … 5).
      * <p>
@@ -481,28 +637,6 @@ public class HexGridUtil {
         };
     }
 
-    /* =====================================================================
-     * Vertex helpers
-     * ===================================================================== */
-
-    /**
-     * Immutable value object that represents a single corner (vertex) adjacent to a hex tile. Each
-     * corner is identified by the cube coordinates of the <em>reference</em> tile (the tile on
-     * whose circumference the corner lies) and the local {@code cornerIdx} (0‥5).  For convenience
-     * the corresponding REST-API {@code side} value (0,2,4,6,8,10) is pre-calculated and exposed
-     * via {@link #apiSide()}.
-     */
-    public record Corner(int tileX, int tileY, int tileZ, int cornerIdx, int apiSide) {
-
-        public Corner(int tileX, int tileY, int tileZ, int cornerIdx) {
-            this(tileX, tileY, tileZ, Math.floorMod(cornerIdx, 6),
-                cornerIndexToApiSide(cornerIdx));
-        }
-
-        public String asKey() {
-            return tileX + "_" + tileY + "_" + tileZ + "_" + apiSide;
-        }
-    }
 
     /**
      * Given a REST-API road side (3,7,11) and the cube coordinates of the tile that references this

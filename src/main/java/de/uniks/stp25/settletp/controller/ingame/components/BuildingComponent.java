@@ -29,10 +29,10 @@ public class BuildingComponent extends BoardElementComponent {
 
     /**
      * When set to {@code true} the component expects its layoutX / layoutY to be calculated and
-     * maintained by the surrounding {@link de.uniks.stp25.settletp.controller.ingame.InGameController}.
-     * In that mode all internal auto-relayout logic is disabled to avoid two independent
-     * positioning calculations that could diverge and cause the preview to appear a few pixels off
-     * from the final position.
+     * maintained by the surrounding
+     * {@link de.uniks.stp25.settletp.controller.ingame.InGameController}. In that mode all internal
+     * auto-relayout logic is disabled to avoid two independent positioning calculations that could
+     * diverge and cause the preview to appear a few pixels off from the final position.
      */
     private static final boolean EXTERNAL_POSITIONING = true;
 
@@ -63,6 +63,19 @@ public class BuildingComponent extends BoardElementComponent {
     private Color previewColor = Color.DARKGRAY;
     private BuildingType previewType = BuildingType.NONE;
     private boolean showHitboxOriginal = false;
+
+    // -------------------------------------------------------------------------
+    // Fields to remember the visual state that existed before a preview gets
+    // activated so the component can be restored afterwards (important for the
+    // new City-upgrade preview that is shown on top of an already built
+    // settlement).  They are populated in {@link #enablePreview(Color,
+    // BuildingType, java.util.function.Predicate)} and used in
+    // {@link #disablePreview()} as well as the hover exit handler.
+    // -------------------------------------------------------------------------
+    private BuildingType originalType = BuildingType.NONE;
+    private boolean originalShowBuilding = false;
+    private Color originalBuildingColor = Color.BEIGE;
+    private boolean originalShowHitbox = false;
 
     /**
      * Predicate that decides whether the preview should be shown for the coordinates of this
@@ -216,7 +229,8 @@ public class BuildingComponent extends BoardElementComponent {
     /**
      * Enable mouse interaction using the supplied click handler.
      */
-    public void enableInteraction(javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+    public void enableInteraction(
+        javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
         setInteractHandler(handler);
         setMouseTransparent(false);
     }
@@ -357,7 +371,8 @@ public class BuildingComponent extends BoardElementComponent {
             String txt = devText;
             if (txt == null) {
                 if (building != null) {
-                    txt = String.format("V(%d,%d) s%d", building.x(), building.z(), building.side());
+                    txt = String.format("V(%d,%d) s%d", building.x(), building.z(),
+                        building.side());
                 } else {
                     // Attempt to derive coordinates from userData (int[]{x,y,z,side}) if present
                     Object ud = getUserData();
@@ -450,19 +465,28 @@ public class BuildingComponent extends BoardElementComponent {
      * by this component.  This allows callers to filter out logically impossible placements by
      * providing their own validation logic.
      *
-     * @param color      Colour used for the preview tint (may be {@code null} for default)
-     * @param type       Building type that should be previewed (settlement, city, …)
-     * @param predicate  Predicate that receives this component's {@link #building} reference and
-     *                   returns {@code true} if the preview is allowed or {@code false} otherwise.
+     * @param color     Colour used for the preview tint (may be {@code null} for default)
+     * @param type      Building type that should be previewed (settlement, city, …)
+     * @param predicate Predicate that receives this component's {@link #building} reference and
+     *                  returns {@code true} if the preview is allowed or {@code false} otherwise.
      */
     public void enablePreview(Color color,
         BuildingType type,
         java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> predicate) {
-        log.debug("Preview", "enablePreview color {} type {} pred {}", color, type, predicate);
+        log.debug("Preview", "enablePreview color {} type {}", color, type);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
         this.previewPredicate = predicate != null ? predicate : b -> true;
+
+        // Remember current visual configuration so we can restore it once the
+        // preview ends. This is crucial for the city-upgrade preview where a
+        // preview is rendered on top of an already existing settlement.
+        this.originalType = this.type;
+        this.originalShowBuilding = this.showBuilding;
+        this.originalBuildingColor = this.buildingColor;
+        this.originalShowHitbox = this.showHitbox;
+
         attachPreviewHandlers();
         // ensure preview is rendered above existing nodes – delay move until current iteration
         // over parent children list (if any) is finished to avoid ConcurrentModificationException
@@ -484,11 +508,16 @@ public class BuildingComponent extends BoardElementComponent {
         log.debug("Preview", "disablePreview on component {}", this);
         this.previewEnabled = false;
         detachPreviewHandlers();
-        // Reset to plain hitbox state so the next preview activation works on this component.
-        this.type = BuildingType.NONE;
-        this.showBuilding = false;
-        this.showHitbox = false;
-        render();
+
+        // Restore the original visual configuration captured at the start of
+        // the preview so the component seamlessly returns to its pre-preview
+        // appearance (settlement, city or plain hitbox).
+        if (originalShowBuilding) {
+            configureAsBuilding(originalType, baseSize, originalBuildingColor);
+        } else {
+            configureAsHitbox(baseSize, originalShowHitbox);
+        }
+
         setMouseTransparent(true);
     }
 
@@ -502,13 +531,28 @@ public class BuildingComponent extends BoardElementComponent {
     private void attachPreviewHandlers() {
         if (getOnMouseEntered() == null) {
             setOnMouseEntered(e -> {
-                if (previewEnabled && (building == null || previewPredicate.test(building))) {
+                // Show a coloured building preview only if preview mode is active *and* the
+                // caller-supplied predicate approves the coordinates represented by this
+                // component.  The predicate is evaluated every time the mouse enters so that
+                // changes in the game state (e.g. a newly placed neighbouring settlement)
+                // immediately take effect without requiring a full preview refresh.
+                if (previewEnabled && (previewPredicate == null || previewPredicate.test(building))) {
                     configureAsBuilding(previewType, baseSize, previewColor);
                 }
             });
             setOnMouseExited(e -> {
                 if (previewEnabled) {
-                    configureAsHitbox(baseSize, false);
+                    // Revert to the visual state that was present before the
+                    // preview was shown.  For regular settlement previews this
+                    // means the plain hitbox; for city-upgrade previews it
+                    // restores the existing settlement graphic so the board
+                    // does not appear to "lose" the settlement when the mouse
+                    // leaves the vertex.
+                    if (originalShowBuilding) {
+                        configureAsBuilding(originalType, baseSize, originalBuildingColor);
+                    } else {
+                        configureAsHitbox(baseSize, originalShowHitbox);
+                    }
                 }
             });
         }

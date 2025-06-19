@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller;
 
 import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,10 @@ public class TestConstants {
 
     public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", 3, Map.of(
         Resources.GRAIN, 1, Resources.BRICK, 2), null);
+    public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
+        Resources.GRAIN, 3, Resources.BRICK, 1), null);
+    public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
+        Resources.GRAIN, 4, Resources.BRICK, 2), null);
 
     public static final Friend PENDING = new Friend(
         "0", "0", "fid1",
@@ -104,5 +109,14 @@ public class TestConstants {
         "c1", "u1", "f1",
         OWN_USER._id(), USER_2._id(), "accepted"
     );
+
+    public static final Building SETTLEMENT_1 = new Building(0, 0, 0, "h1", 0, BuildingEnum.SETTLEMENT, GAME_2._id(), PLAYER.userId());
+    public static final Building SETTLEMENT_2 = new Building(0, 0, 0, "h2", 2, BuildingEnum.SETTLEMENT, GAME_2._id(), PLAYER.userId());
+    public static final Building SETTLEMENT_3 = new Building(0, 0, 0, "h3", 4, BuildingEnum.SETTLEMENT, GAME_2._id(), PLAYER.userId());
+    public static final Building SETTLEMENT_4 = new Building(0, 0, 0, "h4", 6, BuildingEnum.SETTLEMENT, GAME_2._id(), PLAYER.userId());
+    public static final Building SETTLEMENT_5 = new Building(0, 0, 0, "h5", 8, BuildingEnum.SETTLEMENT, GAME_2._id(), PLAYER.userId());
+    public static final Building SETTLEMENT_6 = new Building(0, 0, 0, "h6", 10, BuildingEnum.SETTLEMENT, GAME_2._id(), PLAYER.userId());
+
+    public static final Building STREET = new Building(0, 0, 0, "2", 3, BuildingEnum.SETTLEMENT, GAME_2._id(), PLAYER.userId());
 
 }

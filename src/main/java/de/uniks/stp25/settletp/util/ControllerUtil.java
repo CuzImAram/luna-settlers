@@ -9,10 +9,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.animation.FadeTransition;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.ObservableSet;
-import javafx.collections.SetChangeListener;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -92,6 +89,21 @@ public class ControllerUtil {
     }
 
     /**
+     * This time without ListView
+     *
+     * @param app        App that destroys the node
+     * @param listView   ListView to add the Children to
+     * @param list       List of Data that is required for the Components
+     * @param createNode Function how to create the Node
+     */
+    public static <Data> void configureListView(
+            App app, ListView<Data> listView, ObservableList<Data> list,
+            Function<Data, Node> createNode
+    ) {
+        configureListView(app, listView, list, createNode,false);
+    }
+
+    /**
      * Configures a Listview to display and update the Contents of the passed list
      *
      * @param app            App that destroys the node
@@ -157,19 +169,60 @@ public class ControllerUtil {
         listView.setItems(sortedList);
     }
 
-    public static <Data> ObservableList<Data> observableSetToList(ObservableSet<Data> set) {
-        final ObservableList<Data> list = FXCollections.observableArrayList(set);
+    // TODO
+    public static <Data> void configureListView(
+            App app,
+            ListView<Data> listView,
+            ObservableList<Data> list,
+            Function<Data, Node> createNode,
+            boolean scrollToBottom
+    ) {
+        listView.setCellFactory(param -> new ListCell<>() {
+            private Node graphicNode;
+            private Data data;
+            private boolean shouldScrollToBottom = scrollToBottom;
 
-        set.addListener((SetChangeListener<Data>) change -> {
-            if (change.wasAdded()) {
-                list.add(change.getElementAdded());
+            @Override
+            protected void updateItem(Data data, boolean empty) {
+                super.updateItem(data, empty);
+
+                if (empty || data == null) {
+                    if (graphicNode != null) {
+                        app.destroy(graphicNode);
+                    }
+                    graphicNode = null;
+                    this.data = null;
+                    setGraphic(null);
+                } else {
+                    if (this.data != data) {
+                        if (graphicNode != null) {
+                            app.destroy(graphicNode);
+                        }
+                        this.data = data;
+                        graphicNode = createNode.apply(data);
+                    }
+                    setGraphic(graphicNode);
+                }
+                setPrefWidth(listView.getWidth() - 60); // Subtracting padding
+                setMaxWidth(listView.getWidth() - 60);
+                setStyle("-fx-background-color: transparent;");
             }
-            if (change.wasRemoved()) {
-                list.remove(change.getElementRemoved());
+
+            @Override
+            protected void layoutChildren() {
+                super.layoutChildren();
+
+                // If this is the last item, scroll to it after it's been laid out
+                if (shouldScrollToBottom && getIndex() == getListView().getItems().size() - 1) {
+                    shouldScrollToBottom = false;
+                    Platform.runLater(() -> getListView().scrollTo(getIndex()));
+                }
             }
         });
 
-        return list;
+        SortedList<Data> sortedList = new SortedList<>(list);
+
+        listView.setItems(sortedList);
     }
 
     public static void scrollToBottom(ListView<?> listView) {
@@ -222,20 +275,6 @@ public class ControllerUtil {
             }
         }
         return dest;
-    }
-
-    /**
-     * Darkens a hex color
-     *
-     * @param originalColor Hex color to darken
-     * @return Darker Hex color
-     */
-    public static String darkenHexColor(String originalColor) {
-        Color color = Color.web(originalColor).darker();
-        int red = (int) (color.getRed() * 255);
-        int green = (int) (color.getGreen() * 255);
-        int blue = (int) (color.getBlue() * 255);
-        return String.format("#%02X%02X%02X", red, green, blue);
     }
 
     public static void fadeInTooltip(Tooltip tooltip) {

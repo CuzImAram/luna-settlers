@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.services;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
@@ -104,6 +105,15 @@ public class ActiveGameService {
                 "rollValue", newValue.roll()
             );
             eventDispatcher.emit(rollEvt.getEvent());
+        });
+        activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
+            EventUtil moveEvent = new EventUtil(
+                "eventlog-update",
+                "gameId", activeGameCache.getGameId(),
+                "move", newValue,
+                "userId", currentUserId
+            );
+            this.eventDispatcher.emit(moveEvent.getEvent());
         });
     }
 
@@ -268,32 +278,141 @@ public class ActiveGameService {
         int side,
         BuildingEnum buildingType
     ) {
+        // -----------------------  Simplified implementation  -----------------------
+
+        // Only validate roads
         if (buildingType != BuildingEnum.ROAD) {
             return false;
         }
 
-        int q = x;
-        int r = z;
+        // ------------------------------------------------------------------
+        // 1.  Build side-agnostic coordinate sets so 0/6 difference vanishes
+        // ------------------------------------------------------------------
 
-        List<NeighborCheck> neighborChecks = List.of(
-            new NeighborCheck(q + 1, r - 1, side + 3),
-            new NeighborCheck(q + 1, r, side + 4),  // +1 r, +3 side → +1 r = (r-1)+1
-            new NeighborCheck(q + 1, r - 1, side + 4),  // reuse q+1, r-1 with +4
-            new NeighborCheck(q, r + 1, side - 3),
-            new NeighborCheck(q, r + 1, side + 8),  // -3 + 11 = +8
-            new NeighborCheck(q + 1, r, side + 4)   // r+1 -1 = r → already done above
-        );
+        java.util.Set<String> candidate = endpointCoordSet(x, z, side);
+        if (candidate.isEmpty()) {
+            return false;
+        }
 
-        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
+        String myPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
 
-        return activeGameCache.getBuildings().stream().anyMatch(building ->
-            neighborChecks.stream().anyMatch(nc ->
-                building.x() == nc.q() &&
-                    building.z() == nc.r() &&
-                    building.side() == (nc.side() % 6 + 6) % 6 && // normalize side
-                    building.owner().equals(ownPlayerId)
-            )
-        );
+        java.util.Set<String> myRoadCoords = new java.util.HashSet<>();
+        java.util.Set<String> mySettlementEdgeCoords = new java.util.HashSet<>();
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b == null || !myPlayerId.equals(b.owner())) {
+                continue;
+            }
+
+            if (b.type() == BuildingEnum.ROAD) {
+                myRoadCoords.addAll(endpointCoordSet(b.x(), b.z(), b.side()));
+            } else if (b.type() == BuildingEnum.SETTLEMENT || b.type() == BuildingEnum.CITY) {
+                // collect coordinates of all incident edges to this settlement
+                int vx = b.x();
+                int vz = b.z();
+                int vSide = Math.floorMod(b.side(), 12);
+
+                // bring vertex into canonical 0/6 side so HexGridUtil works
+                switch (vSide) {
+                    case 2 -> {
+                        vx = b.x() + 1;
+                        vz = b.z() - 1;
+                        vSide = 6;
+                    }
+                    case 4 -> {
+                        vz = b.z() + 1;
+                        vSide = 0;
+                    }
+                    case 8 -> {
+                        vx = b.x() - 1;
+                        vz = b.z() + 1;
+                        vSide = 0;
+                    }
+                    case 10 -> {
+                        vz = b.z() - 1;
+                        vSide = 6;
+                    }
+                }
+
+                for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
+                    de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz,
+                        vSide)) {
+                    mySettlementEdgeCoords.addAll(endpointCoordSet(rk.x(), rk.z(), rk.side()));
+                }
+            }
+        }
+
+        // Placement rule
+        return !java.util.Collections.disjoint(candidate, myRoadCoords)
+            || !java.util.Collections.disjoint(candidate, mySettlementEdgeCoords);
+    }
+
+    // ---------------------------------------------------------------------
+    //  Shared helper – canonical road endpoint computation (canonical side 0/6)
+    // ---------------------------------------------------------------------
+
+    public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
+        Set<String> result = new HashSet<>(2);
+        int s = Math.floorMod(side, 12);
+
+        switch (s) {
+            case 3 -> {
+                // "NE–SW" road: verbindet die NW- und NE-Ecken dieses Tiles
+                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/0);
+            }
+            case 7 -> {
+                // "NW–SE" road: verbindet die SE-Ecke dieses Tiles mit der NW-Ecke des südlichen Nachbarn
+                addEndpoint(result, x, z,     /*canonicalSide=*/6);
+                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
+            }
+            case 11 -> {
+                // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
+                addEndpoint(result, x + 0, z + 0, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z + 0, /*canonicalSide=*/0);
+            }
+            default -> {
+                // alle anderen Seiten sind in diesem Schema ungültig für Roads
+            }
+        }
+
+        log.info("Road", "Endpoints for road at ({}, {}, side={}): {}", x, z, side, result);
+        return result;
+    }
+
+    /**
+     * Convenience helper to compute y aus x,z und fügt den Schlüssel "x,y,z|canonicalSide" zur
+     * Menge hinzu.
+     */
+    private static void addEndpoint(Set<String> set, int x, int z, int canonicalSide) {
+        int y = -x - z;
+        set.add(x + "," + y + "," + z + "|" + canonicalSide);
+    }
+
+    // ---------------------------------------------------------------------
+    //  Side-agnostic helpers used exclusively by validateRoadPlacement
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns the plain cube-coordinate key “x,y,z” (no side)
+     */
+    private static String coordKey(int x, int z) {
+        int y = -x - z;
+        return x + "," + y + "," + z;
+    }
+
+    /**
+     * Endpoints of a road as coordinate keys (no side).
+     */
+    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
+        java.util.Set<String> s = new java.util.HashSet<>(2);
+        for (String k : getRoadEndpointKeys(x, z, side)) {
+            int idx = k.indexOf('|');
+            if (idx > 0) {
+                s.add(k.substring(0, idx));
+            }
+        }
+        return s;
     }
 
     public boolean validateBuildingPlacement(
@@ -335,6 +454,121 @@ public class ActiveGameService {
         }
 
         return true;
+    }
+
+    /**
+     * Validates whether a settlement (or city) can be placed at the given vertex according to the
+     * game rules.  During the founding phase only the distance rule (no adjacent settlement) is
+     * checked.  Afterwards the vertex must additionally be connected to at least one of the current
+     * player's own roads.
+     *
+     * @param x             Cube X coord
+     * @param y             Cube Y coord
+     * @param z             Cube Z coord
+     * @param side          REST side value (even) referring to the corner
+     * @param foundingPhase {@code true} if the initial setup phase is still in progress
+     * @return {@code true} if placement is legal
+     */
+    public boolean validateSettlementPlacement(
+        int x,
+        int y,
+        int z,
+        int side,
+        boolean foundingPhase
+    ) {
+        // 1) distance rule – check neighbouring vertices explicitly
+
+        // Convert to canonical vertex (side 0 or 6) for neighbour enumeration
+        int vx = x;
+        int vz = z;
+        int vSide = Math.floorMod(side, 12);
+        switch (vSide) {
+            case 2 -> {
+                vx = x + 1;
+                vz = z - 1;
+                vSide = 6;
+            }
+            case 4 -> {
+                vz = z + 1;
+                vSide = 0;
+            }
+            case 8 -> {
+                vx = x - 1;
+                vz = z + 1;
+                vSide = 0;
+            }
+            case 10 -> {
+                vz = z - 1;
+                vSide = 6;
+            }
+        }
+
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> neighbours =
+            de.uniks.stp25.settletp.util.HexGridUtil.enumerateNeighbourVertices(vx, vz, vSide);
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.SETTLEMENT && b.type() != BuildingEnum.CITY) {
+                continue;
+            }
+
+            // Canonicalise existing settlement vertex key for comparison
+            int ex = b.x();
+            int ez = b.z();
+            int eSide = Math.floorMod(b.side(), 12);
+            switch (eSide) {
+                case 2 -> {
+                    ex = b.x() + 1;
+                    ez = b.z() - 1;
+                    eSide = 6;
+                }
+                case 4 -> {
+                    ez = b.z() + 1;
+                    eSide = 0;
+                }
+                case 8 -> {
+                    ex = b.x() - 1;
+                    ez = b.z() + 1;
+                    eSide = 0;
+                }
+                case 10 -> {
+                    ez = b.z() - 1;
+                    eSide = 6;
+                }
+            }
+
+            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey nv : neighbours) {
+                if (nv.x() == ex && nv.z() == ez && nv.side() == eSide) {
+                    return false; // adjacent settlement found
+                }
+            }
+        }
+
+        if (foundingPhase) {
+            // No further conditions during setup
+            return true;
+        }
+
+        // 2) Must connect to one of the current player's own roads
+        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
+
+        // vx, vz, vSide already canonicalised earlier – reuse them
+
+        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
+            de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.ROAD || !ownPlayerId.equals(b.owner())) {
+                continue;
+            }
+            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
+                if (rk.x() == b.x() && rk.y() == b.y() && rk.z() == b.z()
+                    && rk.side() == b.side()) {
+                    return true; // connected to own road
+                }
+            }
+        }
+
+        return false;
     }
 
     // _______ Functions _____________
@@ -426,5 +660,14 @@ public class ActiveGameService {
      */
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+    }
+
+    public Player getPlayerByID(String userId) {
+        for (Player player : activeGameCache.getPlayers()) {
+            if (userId.equals(player.userId())) {
+                return player;
+            }
+        }
+        return null;
     }
 }

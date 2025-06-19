@@ -12,6 +12,8 @@ import retrofit2.HttpException;
  */
 public class ErrorHandler {
 
+    public static final AppLogger log = AppLogger.of(ErrorHandler.class);
+
     // maps http errors
     private final Map<Integer, Consumer<HttpException>> httpErrorHandlers = new HashMap<>();
     // maps another error type (like IOException, UnknownHostException)
@@ -19,7 +21,7 @@ public class ErrorHandler {
     // default error handler
     private Consumer<Throwable> defaultErrorHandler = throwable -> {
         // Default error handling
-        System.err.println("An error occurred: " + throwable.getMessage());
+        log.error("EH", "Default exception handling: " + throwable.getMessage(), throwable);
     };
 
     public static ErrorHandler create() {

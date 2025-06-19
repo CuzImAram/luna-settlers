@@ -58,7 +58,7 @@ public class ActiveGameCache {
     // Always keep non-null property references so listeners can be attached safely
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
-    private final ObjectProperty<Move> move = new SimpleObjectProperty<>();
+    private final ObjectProperty<Move> currentMove = new SimpleObjectProperty<>();
     private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null);
 
     // Resource data fields
@@ -71,6 +71,7 @@ public class ActiveGameCache {
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
+    private final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
     private final ObservableMap<String, String> gameStateLabelMap = FXCollections.observableMap(new HashMap<>());
 
@@ -426,26 +427,29 @@ public class ActiveGameCache {
         );
 
         subscriber.subscribe(
-                subscribeEvent(
-                        this.webSocketBus.moveEvents(
-                                moveEvent -> moveEvent.data() != null &&
-                                        moveEvent.event().contains(this.gameId)
-                        ),
-                        moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
-                        addEvt -> {
-                            this.move.set(addEvt.data());
-                            System.out.println("I HAVE SET THE MOVE !!!!!");
-                        },
-                        updateEvt -> {
-                        },
-                        removeEvt -> {
-                        },
-                        error -> logger.error(
-                            "AGC",
-                            "Error fetching move update for game " + this.gameId,
-                            error
-                        )
+            subscribeEvent(
+                this.webSocketBus.moveEvents(
+                    moveEvent -> moveEvent.data() != null &&
+                        moveEvent.event().contains(this.gameId)
+                ),
+                moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
+                addEvt -> {
+                    this.currentMove.set(addEvt.data());
+                    this.moves.add(addEvt.data());
+                    System.out.println("I HAVE SET THE MOVE !!!!!");
+                },
+                updateEvt -> {
+                    moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
+                    moves.add(updateEvt.data());
+                },
+                removeEvt -> moves.removeIf(
+                    existing -> existing._id().equals(removeEvt.data()._id())),
+                error -> logger.error(
+                    "AGC",
+                    "Error fetching move update for game " + this.gameId,
+                    error
                 )
+            )
         );
 
     }
@@ -583,8 +587,8 @@ public class ActiveGameCache {
      *
      * @return ObjectProperty of Move
      */
-    public ObjectProperty<Move> getMove() {
-        return move;
+    public ObjectProperty<Move> getCurrentMove() {
+        return currentMove;
     }
 
     /**
@@ -703,14 +707,18 @@ public class ActiveGameCache {
         gameId = null;
         // Reset property values but keep property instances intact
         map.set(null);
-        state.set(null);
-        move.set(null);
+        currentMove.set(null);
         currentPlayer.set(null); // Clear currentPlayer on clean
+        state.set(null);
 
         players.clear();
         users.clear();
         buildings.clear();
         expectedMove.clear();
+        moves.clear();
+        tiles.clear();
+        roadPositions.clear();
+        vertexPositions.clear();
 
         vertexPositions.clear();
         roadPositions.clear();
@@ -904,11 +912,7 @@ public class ActiveGameCache {
         return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
     }
 
-    public void setGameStateLabelMap(java.util.Map<String,String> gameStateLabelMap) {
-        this.gameStateLabelMap.putAll(gameStateLabelMap);
-    }
-
-    public ObservableMap<String, String> getGameStateLabelMap() {
-        return gameStateLabelMap;
+    public ObservableList<Move> getMoves() {
+        return moves;
     }
 }
