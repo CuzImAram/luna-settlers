@@ -2003,7 +2003,7 @@ public class InGameController extends SimpleController {
         }
     }
 
-    private void deactivateRoadPreview() {
+    public void deactivateRoadPreview() {
         if (!roadPreviewActive) {
             return;
         }
@@ -2157,7 +2157,7 @@ public class InGameController extends SimpleController {
     // createSettlementHitboxes removed – the controller now relies solely on the global vertex
     // components that are created in createGlobalVertexComponents().
 
-    private void deactivateSettlementPreview() {
+    public void deactivateSettlementPreview() {
         if (!settlementPreviewActive) {
             // even if not yet active, cancel any pending activation request
             settlementPreviewPending = false;
