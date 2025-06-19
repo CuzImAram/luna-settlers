@@ -1049,77 +1049,14 @@ public class HudComponent extends HBox {
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
-
-            //------------------------------------------------------------------
-            // Build the set of all canonical vertex keys that represent the
-            // player’s current network and, from that, the set of all roads
-            // incident to at least one of these vertices.
-            //------------------------------------------------------------------
-
-            java.util.Set<String> networkVertices = new java.util.HashSet<>();
-
-            String myUserId = tokenProvider != null && tokenProvider.getCurrentUser() != null
-                ? tokenProvider.getCurrentUser()._id()
-                : null;
-
-            for (Building b : activeGameCache.getBuildings()) {
-                if (b == null || myUserId == null || !myUserId.equals(b.owner())) {
-                    continue; // ignore buildings of other players
-                }
-
-                switch (b.type()) {
-                    case SETTLEMENT, CITY -> {
-                        // Own settlement/city – add its canonical vertex
-                        networkVertices.add(canonicalVertexKey(b.x(), b.y(), b.z(), b.side()));
-                    }
-                    case ROAD -> {
-                        // Own road – add its two endpoints
-                        networkVertices.addAll(getRoadEndpointKeys(b.x(), b.z(), b.side()));
-                    }
-                }
-            }
-
-            // Compute the set of all roads adjacent to any of the collected vertices
-            java.util.Set<String> allowedRoadKeys = new java.util.HashSet<>();
-
-            for (String vKey : networkVertices) {
-                String[] split = vKey.split("\\|");
-                if (split.length != 2) {
-                    continue;
-                }
-                String[] coords = split[0].split(",");
-                if (coords.length != 3) {
-                    continue;
-                }
-                try {
-                    int vx = Integer.parseInt(coords[0]);
-                    int vz = Integer.parseInt(coords[2]);
-                    int vSide = Integer.parseInt(split[1]);
-
-                    for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
-                        de.uniks.stp25.settletp.util.HexGridUtil
-                            .enumerateRoadsAtVertex(vx, vz, vSide)) {
-
-                        String rkCanonical = ActiveGameCache.canonicalRoadKey(
-                            new Building(rk.x(), rk.y(), rk.z(), null, rk.side(),
-                                BuildingEnum.ROAD, null, null));
-                        allowedRoadKeys.add(rkCanonical);
-                    }
-                } catch (NumberFormatException ignored) {
-                    // Malformed key – skip
-                }
-            }
-
-            // Predicate checks membership in the pre-computed allowed set
+            // Predicate: allow preview only for roads that are adjacent to any existing road OR
+            // to any settlement/city – irrespective of owner.
             Predicate<int[]> roadPredicate = coords -> {
-                int cx = coords[0];
-                int cz = coords[2];
-                int cside = coords[3];
-                int cy = -cx - cz;
-
-                String candidateKey = ActiveGameCache.canonicalRoadKey(
-                    new Building(cx, cy, cz, null, cside, BuildingEnum.ROAD, null, null));
-                return allowedRoadKeys.contains(candidateKey);
+                int x = coords[0];
+                int z = coords[2];
+                int y = -x - z;        // cube coordinate
+                int side = coords[3];
+                return isRoadAdjacentToExisting(x, y, z, side);
             };
 
             inGameController.activateRoadPreview(roadPredicate, "build");
@@ -1141,81 +1078,33 @@ public class HudComponent extends HBox {
     /**
      * Returns {@code true} if the candidate road described by the REST coordinate tuple
      * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a
-     * settlement / city that belong to the *current* player.  A road is therefore only placeable
-     * if it connects to the player's own road/settlement network.
-     *
-     * Algorithm:
-     * 1.  Collect every *vertex* that is part of the player’s current network:
-     *     • the corner on which each of the player’s settlements / cities is built.
-     *     • both end vertices of every road owned by the player.
-     * 2.  Convert the candidate road into its two canonical end-vertices.
-     * 3.  The placement is allowed if at least one of the candidate vertices occurs in the set
-     *    determined in step&nbsp;1.
-     *
-     * This fulfils the requirement that – starting at the player’s own settlements – all directly
-     * adjacent roads become buildable and that every newly built road, through its two end nodes,
-     * expands the allowed build network.
+     * settlement / city on the board. Ownership of the neighbouring building is ignored – the
+     * method purely checks for physical adjacency.
      */
     private boolean isRoadAdjacentToExisting(int x, int y, int z, int side) {
-        // Build set with canonical keys of the candidate road's endpoints
+        // Build set with canonical keys of the candidate endpoints
         java.util.Set<String> candidateEndpoints = getRoadEndpointKeys(x, z, side);
 
-        // Determine current user's id – only his/her own buildings are relevant
-        String myUserId = null;
-        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
-            myUserId = tokenProvider.getCurrentUser()._id();
-        }
-
-        if (myUserId == null) {
-            // Fallback: if we cannot determine the current player, retain the old behaviour to
-            // avoid blocking road placement completely.
-            for (Building b : activeGameCache.getBuildings()) {
-                if (b == null) {
-                    continue;
-                }
-
-                if (b.type() == BuildingEnum.ROAD) {
-                    java.util.Set<String> otherEndpoints =
-                        getRoadEndpointKeys(b.x(), b.z(), b.side());
-                    for (String e : otherEndpoints) {
-                        if (candidateEndpoints.contains(e)) {
-                            return true;
-                        }
-                    }
-                } else { // settlement / city
-                    String vertexKey = canonicalVertexKey(b.x(), b.y(), b.z(), b.side());
-                    if (candidateEndpoints.contains(vertexKey)) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        //------------------------------------------------------------------
-        // Build the vertex set of the current player’s network
-        //------------------------------------------------------------------
-        java.util.Set<String> playerVertexSet = new java.util.HashSet<>();
-
+        // Iterate over all placed buildings and test adjacency
         for (Building b : activeGameCache.getBuildings()) {
-            if (b == null || !myUserId.equals(b.owner())) {
-                continue; // skip buildings from other players
+            if (b == null) {
+                continue;
             }
 
             if (b.type() == BuildingEnum.ROAD) {
-                playerVertexSet.addAll(getRoadEndpointKeys(b.x(), b.z(), b.side()));
-            } else if (b.type() == BuildingEnum.SETTLEMENT || b.type() == BuildingEnum.CITY) {
-                playerVertexSet.add(canonicalVertexKey(b.x(), b.y(), b.z(), b.side()));
+                java.util.Set<String> otherEndpoints = getRoadEndpointKeys(b.x(), b.z(), b.side());
+                for (String e : otherEndpoints) {
+                    if (candidateEndpoints.contains(e)) {
+                        return true; // adjacent to another road
+                    }
+                }
+            } else { // Settlement or City
+                String vertexKey = canonicalVertexKey(b.x(), b.y(), b.z(), b.side());
+                if (candidateEndpoints.contains(vertexKey)) {
+                    return true; // adjacent to a settlement/city
+                }
             }
         }
-
-        // A placement is valid if at least one endpoint is part of the player's network
-        for (String endpoint : candidateEndpoints) {
-            if (playerVertexSet.contains(endpoint)) {
-                return true;
-            }
-        }
-
         return false;
     }
 
@@ -1224,47 +1113,8 @@ public class HudComponent extends HBox {
      * by (x,z,side). Only sides 3, 7 or 11 are valid. Cube y is reconstructed from x and z.
      */
     private java.util.Set<String> getRoadEndpointKeys(int x, int z, int side) {
-        java.util.Set<String> set = new java.util.HashSet<>(2);
-
-        switch (Math.floorMod(side, 12)) {
-            case 3 -> {
-                // Between corners 10 and 2 (both canonical side 6)
-                int v1x = x;
-                int v1z = z - 1;
-                int v1y = -v1x - v1z;
-                int v2x = x + 1;
-                int v2z = z - 1;
-                int v2y = -v2x - v2z;
-                set.add(v1x + "," + v1y + "," + v1z + "|6");
-                set.add(v2x + "," + v2y + "," + v2z + "|6");
-            }
-            case 7 -> {
-                // Between corners 6 (side 6) and 10 (side 6)
-                int v1x = x;
-                int v1z = z;
-                int v1y = -v1x - v1z;
-                int v2x = x;
-                int v2z = z - 1;
-                int v2y = -v2x - v2z;
-                set.add(v1x + "," + v1y + "," + v1z + "|6");
-                set.add(v2x + "," + v2y + "," + v2z + "|6");
-            }
-            case 11 -> {
-                // Between corners 2 (side 6) and 6 (side 6)
-                int v1x = x + 1;
-                int v1z = z - 1;
-                int v1y = -v1x - v1z;
-                int v2x = x;
-                int v2z = z;
-                int v2y = -v2x - v2z;
-                set.add(v1x + "," + v1y + "," + v1z + "|6");
-                set.add(v2x + "," + v2y + "," + v2z + "|6");
-            }
-            default -> {
-                // invalid side – leave set empty
-            }
-        }
-        return set;
+        // Delegate to the canonical implementation in ActiveGameService so the logic is shared
+        return de.uniks.stp25.settletp.services.ActiveGameService.getRoadEndpointKeys(x, z, side);
     }
 
     /**
