@@ -69,7 +69,7 @@ public class InGameController extends SimpleController {
     @FXML
     public Pane boardPane;
     @FXML
-    public ListView<Map<String, String>> eventLogListView;
+    public ListView<Move> eventLogListView;
     @FXML
     public ListView<Player> playersList;
     @FXML
@@ -2352,8 +2352,8 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderEventLog() {
-        configureListView(app, eventLogListView, states, state -> {
-            return app.initAndRender(eventMessageComponentProvider.get(), Map.of("state", state, "move", move));
-        });
+        configureListView(app, eventLogListView, activeGameCache.getMoves(),
+            move -> app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+        );
     }
 }

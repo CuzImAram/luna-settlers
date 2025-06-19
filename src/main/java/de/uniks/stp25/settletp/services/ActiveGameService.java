@@ -19,7 +19,6 @@ import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
@@ -86,7 +85,7 @@ public class ActiveGameService {
                 }
             }
         });
-        activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
+        activeGameCache.getCurrentMove().addListener((obs, oldValue, newValue )-> {
 
             if (Objects.equals(oldValue, newValue) || newValue.roll() == 0) {
                 log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue.roll(), oldValue.roll());
@@ -102,7 +101,7 @@ public class ActiveGameService {
             );
             eventDispatcher.emit(rollEvt.getEvent());
         });
-        activeGameCache.getMove().addListener((observable, oldValue, newValue) -> {
+        activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
             EventUtil moveEvent = new EventUtil(
                     "eventlog-update",
                     "gameId", activeGameCache.getGameId(),
