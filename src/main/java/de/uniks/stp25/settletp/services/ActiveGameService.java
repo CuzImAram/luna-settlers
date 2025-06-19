@@ -285,49 +285,38 @@ public class ActiveGameService {
             return false;
         }
 
-        // Compute canonical endpoint set (two elements, always "x,y,z|6") for candidate
-        java.util.Set<String> candidate = getRoadEndpointKeys(x, z, side);
+        // ------------------------------------------------------------------
+        // 1.  Build side-agnostic coordinate sets so 0/6 difference vanishes
+        // ------------------------------------------------------------------
+
+        java.util.Set<String> candidate = endpointCoordSet(x, z, side);
         if (candidate.isEmpty()) {
-            return false; // invalid side (not 3,7,11)
+            return false;
         }
 
-        // Current player id – ignore foreign pieces
         String myPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
 
-        java.util.Set<String> mine = new java.util.HashSet<>();
-        java.util.Set<String> mySettlements = new java.util.HashSet<>();
+        java.util.Set<String> myRoadCoords = new java.util.HashSet<>();
+        java.util.Set<String> mySettlementCoords = new java.util.HashSet<>();
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b == null || !myPlayerId.equals(b.owner())) {
-                continue; // skip buildings from other players
+                continue;
             }
 
             if (b.type() == BuildingEnum.ROAD) {
-                mine.addAll(getRoadEndpointKeys(b.x(), b.z(), b.side()));
+                myRoadCoords.addAll(endpointCoordSet(b.x(), b.z(), b.side()));
             } else if (b.type() == BuildingEnum.SETTLEMENT || b.type() == BuildingEnum.CITY) {
-                String key = canonicalVertexKey(b.x(), b.y(), b.z(), b.side());
-                if (!key.isEmpty()) {
-                    mySettlements.add(key);
+                String vKey = vertexCoordKey(b.x(), b.z(), b.side());
+                if (!vKey.isEmpty()) {
+                    mySettlementCoords.add(vKey);
                 }
             }
         }
 
-        // A road can be placed if it shares at least one endpoint with an own road OR settlement
-        if (!java.util.Collections.disjoint(candidate, mine)) {
-            return true;
-        }
-        if (!java.util.Collections.disjoint(candidate, mySettlements)) {
-            return true;
-        }
-
-        /* ---------------------------------------------------------------
-         *  Fallback for settlement adjacency: enumerate all edges that
-         *  touch each own settlement/city and allow the candidate if it
-         *  equals one of them.  This is required because a physical
-         *  corner can be referenced by both canonical sides 0 and 6 –
-         *  the simple key-intersection above fails when the settlement is
-         *  stored as side 0 while the road endpoint key uses side 6.
-         * --------------------------------------------------------------- */
+        // Placement rule
+        return !java.util.Collections.disjoint(candidate, myRoadCoords)
+            || !java.util.Collections.disjoint(candidate, mySettlementCoords);
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b == null || !myPlayerId.equals(b.owner())) {
@@ -377,7 +366,7 @@ public class ActiveGameService {
     }
 
     // ---------------------------------------------------------------------
-    //  Shared helper – canonical road endpoint computation (always side 6)
+    //  Shared helper – canonical road endpoint computation (canonical side 0/6)
     // ---------------------------------------------------------------------
 
     /**
@@ -391,19 +380,19 @@ public class ActiveGameService {
         int s = Math.floorMod(side, 12);
         switch (s) {
             case 3 -> {
-                // Endpoints: (x, z-1) and (x+1, z-1) – both mapped to canonical side 6
-                addEndpoint(result, x, z - 1);
-                addEndpoint(result, x + 1, z - 1);
+                // (x,z−1) |6   and  (x+1,z−1)|0
+                addEndpoint(result, x, z - 1, 6);
+                addEndpoint(result, x + 1, z - 1, 0);
             }
             case 7 -> {
-                // Endpoints: (x, z) and (x, z-1)
-                addEndpoint(result, x, z);
-                addEndpoint(result, x, z - 1);
+                // (x,z)|6   and (x,z−1)|0
+                addEndpoint(result, x, z, 6);
+                addEndpoint(result, x, z - 1, 0);
             }
             case 11 -> {
-                // Endpoints: (x+1, z-1) and (x, z)
-                addEndpoint(result, x + 1, z - 1);
-                addEndpoint(result, x, z);
+                // (x+1,z−1)|6   and (x,z)|0
+                addEndpoint(result, x + 1, z - 1, 6);
+                addEndpoint(result, x, z, 0);
             }
             default -> {
                 // invalid side – return empty set
@@ -412,10 +401,10 @@ public class ActiveGameService {
         return result;
     }
 
-    /** Convenience helper to compute y and append canonical key with side 6. */
-    private static void addEndpoint(java.util.Set<String> set, int x, int z) {
+    /** Convenience helper to compute y and append canonical key with given canonical side (0/6). */
+    private static void addEndpoint(java.util.Set<String> set, int x, int z, int side) {
         int y = -x - z;
-        set.add(x + "," + y + "," + z + "|6");
+        set.add(x + "," + y + "," + z + "|" + side);
     }
 
     /**
@@ -456,6 +445,56 @@ public class ActiveGameService {
                 return ""; // should not happen
             }
         }
+    }
+
+    // ---------------------------------------------------------------------
+    //  Side-agnostic helpers used exclusively by validateRoadPlacement
+    // ---------------------------------------------------------------------
+
+    /** Returns the plain cube-coordinate key “x,y,z” (no side) */
+    private static String coordKey(int x, int z) {
+        int y = -x - z;
+        return x + "," + y + "," + z;
+    }
+
+    /** Converts a settlement/city vertex into its unique coordinate key (no side). */
+    private static String vertexCoordKey(int x, int z, int side) {
+        int s = Math.floorMod(side, 12);
+        switch (s) {
+            case 6 -> {
+                return coordKey(x, z);
+            }
+            case 0 -> {
+                return coordKey(x, z - 1);
+            }
+            case 2 -> {
+                return coordKey(x + 1, z - 1);
+            }
+            case 4 -> {
+                return coordKey(x, z + 1);
+            }
+            case 8 -> {
+                return coordKey(x - 1, z + 1);
+            }
+            case 10 -> {
+                return coordKey(x, z - 1);
+            }
+            default -> {
+                return "";
+            }
+        }
+    }
+
+    /** Endpoints of a road as coordinate keys (no side). */
+    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
+        java.util.Set<String> s = new java.util.HashSet<>(2);
+        for (String k : getRoadEndpointKeys(x, z, side)) {
+            int idx = k.indexOf('|');
+            if (idx > 0) {
+                s.add(k.substring(0, idx));
+            }
+        }
+        return s;
     }
 
     public boolean validateBuildingPlacement(

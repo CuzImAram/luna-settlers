@@ -1113,7 +1113,7 @@ public class HudComponent extends HBox {
      * by (x,z,side). Only sides 3, 7 or 11 are valid. Cube y is reconstructed from x and z.
      */
     private java.util.Set<String> getRoadEndpointKeys(int x, int z, int side) {
-        // Delegate to the canonical implementation in ActiveGameService so the logic is shared
+        // Delegate to the shared implementation in ActiveGameService
         return de.uniks.stp25.settletp.services.ActiveGameService.getRoadEndpointKeys(x, z, side);
     }
 
