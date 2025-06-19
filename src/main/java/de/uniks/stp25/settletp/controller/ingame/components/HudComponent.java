@@ -1065,7 +1065,38 @@ public class HudComponent extends HBox {
             inGameController.activateRoadPreview(roadPredicate, "build");
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
-            inGameController.activateSettlementPreview(null, "build");
+            // Predicate for valid settlement placement: a vertex is only eligible when
+            // 1) it is connected to at least one of the current player's own roads and
+            // 2) no neighbouring vertex is already occupied by another settlement or city
+            //    – irrespective of the owner.
+
+            Predicate<int[]> settlementPredicate = coords -> {
+                if (coords == null || coords.length < 4) {
+                    return false;
+                }
+
+                int x = coords[0];
+                int y = coords[1];
+                int z = coords[2];
+                int side = coords[3];
+
+                /*
+                 * Re-use the authoritative validation logic from the ActiveGameService instead of
+                 * re-implementing the complex checks here.  Passing `false` for the founding phase
+                 * parameter ensures we enforce the regular build-phase rules which require a
+                 * connection to one of the player's own roads and maintain the distance rule to
+                 * neighbouring settlements.
+                 */
+                try {
+                    return activeGameService.validateSettlementPlacement(x, y, z, side, false);
+                } catch (Exception ex) {
+                    log.warn("Preview", "Settlement predicate validation failed: {}",
+                        ex.getMessage());
+                    return false;
+                }
+            };
+
+            inGameController.activateSettlementPreview(settlementPredicate, "build");
         } else if (selectedStructureImage == structureStarbaseImage) {
             log.debug("HUD", "Enabling Starbase preview.");
             inGameController.activateCityPreview();
