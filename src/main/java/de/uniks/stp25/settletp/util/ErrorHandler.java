@@ -21,7 +21,7 @@ public class ErrorHandler {
     // default error handler
     private Consumer<Throwable> defaultErrorHandler = throwable -> {
         // Default error handling
-        log.error("EH", "Default exception handling: " + throwable.getMessage());
+        log.error("EH", "Default exception handling: " + throwable.getMessage(), throwable);
     };
 
     public static ErrorHandler create() {
