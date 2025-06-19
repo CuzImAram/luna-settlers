@@ -446,6 +446,9 @@ public class InGameController extends SimpleController {
             Building b = placed.get(key);
             if (b == null) {
                 // Decide dynamically, depending on current preview mode and rule validation.
+                // Reset potential stale reference so upgrade preview logic relies on fresh data.
+                bc.building = null;
+
                 boolean foundingMode = currentFoundingAction != null &&
                     currentFoundingAction.startsWith("founding");
 
@@ -505,6 +508,10 @@ public class InGameController extends SimpleController {
                     bc.disableInteraction();
                 }
             } else {
+                // Store model reference so other features (e.g. city-upgrade preview) can
+                // reliably determine which settlement is located at this placeholder.
+                bc.building = b;
+
                 de.uniks.stp25.settletp.model.enums.BuildingType bt =
                     (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
                 javafx.scene.paint.Color col = ownerColors.getOrDefault(b.owner(),
