@@ -140,6 +140,46 @@ public class GameLobbyController extends SimpleController {
         toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
         //app.stage().setMaximized(true);
+
+        /*
+         * ColorPicker customisation -------------------------------------------------------
+         * Remove the default “Custom Color …” hyperlink from the ColorPicker popup so that
+         * users can **only** choose from the predefined palette.  We hide the node right
+         * after the popup becomes visible.
+         */
+        /*
+         * Entferne (deaktiviere) “Benutzerdefinierte Farbe …” Link --------------------------------
+         * Rein mit CSS (opacity 0) lassen wir das Element zwar sichtbar, aber die Benutzer können
+         * immer noch darauf klicken, weil die Klick-Fläche erhalten bleibt.  Deshalb wird der Link
+         * hier zusätzlich programmatisch deaktiviert.  Dadurch bleibt das Layout stabil und – im
+         * Gegensatz zum früheren Ansatz, das Element ganz zu entfernen – tritt der Doppel-Klick
+         * Effekt nicht mehr auf.
+         */
+        if (colorPicker != null) {
+            // Keine manuelle Toggle-Logik – Standardverhalten bleibt erhalten.
+
+            colorPicker.showingProperty().addListener((obs, wasShowing, isShowing) -> {
+                if (isShowing) {
+                    javafx.application.Platform.runLater(() -> {
+                        for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
+                            if (window instanceof javafx.stage.PopupWindow popup) {
+                                if (popup.getScene() != null && popup.getScene().getRoot() != null &&
+                                    popup.getScene().getRoot().lookup(".color-palette") != null) {
+
+                                    popup.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
+                                        if (node instanceof javafx.scene.control.Hyperlink hl) {
+                                            hl.setOpacity(0);
+                                            hl.setFocusTraversable(false);
+                                            hl.setOnAction(ev -> ev.consume());
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        }
     }
 
     @OnInit

@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -19,7 +18,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
 import java.util.Set;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
@@ -29,6 +27,7 @@ import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameService {
+
     // TODO: AGS und AGC auf Race conditions prüfen und mögliche Flags setzen
     // TODO: Testen der Validierung von Gebäude- und Straßenplatzierungen -> warten auf Map fixes
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
@@ -36,7 +35,7 @@ public class ActiveGameService {
     @Inject
     ActiveGameCache activeGameCache;
     @Inject
-    PioneersService pioneersService;
+    public PioneersService pioneersService;
     @Inject
     TokenProvider tokenProvider;
     @Inject
@@ -91,10 +90,11 @@ public class ActiveGameService {
                 }
             }
         });
-        activeGameCache.getCurrentMove().addListener((obs, oldValue, newValue )-> {
+        activeGameCache.getCurrentMove().addListener((obs, oldValue, newValue) -> {
 
             if (Objects.equals(oldValue, newValue) || newValue == null || newValue.roll() == 0) {
-                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue != null ?  newValue.roll() : null, oldValue.roll());
+                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}",
+                    newValue != null ? newValue.roll() : null, oldValue.roll());
                 return;
             }
 
@@ -177,7 +177,7 @@ public class ActiveGameService {
     private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
         EventUtil event = new EventUtil(
             actionEvt,
-                "expectedMove", expectedMove
+            "expectedMove", expectedMove
         );
         this.eventDispatcher.emit(event.getEvent());
     }
@@ -661,6 +661,7 @@ public class ActiveGameService {
      */
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+        this.subscriber.dispose();
     }
 
     public Player getPlayerByID(String userId) {
