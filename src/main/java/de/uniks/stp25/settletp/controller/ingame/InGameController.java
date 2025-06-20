@@ -2203,6 +2203,7 @@ public class InGameController extends SimpleController {
     public void destroy() {
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.clean();
+        activeGameService.clean();
         boardPane.getChildren().clear();
         this.players.clear();
         this.subscriber.dispose();
