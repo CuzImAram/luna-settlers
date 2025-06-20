@@ -8,11 +8,15 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import java.util.Map;
+
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
+
+import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -50,14 +54,18 @@ public class EventMessageComponent extends VBox {
         System.out.println("This action: " + move.action());
 
         switch (move.action()) {
-            case "roll" -> eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
+            case "roll" -> {
+                double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+                PauseTransition pause = new PauseTransition(Duration.millis(delay));
+                pause.setOnFinished(event -> {
+                    eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
+                });
+                pause.play();
+            }
             case "founding-roll" -> eventLabel.setText("Founding: " + playerName + " rolled a " + move.roll() + ".");
             case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
             case "founding-settlement-2" -> {
-                State currentGameState = activeGameCache.getState().get();
-                String currentPlayerID = currentGameState.expectedMoves().getFirst().players().getFirst();
-                Player currentPlayer = activeGameService.getPlayerByID(currentPlayerID);
-
+                Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
                 getResourcesSettlement(currentPlayer);
             }
             case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
@@ -88,6 +96,12 @@ public class EventMessageComponent extends VBox {
                         String carbonFiber = String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0));
                         String alloy = String.valueOf(newResources.getOrDefault(Resources.BRICK, 0));
                         String food = String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0));
+
+                        System.out.println("helium: " + helium);
+                        System.out.println("bioFiber: " + bioFiber);
+                        System.out.println("carbonFiber: " + carbonFiber);
+                        System.out.println("alloy: " + alloy);
+                        System.out.println("food: " + food);
 
                         if (!helium.equals("0")) {
                             received.append(helium).append(" Helium ");
