@@ -217,13 +217,10 @@
 }
 
 /* Alternative generic rule: hide any Hyperlink nested inside the Palette */
+/* Hyperlink bleibt im Layout, wird jedoch transparent dargestellt. */
 .color-palette .hyperlink {
-    visibility: hidden; /* JavaFX ignores standard CSS 'visibility' but keeps for completeness */
-    -fx-opacity: 0;
-    -fx-pref-height: 0;
-    -fx-min-height: 0;
-    -fx-max-height: 0;
-    -fx-padding: 0;
+    -fx-opacity: 0;   /* Unsichtbar, aber Layout bleibt stabil -> kein Doppelklick-Bug */
+    -fx-text-fill: transparent;
 }
 
 /* Entfernt die horizontale Linie (Separator) unterhalb des Farbfeldes */

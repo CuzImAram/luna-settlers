@@ -147,41 +147,30 @@ public class GameLobbyController extends SimpleController {
          * users can **only** choose from the predefined palette.  We hide the node right
          * after the popup becomes visible.
          */
+        /*
+         * Entferne (deaktiviere) “Benutzerdefinierte Farbe …” Link --------------------------------
+         * Rein mit CSS (opacity 0) lassen wir das Element zwar sichtbar, aber die Benutzer können
+         * immer noch darauf klicken, weil die Klick-Fläche erhalten bleibt.  Deshalb wird der Link
+         * hier zusätzlich programmatisch deaktiviert.  Dadurch bleibt das Layout stabil und – im
+         * Gegensatz zum früheren Ansatz, das Element ganz zu entfernen – tritt der Doppel-Klick
+         * Effekt nicht mehr auf.
+         */
         if (colorPicker != null) {
+            // Keine manuelle Toggle-Logik – Standardverhalten bleibt erhalten.
+
             colorPicker.showingProperty().addListener((obs, wasShowing, isShowing) -> {
                 if (isShowing) {
                     javafx.application.Platform.runLater(() -> {
-                        // iterate over all open popup windows and look for the color-picker popup
                         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
-                            if (window instanceof javafx.stage.PopupWindow popupWindow) {
-                                if (popupWindow.getScene() != null && popupWindow.getScene().getRoot() != null &&
-                                    popupWindow.getScene().getRoot().lookup(".color-palette") != null) {
+                            if (window instanceof javafx.stage.PopupWindow popup) {
+                                if (popup.getScene() != null && popup.getScene().getRoot() != null &&
+                                    popup.getScene().getRoot().lookup(".color-palette") != null) {
 
-                                    // Hide hyperlink (newer JavaFX versions)
-                                    var link = popupWindow.getScene().getRoot().lookup(".custom-color-link");
-                                    if (link != null) {
-                                        link.setVisible(false);
-                                        link.setManaged(false);
-                                    }
-
-                                    // Hide label (older versions)
-                                    var label = popupWindow.getScene().getRoot().lookup(".custom-color-label");
-                                    if (label != null) {
-                                        label.setVisible(false);
-                                        label.setManaged(false);
-                                    }
-
-                                    // Generic fallback: hide any Hyperlink whose text contains
-                                    // “custom” (covers most language variants including English
-                                    // and German).  This also catches cases where the style
-                                    // classes changed in future JavaFX versions.
-                                    popupWindow.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
+                                    popup.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
                                         if (node instanceof javafx.scene.control.Hyperlink hl) {
-                                            String text = hl.getText();
-                                            if (text != null && text.toLowerCase().contains("custom")) {
-                                                hl.setVisible(false);
-                                                hl.setManaged(false);
-                                            }
+                                            hl.setOpacity(0);
+                                            hl.setFocusTraversable(false);
+                                            hl.setOnAction(ev -> ev.consume());
                                         }
                                     });
                                 }
