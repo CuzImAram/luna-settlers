@@ -170,6 +170,8 @@ test {
     // Disable custom cursor in tests
     jvmArgs += ['-Dapp.disableCursor=true']
 
+    maxHeapSize = '4g'
+
     testLogging {
         exceptionFormat = 'full'
         showStackTraces = true
