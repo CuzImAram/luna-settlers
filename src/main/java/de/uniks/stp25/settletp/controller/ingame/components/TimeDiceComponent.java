@@ -13,6 +13,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.fxml.FXML;
+import javafx.geometry.Point2D;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -97,6 +99,7 @@ public class TimeDiceComponent extends VBox {
 
     private int finalSum = 0; // The final sum of the dice roll, used in the stopping sequence
     private static boolean clickedButton = false; // Flag to track if the button was clicked
+    private boolean isFirstRoll = true; // Flag to track if this is the first roll of the game
 
     // PauseTransition for delaying countdown startA1
     private PauseTransition preCountdownPause;
@@ -152,6 +155,16 @@ public class TimeDiceComponent extends VBox {
     public void handleRoll() {
         log.info("TimeDiceComponent", "Roll event received.");
         startAnimation();
+        if (isFirstRoll) {
+            isFirstRoll = false;
+            // Show first-roll tooltip for 5 seconds
+            Tooltip tooltip = new Tooltip("Click the clock to end your turn");
+            tooltip.setShowDuration(Duration.seconds(5));
+            tooltip.getStyleClass().add("tooltip-resources");
+            // Position tooltip at left-center of the clockDice HBox
+            Point2D p = clockDice.localToScreen(0, clockDice.getHeight() / 2);
+            tooltip.show(clockDice, p.getX(), p.getY());
+        }
     }
 
     /**
