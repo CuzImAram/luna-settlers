@@ -140,6 +140,57 @@ public class GameLobbyController extends SimpleController {
         toggleSoundButton.setSelected(tokenProvider.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
         //app.stage().setMaximized(true);
+
+        /*
+         * ColorPicker customisation -------------------------------------------------------
+         * Remove the default “Custom Color …” hyperlink from the ColorPicker popup so that
+         * users can **only** choose from the predefined palette.  We hide the node right
+         * after the popup becomes visible.
+         */
+        if (colorPicker != null) {
+            colorPicker.showingProperty().addListener((obs, wasShowing, isShowing) -> {
+                if (isShowing) {
+                    javafx.application.Platform.runLater(() -> {
+                        // iterate over all open popup windows and look for the color-picker popup
+                        for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
+                            if (window instanceof javafx.stage.PopupWindow popupWindow) {
+                                if (popupWindow.getScene() != null && popupWindow.getScene().getRoot() != null &&
+                                    popupWindow.getScene().getRoot().lookup(".color-palette") != null) {
+
+                                    // Hide hyperlink (newer JavaFX versions)
+                                    var link = popupWindow.getScene().getRoot().lookup(".custom-color-link");
+                                    if (link != null) {
+                                        link.setVisible(false);
+                                        link.setManaged(false);
+                                    }
+
+                                    // Hide label (older versions)
+                                    var label = popupWindow.getScene().getRoot().lookup(".custom-color-label");
+                                    if (label != null) {
+                                        label.setVisible(false);
+                                        label.setManaged(false);
+                                    }
+
+                                    // Generic fallback: hide any Hyperlink whose text contains
+                                    // “custom” (covers most language variants including English
+                                    // and German).  This also catches cases where the style
+                                    // classes changed in future JavaFX versions.
+                                    popupWindow.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
+                                        if (node instanceof javafx.scene.control.Hyperlink hl) {
+                                            String text = hl.getText();
+                                            if (text != null && text.toLowerCase().contains("custom")) {
+                                                hl.setVisible(false);
+                                                hl.setManaged(false);
+                                            }
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        }
     }
 
     @OnInit
