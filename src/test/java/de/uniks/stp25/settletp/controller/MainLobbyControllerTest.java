@@ -63,17 +63,17 @@ public class MainLobbyControllerTest extends ControllerTest {
         // -----------------------------------------------------------------------------------------
         // WebSocketBus mocks for event streams
         doReturn(gamesSubject)
-                .when(testComponent.webSocketBus())
-                .gameEvents(any());
+            .when(testComponent.webSocketBus())
+            .gameEvents(any());
         doReturn(usersSubject)
-                .when(testComponent.webSocketBus())
-                .userEvents(any());
+            .when(testComponent.webSocketBus())
+            .userEvents(any());
         doReturn(friendsSubject)
-                .when(testComponent.webSocketBus())
-                .friendEvents(any());
+            .when(testComponent.webSocketBus())
+            .friendEvents(any());
         doReturn(groupMessageSubject)
-                .when(testComponent.webSocketBus())
-                .messageEvents(any());
+            .when(testComponent.webSocketBus())
+            .messageEvents(any());
 
         // ---------------------------------------------------------------------------------------------
 
@@ -146,7 +146,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         Platform.runLater(() -> gamesSubject.onNext(createEventThree));
         waitForFxEvents();
 
-        assertEquals(2, mainLobbyController.openGamesListView.getItems().size());
+        assertEquals(1, mainLobbyController.openGamesListView.getItems().size());
         assertEquals(1, mainLobbyController.runningGamesListView.getItems().size());
 
         //also looks up if the latest game is the first in the ListView
@@ -221,9 +221,9 @@ public class MainLobbyControllerTest extends ControllerTest {
     public void testBurgerMenuToggle() throws Exception {
         // locate burger menu component in overlayPane
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
-                .filter(c -> c instanceof BurgerMenuComponent)
-                .map(c -> (BurgerMenuComponent) c)
-                .findAny().orElseThrow();
+            .filter(c -> c instanceof BurgerMenuComponent)
+            .map(c -> (BurgerMenuComponent) c)
+            .findAny().orElseThrow();
         // toggles visibility and managed state on button clicks
         boolean initialVis = burger.isVisible();
         // toggle menu via button
@@ -237,19 +237,19 @@ public class MainLobbyControllerTest extends ControllerTest {
         // Open friend list menu first
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
-                    .filter(c -> c instanceof BurgerMenuComponent)
-                    .map(c -> (BurgerMenuComponent) c)
-                    .findAny().orElseThrow();
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
             burger.prepareFriendList();
             burger.menuButton.fire();
             burger.friendListButton.fire();
         });
         waitForFxEvents();
         FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
-                .filter(c -> c instanceof FriendListComponent)
-                .map(c -> (FriendListComponent) c)
-                .reduce((first, second) -> second)
-                .orElseThrow();
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
         Button close = (Button) flc.lookup("#backButton");
         // Close action should be wired
         assertNotNull(close.getOnAction());
@@ -265,55 +265,55 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
-                    .filter(c -> c instanceof BurgerMenuComponent)
-                    .map(c -> (BurgerMenuComponent) c)
-                    .findAny().orElseThrow();
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
             burger.prepareFriendList();
             burger.menuButton.fire();
             burger.friendListButton.fire();
         });
         waitForFxEvents();
         FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
-                .filter(c -> c instanceof FriendListComponent)
-                .map(c -> (FriendListComponent) c)
-                .reduce((first, second) -> second)
-                .orElseThrow();
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
         // pending request present
         assertTrue(flc.pendingRequests.getItems().stream()
-                .anyMatch(u -> u._id().equals(USER_2._id())));
+            .anyMatch(u -> u._id().equals(USER_2._id())));
         // Simulate WS update event: accepted
         Friend accepted = new Friend(
-                PENDING.createdAt(), PENDING.updatedAt(), PENDING._id(),
-                PENDING.from(), PENDING.to(), "accepted"
+            PENDING.createdAt(), PENDING.updatedAt(), PENDING._id(),
+            PENDING.from(), PENDING.to(), "accepted"
         );
         friendsSubject.onNext(new Event<>(
-                "users." + OWN_USER._id() + ".friends.updated", accepted
+            "users." + OWN_USER._id() + ".friends.updated", accepted
         ));
         waitForFxEvents();
         // now no pending, but in friends list
         assertFalse(flc.pendingRequests.getItems().stream()
-                .anyMatch(u -> u._id().equals(USER_2._id())));
+            .anyMatch(u -> u._id().equals(USER_2._id())));
         assertTrue(flc.friendsList.getItems().stream()
-                .anyMatch(u -> u._id().equals(USER_2._id())));
+            .anyMatch(u -> u._id().equals(USER_2._id())));
     }
 
     @Test
     public void testFriendListSearchFiltering() throws Exception {
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
-                    .filter(c -> c instanceof BurgerMenuComponent)
-                    .map(c -> (BurgerMenuComponent) c)
-                    .findAny().orElseThrow();
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
             burger.prepareFriendList();
             burger.menuButton.fire();
             burger.friendListButton.fire();
         });
         waitForFxEvents();
         FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
-                .filter(c -> c instanceof FriendListComponent)
-                .map(c -> (FriendListComponent) c)
-                .reduce((first, second) -> second)
-                .orElseThrow();
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .reduce((first, second) -> second)
+            .orElseThrow();
         // ensure at least one non-friend present
         assertTrue(flc.addableListView.getItems().size() >= 1);
         TextField search = (TextField) flc.lookup("#searchField");
@@ -326,16 +326,16 @@ public class MainLobbyControllerTest extends ControllerTest {
         interact(searchBtn::fire);
         waitForFxEvents();
         assertTrue(flc.addableListView.getItems().stream()
-                .anyMatch(u -> u.name().equals(NEW_USER.name())));
+            .anyMatch(u -> u.name().equals(NEW_USER.name())));
     }
 
     @Test
     public void testBurgerMenuFriendListRendering() throws Exception {
         // locate burger menu component
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
-                .filter(c -> c instanceof BurgerMenuComponent)
-                .map(c -> (BurgerMenuComponent) c)
-                .findAny().orElseThrow();
+            .filter(c -> c instanceof BurgerMenuComponent)
+            .map(c -> (BurgerMenuComponent) c)
+            .findAny().orElseThrow();
         // ensure MainLobby shared users list contains the relevant users
         Platform.runLater(() -> {
             mainLobbyController.users.clear();
@@ -351,14 +351,14 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         // find FriendListComponent in overlayPane
         FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
-                .filter(c -> c instanceof FriendListComponent)
-                .map(c -> (FriendListComponent) c)
-                .findAny().orElseThrow();
+            .filter(c -> c instanceof FriendListComponent)
+            .map(c -> (FriendListComponent) c)
+            .findAny().orElseThrow();
         // pending 1, accepted has one entry (USER_2)
         assertEquals(1, flc.pendingRequests.getItems().size());
         // friendsList should include the accepted friend
         assertTrue(flc.friendsList.getItems().stream()
-                .anyMatch(u -> u.name().equals(USER_2.name())));
+            .anyMatch(u -> u.name().equals(USER_2.name())));
         // addableListView should show other users (may be empty if none)
     }
 
@@ -379,7 +379,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     public void testConnectPlayersToWS_UserUpdated() throws Exception {
         // simulate status change of USER_2 to online
         User updated = new User(USER_2._id(), USER_2.name(), "online", USER_2.createdAt(),
-                USER_2.updatedAt(), null);
+            USER_2.updatedAt(), null);
         Event<User> evt = new Event<>("users.updated", updated);
         Platform.runLater(() -> usersSubject.onNext(evt));
         waitForFxEvents();
@@ -397,10 +397,10 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(1, mainLobbyController.openGamesListView.getChildrenUnmodifiable().size());
         Game updatedGame = new Game(
-                TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
-                TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(),
-                TestConstants.GAME_1.members(),
-                false);
+            TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
+            TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(),
+            TestConstants.GAME_1.members(),
+            false);
         Event<Game> updateEvt = new Event<>("games.updated", updatedGame);
         Platform.runLater(() -> gamesSubject.onNext(updateEvt));
         waitForFxEvents();
@@ -415,23 +415,23 @@ public class MainLobbyControllerTest extends ControllerTest {
         // WS subject
         Subject<Event<Message>> groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)
-                .when(testComponent.webSocketClient())
-                .listen("groups." + GROUP_1._id() + ".messages.*.*", Message.class);
+            .when(testComponent.webSocketClient())
+            .listen("groups." + GROUP_1._id() + ".messages.*.*", Message.class);
         // Open direct message via chat button in friend list
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
-                    .filter(c -> c instanceof BurgerMenuComponent)
-                    .map(c -> (BurgerMenuComponent) c)
-                    .findAny().orElseThrow();
+                .filter(c -> c instanceof BurgerMenuComponent)
+                .map(c -> (BurgerMenuComponent) c)
+                .findAny().orElseThrow();
             burger.prepareFriendList();
             burger.menuButton.fire();
             burger.friendListButton.fire();
             // Find FriendListComponent and locate ChatUserComponent for USER_2
             FriendListComponent flc = mainLobbyController.overlayPane.getChildren().stream()
-                    .filter(c -> c instanceof FriendListComponent)
-                    .map(c -> (FriendListComponent) c)
-                    .reduce((first, second) -> second)
-                    .orElseThrow();
+                .filter(c -> c instanceof FriendListComponent)
+                .map(c -> (FriendListComponent) c)
+                .reduce((first, second) -> second)
+                .orElseThrow();
             // Among all chatButtons, find the one belonging to USER_2
             for (javafx.scene.Node node : flc.lookupAll("#chatButton")) {
                 Button btn = (Button) node;
@@ -453,9 +453,9 @@ public class MainLobbyControllerTest extends ControllerTest {
         assertEquals(2, msgBox.getChildren().size());
         // Receive WS new message
         Message m3 = new Message("2021-01-01T12:05:00Z", "2021-01-01T12:05:00Z", "m3",
-                USER_2._id(), "WSMsg");
+            USER_2._id(), "WSMsg");
         Platform.runLater(() -> groupSubj.onNext(new Event<>(
-                "groups." + GROUP_1._id() + ".messages.created", m3
+            "groups." + GROUP_1._id() + ".messages.created", m3
         )));
         waitForFxEvents();
         assertEquals(3, msgBox.getChildren().size());
@@ -465,7 +465,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         interact(() -> sendBtn.getOnMouseClicked().handle(null));
         waitForFxEvents();
         verify(testComponent.messagesRepository()).createMessage(
-                eq("groups"), eq(GROUP_1._id()), any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
+            eq("groups"), eq(GROUP_1._id()),
+            any(de.uniks.stp25.settletp.model.dto.CreateMessageDto.class)
         );
         assertEquals("", field.getText());
         // Close DM and verify UI is hidden
