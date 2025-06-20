@@ -1,36 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.net.URL?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.text.Font?>
-<fx:root fx:id="componentContainer" onMouseClicked="#handleMouseClicked"
-  maxWidth="1.7976931348623157E308" type="HBox" xmlns="http://javafx.com/javafx/21"
-  xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.menu.components.GamesComponent">
-  <children>
+<?import java.net.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<fx:root fx:id="componentContainer" maxWidth="1.7976931348623157E308" onMouseClicked="#handleMouseClicked" type="HBox"
+         xmlns:fx="http://javafx.com/fxml/1"
+         fx:controller="de.uniks.stp25.settletp.controller.menu.components.GamesComponent">
+    <padding>
+        <Insets left="10.0" right="10.0" />
+    </padding>
+    <stylesheets>
+        <URL value="@../../../style/general.css" />
+        <URL value="@../../../style/scrollpane_component.css" />
+    </stylesheets>
+
     <Label fx:id="gameNameLabel" text="Game1">
-      <font>
-        <Font size="24.0"/>
-      </font>
+        <font>
+            <Font size="24.0" />
+        </font>
     </Label>
-    <Region maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS"/>
-    <Button fx:id="joinGameButton" alignment="CENTER_RIGHT" mnemonicParsing="false"
-      onAction="#handleJoinGameButton"
-      styleClass="add-button" text="Join" visible="false" HBox.hgrow="ALWAYS">
-      <HBox.margin>
-        <Insets left="10.0"/>
-      </HBox.margin>
+    <Region maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
+    <Button fx:id="joinGameButton" alignment="CENTER_RIGHT" mnemonicParsing="false" onAction="#handleJoinGameButton" styleClass="add-button" text="Join" visible="false" HBox.hgrow="ALWAYS">
+        <HBox.margin>
+            <Insets left="10.0" />
+        </HBox.margin>
     </Button>
-  </children>
-  <padding>
-    <Insets left="10.0" right="10.0"/>
-  </padding>
-  <stylesheets>
-    <URL value="@../../../style/general.css"/>
-    <URL value="@../../../style/scrollpane_component.css"/>
-  </stylesheets>
 </fx:root>

@@ -1,8 +1,11 @@
 package de.uniks.stp25.settletp.controller.menu;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+
+import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
@@ -11,7 +14,6 @@ import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersCompon
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.AuthService;
@@ -25,21 +27,19 @@ import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
-import java.util.Objects;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
-import javafx.collections.transformation.SortedList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -49,453 +49,450 @@ import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.constructs.forloop.FxFor;
 import org.fulib.fx.controller.Subscriber;
-import org.jetbrains.annotations.NotNull;
 
 @Title("Luna Settlers")
 @Controller
 public class MainLobbyController extends SimpleController {
 
-  public static final AppLogger log = AppLogger.of(MainLobbyController.class);
-  private static Image MUTED_ICON;
-  private static Image UNMUTED_ICON;
-  public ImageView soundIcon;
+    public static final AppLogger log = AppLogger.of(MainLobbyController.class);
 
-  @FXML
-  public ListView<User> playersListView;
-  @FXML
-  public ListView<Game> gamesListView;
-  @FXML
-  public StackPane overlayPane;
-  @FXML
-  public Label welcomeLabel;
-  @FXML
-  public Button toggleSoundButton;
-  @FXML
-  public Button createGameButton;
-  @FXML
-  public Button logoutButton;
-  @FXML
-  public Button burgerMenuButton;
+    @FXML
+    public ListView<User> playersListView;
+    @FXML
+    public ListView<Game> openGamesListView;
+    @FXML
+    public ListView<Game> runningGamesListView;
+    @FXML
+    public StackPane overlayPane;
+    @FXML
+    public Label welcomeLabel;
+    @FXML
+    public CheckBox toggleSoundButton;
+    @FXML
+    public Button createGameButton;
+    @FXML
+    public Button logoutButton;
+    @FXML
+    public Button burgerMenuButton;
+    @FXML
+    public Label openLabel;
+    @FXML
+    public Label runningLabel;
+    @FXML
+    public CheckBox searchButton;
+    @FXML
+    public StackPane searchPane;
 
-  @Inject
-  public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
+    TextField searchField = new TextField();
+    Label gameHeaderLabel = new Label("Games");
 
-  @Inject
-  public Provider<FriendListComponent> friendListComponentProvider;
+    @Inject
+    public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
 
-  @Inject
-  public Provider<CreateGameComponent> createGameComponentProvider;
+    @Inject
+    public Provider<FriendListComponent> friendListComponentProvider;
 
-  @Inject
-  public FulibFxApp app;
-  @Inject
-  Provider<DirectMessageComponent> directMessageComponentProvider;
+    @Inject
+    public Provider<CreateGameComponent> createGameComponentProvider;
 
-  @Inject
-  FxFor fxFor;
-  @Inject
-  public TokenProvider tokenProvider;
+    @Inject
+    public FulibFxApp app;
+    @Inject
+    Provider<DirectMessageComponent> directMessageComponentProvider;
 
-  @Inject
-  public Subscriber subscriber;
+    @Inject
+    public TokenProvider tokenProvider;
 
-  @Inject
-  public GameService gameService;
+    @Inject
+    public Subscriber subscriber;
 
-  @Inject
-  public UserService userService;
+    @Inject
+    public GameService gameService;
+    @Inject
+    public UserService userService;
+    @Inject
+    FriendsService friendsService;
+    @Inject
+    GroupsService groupsService;
+    @Inject
+    WebSocketBus webSocketBus;
 
-  @Inject
-  FriendsService friendsService;
-  @Inject
-  GroupsService groupsService;
-  @Inject
-  WebSocketBus webSocketBus;
+    public final ObservableList<User> users = FXCollections.observableArrayList();
 
-  public final ObservableList<User> users = FXCollections.observableArrayList();
-
-  public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
-  public SortedList<Game> sortedGames;
-
-  public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
-
-  @Inject
-  AuthService authService;
-  @Inject
-  public Provider<GamesComponent> gamesComponentProvider;
-
-  @Inject
-  public Provider<MainLobbyPlayersComponent> playersComponentProvider;
-
-  BurgerMenuComponent burgerMenuComponent;
-
-  CreateGameComponent createGameComponent;
+    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
 
 
-  @Inject
-  public MainLobbyController() {
-  }
+    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
 
-  @OnInit
-  public void initController() {
-    super.init();
-    // stage formatting
-    Platform.runLater(() -> {
-      app.stage().setResizable(true);
-      // Prevent a window from being resized below 900x600
-      app.stage().setMinWidth(900);
-      app.stage().setMinHeight(600);
-      app.stage().setWidth(1536);
-      app.stage()
-          .setHeight(1024 + app.stage().getHeight() - app.stage().getScene().getHeight());
-      app.stage().centerOnScreen();
-    });
-    disposables.subscribe(
-        this.userService.updateUser(
-            tokenProvider.getCurrentUser()._id(),
-            null,
-            "online",
-            null,
-            null
-        ).observeOn(fx_Scheduler).subscribe(user ->
-                log.info("Login", "Set status to online for user: {}", user._id()),
-            throwable ->
-                log.error("Login", "Failed to update user", throwable)));
-  }
+    @Inject
+    AuthService authService;
+    @Inject
+    public Provider<GamesComponent> gamesComponentProvider;
 
-  @OnRender(1)
-  public void prepareBurgerMenu() {
-    burgerMenuComponent = burgerMenuComponentProvider.get();
-    app.initAndRender(burgerMenuComponent, Map.of(
-        "parent", overlayPane,
-        "button", burgerMenuButton
-    ));
-    burgerMenuComponent.prepare();
-  }
+    @Inject
+    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
+
+    BurgerMenuComponent burgerMenuComponent;
+
+    CreateGameComponent createGameComponent;
+
+    @Inject
+    public MainLobbyController() {
+    }
+
+    @OnInit
+    public void initController() {
+        super.init();
+        // stage formatting
+        disposables.subscribe(
+            this.userService.updateUser(tokenProvider.getCurrentUser()._id(), null, "online", null,
+                null).observeOn(fx_Scheduler).subscribe(
+                user -> log.info("Login", "Set status to online for user: {}", user._id()),
+                throwable -> log.error("Login", "Failed to update user", throwable)));
+    }
+
+    @OnRender
+    public void render() {
+        app.stage().setResizable(true);
+        app.stage().setMaximized(true);
+        toggleSoundButton.setOnAction(this::handleSoundButton);
+        toggleSoundButton.setSelected(tokenProvider.isMuted());
+    }
+
+    @OnRender
+    public void renderSearch() {
+        searchField.setMaxWidth(Double.MAX_VALUE);
+        searchField.setMaxHeight(Double.MAX_VALUE);
+
+        searchField.setVisible(false);
+        searchField.setManaged(false);
+
+        gameHeaderLabel.setFont(new Font(32));
+        searchField.getStyleClass().add("searchField");
+
+        searchPane.getChildren().addAll(searchField, gameHeaderLabel);
+        searchButton.setOnAction(this::handleSearchButton);
+    }
+
+    private void handleSearchButton(ActionEvent event) {
+        // Toggle if Label or TextField shows up, when clicking the search-icon
+        boolean search = searchButton.isSelected();
+        renderGames();
+
+        if (search) {
+            searchField.setVisible(true);
+            searchField.setManaged(true);
+
+            gameHeaderLabel.setVisible(false);
+            gameHeaderLabel.setManaged(false);
+
+            searchField.requestFocus();
+        } else {
+            searchField.setVisible(false);
+            searchField.setManaged(false);
+
+            openGamesListView.setManaged(true);
+            openLabel.setVisible(true);
+            openLabel.setManaged(true);
+
+            runningGamesListView.setManaged(true);
+            runningLabel.setVisible(true);
+            runningLabel.setManaged(true);
+
+            gameHeaderLabel.setVisible(true);
+            gameHeaderLabel.setManaged(true);
+        }
+    }
+
+    @OnRender(1)
+    public void prepareBurgerMenu() {
+        burgerMenuComponent = burgerMenuComponentProvider.get();
+        app.initAndRender(burgerMenuComponent,
+            Map.of("parent", overlayPane, "button", burgerMenuButton));
+        burgerMenuComponent.prepare();
+    }
 
 
-  /**
-   * Sets the name at the top of the screen
-   */
-  @OnRender(3)
-  public void prepareWelcomeLabel() {
-    welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
-  }
+    /**
+     * Sets the name at the top of the screen
+     */
+    @OnRender(3)
+    public void prepareWelcomeLabel() {
+        welcomeLabel.setText("Welcome, " + tokenProvider.getCurrentUser().name());
+    }
 
 
-  /**
-   * updates the list of Games.
-   */
-  @OnRender
-  public void connectGamesToWS() {
-    subscriber.subscribe(
-        this.webSocketBus.gameEvents(
-                gameEvent -> gameEvent.data() != null)
-            .observeOn(fx_Scheduler)
-            .subscribe(
-                gameEvt -> {
-                  if (gameEvt.event().contains("created")) {
-                    gamesList.add(gameEvt.data());
-                  } else if (gameEvt.event().contains("updated")) {
-                    for (int i = 0; i < gamesList.size(); i++) {
-                      if (gamesList.get(i)._id().equals(gameEvt.data()._id())) {
-                        gamesList.set(i, gameEvt.data());
-                      }
-                    }
-                  } else if (gameEvt.event().contains("deleted")) {
-                    gamesList.removeIf(game -> game._id().equals(gameEvt.data()._id()));
-                  }
+    /**
+     * updates the list of Games.
+     */
+    @OnRender
+    public void connectGamesToWS() {
+        subscriber.subscribe(
+            subscribeEvent(
+                this.webSocketBus.gameEvents(gameEvent -> gameEvent.data() != null),
+                // Ensure uniqueness: replace existing instances with same id first
+                addEvt -> {
+                    Game newGame = addEvt.data();
+                    gamesList.removeIf(g -> g._id().equals(newGame._id()));
+                    gamesList.add(newGame);
                 },
+                updateEvt -> {
+                    gamesList.removeIf(game -> game._id().equals(updateEvt.data()._id()));
+                    gamesList.add(updateEvt.data());
+                },
+                removeEvt -> gamesList.removeIf(game -> game._id().equals(removeEvt.data()._id())),
                 error -> Dialog.error(error, "updating Games failed")
             )
-    );
-  }
+        );
 
-  @OnInit
-  public void initFriends() {
-    subscriber.subscribe(
-        this.friendsService.getFriends(
-            tokenProvider.getCurrentUser()._id(),
-            "requested"
-        ).observeOn(fx_Scheduler).subscribe(
-            friendsRes ->
-                friendList.addAll(friendsRes)
-        )
-    );
-  }
+        // After the WebSocket subscription is active, perform an immediate synchronisation
+        // with the current backend state to catch any changes that happened between the initial
+        // REST snapshot and the WS connection (or events that were lost).
+        subscriber.subscribe(
+            this.gameService.getGames()
+                .observeOn(fx_Scheduler)
+                .subscribe(serverGames -> {
+                    // Remove games that no longer exist
+                    gamesList.removeIf(local -> serverGames.stream().noneMatch(srv -> srv._id().equals(local._id())));
 
-
-  @OnInit
-  public void initGames() {
-    subscriber.subscribe(
-        this.gameService.getGames()
-            .observeOn(fx_Scheduler)
-            .subscribe(
-                gamesRes -> {
-                  this.gamesList.addAll(gamesRes);
-                  log.info("Lobby", "Loaded Games");
+                    // Add or replace games from server response
+                    serverGames.forEach(srv -> {
+                        gamesList.removeIf(local -> local._id().equals(srv._id()));
+                        gamesList.add(srv);
+                    });
                 },
-                error -> log.error("Lobby", error.getMessage())
+                    error -> log.warn("Lobby", "Could not resync games list: {}", error.getMessage())
+                )
+        );
+    }
 
-            )
-    );
-  }
+    @OnInit
+    public void initFriends() {
+        subscriber.subscribe(
+            this.friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "requested")
+                .observeOn(fx_Scheduler).subscribe(friendList::addAll));
+    }
 
-  @OnInit
-  public void initUsers() {
-    subscriber.subscribe(
-        this.userService.getUsers()
-            .observeOn(fx_Scheduler)
-            .subscribe(
-                usersRes -> {
-                  this.users.addAll(usersRes);
-                  log.info("Lobby", "Loaded Users");
+
+    @OnInit
+    public void initGames() {
+        subscriber.subscribe(
+            this.gameService.getGames().observeOn(fx_Scheduler).subscribe(gamesRes -> {
+                    this.gamesList.addAll(gamesRes);
+                    log.info("Lobby", "Loaded Games");
+                }, error -> log.error("Lobby", error.getMessage())
+
+            ));
+    }
+
+    @OnInit
+    public void initUsers() {
+        subscriber.subscribe(
+            this.userService.getUsers().observeOn(fx_Scheduler).subscribe(usersRes -> {
+                this.users.addAll(usersRes);
+                log.info("Lobby", "Loaded Users");
+            }, error -> log.error("Lobby", error.getMessage())));
+    }
+
+    @OnRender
+    public void renderGames() {
+        if (!searchButton.isSelected()) {
+            configureListView((App) app,
+                openGamesListView,
+                gamesList.filtered(game -> !game.started()),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
+
+            configureListView((App)
+                    app,
+                runningGamesListView,
+                gamesList.filtered(Game::started),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
+        } else {
+            FilteredList<Game> filteredList = new FilteredList<>(gamesList);
+
+            filterList(filteredList);
+
+            configureListView((App) app,
+                openGamesListView,
+                filteredList.filtered(game -> !game.started()),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
+
+            configureListView((App) app,
+                runningGamesListView,
+                filteredList.filtered(Game::started),
+                game -> app.initAndRender(gamesComponentProvider.get(),
+                    Map.of("item", game, "overlayPane", overlayPane)),
+                Comparator.comparing(Game::createdAt).reversed());
+        }
+    }
+
+    /**
+     * get the player from the server, sorts them and shows them in the list
+     */
+    @OnRender
+    public void renderPlayers() {
+        configureListView((App) app, playersListView, users,
+            user -> app.initAndRender(playersComponentProvider.get(),
+                Map.of("player", user, "friends", friendList)),
+            Comparator.comparing(User::status, Comparator.reverseOrder())
+                .thenComparing((u1, u2) -> u1.name().compareToIgnoreCase(u2.name())));
+    }
+
+
+    /**
+     * updates the list of players.
+     */
+    @OnRender
+    public void connectPlayersToWS() {
+        subscriber.subscribe(
+            subscribeEvent(
+                this.webSocketBus.userEvents(userEvent -> userEvent.data() != null),
+                addEvt -> users.add(addEvt.data()),
+                updateEvt -> {
+                    users.removeIf(user -> user._id().equals(updateEvt.data()._id()));
+                    users.add(updateEvt.data());
                 },
-                error -> log.error("Lobby", error.getMessage())
-            )
-    );
-  }
-
-  @OnRender
-  public void renderGames() {
-    this.sortedGames = new SortedList<>(
-        gamesList,
-        Comparator.comparing(Game::createdAt).reversed()
-    );
-    this.gamesListView.setItems(sortedGames);
-    this.gamesListView.setCellFactory(
-        listView -> new ListCell<>() {
-          @Override
-          protected void updateItem(Game game, boolean empty) {
-            super.updateItem(game, empty);
-            if (empty || game == null) {
-              setGraphic(null);
-            } else {
-              GamesComponent gamesComponent = app.initAndRender(
-                  gamesComponentProvider.get(),
-                  Map.of("item", game, "overlayPane", overlayPane)
-              );
-              setGraphic(gamesComponent);
-            }
-          }
-        }
-    );
-  }
-
-  /**
-   * get the player from the server, sorts them and shows them in the list
-   */
-  @OnRender
-  public void renderPlayers() {
-    SortedList<User> sortedUsers = getUserSortedList();
-    this.playersListView.setItems(sortedUsers);
-    this.playersListView.setCellFactory(
-        listView -> new ListCell<>() {
-          @Override
-          protected void updateItem(User user, boolean empty) {
-            super.updateItem(user, empty);
-            if (empty || user == null) {
-              setGraphic(null);
-            } else {
-              MainLobbyPlayersComponent playerComponent = app.initAndRender(
-                  playersComponentProvider.get(),
-                  Map.of("player", user,
-                      "friends", friendList)
-              );
-              setGraphic(playerComponent);
-            }
-          }
-        }
-    );
-  }
-
-  @NotNull
-  private SortedList<User> getUserSortedList() {
-    User currentUser = tokenProvider.getCurrentUser();
-
-    FilteredList<User> filteredUsers = new FilteredList<>(users, user ->
-        !user._id().equals(currentUser._id())
-    );
-
-    // "online" before "offline"
-    // online = 0, offline = 1
-    // Then by name
-    // "online" before "offline"
-    // online = 0, offline = 1
-    // Then by name
-    return new SortedList<>(
-        filteredUsers,
-        Comparator
-            // "online" before "offline"
-            .comparing((User u) -> {
-              String status = u.status().toLowerCase();
-              return status.equals("online") ? 0 : 1; // online = 0, offline = 1
-            })
-            // Then by name
-            .thenComparing(User::name, String.CASE_INSENSITIVE_ORDER)
-    );
-  }
-
-  /**
-   * updates the list of players.
-   */
-  @OnRender
-  public void connectPlayersToWS() {
-    subscriber.subscribe(
-        this.webSocketBus.userEvents(
-                userEvent -> userEvent.data() != null)
-            .observeOn(fx_Scheduler).subscribe(
-                this::updateUserList,
+                removeEvt -> users.removeIf(user -> user._id().equals(removeEvt.data()._id())),
                 error -> Dialog.error(error, "updating player failed")
             )
-    );
-  }
-
-
-  private void ensureSoundIconsLoaded() {
-    if (MUTED_ICON == null) {
-      MUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
-          "/de/uniks/stp25/settletp/assets/icons/mute_sound.png")).toExternalForm());
-    }
-    if (UNMUTED_ICON == null) {
-      UNMUTED_ICON = new Image(Objects.requireNonNull(ChatUserComponent.class.getResource(
-          "/de/uniks/stp25/settletp/assets/icons/sound.png")).toExternalForm());
-    }
-  }
-
-  @OnRender
-  public void prepareMuteButton() {
-    ensureSoundIconsLoaded();
-    this.toggleSoundButton.setOnMouseClicked(this::toggleMute);
-    if (tokenProvider.isMuted()) {
-      soundIcon.setImage(MUTED_ICON);
-    } else {
-      soundIcon.setImage(UNMUTED_ICON);
-    }
-    toggleSoundButton.setStyle("-fx-background-color: transparent;");
-  }
-
-  private void toggleMute(MouseEvent mouseEvent) {
-    tokenProvider.setMuted(!tokenProvider.isMuted());
-
-    if (tokenProvider.isMuted()) {
-      soundIcon.setImage(MUTED_ICON);
-    } else {
-      soundIcon.setImage(UNMUTED_ICON);
-    }
-    log.info("Sound toggled: {}", tokenProvider.isMuted() ? "Muted" : "Unmuted");
-  }
-
-  @FXML
-  public void handleCreateGameButton() {
-    createGameComponent = createGameComponentProvider.get();
-    app.initAndRender(createGameComponent);
-    overlayPane.getChildren().add(createGameComponent);
-    // Ensure the new component gets keyboard focus
-    Platform.runLater(createGameComponent.gameNameField::requestFocus);
-  }
-
-  @OnDestroy
-  public void destroyController() {
-
-    super.dispose();
-    subscriber.dispose();
-  }
-
-  /**
-   * logs the player out, wenn the logout button is pressed.
-   */
-  @FXML
-  public void handleLogoutButton() {
-    //will be done in future UserManagementService
-    JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
-    Disposable dis = authService.logout()
-        .observeOn(fx_Scheduler).subscribe(
-            response -> {
-              Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
-                  .observeOn(fx_Scheduler)
-                  .subscribe(
-                      response2 -> app.show("/login/login"),
-                      error2 -> {
-                        Dialog.error(error2, "set Offline failed");
-                        app.show("/login/login");
-                      }
-                  );
-              disposables.subscribe(dis2);
-            }, error -> {
-              Dialog.error(error, "logout failed");
-            }
         );
-    disposables.subscribe(dis);
-  }
+    }
 
-  /**
-   * gets the players friends from the server, sorts and puts them in the local frindlist variable
-   */
-  @OnRender
-  public void getFriends() {
-    disposables.subscribe(
-        friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
-            .observeOn(fx_Scheduler).subscribe(
-                friendList::addAll,
-                error -> Dialog.error(error, "loading friends failed")
-            ));
-  }
+    private void handleSoundButton(ActionEvent event) {
+        boolean muted = toggleSoundButton.isSelected();
+        tokenProvider.setMuted(muted);
+        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
+    }
 
-  /**
-   * updates the local variable friendlist.
-   */
-  @OnRender(2)
-  public void connectFriendToWS() {
-    disposables.subscribe(
-        this.webSocketBus.friendEvents(
-                friendEvent -> friendEvent.data() != null)
-            .observeOn(fx_Scheduler)
-            .subscribe(
+
+    @FXML
+    public void handleCreateGameButton() {
+        createGameComponent = createGameComponentProvider.get();
+        app.initAndRender(createGameComponent);
+        overlayPane.getChildren().add(createGameComponent);
+        // Ensure the new component gets keyboard focus
+        Platform.runLater(createGameComponent.gameNameField::requestFocus);
+    }
+
+    @OnDestroy
+    public void destroyController() {
+
+        super.dispose();
+        subscriber.dispose();
+    }
+
+    /**
+     * logs the player out, when the logout button is pressed.
+     */
+    @FXML
+    public void handleLogoutButton() {
+        //will be done in future UserManagementService
+        JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
+        Disposable dis = authService.logout().observeOn(fx_Scheduler).subscribe(response -> {
+            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
+                .observeOn(fx_Scheduler)
+                .subscribe(response2 -> app.show("/login/login"), error2 -> {
+                    Dialog.error(error2, "set Offline failed");
+                    app.show("/login/login");
+                });
+            disposables.subscribe(dis2);
+        }, error -> {
+            Dialog.error(error, "logout failed");
+        });
+        disposables.subscribe(dis);
+    }
+
+    /**
+     * gets the players friends from the server, sorts and puts them in the local friendlist
+     * variable
+     */
+    @OnRender
+    public void getFriends() {
+        disposables.subscribe(
+            friendsService.getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
+                .observeOn(fx_Scheduler).subscribe(friendList::addAll,
+                    error -> Dialog.error(error, "loading friends failed")));
+    }
+
+    /**
+     * updates the local variable friendlist.
+     */
+    @OnRender(2)
+    public void connectFriendToWS() {
+        disposables.subscribe(
+            subscribeEvent(
+                this.webSocketBus.friendEvents(friendEvent -> friendEvent.data() != null),
+                evt -> friendList.add(evt.data()),
                 evt -> {
-
-                  if (evt.event().contains("created")) {
-                    friendList.add(evt.data());
-                  } else if (evt.event().contains("updated")) {
                     for (int i = 0; i < friendList.size(); i++) {
-                      if (evt.data()._id().equals(friendList.get(i)._id())) {
-                        friendList.set(i, evt.data());
-                      }
+                        if (evt.data()._id().equals(friendList.get(i)._id())) {
+                            friendList.set(i, evt.data());
+                        }
                     }
-                  } else if (evt.event().contains("deleted")) {
-                    friendList.removeIf(friend -> evt.data()._id().equals(friend._id()));
-                  }
                 },
+                evt -> friendList.removeIf(friend -> evt.data()._id().equals(friend._id())),
                 error -> Dialog.error(error, "updating friends failed")
             )
-    );
-  }
-
-  /**
-   * returns true if the provided user has a requested or accepted friendrequest with the player.
-   */
-  public boolean isFriend(User user) {
-    for (Friend friend : friendList) {
-      if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
-        return true;
-      }
+        );
     }
-    return false;
-  }
 
-  private void updateUserList(Event<User> userEvt) {
-    if (userEvt.event().contains("created")) {
-      users.add(userEvt.data());
-    } else if (userEvt.event().contains("updated")) {
-      for (int i = 0; i < users.size(); i++) {
-        if (users.get(i)._id().equals(userEvt.data()._id())) {
-          users.set(i, userEvt.data());
+    /**
+     * returns true if the provided user has a requested or accepted friend-request with the
+     * player.
+     */
+    public boolean isFriend(User user) {
+        for (Friend friend : friendList) {
+            if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
+                return true;
+            }
         }
-      }
-    } else if (userEvt.event().contains("deleted")) {
-      users.removeIf(user -> user._id().equals(userEvt.data()._id()));
+        return false;
     }
-  }
+
+
+    /**
+     * filter after the substring in the searchField and updates with upcoming games
+     */
+    public void filterList(FilteredList<Game> filteredList) {
+        searchField.textProperty().addListener((observable, oldValue, newValue) -> {
+            String filter = newValue.toLowerCase();
+
+            // Set the filteredList's predicate to name
+            filteredList.setPredicate(game ->
+                game.name().toLowerCase().contains(filter)
+            );
+
+            // Update labels using the original list and current filter
+            boolean hasRunningGames = gamesList.stream()
+                .filter(Game::started)
+                .anyMatch(game -> game.name().toLowerCase().contains(filter));
+
+            boolean hasOpenGames = gamesList.stream()
+                .filter(game -> !game.started())
+                .anyMatch(game -> game.name().toLowerCase().contains(filter));
+
+            openLabel.setVisible(hasOpenGames);
+            openLabel.setManaged(hasOpenGames);
+            openGamesListView.setManaged(hasOpenGames);
+
+            runningLabel.setVisible(hasRunningGames);
+            runningLabel.setManaged(hasRunningGames);
+            runningGamesListView.setManaged(hasRunningGames);
+
+            if (hasRunningGames || hasOpenGames) {
+                openGamesListView.setManaged(hasOpenGames);
+                runningGamesListView.setManaged(hasRunningGames);
+            } else {
+                openGamesListView.setManaged(true);
+                runningGamesListView.setManaged(true);
+            }
+        });
+    }
 }

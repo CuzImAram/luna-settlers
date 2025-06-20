@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="408.0" type="StackPane" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
+    <stylesheets>
+        <URL value="@../../../style/player_card.css" />
+        <URL value="@../../../style/general.css" />
+    </stylesheets>
+    <ImageView fx:id="backgroundImage" fitHeight="180.0" fitWidth="408.0" pickOnBounds="true" preserveRatio="true">
+        <Image url="@../../../assets/overlay/player-list-element.png" />
+    </ImageView>
+    <HBox spacing="10.0">
+        <padding>
+            <Insets bottom="30.0" left="20.0" right="20.0" top="30.0" />
+        </padding>
+        <VBox alignment="TOP_CENTER" prefHeight="159.0" prefWidth="100.0" HBox.hgrow="NEVER">
+            <ImageView fx:id="playerAvatarImage" fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true" />
+            <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
+                <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
+                    <Image url="@../../../assets/hud/resource-unknown.png" />
+                </ImageView>
+                <Label fx:id="resourceCountLabel" styleClass="size-16">
+                    <font>
+                        <Font size="16.0" />
+                    </font>
+                </Label>
+            </HBox>
+        </VBox>
+        <Label fx:id="playerNameLabel" styleClass="size-24" HBox.hgrow="ALWAYS">
+            <font>
+                <Font size="24.0" />
+            </font>
+        </Label>
+    </HBox>
+</fx:root>

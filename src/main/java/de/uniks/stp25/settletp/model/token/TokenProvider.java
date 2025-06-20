@@ -1,45 +1,65 @@
 package de.uniks.stp25.settletp.model.token;
 
 import de.uniks.stp25.settletp.model.User;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
 @Singleton
 public class TokenProvider {
 
-  private String token;
-  private User currentUser;
-  private boolean muted = false;
+    private String accessToken;
+    private String refreshToken;
+    private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser",
+        null);
+    private boolean muted = false;
+
+    @Inject
+    public TokenProvider() {
+    }
+
+    public void setAccessToken(String token) {
+        this.accessToken = token;
+    }
 
 
-  @Inject
-  public TokenProvider() {
-  }
+    public User getCurrentUser() {
+        return currentUser.get();
+    }
 
-  public void setAccessToken(String token) {
-    this.token = token;
-  }
+    // Added property accessor
+    public ObjectProperty<User> currentUserProperty() {
+        return currentUser;
+    }
 
+    public boolean isMuted() {
+        return this.muted;
+    }
 
-  public User getCurrentUser() {
-    return currentUser;
-  }
+    public void setMuted(boolean muted) {
+        this.muted = muted;
+    }
 
-  public boolean isMuted() {
-    return this.muted;
-  }
+    public void setCurrentUser(User user) {
+        this.currentUser.set(user);
+    }
 
-  public void setMuted(boolean muted) {
-    this.muted = muted;
-  }
+    public String getAccessToken() {
+        return accessToken;
+    }
 
+    public String getRefreshToken() {
+        return refreshToken;
+    }
 
-  public void setCurrentUser(User user) {
-    this.currentUser = user;
-  }
+    public void setRefreshToken(String refreshToken) {
+        this.refreshToken = refreshToken;
+    }
 
-
-  public String getAccessToken() {
-    return token;
-  }
+    public void clear() {
+        this.accessToken = null;
+        this.refreshToken = null;
+        this.currentUser.set(null);
+    }
 }

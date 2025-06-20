@@ -2,7 +2,7 @@
 by LunaLindWorms
 =========================
 
-**Version:** 1.1.0
+**Version:** 2.0.0
 
 **Overview**
 
@@ -11,7 +11,10 @@ accounts, choose avatars, and join or create games with friends. This release fo
 features of the game, including login and account creation, avatar selection, and lobby
 functionality.
 
-**Features**
+# **Features**
+
+
+## **Release 1**
 
 ### Login and Account Creation
 
@@ -37,19 +40,61 @@ functionality.
 * Participate in a group chat with other players in the game
 * Indicate readiness to start the game as a player
 * Kick players and start the game as the owner
+* color picking for the buildings in the game
+
+## **Release 2**
+
+### Ingame
+
+* Provides a screen for the game
+* Includes the components: HUD bar, map, event log, chat, player list
+
+### Map
+
+* The game board
+* Hexagon grid with tiles and number tokens
+* Buildings can be placed
+
+### HUD-bar
+
+* Bar at the top of the ingame screen
+* Displays the player's resources
+* Shows the remaining number of buildings
+* Buttons to mute, open chat and burger menu
+
+### Eventlog
+
+* Displays events that occur during the game
+* Archives game history
+
+### Ingame chat
+
+* Participate in a group chat with other players in the game
+
+### Playerlist
+
+* Displays the names and avatars of other players
+* Shows the amount of resources other players have
+
+### Gamelogic
+
+* Makes the game playable
+* Provides a founding phase
+* Provides a turn loop
+* Allows placement of buildings
+
+
 
 **Future Releases**
 
-While this release focuses on the core features of the game, future releases will implement the game
-mechanics and gameplay. Stay tuned for updates on new features and improvements!
+While this release focuses on the ingame view, map, and game logic, future releases will implement the thief and trading system.
+Stay tuned for updates on new features and improvements!
 
 **Technical Details**
 
 * Project built using Java 21
 
 **Updates**
-
-* 1.1.0: minor hotfixes and code cleanup
 
 **Getting Started**
 
@@ -63,4 +108,4 @@ suggestions, feel free to open an issue on the project's GitHub page.
 
 **License**
 
-The Settlers game project is licensed under the GNU General Public License 2.0. See the `LICENSE` file for details.
+The Settlers game project is licensed under the MIT License. See the `LICENSE` file for details.

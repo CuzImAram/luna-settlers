@@ -6,7 +6,8 @@ public record Game(
     String _id,
     String name,
     String owner,
-    int members
+    int members,
+    boolean started
 ) {
 
 }

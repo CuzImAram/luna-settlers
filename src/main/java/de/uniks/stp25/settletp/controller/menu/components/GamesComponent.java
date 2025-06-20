@@ -20,81 +20,90 @@ import org.fulib.fx.annotation.param.Param;
 @Component(view = "GamesComponent.fxml")
 public class GamesComponent extends HBox {
 
-  @FXML
-  HBox componentContainer;
-  @FXML
-  Label gameNameLabel;
+    @FXML
+    HBox componentContainer;
+    @FXML
+    Label gameNameLabel;
 
-  @FXML
-  Button joinGameButton;
+    @FXML
+    Button joinGameButton;
 
-  @Inject
-  public FulibFxApp app;
+    @Inject
+    public FulibFxApp app;
 
-  @Inject
-  public Provider<JoinGameComponent> joinGameComponentProvider;
+    @Inject
+    public Provider<JoinGameComponent> joinGameComponentProvider;
 
-  @Inject
-  public GameMembersService gameMembersService;
+    @Inject
+    public GameMembersService gameMembersService;
 
-  @Param("item")
-  public Game game;
-  @Param("overlayPane")
-  public StackPane overlayPane;
+    @Param("item")
+    public Game game;
+    @Param("overlayPane")
+    public StackPane overlayPane;
 
-  @Inject
-  public GamesComponent() {
-  }
+    @Inject
+    public GamesComponent() {
+    }
 
-  @OnRender
-  public void render() {
-    gameNameLabel.setText(game.name());
-  }
+    @OnRender
+    public void render() {
+        gameNameLabel.setText(game.name());
+    }
 
-  /**
-   * creates a popup, wenn hovering over the component
-   */
-  @OnRender
-  public void popup() {
-    String player = (game.members() == 1) ? " player" : " players";
-    String message = "game " + "open" + "\n with " + game.members() + player;
-    Tooltip tt = new Tooltip(message);
-    Tooltip.install(gameNameLabel, tt);
-  }
+    /**
+     * creates a popup, when hovering over the component
+     */
+    @OnRender
+    public void popup() {
+        String player = (game.members() == 1) ? " player" : " players";
+        String started = game.started() ? " running" : " open";
+        String message = "game " + started + "\n with " + game.members() + player;
+        Tooltip tt = new Tooltip(message);
+        Tooltip.install(gameNameLabel, tt);
+    }
 
-  /**
-   * makes the button visible, wenn the mouse is hovering over it
-   */
-  @OnRender
-  public void buttonVisibility() {
-    componentContainer.setOnMouseEntered(e -> joinGameButton.setVisible(true));
-    componentContainer.setOnMouseExited(e -> joinGameButton.setVisible(false));
-  }
+    /**
+     * makes the button visible, when the mouse is hovering over it
+     */
+    @OnRender
+    public void buttonVisibility() {
+        componentContainer.setOnMouseEntered(e -> {
+            if (!game.started()) {
+                joinGameButton.setVisible(true);
+            }
+        });
+        componentContainer.setOnMouseExited(e -> joinGameButton.setVisible(false));
+    }
 
-  /**
-   * joins the game when the join button is clicked
-   */
-  @FXML
-  public void handleJoinGameButton() {
-    joinGame();
-  }
+    /**
+     * joins the game when the join button is clicked
+     */
+    @FXML
+    public void handleJoinGameButton() {
+        if (!game.started()) {
+            joinGame();
+        }
+    }
 
-  /**
-   * joins the game when the component is double clicked
-   */
-  @FXML
-  public void handleMouseClicked() {
-    joinGame();
-  }
+    /**
+     * joins the game when the component is double-clicked
+     */
+    @FXML
+    public void handleMouseClicked() {
+        if (!game.started()) {
+            joinGame();
+        }
+    }
 
-  /**
-   * joins the game
-   */
-  private void joinGame() {
-    JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
-    app.initAndRender(joinGameComponent, Map.of("game", game));
-    overlayPane.getChildren().add(joinGameComponent);
-    // Ensure the new component gets keyboard focus
-    Platform.runLater(joinGameComponent.passwordField::requestFocus);
-  }
+    /**
+     * joins the game
+     */
+    private void joinGame() {
+        JoinGameComponent joinGameComponent = joinGameComponentProvider.get();
+        app.initAndRender(joinGameComponent, Map.of("game", game));
+        overlayPane.getChildren().add(joinGameComponent);
+        // Ensure the new component gets keyboard focus
+        Platform.runLater(joinGameComponent.passwordField::requestFocus);
+    }
 }

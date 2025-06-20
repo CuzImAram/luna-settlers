@@ -13,27 +13,27 @@ import org.fulib.fx.controller.Subscriber;
  */
 public class GameCache extends GenericValueCache<Game> {
 
-  /**
-   * Creates and initializes the cache with the already available game instance.
-   */
-  public GameCache(Game initialGame, Subscriber subscriber, WebSocketBus webSocketBus,
-      Observable<Event<Game>> webSocketEvents) {
-    init(initialGame, subscriber, webSocketBus, webSocketEvents);
-  }
-
-  @Override
-  protected String getWsPattern() {
-    return "games." + get()._id() + ".*"; // listen for .updated and .deleted
-  }
-
-  @Override
-  protected void onWsEvent(Event<Game> evt) {
-    if (evt.event().endsWith(".deleted")) {
-      // If the game itself was deleted, we simply set null so that interested parties can
-      // react (e.g., navigate back to lobby).
-      set(null);
-    } else {
-      set(evt.data());
+    /**
+     * Creates and initializes the cache with the already available game instance.
+     */
+    public GameCache(Game initialGame, Subscriber subscriber, WebSocketBus webSocketBus,
+        Observable<Event<Game>> webSocketEvents) {
+        init(initialGame, subscriber, webSocketBus, webSocketEvents);
     }
-  }
+
+    @Override
+    protected String getWsPattern() {
+        return "games." + get()._id() + ".*"; // listen for .updated and .deleted
+    }
+
+    @Override
+    protected void onWsEvent(Event<Game> evt) {
+        if (evt.event().endsWith(".deleted")) {
+            // If the game itself was deleted, we simply set null so that interested parties can
+            // react (e.g., navigate back to lobby).
+            set(null);
+        } else {
+            set(evt.data());
+        }
+    }
 }

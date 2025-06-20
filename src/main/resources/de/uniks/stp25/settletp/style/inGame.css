@@ -1,0 +1,27 @@
+.background {
+    -fx-background-image: url("../assets/backgrounds/background_ingame.png");
+    -fx-background-position: top left;
+    -fx-background-size: cover;
+}
+
+.hudpane {
+    -fx-background-color: rgba(6, 3, 23, 1);
+    -fx-border-color: rgba(10, 29, 55, 1);
+    -fx-border-width: 0 0 3 0;
+}
+
+.tooltip-resources {
+    -fx-background-color: rgba(16, 19, 36, 0.95);
+    -fx-border-color: rgba(255, 255, 255, 0.5);
+    -fx-border-width: 1;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+    -fx-font-size: 24;
+}
+
+.event-log {
+    -fx-background-image: url("../assets/overlay/event-log.png");
+    -fx-background-size: contain;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center center;
+}

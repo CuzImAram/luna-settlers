@@ -1,11 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
-<StackPane xmlns="http://javafx.com/javafx/21"
-  xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.ingame.InGameController">
-  <children>
-    <Label fx:id="inGameLabel" text="In Game Screen"/>
-  </children>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+<?import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent?>
+<?import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent?>
+
+<StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1080.0" prefWidth="1920.0" styleClass="background" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.InGameController">
+    <VBox fx:id="fullScreenVbox" alignment="TOP_CENTER" spacing="10" StackPane.alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
+        <HBox alignment="CENTER" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+            <VBox alignment="TOP_CENTER" HBox.hgrow="ALWAYS">
+                <HBox fx:id="gameOverlayBox" alignment="CENTER">
+                    <children>
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Label fx:id="turnLabel" text="Name's Turn:">
+                            <font>
+                                <Font size="32.0" />
+                            </font>
+                        </Label>
+                        <Region HBox.hgrow="ALWAYS" />
+                    </children>
+                    <opaqueInsets>
+                        <Insets />
+                    </opaqueInsets>
+                    <VBox.margin>
+                        <Insets right="30.0" />
+                    </VBox.margin>
+                </HBox>
+                <Pane id="boardPane" fx:id="boardPane" VBox.vgrow="ALWAYS" />
+            </VBox>
+            <VBox alignment="TOP_CENTER" maxWidth="420.0" HBox.hgrow="ALWAYS">
+                <Label styleClass="text" text="Event Log" />
+                <VBox minHeight="420.0" prefWidth="420.0" styleClass="event-log"
+                      VBox.vgrow="ALWAYS">
+                    <ListView fx:id="eventLogListView" style="-fx-background-color: transparent">
+                        <VBox.margin>
+                            <Insets bottom="40.0" left="20.0" right="20.0" top="40.0"/>
+                        </VBox.margin>
+                    </ListView>
+                </VBox>
+                <Label layoutX="674.0" layoutY="438.0" styleClass="text" text="Players" />
+                <ListView fx:id="playersList" layoutX="15.0" layoutY="32.0" prefHeight="600.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS" />
+            </VBox>
+            <VBox.margin>
+                <Insets />
+            </VBox.margin>
+
+        </HBox>
+
+    </VBox>
+    <stylesheets>
+        <URL value="@../../style/general.css" />
+        <URL value="@../../style/inGame.css" />
+    </stylesheets>
 </StackPane>

@@ -10,7 +10,7 @@ plugins {
 }
 
 group 'de.uniks.stp25'
-version '1.1.0'
+version '2.0.0'
 
 build.dependsOn shadowJar
 
@@ -160,6 +160,15 @@ test {
 
     // extra JVM args für mehr Heap
     jvmArgs = ['-Xshare:off', '-Xmx1g']
+    // Allow TestFX to access JavaFX modules under JPMS
+    jvmArgs += [
+            '--add-opens=javafx.graphics/javafx.scene=ALL-UNNAMED',
+            '--add-opens=javafx.graphics/javafx.stage=ALL-UNNAMED',
+            '--add-opens=javafx.controls/javafx.scene.control=ALL-UNNAMED',
+            '--add-opens=javafx.base/javafx.application=ALL-UNNAMED'
+    ]
+    // Disable custom cursor in tests
+    jvmArgs += ['-Dapp.disableCursor=true']
 
     testLogging {
         exceptionFormat = 'full'

@@ -9,21 +9,18 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 <fx:root style="-fx-background-color: transparent;" stylesheets="@../../../style/general.css"
-  type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListItemComponent">
+    type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListItemComponent">
 
-  <children>
-    <ImageView fitHeight="150.0" fitWidth="150.0" pickOnBounds="true" preserveRatio="true">
-      <image>
-        <Image url="@../../../assets/texture/texture_button.png"/>
-      </image>
+    <ImageView fx:id="playerItemBackdrop" fitHeight="150.0" fitWidth="150.0" pickOnBounds="true"
+        preserveRatio="true">
+        <Image url="@../../../assets/backdrop/player_backdrop.png"/>
     </ImageView>
     <!-- Player avatar -->
     <ImageView fx:id="avatarImage" fitHeight="150.0" fitWidth="150.0" pickOnBounds="true"
-      preserveRatio="true"/>
+        preserveRatio="true"/>
 
     <VBox alignment="BOTTOM_CENTER" style="-fx-background-color: transparent;">
-      <children>
         <!-- Spacer-Regions -->
         <Region VBox.vgrow="ALWAYS"/>
         <Region VBox.vgrow="ALWAYS"/>
@@ -35,31 +32,28 @@
 
         <!-- Player Name -->
         <Label fx:id="playerNameLabel" style="-fx-font-size: 18;"
-          styleClass="game-lobby-player-label-unready"
-          stylesheets="@../../../style/scrollpane_component.css" text="Label" textFill="WHITE">
-          <font>
-            <Font size="24.0"/>
-          </font>
+            styleClass="game-lobby-player-label-unready"
+            stylesheets="@../../../style/scrollpane_component.css" text="Label"
+            textFill="WHITE">
+            <font>
+                <Font size="24.0"/>
+            </font>
         </Label>
-      </children>
     </VBox>
 
     <!-- Host icon oder Kick-Button oben rechts -->
     <ImageView fx:id="hostIcon" fitHeight="48.0" fitWidth="48.0" visible="false"
-      StackPane.alignment="TOP_RIGHT">
-      <image>
+        StackPane.alignment="TOP_RIGHT">
         <Image url="@../../../assets/icons/host_crown.png"/>
-      </image>
     </ImageView>
     <Button fx:id="kickButton" onAction="#handleKickButton"
-      style="-fx-background-color: transparent;" visible="false" StackPane.alignment="TOP_RIGHT">
-      <graphic>
-        <ImageView fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true">
-          <image>
-            <Image url="@../../../assets/icons/kick.png"/>
-          </image>
-        </ImageView>
-      </graphic>
+        style="-fx-background-color: transparent;" visible="false"
+        StackPane.alignment="TOP_RIGHT">
+        <graphic>
+            <ImageView fitHeight="48.0" fitWidth="48.0" pickOnBounds="true"
+                preserveRatio="true">
+                <Image url="@../../../assets/icons/kick.png"/>
+            </ImageView>
+        </graphic>
     </Button>
-  </children>
 </fx:root>

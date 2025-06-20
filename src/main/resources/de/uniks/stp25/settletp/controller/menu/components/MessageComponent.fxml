@@ -9,27 +9,27 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 <fx:root alignment="CENTER_LEFT" spacing="10" stylesheets="@../../../style/general.css" type="HBox"
-  xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-  fx:controller="de.uniks.stp25.settletp.controller.menu.components.MessageComponent">
+    xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.menu.components.MessageComponent">
 
-  <Region fx:id="spacer" HBox.hgrow="ALWAYS"/>
+    <Region fx:id="spacer" HBox.hgrow="ALWAYS"/>
 
-  <StackPane fx:id="bubble" prefWidth="500.0" styleClass="message-box">
-    <VBox fx:id="messageBox" spacing="5">
-      <Text fx:id="messageText" style="-fx-font-size: 24;"/>
-      <HBox>
-        <children>
-          <Region HBox.hgrow="ALWAYS"/>
-          <Label fx:id="timeStamp" style="-fx-font-size: 12;"/>
-        </children>
-      </HBox>
-    </VBox>
+    <StackPane fx:id="bubble" prefWidth="500.0" styleClass="message-box">
+        <VBox fx:id="messageBox" spacing="5">
+            <Text fx:id="messageText" style="-fx-font-size: 24;"/>
+            <HBox>
+                <children>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="timeStamp" style="-fx-font-size: 12;"/>
+                </children>
+            </HBox>
+        </VBox>
 
-    <Button fx:id="deleteButton" managed="false"
-      style="-fx-background-color: red; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 6 10;"
-      text="✕" visible="false" StackPane.alignment="TOP_RIGHT"/>
-    <padding>
-      <Insets bottom="2.0" left="10.0" right="10.0" top="10.0"/>
-    </padding>
-  </StackPane>
+        <Button fx:id="deleteButton" managed="false"
+            style="-fx-background-color: red; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 6 10;"
+            text="✕" visible="false" StackPane.alignment="TOP_RIGHT"/>
+        <padding>
+            <Insets bottom="2.0" left="10.0" right="10.0" top="10.0"/>
+        </padding>
+    </StackPane>
 </fx:root>

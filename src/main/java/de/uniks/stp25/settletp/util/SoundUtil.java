@@ -6,41 +6,40 @@ import javafx.scene.media.MediaPlayer;
 
 public class SoundUtil {
 
-  public static final AppLogger log = AppLogger.of(SoundUtil.class);
+    public static final AppLogger log = AppLogger.of(SoundUtil.class);
 
-  static {
-    new javafx.embed.swing.JFXPanel(); // initialize JavaFX toolkit
-  }
-
-  private static MediaPlayer mediaPlayer;
-
-  public static void playMp3(String resourcePath) {
-    try {
-      URL soundUrl = SoundUtil.class.getResource(resourcePath);
-      if (soundUrl == null) {
-        log.error("Sound", "Sound resource not found: {}", resourcePath);
-        System.err.println("Sound not found: " + resourcePath);
-        return;
-      }
-
-      Media media = new Media(soundUrl.toExternalForm());
-      if (mediaPlayer != null) {
-        mediaPlayer.dispose(); // clean up previous player
-      }
-
-      mediaPlayer = new MediaPlayer(media);
-      mediaPlayer.setVolume(1.0);
-      mediaPlayer.setMute(false);
-
-      mediaPlayer.setOnReady(() -> mediaPlayer.play());
-
-      mediaPlayer.statusProperty()
-          .addListener(
-              (obs, oldStatus, newStatus) ->
-                  log.error("Sound", "MediaPlayer status changed: {}", newStatus));
-
-    } catch (Exception e) {
-      log.error("Sound", "error while playing sound", e);
+    static {
+        new javafx.embed.swing.JFXPanel(); // initialize JavaFX toolkit
     }
-  }
+
+    private static MediaPlayer mediaPlayer;
+
+    public static void playMp3(String resourcePath) {
+        try {
+            URL soundUrl = SoundUtil.class.getResource(resourcePath);
+            if (soundUrl == null) {
+                log.error("Sound", "Sound resource not found: {}", resourcePath);
+                return;
+            }
+
+            Media media = new Media(soundUrl.toExternalForm());
+            if (mediaPlayer != null) {
+                mediaPlayer.dispose(); // clean up previous player
+            }
+
+            mediaPlayer = new MediaPlayer(media);
+            mediaPlayer.setVolume(1.0);
+            mediaPlayer.setMute(false);
+
+            mediaPlayer.setOnReady(() -> mediaPlayer.play());
+
+            mediaPlayer.statusProperty()
+                .addListener(
+                    (obs, oldStatus, newStatus) ->
+                        log.debug("Sound", "MediaPlayer status changed: {}", newStatus));
+
+        } catch (Exception e) {
+            log.error("Sound", "error while playing sound", e);
+        }
+    }
 }

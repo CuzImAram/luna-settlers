@@ -1,0 +1,38 @@
+package de.uniks.stp25.settletp.controller.ingame.components;
+
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_UPDATED;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+
+import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.network.Event;
+import javafx.application.Platform;
+import javafx.scene.control.skin.VirtualFlow;
+import org.junit.jupiter.api.Test;
+
+public class PlayerCardComponentTest extends InGameControllerTest {
+
+
+    @Test
+    public void updatePlayerTest() {
+        // get first PlayerComponent from Listview
+        PlayerComponent pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        int size = inGameController.playersList.getChildrenUnmodifiable().size();
+        assertInstanceOf(PlayerComponent.class, pc);
+        // check initial rendering
+        assertEquals("4", pc.resourceCountLabel.getText());
+        assertEquals("user 2", pc.playerNameLabel.getText());
+        // send event
+        Platform.runLater(() -> ownPlayerSubject.onNext(new Event<>("players." + PLAYER_UPDATED.userId() + ".updated", PLAYER_UPDATED)));
+        waitForFxEvents();
+        // get first PlayerComponent again
+        pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertInstanceOf(PlayerComponent.class, pc);
+        // check that playerCard was overridden (not added) and Values have changed
+        assertEquals(size, inGameController.playersList.getChildrenUnmodifiable().size());
+        assertEquals("6", pc.resourceCountLabel.getText());
+        assertEquals("user 2", pc.playerNameLabel.getText());
+    }
+
+}

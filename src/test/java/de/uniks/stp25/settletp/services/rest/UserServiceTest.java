@@ -21,131 +21,131 @@ import org.junit.jupiter.api.Test;
 
 class UserServiceTest {
 
-  UserRepository userRepository;
-  TokenProvider tokenProvider;
-  UserService userService;
+    UserRepository userRepository;
+    TokenProvider tokenProvider;
+    UserService userService;
 
-  @BeforeEach
-  void setUp() {
-    userRepository = mock(UserRepository.class);
-    tokenProvider = mock(TokenProvider.class);
-    userService = new UserService(userRepository, tokenProvider);
-  }
+    @BeforeEach
+    void setUp() {
+        userRepository = mock(UserRepository.class);
+        tokenProvider = mock(TokenProvider.class);
+        userService = new UserService(userRepository, tokenProvider);
+    }
 
-  @Test
-  void getUsers_success() {
-    List<User> users = List.of(mock(User.class));
-    when(userRepository.getUsers()).thenReturn(Observable.just(users));
-    List<User> result = userService.getUsers().blockingFirst();
-    assertEquals(users, result);
-    verify(userRepository).getUsers();
-  }
+    @Test
+    void getUsers_success() {
+        List<User> users = List.of(mock(User.class));
+        when(userRepository.getUsers()).thenReturn(Observable.just(users));
+        List<User> result = userService.getUsers().blockingFirst();
+        assertEquals(users, result);
+        verify(userRepository).getUsers();
+    }
 
-  @Test
-  void getUsers_error() {
-    when(userRepository.getUsers()).thenReturn(Observable.error(new RuntimeException("fail")));
-    userService.getUsers().test().assertError(RuntimeException.class);
-  }
+    @Test
+    void getUsers_error() {
+        when(userRepository.getUsers()).thenReturn(Observable.error(new RuntimeException("fail")));
+        userService.getUsers().test().assertError(RuntimeException.class);
+    }
 
-  @Test
-  void createUser_success() {
-    User user = mock(User.class);
-    when(userRepository.postUser(any(CreateUserDto.class)))
-        .thenReturn(Observable.just(user));
-    User result = userService.createUser("user", "avatar", "pass").blockingFirst();
-    assertEquals(user, result);
-    verify(userRepository).postUser(argThat(dto ->
-        dto.name().equals("user") &&
-            dto.avatar().equals("avatar") &&
-            dto.password().equals("pass")
-    ));
-  }
+    @Test
+    void createUser_success() {
+        User user = mock(User.class);
+        when(userRepository.postUser(any(CreateUserDto.class)))
+            .thenReturn(Observable.just(user));
+        User result = userService.createUser("user", "avatar", "pass").blockingFirst();
+        assertEquals(user, result);
+        verify(userRepository).postUser(argThat(dto ->
+            dto.name().equals("user") &&
+                dto.avatar().equals("avatar") &&
+                dto.password().equals("pass")
+        ));
+    }
 
-  @Test
-  void createUser_error() {
-    when(userRepository.postUser(any(CreateUserDto.class)))
-        .thenReturn(Observable.error(new RuntimeException("fail")));
-    userService.createUser("user", "avatar", "pass").test().assertError(RuntimeException.class);
-  }
+    @Test
+    void createUser_error() {
+        when(userRepository.postUser(any(CreateUserDto.class)))
+            .thenReturn(Observable.error(new RuntimeException("fail")));
+        userService.createUser("user", "avatar", "pass").test().assertError(RuntimeException.class);
+    }
 
-  @Test
-  void getUserById_success() {
-    User user = mock(User.class);
-    when(userRepository.getUserById("id")).thenReturn(Observable.just(user));
-    User result = userService.getUserById("id").blockingFirst();
-    assertEquals(user, result);
-    verify(userRepository).getUserById("id");
-  }
+    @Test
+    void getUserById_success() {
+        User user = mock(User.class);
+        when(userRepository.getUserById("id")).thenReturn(Observable.just(user));
+        User result = userService.getUserById("id").blockingFirst();
+        assertEquals(user, result);
+        verify(userRepository).getUserById("id");
+    }
 
-  @Test
-  void getUserById_error() {
-    when(userRepository.getUserById(anyString()))
-        .thenReturn(Observable.error(new RuntimeException("fail")));
-    userService.getUserById("id").test().assertError(RuntimeException.class);
-  }
+    @Test
+    void getUserById_error() {
+        when(userRepository.getUserById(anyString()))
+            .thenReturn(Observable.error(new RuntimeException("fail")));
+        userService.getUserById("id").test().assertError(RuntimeException.class);
+    }
 
-  @Test
-  void updateUser_success() {
-    User user = mock(User.class);
-    when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
-        .thenReturn(Observable.just(user));
-    User result = userService.updateUser("id", "user", "online", "avatar", "pass")
-        .blockingFirst();
-    assertEquals(user, result);
-    verify(userRepository).patchUser(eq("id"), argThat(dto ->
-        dto.name().equals("user") &&
-            dto.status().equals("online") &&
-            dto.avatar().equals("avatar") &&
-            dto.password().equals("pass")
-    ));
-  }
+    @Test
+    void updateUser_success() {
+        User user = mock(User.class);
+        when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
+            .thenReturn(Observable.just(user));
+        User result = userService.updateUser("id", "user", "online", "avatar", "pass")
+            .blockingFirst();
+        assertEquals(user, result);
+        verify(userRepository).patchUser(eq("id"), argThat(dto ->
+            dto.name().equals("user") &&
+                dto.status().equals("online") &&
+                dto.avatar().equals("avatar") &&
+                dto.password().equals("pass")
+        ));
+    }
 
-  @Test
-  void updateUser_error() {
-    when(userRepository.patchUser(anyString(), any(UpdateUserDto.class)))
-        .thenReturn(Observable.error(new RuntimeException("fail")));
-    userService.updateUser("id", "user", "online", "avatar", "pass").test()
-        .assertError(RuntimeException.class);
-  }
+    @Test
+    void updateUser_error() {
+        when(userRepository.patchUser(anyString(), any(UpdateUserDto.class)))
+            .thenReturn(Observable.error(new RuntimeException("fail")));
+        userService.updateUser("id", "user", "online", "avatar", "pass").test()
+            .assertError(RuntimeException.class);
+    }
 
-  @Test
-  void setStatus_success() {
-    User user = mock(User.class);
-    when(user._id()).thenReturn("id");
-    when(user.name()).thenReturn("user");
-    when(user.avatar()).thenReturn("avatar");
-    when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
-        .thenReturn(Observable.just(user));
-    User result = userService.setStatus(user, "online").blockingFirst();
-    assertEquals(user, result);
-  }
+    @Test
+    void setStatus_success() {
+        User user = mock(User.class);
+        when(user._id()).thenReturn("id");
+        when(user.name()).thenReturn("user");
+        when(user.avatar()).thenReturn("avatar");
+        when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
+            .thenReturn(Observable.just(user));
+        User result = userService.setStatus(user, "online").blockingFirst();
+        assertEquals(user, result);
+    }
 
-  @Test
-  void setAvatar_success() {
-    User user = mock(User.class);
-    when(user._id()).thenReturn("id");
-    when(user.name()).thenReturn("user");
-    when(user.avatar()).thenReturn("oldAvatar");
-    when(user.status()).thenReturn("online");
-    when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
-        .thenReturn(Observable.just(user));
-    User result = userService.setAvatar(user, "newAvatar").blockingFirst();
-    assertEquals(user, result);
-  }
+    @Test
+    void setAvatar_success() {
+        User user = mock(User.class);
+        when(user._id()).thenReturn("id");
+        when(user.name()).thenReturn("user");
+        when(user.avatar()).thenReturn("oldAvatar");
+        when(user.status()).thenReturn("online");
+        when(userRepository.patchUser(eq("id"), any(UpdateUserDto.class)))
+            .thenReturn(Observable.just(user));
+        User result = userService.setAvatar(user, "newAvatar").blockingFirst();
+        assertEquals(user, result);
+    }
 
-  @Test
-  void deleteUser_success() {
-    User user = mock(User.class);
-    when(userRepository.deleteUser("id")).thenReturn(Observable.just(user));
-    User result = userService.deleteUser("id").blockingFirst();
-    assertEquals(user, result);
-    verify(userRepository).deleteUser("id");
-  }
+    @Test
+    void deleteUser_success() {
+        User user = mock(User.class);
+        when(userRepository.deleteUser("id")).thenReturn(Observable.just(user));
+        User result = userService.deleteUser("id").blockingFirst();
+        assertEquals(user, result);
+        verify(userRepository).deleteUser("id");
+    }
 
-  @Test
-  void deleteUser_error() {
-    when(userRepository.deleteUser(anyString()))
-        .thenReturn(Observable.error(new RuntimeException("fail")));
-    userService.deleteUser("id").test().assertError(RuntimeException.class);
-  }
+    @Test
+    void deleteUser_error() {
+        when(userRepository.deleteUser(anyString()))
+            .thenReturn(Observable.error(new RuntimeException("fail")));
+        userService.deleteUser("id").test().assertError(RuntimeException.class);
+    }
 }
