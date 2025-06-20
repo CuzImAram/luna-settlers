@@ -661,6 +661,7 @@ public class ActiveGameService {
      */
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+        this.subscriber.dispose();
     }
 
     public Player getPlayerByID(String userId) {
