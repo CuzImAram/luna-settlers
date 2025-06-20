@@ -159,11 +159,20 @@ public class TimeDiceComponent extends VBox {
             isFirstRoll = false;
             // Show first-roll tooltip for 5 seconds
             Tooltip tooltip = new Tooltip("Click the clock to end your turn");
-            tooltip.setShowDuration(Duration.seconds(5));
             tooltip.getStyleClass().add("tooltip-resources");
-            // Position tooltip at left-center of the clockDice HBox
-            Point2D p = clockDice.localToScreen(0, clockDice.getHeight() / 2);
+            // Position tooltip directly under the center of the clockDice HBox
+            Point2D p = clockDice.localToScreen(clockDice.getWidth() / 2, clockDice.getHeight());
             tooltip.show(clockDice, p.getX(), p.getY());
+            // Center tooltip horizontally under the HBox
+            var window = tooltip.getScene().getWindow();
+            window.setX(p.getX() - window.getWidth() / 2);
+            PauseTransition pause = new PauseTransition(Duration.seconds(5));
+            pause.setOnFinished(event -> {
+                if (tooltip.isShowing()) {
+                    tooltip.hide();
+                }
+            });
+            pause.play();
         }
     }
 
