@@ -1037,7 +1037,7 @@ public class InGameController extends SimpleController {
     }
 
     @Inject
-    ActiveGameService activeGameService;
+    public ActiveGameService activeGameService;
 
     private java.util.List<de.uniks.stp25.settletp.model.Tile> tiles;
 
@@ -2184,10 +2184,11 @@ public class InGameController extends SimpleController {
     }
 
     private final ListChangeListener<Move> moveAddedListener = e -> {
-        if(e.next() && e.wasAdded()) {
+        if (e.next() && e.wasAdded()) {
             scrollToBottom(eventLogListView);
             System.out.println("test scroll");
-        };
+        }
+        ;
     };
 
     @OnRender(1)
