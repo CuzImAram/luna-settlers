@@ -10,7 +10,7 @@ plugins {
 }
 
 group 'de.uniks.stp25'
-version '1.1.0'
+version '2.0.0'
 
 build.dependsOn shadowJar
 
@@ -169,6 +169,8 @@ test {
     ]
     // Disable custom cursor in tests
     jvmArgs += ['-Dapp.disableCursor=true']
+
+    maxHeapSize = '4g'
 
     testLogging {
         exceptionFormat = 'full'

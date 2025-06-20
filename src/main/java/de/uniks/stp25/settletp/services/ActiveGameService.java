@@ -21,6 +21,7 @@ import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameService {
+
     // TODO: AGS und AGC auf Race conditions prüfen und mögliche Flags setzen
     // TODO: Testen der Validierung von Gebäude- und Straßenplatzierungen -> warten auf Map fixes
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
@@ -28,7 +29,7 @@ public class ActiveGameService {
     @Inject
     ActiveGameCache activeGameCache;
     @Inject
-    PioneersService pioneersService;
+    public PioneersService pioneersService;
     @Inject
     TokenProvider tokenProvider;
     @Inject
@@ -181,7 +182,7 @@ public class ActiveGameService {
     private void handleNextFoundingEvent(ExpectedMove expectedMove, String actionEvt) {
         EventUtil event = new EventUtil(
             actionEvt,
-                "expectedMove", expectedMove
+            "expectedMove", expectedMove
         );
         this.eventDispatcher.emit(event.getEvent());
     }
@@ -672,6 +673,7 @@ public class ActiveGameService {
      */
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+        this.subscriber.dispose();
     }
 
     public Player getPlayerByID(String userId) {

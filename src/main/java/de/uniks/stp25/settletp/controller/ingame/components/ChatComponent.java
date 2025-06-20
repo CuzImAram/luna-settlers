@@ -119,7 +119,7 @@ public class ChatComponent extends VBox {
         Message m = evt.data();
         if (evtName.endsWith(".created")) {
             messages.add(m);
-            if(m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
+            if (m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
                 SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound2.mp3");
             }
             // notify so new message is received
@@ -172,4 +172,12 @@ public class ChatComponent extends VBox {
         return this.transparentBackground;
     }
 
+    /**
+     * this method clears all previous input to the chat field
+     */
+    public void clearInput() {
+        this.messageField.setText("");
+        // give focus to button so the key_type event from opening chat will not result in a typed c
+        this.sendButton.requestFocus();
+    }
 }
