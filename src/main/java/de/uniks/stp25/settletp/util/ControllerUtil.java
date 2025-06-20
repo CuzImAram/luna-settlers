@@ -100,7 +100,7 @@ public class ControllerUtil {
             App app, ListView<Data> listView, ObservableList<Data> list,
             Function<Data, Node> createNode
     ) {
-        configureListView(app, listView, list, createNode,false);
+        configureListView(app, listView, list, createNode,true);
     }
 
     /**
@@ -169,7 +169,15 @@ public class ControllerUtil {
         listView.setItems(sortedList);
     }
 
-    // TODO
+    /**
+     * Configures a Listview to display and update the Contents of the passed list
+     *
+     * @param app            App that destroys the node
+     * @param listView       ListView to add the Children to
+     * @param list           List of Data that is required for the Components
+     * @param createNode     Function how to create the Node
+     * @param scrollToBottom Whether the list should scroll to the bottom on initialization
+     */
     public static <Data> void configureListView(
             App app,
             ListView<Data> listView,

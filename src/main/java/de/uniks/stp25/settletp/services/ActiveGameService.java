@@ -72,7 +72,7 @@ public class ActiveGameService {
         currentUserId = tokenProvider.getCurrentUser()._id();
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
-            System.out.println("IAMM TRIGGERED!1212121212121212121212121");
+
             while (c.next()) {
                 if (c.wasAdded() || c.wasReplaced()) {
                     changed = true;
