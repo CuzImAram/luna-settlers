@@ -437,7 +437,6 @@ public class ActiveGameCache {
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
                     this.moves.add(addEvt.data());
-                    System.out.println("I HAVE SET THE MOVE !!!!!");
                 },
                 updateEvt -> {
                     moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));

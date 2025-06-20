@@ -231,7 +231,12 @@ public class MainLobbyController extends SimpleController {
         subscriber.subscribe(
             subscribeEvent(
                 this.webSocketBus.gameEvents(gameEvent -> gameEvent.data() != null),
-                addEvt -> gamesList.add(addEvt.data()),
+                // Ensure uniqueness: replace existing instances with same id first
+                addEvt -> {
+                    Game newGame = addEvt.data();
+                    gamesList.removeIf(g -> g._id().equals(newGame._id()));
+                    gamesList.add(newGame);
+                },
                 updateEvt -> {
                     gamesList.removeIf(game -> game._id().equals(updateEvt.data()._id()));
                     gamesList.add(updateEvt.data());
@@ -239,6 +244,26 @@ public class MainLobbyController extends SimpleController {
                 removeEvt -> gamesList.removeIf(game -> game._id().equals(removeEvt.data()._id())),
                 error -> Dialog.error(error, "updating Games failed")
             )
+        );
+
+        // After the WebSocket subscription is active, perform an immediate synchronisation
+        // with the current backend state to catch any changes that happened between the initial
+        // REST snapshot and the WS connection (or events that were lost).
+        subscriber.subscribe(
+            this.gameService.getGames()
+                .observeOn(fx_Scheduler)
+                .subscribe(serverGames -> {
+                    // Remove games that no longer exist
+                    gamesList.removeIf(local -> serverGames.stream().noneMatch(srv -> srv._id().equals(local._id())));
+
+                    // Add or replace games from server response
+                    serverGames.forEach(srv -> {
+                        gamesList.removeIf(local -> local._id().equals(srv._id()));
+                        gamesList.add(srv);
+                    });
+                },
+                    error -> log.warn("Lobby", "Could not resync games list: {}", error.getMessage())
+                )
         );
     }
 

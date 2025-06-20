@@ -47,6 +47,8 @@ public class EventMessageComponent extends VBox {
         actionType = move.action();
         playerName = user.name();
 
+        System.out.println("This action: " + move.action());
+
         switch (move.action()) {
             case "founding-roll", "roll" -> eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
             case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
@@ -58,14 +60,17 @@ public class EventMessageComponent extends VBox {
                 getResourcesSettlement(currentPlayer);
             }
             case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
-            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second Hyperlane.");
+            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second \n Hyperlane.");
             case "build" -> {
-                if (move.building().equals("settlement")) {
-                    eventLabel.setText(playerName + " build an Outpost.");
-                } else if (move.building().equals("road")) {
-                    eventLabel.setText(playerName + " build a Hyperlane.");
+
+                if (move.building() != null) {
+                    switch (move.building()) {
+                        case "settlement" -> eventLabel.setText(playerName + " build an Outpost.");
+                        case "road" -> eventLabel.setText(playerName + " build a Hyperlane.");
+                        case "city" -> eventLabel.setText(playerName + " build a Starbase.");
+                    }
                 } else {
-                    eventLabel.setText(playerName + " build a Starbase.");
+                    eventLabel.setText(playerName + " ended their turn.");
                 }
             }
         }

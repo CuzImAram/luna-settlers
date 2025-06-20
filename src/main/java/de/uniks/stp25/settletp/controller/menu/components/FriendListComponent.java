@@ -218,7 +218,7 @@ public class FriendListComponent extends AnchorPane {
     private void handleSearch(ActionEvent actionEvent) {
         String query = searchField.getText();
         searchText.set(query != null ? query.trim() : "");
-
+        //searchField.clear();
     }
 
     public void prepare() {
@@ -276,9 +276,11 @@ public class FriendListComponent extends AnchorPane {
         slideIn.play();
         this.listVisible = true;
         // set cursor to search field
-        Platform.runLater(() -> {
-            Platform.runLater(() -> searchField.requestFocus());
-        });
+
+        searchText.set("");
+        searchField.clear();
+
+        Platform.runLater(() -> Platform.runLater(() -> searchField.requestFocus()));
     }
 
     private void closeMenu() {
