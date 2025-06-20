@@ -43,6 +43,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 
+
+// This class is used to declare variables and mocking for InGameTests
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
 public class InGameControllerTest extends ControllerTest {
@@ -110,73 +112,5 @@ public class InGameControllerTest extends ControllerTest {
         app.show(this.inGameController);
 
         lenient().doReturn(null).when(app).show(any(String.class));
-    }
-
-
-    @Test
-    public void leaveGameTest() {
-        Platform.runLater(() -> {
-            BurgerMenuComponent burger = inGameController.overlayPane.getChildren().stream()
-                .filter(c -> c instanceof BurgerMenuComponent)
-                .map(c -> (BurgerMenuComponent) c)
-                .findAny().orElseThrow();
-            burger.prepareFriendList();
-            burger.menuButton.fire();
-            burger.leaveMatchButton.fire();
-        });
-        waitForFxEvents();
-
-        // verify that mainLobby is shown
-        // Not that leaving the game on the Server is not possible once the game has started
-        verify(app).show(eq("/login/mainLobby"));
-    }
-
-    @Test
-    public void updatePlayerTest() {
-        // get first PlayerComponent from Listview
-        PlayerComponent pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-        int size = inGameController.playersList.getChildrenUnmodifiable().size();
-        assertInstanceOf(PlayerComponent.class, pc);
-        // check initial rendering
-        assertEquals("4", pc.resourceCountLabel.getText());
-        assertEquals("user 2", pc.playerNameLabel.getText());
-        // send event
-        Platform.runLater(() -> ownPlayerSubject.onNext(new Event<>("players." + PLAYER_UPDATED.userId() + ".updated", PLAYER_UPDATED)));
-        waitForFxEvents();
-        // get first PlayerComponent again
-        pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-        assertInstanceOf(PlayerComponent.class, pc);
-        // check that playerCard was overridden (not added) and Values have changed
-        assertEquals(size, inGameController.playersList.getChildrenUnmodifiable().size());
-        assertEquals("6", pc.resourceCountLabel.getText());
-        assertEquals("user 2", pc.playerNameLabel.getText());
-    }
-
-    @Test
-    public void updateBuildingsTest() {
-        // get initial building count
-        int size = inGameController.activeGameCache.getBuildings().size();
-        // fire ws events to add new buildings
-        List<Event<Building>> events = List.of(
-            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_1.gameId() + ".created", SETTLEMENT_1),
-            new Event<>("games." + GAME_2._id() + ".buildings." + STREET.gameId() + ".created", STREET)
-        );
-        events.forEach(e -> {
-            buildingSubject.onNext(e);
-        });
-        waitForFxEvents();
-        // check that buildings are in cache list
-        assertEquals(size + events.size(), inGameController.activeGameCache.getBuildings().size());
-    }
-
-    @Test
-    public void updateEventLogTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "roll", 6, null)));
-        waitForFxEvents();
-
-        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-        assertEquals(OWN_USER.name() + " rolled a 6.", emc.eventLabel.getText());
-        assertEquals("roll", emc.move.action());
     }
 }
