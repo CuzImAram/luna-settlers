@@ -44,6 +44,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -174,7 +176,7 @@ public class HudComponent extends HBox {
     private User user;
 
     // _______ listeners _____________
-    private List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+    private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
 
     // _______ State Variables _____________
     private boolean isClickable;
@@ -767,6 +769,18 @@ public class HudComponent extends HBox {
             chatPopup.show(app.stage(), x, y);
         });
 
+        // add keyinterupt for key 'c'
+        this.app.stage().getScene().addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.C) {
+                e.consume();
+                // just call the chatbutton function
+                // not nice but c key is just an alias for the button
+                chatButton.fire();
+                // clear input because sometimes there will be a remaining text
+                chatComponent.clearInput();
+            }
+        });
+
         // always display chat bar if chat is clicked
         chatComponent.setOnMouseClicked(event -> {
                 // set popup to auto disappear when opened by button
@@ -1033,11 +1047,55 @@ public class HudComponent extends HBox {
         updatePreview(); // Add this call
     }
 
+    private boolean hasEnoughResourcesAndBuildings(List<ResourceDetail> requiredResources,
+        BuildingEnum buildingType) {
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer == null || currentPlayer.resources() == null
+            || currentPlayer.remainingBuildings() == null) {
+            return false;
+        }
+
+        if (currentPlayer.remainingBuildings().getOrDefault(buildingType, 0) <= 0) {
+            log.warn("HUD", "Not enough buildings of type {}. Required: > 0, Has: {}", buildingType,
+                currentPlayer.remainingBuildings().getOrDefault(buildingType, 0));
+            return false;
+        }
+
+        Map<Resources, Integer> playerResources = currentPlayer.resources();
+        Map<Image, Resources> imageMap = activeGameCache.getImageToResourceTypeMapCache();
+
+        for (ResourceDetail resourceDetail : requiredResources) {
+            Resources resourceType = imageMap.get(resourceDetail.getImage());
+            if (resourceType == null) {
+                log.warn("HUD",
+                    "Resource type for image not found in cache. Cannot verify resources.");
+                return false; // Or handle as error
+            }
+
+            int requiredAmount;
+            try {
+                requiredAmount = Integer.parseInt(resourceDetail.getLabelText());
+            } catch (NumberFormatException e) {
+                log.error("HUD", "Could not parse required amount from resource detail: "
+                    + resourceDetail.getLabelText(), e);
+                return false; // Cannot verify
+            }
+
+            int playerAmount = playerResources.getOrDefault(resourceType, 0);
+            if (playerAmount < requiredAmount) {
+                log.warn("HUD", "Not enough {}. Required: {}, Has: {}", resourceType,
+                    requiredAmount, playerAmount);
+                return false;
+            }
+        }
+        log.info("HUD", "Has enough resources and buildings");
+        return true;
+    }
+
     /**
      * Updates the building preview based on the currently selected structure.
      */
     private void updatePreview() {
-
         deactivateAllPreviews();
 
         if (selectedStructureImage == null) {
@@ -1047,8 +1105,7 @@ public class HudComponent extends HBox {
             return;
         }
 
-
-        log.info("HUD", "Updating preview for selected structure: {}",
+        log.info("HUD", "Checking preview for selected structure: {}",
             selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
@@ -1062,8 +1119,10 @@ public class HudComponent extends HBox {
                 int side = coords[3];
                 return isRoadAdjacentToExisting(x, y, z, side);
             };
-
-            inGameController.activateRoadPreview(roadPredicate, "build");
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
+                BuildingEnum.ROAD)) {
+                inGameController.activateRoadPreview(roadPredicate, "build");
+            }
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
             // Predicate for valid settlement placement: a vertex is only eligible when
@@ -1096,11 +1155,16 @@ public class HudComponent extends HBox {
                     return false;
                 }
             };
-
-            inGameController.activateSettlementPreview(settlementPredicate, "build");
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getOutpostResourcesCache(),
+                BuildingEnum.SETTLEMENT)) {
+                inGameController.activateSettlementPreview(settlementPredicate, "build");
+            }
         } else if (selectedStructureImage == structureStarbaseImage) {
-            log.debug("HUD", "Enabling Starbase preview.");
-            inGameController.activateCityPreview();
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getStarbaseResourcesCache(),
+                BuildingEnum.CITY)) {
+                log.info("HUD", "Enabling Starbase preview.");
+                inGameController.activateCityPreview();
+            }
         }
 
         // Ensure that a previously active city preview is disabled when the
@@ -1115,6 +1179,7 @@ public class HudComponent extends HBox {
         inGameController.deactivateSettlementPreview();
         inGameController.deactivateCityPreview();
     }
+
     /**
      * Returns {@code true} if the candidate road described by the REST coordinate tuple
      * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a

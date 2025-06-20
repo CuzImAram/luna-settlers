@@ -22,6 +22,7 @@ import javax.inject.Inject;
 import okhttp3.OkHttpClient;
 import org.apache.logging.log4j.LogManager;
 import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 public class App extends FulibFxApp {
 
@@ -43,6 +44,8 @@ public class App extends FulibFxApp {
     OkHttpClient client;
     @Inject
     AuthService authService;
+    @Inject
+    Subscriber subscriber;
 
     @Inject
     public App() {
@@ -112,6 +115,16 @@ public class App extends FulibFxApp {
 
             if (authService != null && authService.loginFromRefreshToken()) {
                 webSocketBus.initConnection();
+                subscriber.subscribe(
+                    userService.setStatus(tokenProvider.getCurrentUser(), "online")
+                        .subscribe(
+                            next ->
+                                log.info("Login", "User set to online successfully"),
+                            err ->
+                                log.error("Login",
+                                    "Could not set status to ONLINE: {}", err.getMessage())
+                        )
+                );
                 show("login/mainLobby");
             } else {
                 show("login/login");

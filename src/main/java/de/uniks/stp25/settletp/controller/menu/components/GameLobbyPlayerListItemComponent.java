@@ -10,6 +10,7 @@ import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import de.uniks.stp25.settletp.util.Dialog;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
@@ -21,6 +22,7 @@ import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
@@ -63,6 +65,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane implements
     public UserCache userCache;
 
     @FXML
+    private ImageView playerItemBackdrop;
+    @FXML
     private ImageView avatarImage;
     @FXML
     private Label playerNameLabel;
@@ -82,6 +86,8 @@ public class GameLobbyPlayerListItemComponent extends StackPane implements
     @Param("overlayPane")
     public javafx.scene.layout.StackPane overlayPane;
 
+    private String color;
+    private Image backgroundImage;
 
     @Inject
     public GameLobbyPlayerListItemComponent() {
@@ -94,6 +100,30 @@ public class GameLobbyPlayerListItemComponent extends StackPane implements
             userService,
             subscriber,
             webSocketBus.userEvents(userEvent -> true));
+
+        // subscribe to color changes
+        // resolve game member color
+        subscriber.subscribe(
+            gameMembersService.getGameMemberById(this.member.gameId(), this.member.userId())
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(member -> {
+                    this.color = member.color();
+                    this.updateBackgroundColor();
+                }));
+
+        // subscribe to all member changes
+        subscriber.subscribe(
+            webSocketBus.memberEvents(ev -> ev.event().contains(this.member.gameId()))
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(ev -> {
+                    Member changed = ev.data();
+                    // check if this is the member of this message
+                    if (changed.userId().equals(this.member.userId())) {
+                        this.color = changed.color();
+                        this.updateBackgroundColor();
+                    }
+                })
+        );
     }
 
     @OnRender(1)
@@ -102,6 +132,9 @@ public class GameLobbyPlayerListItemComponent extends StackPane implements
 
         // Hide component until all data (esp. avatar image) is fully available to avoid flicker
         this.setVisible(false);
+
+        // get default image
+        this.backgroundImage = this.playerItemBackdrop.getImage();
 
         // initial visibility according to current host
         updateHostViews(gameCache.get().owner());
@@ -211,6 +244,18 @@ public class GameLobbyPlayerListItemComponent extends StackPane implements
         // Ensure the whole component becomes visible only once the image is fully loaded to
         // prevent showing an empty placeholder or flicker.
         ensureVisibleWhenLoaded(img);
+    }
+
+    private void updateBackgroundColor() {
+        if (this.color != null && !this.color.equals("null")) {
+            // set background color
+            this.playerItemBackdrop.setImage(ControllerUtil.tintImage(this.backgroundImage,
+                Color.web(this.color)));
+        } else {
+            // set to default
+            this.playerItemBackdrop.setImage(ControllerUtil.tintImage(this.backgroundImage,
+                Color.web("#334db3"))); // set to default hue
+        }
     }
 
     /**
