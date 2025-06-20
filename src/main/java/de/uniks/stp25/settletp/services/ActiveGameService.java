@@ -112,7 +112,8 @@ public class ActiveGameService {
         });
         activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
             getGameStateLabel();
-            if(newValue != null) {
+
+            if (newValue != null && !activeGameCache.getGameStateLabelMap().isEmpty()) {
                 EventUtil eventUtil = new EventUtil(
                     "change-label",
                     "gameId", activeGameCache.getGameId(),
@@ -265,23 +266,36 @@ public class ActiveGameService {
         );
     }
 
-    public void getGameStateLabel() {
+    /**
+     * Returns a descriptive label of the current game state in the form of a map with keys
+     * "name" (current player’s name) and "action" (expected move).  If the data required to build
+     * the label is not yet available an empty map is returned.  Whenever a non-empty label is
+     * produced it is also stored in the ActiveGameCache so listeners can access it reactively.
+     */
+    public java.util.Map<String, String> getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
-        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
 
-        User user = activeGameCache.getUsers().get(currentPlayerId);
-        if (user == null) {
-            System.err.println("User not found for ID: " + currentPlayerId);
-            return; // or fallback logic
+        if (currentGameState == null
+            || currentGameState.expectedMoves() == null
+            || currentGameState.expectedMoves().isEmpty()
+            || currentGameState.expectedMoves().getFirst().players() == null
+            || currentGameState.expectedMoves().getFirst().players().isEmpty()) {
+            return java.util.Collections.emptyMap();
         }
 
-        String currentPlayerName = user.name();
-        String currentAction = currentGameState.expectedMoves().getFirst().action();
+        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
+        User user = activeGameCache.getUsers().get(currentPlayerId);
+        if (user == null) {
+            return java.util.Collections.emptyMap();
+        }
 
-        activeGameCache.setGameStateLabelMap(Map.of(
-                "name", currentPlayerName,
-                "action", currentAction
-        ));
+        java.util.Map<String, String> label = java.util.Map.of(
+            "name", user.name(),
+            "action", currentGameState.expectedMoves().getFirst().action()
+        );
+
+        activeGameCache.setGameStateLabelMap(label);
+        return label;
     }
 
     public boolean validateRoadPlacement(

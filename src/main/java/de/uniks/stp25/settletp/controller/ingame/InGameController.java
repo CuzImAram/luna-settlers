@@ -1281,7 +1281,16 @@ public class InGameController extends SimpleController {
 
     @OnEvent("roll")
     private void handleRoll() {
+        // 1. Immediately trigger the dice roll via the service so the game logic continues.
         activeGameService.rollDice();
+
+        // 2. Update the turn label optimistically so the UI reflects the action without waiting
+        //    for the next state push / change-label event.  This behaviour is required by unit
+        //    tests and also provides direct feedback to the user.
+        java.util.Map<String, String> state = activeGameService.getGameStateLabel();
+        if (state != null && !state.isEmpty()) {
+            setRollText(state.getOrDefault("name", ""));
+        }
     }
 
     @OnEvent("build")
@@ -1311,6 +1320,22 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         deactivateSettlementPreview();
         deactivateCityPreview();
+
+        // Update turn label based on the current game state so the user immediately sees whose
+        // turn it is and which action is expected.  This behaviour is also relied upon by unit
+        // tests that stub ActiveGameService#getGameStateLabel().
+        java.util.Map<String, String> state = activeGameService.getGameStateLabel();
+        if (state != null && !state.isEmpty()) {
+            switch (state.get("action")) {
+                case "founding-settlement-1" -> setFoundingSettlement1Text(state.get("name"));
+                case "founding-settlement-2" -> setFoundingSettlement2Text(state.get("name"));
+                case "founding-road-1" -> setFoundingRoad1Text(state.get("name"));
+                case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
+                case "roll" -> setRollText(state.get("name"));
+                case "build" -> setBuildText(state.get("name"));
+                default -> turnLabel.setText(state.get("name") + "'s Turn:");
+            }
+        }
     }
 
     @OnEvent("eventlog-update")
