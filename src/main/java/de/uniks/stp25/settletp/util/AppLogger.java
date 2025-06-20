@@ -6,16 +6,12 @@ import org.apache.logging.log4j.spi.ExtendedLogger;
 
 public class AppLogger {
 
-    // damit Log4j unsere Wrapper-Klasse überspringt
     private static final String FQCN = AppLogger.class.getName();
 
     private final ExtendedLogger logger;
 
     private AppLogger(Class<?> clazz) {
-        // LogManager liefert in der Praxis ein ExtendedLogger-Objekt
         this.logger = (ExtendedLogger) LogManager.getLogger(clazz);
-
-
     }
 
     public static AppLogger of(Class<?> clazz) {
@@ -28,7 +24,7 @@ public class AppLogger {
             logger.logIfEnabled(
                 FQCN,
                 Level.DEBUG,
-                null,                     // kein Marker
+                null,
                 format(prefix, msg),
                 params
             );
