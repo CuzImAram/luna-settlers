@@ -106,7 +106,7 @@ public class TestConstants {
     );
 
     public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", 3, Map.of(
-        Resources.GRAIN, 1, Resources.BRICK, 2), null);
+        Resources.GRAIN, 1, Resources.BRICK, 2), Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10));
     public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
         Resources.GRAIN, 3, Resources.BRICK, 1), null);
     public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
