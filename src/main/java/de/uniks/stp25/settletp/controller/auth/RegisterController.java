@@ -281,7 +281,8 @@ public class RegisterController extends SimpleController {
         disposables.subscribe(userService.setStatus(loginResult.toUser(), "online").subscribe(
             user ->
                 log.info("Register", "Set status to ONLINE for user: {}", user._id()),
-            error -> Dialog.error(error, "Error setting user status")
+            error -> log.error("Register",
+                "Failed to set status to ONLINE for user: {}", error.getMessage())
         ));
     }
 
