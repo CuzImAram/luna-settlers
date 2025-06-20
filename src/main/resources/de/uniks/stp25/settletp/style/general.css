@@ -161,6 +161,80 @@
     -fx-effect: dropshadow(one-pass-box, black, 5, 1, 0, 0);
 }
 
+/*
+ * -----------------------------------------------------------------------------
+ * ColorPicker Popup Styling
+ * -----------------------------------------------------------------------------
+ * The default JavaFX ColorPicker popup (ColorPalette) ships with a bright theme
+ * which clashes with the overall dark design of SettlersTP.  The following
+ * selectors make sure that ALL internal containers of the popup adopt our
+ * deep-space blue background.  We deliberately apply the style at the global
+ * level so every potential ColorPicker in the application benefits from the
+ * dark theme without additional effort.
+ */
+
+/* Root container of the popup */
+/*
+ * -----------------------------------------------------------------------------
+ * Popup Container Styling (rounded corners + subtle border)
+ * -----------------------------------------------------------------------------
+ */
+
+.color-picker-popup,
+.color-palette {
+    -fx-background-color: #000C42; /* deep space blue */
+
+    /* Match the rest of the application look & feel */
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+    -fx-border-color: rgba(30, 52, 70, 0.6); /* same grey as other boxes */
+    -fx-border-width: 5;
+    -fx-border-style: solid;
+}
+
+/* Fallback for JavaFX versions that realise the popup as a generic ContextMenu
+ * (The extra specificity ensures *only* colour picker menus are affected.) */
+.color-picker-popup .context-menu {
+    -fx-background-color: #000C42;
+}
+
+/*
+ * Remove the “Custom Color …” option -------------------------------------------------------
+ * The button/hyperlink that opens the system-dialog for selecting an arbitrary colour is not
+ * wanted in the gameplay UI.  The control is implemented as a Hyperlink with the style class
+ * “custom-color-link” inside the popup hierarchy.  We hide it (and any container label that
+ * might be used in older JavaFX releases) by collapsing its size and making it transparent.
+ */
+
+.color-picker-popup .custom-color-link,
+.color-picker-popup .custom-color-label,
+.color-picker-popup Hyperlink {
+    -fx-opacity: 0;
+    -fx-pref-height: 0;
+    -fx-min-height: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
+/* Alternative generic rule: hide any Hyperlink nested inside the Palette */
+/* Hyperlink bleibt im Layout, wird jedoch transparent dargestellt. */
+.color-palette .hyperlink {
+    -fx-opacity: 0;   /* Unsichtbar, aber Layout bleibt stabil -> kein Doppelklick-Bug */
+    -fx-text-fill: transparent;
+}
+
+/* Entfernt die horizontale Linie (Separator) unterhalb des Farbfeldes */
+.color-palette .separator {
+    -fx-opacity: 0;
+    -fx-pref-height: 0;
+    -fx-min-height: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+
+
 .text {
     -fx-font-family: 'Orbitron';
     -fx-fill: white;
