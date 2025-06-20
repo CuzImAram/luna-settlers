@@ -44,6 +44,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -174,7 +176,7 @@ public class HudComponent extends HBox {
     private User user;
 
     // _______ listeners _____________
-    private List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+    private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
 
     // _______ State Variables _____________
     private boolean isClickable;
@@ -767,6 +769,18 @@ public class HudComponent extends HBox {
             chatPopup.show(app.stage(), x, y);
         });
 
+        // add keyinterupt for key 'c'
+        this.app.stage().getScene().addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.C) {
+                e.consume();
+                // just call the chatbutton function
+                // not nice but c key is just an alias for the button
+                chatButton.fire();
+                // clear input because sometimes there will be a remaining text
+                chatComponent.clearInput();
+            }
+        });
+
         // always display chat bar if chat is clicked
         chatComponent.setOnMouseClicked(event -> {
                 // set popup to auto disappear when opened by button
@@ -1091,7 +1105,6 @@ public class HudComponent extends HBox {
             return;
         }
 
-
         log.info("HUD", "Checking preview for selected structure: {}",
             selectedStructureImage.getId());
 
@@ -1166,6 +1179,7 @@ public class HudComponent extends HBox {
         inGameController.deactivateSettlementPreview();
         inGameController.deactivateCityPreview();
     }
+
     /**
      * Returns {@code true} if the candidate road described by the REST coordinate tuple
      * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a
