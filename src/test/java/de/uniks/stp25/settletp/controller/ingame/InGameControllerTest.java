@@ -170,7 +170,7 @@ public class InGameControllerTest extends ControllerTest {
     }
 
     @Test
-    public void updateEventLogTest() {
+    public void updateEventLogRollTest() {
         moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "roll", 6, null)));
         waitForFxEvents();
 
@@ -178,5 +178,38 @@ public class InGameControllerTest extends ControllerTest {
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
         assertEquals(OWN_USER.name() + " rolled a 6.", emc.eventLabel.getText());
         assertEquals("roll", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogSettlement1Test() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "founding-settlement-1", 6, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertEquals(OWN_USER.name() + " placed their first Outpost.", emc.eventLabel.getText());
+        assertEquals("founding-settlement-1", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogFoundingRoadTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "founding-road-1", 6, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertEquals(OWN_USER.name() + " placed their first Hyperlane.", emc.eventLabel.getText());
+        assertEquals("founding-road-1", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogBuild() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "build", 6, "settlement")));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertEquals(OWN_USER.name() + " build an Outpost.", emc.eventLabel.getText());
+        assertEquals("build", emc.move.action());
     }
 }
