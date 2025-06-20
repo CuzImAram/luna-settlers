@@ -146,5 +146,87 @@ public class AppTest extends InGameControllerTest {
         // Verifizieren, dass mind. einmal ein Würfelwurf angefordert wurde und mindestens ein
         // Building erstellt wurde (Founding-Phase)
         Mockito.verify(agsSpy, Mockito.atLeastOnce()).rollDice();
+
+        /* ------------------------------------------------------------------
+         *    Post-Founding: Straße bauen, weitere Siedlung und Upgrade zur Stadt
+         * ------------------------------------------------------------------ */
+
+        var pioneersServiceSpy = Mockito.spy(testComponent.pioneersService());
+        // inject spy back if others hold reference
+        inGameController.activeGameService.pioneersService = pioneersServiceSpy;
+        Mockito.lenient()
+            .when(pioneersServiceSpy.move(Mockito.any(), Mockito.any(), Mockito.any()))
+            .thenAnswer(inv -> {
+                // Rückgabe eines Dummy-Move, wichtige Werte übernommen
+                de.uniks.stp25.settletp.model.dto.CreateBuildingDto dto =
+                    inv.getArgument(2);
+                return Observable.just(new de.uniks.stp25.settletp.model.Move(
+                    "m" + System.nanoTime(), "0", inGameController.game._id(), OWN_USER._id(),
+                    "build", 0, ""));
+            });
+
+        // --- Straße bauen ---
+        // Hilfsmethode für FX-Thread-Sicherheit
+        java.util.function.Consumer<Runnable> runFx = run -> {
+            Platform.runLater(run);
+            org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        };
+
+        de.uniks.stp25.settletp.model.dto.CreateBuildingDto roadDto =
+            new de.uniks.stp25.settletp.model.dto.CreateBuildingDto(0, 0, 0, 3,
+                de.uniks.stp25.settletp.model.enums.BuildingEnum.ROAD);
+        runFx.accept(() -> agsSpy.createBuilding("build", roadDto));
+
+        // Simuliere Server-Event
+        de.uniks.stp25.settletp.model.Building ROAD_BUILDING =
+            new de.uniks.stp25.settletp.model.Building(0, 0, 0, "r1", 3,
+                de.uniks.stp25.settletp.model.enums.BuildingEnum.ROAD,
+                inGameController.game._id(), OWN_USER._id());
+        buildingSubject.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
+            "games." + inGameController.game._id() + ".buildings." + ROAD_BUILDING._id() + ".created",
+            ROAD_BUILDING));
+
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        // --- Weitere Siedlung ---
+        de.uniks.stp25.settletp.model.dto.CreateBuildingDto settlementDto =
+            new de.uniks.stp25.settletp.model.dto.CreateBuildingDto(0, 0, 0, 0,
+                de.uniks.stp25.settletp.model.enums.BuildingEnum.SETTLEMENT);
+        runFx.accept(() -> agsSpy.createBuilding("build", settlementDto));
+
+        de.uniks.stp25.settletp.model.Building SETTLEMENT_NEW =
+            new de.uniks.stp25.settletp.model.Building(0, 0, 0, "s3", 0,
+                de.uniks.stp25.settletp.model.enums.BuildingEnum.SETTLEMENT,
+                inGameController.game._id(), OWN_USER._id());
+        buildingSubject.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
+            "games." + inGameController.game._id() + ".buildings." + SETTLEMENT_NEW._id() + ".created",
+            SETTLEMENT_NEW));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        // --- Upgrade zur Stadt ---
+        // Upgrade Settlement -> City via createBuilding + WS update
+        de.uniks.stp25.settletp.model.dto.CreateBuildingDto cityDto =
+            new de.uniks.stp25.settletp.model.dto.CreateBuildingDto(0, 0, 0, 0,
+                de.uniks.stp25.settletp.model.enums.BuildingEnum.CITY);
+        runFx.accept(() -> agsSpy.createBuilding("build", cityDto));
+
+        de.uniks.stp25.settletp.model.Building CITY_BUILDING =
+            new de.uniks.stp25.settletp.model.Building(0, 0, 0, "s3", 0,
+                de.uniks.stp25.settletp.model.enums.BuildingEnum.CITY,
+                inGameController.game._id(), OWN_USER._id());
+        buildingSubject.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
+            "games." + inGameController.game._id() + ".buildings." + CITY_BUILDING._id() + ".updated",
+            CITY_BUILDING));
+
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        // ------ Verifikationen ------
+        assertTrue(inGameController.activeGameCache.getBuildings().stream()
+            .anyMatch(b -> b.type() == de.uniks.stp25.settletp.model.enums.BuildingEnum.CITY));
+        assertTrue(inGameController.activeGameCache.getBuildings().stream()
+            .anyMatch(b -> b.type() == de.uniks.stp25.settletp.model.enums.BuildingEnum.ROAD));
+
+        // createBuilding sollte dreimal aufgerufen worden sein (ROAD, SETTLEMENT, CITY-Upgrade)
+        Mockito.verify(agsSpy, Mockito.atLeast(3)).createBuilding(Mockito.eq("build"), Mockito.any());
     }
 }
