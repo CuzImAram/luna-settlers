@@ -50,8 +50,6 @@ public class EventMessageComponent extends VBox {
         actionType = move.action();
         playerName = user.name();
 
-        System.out.println("This action: " + move.action());
-
         switch (move.action()) {
             case "roll" -> {
                 double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
@@ -95,12 +93,6 @@ public class EventMessageComponent extends VBox {
                         String carbonFiber = String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0));
                         String alloy = String.valueOf(newResources.getOrDefault(Resources.BRICK, 0));
                         String food = String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0));
-
-                        System.out.println("helium: " + helium);
-                        System.out.println("bioFiber: " + bioFiber);
-                        System.out.println("carbonFiber: " + carbonFiber);
-                        System.out.println("alloy: " + alloy);
-                        System.out.println("food: " + food);
 
                         if (!helium.equals("0")) {
                             received.append(helium).append(" Helium ");
