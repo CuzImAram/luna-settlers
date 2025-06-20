@@ -704,9 +704,9 @@ public class ActiveGameCache {
         gameId = null;
         // Reset property values but keep property instances intact
         map.set(null);
-        state.set(null);
         currentMove.set(null);
         currentPlayer.set(null); // Clear currentPlayer on clean
+        state.set(null);
 
         players.clear();
         users.clear();

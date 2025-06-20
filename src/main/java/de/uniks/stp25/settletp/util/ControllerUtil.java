@@ -9,10 +9,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.animation.FadeTransition;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.ObservableSet;
-import javafx.collections.SetChangeListener;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -236,21 +233,6 @@ public class ControllerUtil {
         listView.setItems(sortedList);
     }
 
-    public static <Data> ObservableList<Data> observableSetToList(ObservableSet<Data> set) {
-        final ObservableList<Data> list = FXCollections.observableArrayList(set);
-
-        set.addListener((SetChangeListener<Data>) change -> {
-            if (change.wasAdded()) {
-                list.add(change.getElementAdded());
-            }
-            if (change.wasRemoved()) {
-                list.remove(change.getElementRemoved());
-            }
-        });
-
-        return list;
-    }
-
     public static void scrollToBottom(ListView<?> listView) {
         Platform.runLater(() -> {
             listView.applyCss();
@@ -301,20 +283,6 @@ public class ControllerUtil {
             }
         }
         return dest;
-    }
-
-    /**
-     * Darkens a hex color
-     *
-     * @param originalColor Hex color to darken
-     * @return Darker Hex color
-     */
-    public static String darkenHexColor(String originalColor) {
-        Color color = Color.web(originalColor).darker();
-        int red = (int) (color.getRed() * 255);
-        int green = (int) (color.getGreen() * 255);
-        int blue = (int) (color.getBlue() * 255);
-        return String.format("#%02X%02X%02X", red, green, blue);
     }
 
     public static void fadeInTooltip(Tooltip tooltip) {

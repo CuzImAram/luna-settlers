@@ -1,6 +1,10 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -11,10 +15,12 @@ import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import java.util.Set;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -87,8 +93,8 @@ public class ActiveGameService {
         });
         activeGameCache.getCurrentMove().addListener((obs, oldValue, newValue )-> {
 
-            if (Objects.equals(oldValue, newValue) || newValue.roll() == 0) {
-                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue.roll(), oldValue.roll());
+            if (Objects.equals(oldValue, newValue) || newValue == null || newValue.roll() == 0) {
+                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}", newValue != null ?  newValue.roll() : null, oldValue.roll());
                 return;
             }
 
@@ -103,10 +109,10 @@ public class ActiveGameService {
         });
         activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
             EventUtil moveEvent = new EventUtil(
-                    "eventlog-update",
-                    "gameId", activeGameCache.getGameId(),
-                    "move", newValue,
-                    "userId", currentUserId
+                "eventlog-update",
+                "gameId", activeGameCache.getGameId(),
+                "move", newValue,
+                "userId", currentUserId
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
         });
@@ -273,189 +279,41 @@ public class ActiveGameService {
         int side,
         BuildingEnum buildingType
     ) {
-        // Only validate roads here
+        // -----------------------  Simplified implementation  -----------------------
+
+        // Only validate roads
         if (buildingType != BuildingEnum.ROAD) {
             return false;
         }
 
-        // Only the current player's existing pieces are relevant for adjacency checks
-        String ownPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
+        // ------------------------------------------------------------------
+        // 1.  Build side-agnostic coordinate sets so 0/6 difference vanishes
+        // ------------------------------------------------------------------
 
-        /* ----------------------------------------------------------------------
-         * 1. Determine the two canonical vertex keys (x,y,z|side) that represent
-         *    the endpoints of the candidate road.  Canonical vertex sides are
-         *    always 0 or 6 so they match the representation used by
-         *    ActiveGameCache and InGameController.
-         * ---------------------------------------------------------------------- */
-
-        record Vertex(int x, int y, int z, int side) {
-            String key() {
-                return x + "," + y + "," + z + "|" + side;
-            }
+        java.util.Set<String> candidate = endpointCoordSet(x, z, side);
+        if (candidate.isEmpty()) {
+            return false;
         }
 
-        // Helper that converts an arbitrary vertex (even side value) into its canonical form
-        java.util.function.Function<Vertex, Vertex> toCanonical = v -> {
-            int sx = v.x;
-            int sy = v.y;
-            int sz = v.z;
-            int sSide = Math.floorMod(v.side, 12);
+        String myPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
 
-            switch (sSide) {
-                case 0, 6 -> {
-                    return v;
-                }
-                case 2 -> {
-                    int nx = sx + 1;
-                    int nz = sz - 1;
-                    int ny = -nx - nz;
-                    return new Vertex(nx, ny, nz, 6);
-                }
-                case 4 -> {
-                    int nx = sx;
-                    int nz = sz + 1;
-                    int ny = -nx - nz;
-                    return new Vertex(nx, ny, nz, 0);
-                }
-                case 8 -> {
-                    int nx = sx - 1;
-                    int nz = sz + 1;
-                    int ny = -nx - nz;
-                    return new Vertex(nx, ny, nz, 0);
-                }
-                case 10 -> {
-                    int nx = sx;
-                    int nz = sz - 1;
-                    int ny = -nx - nz;
-                    return new Vertex(nx, ny, nz, 6);
-                }
-                default -> {
-                    // Illegal corner side (odd values are edges) – should never happen
-                    return v;
-                }
-            }
-        };
-
-        // Determine endpoints depending on the road side (3,7,11)
-        java.util.List<Vertex> endpoints = switch (Math.floorMod(side, 12)) {
-            case 3 -> {
-                // Between corners 10 and 2
-                // corner 10 (canonical neighbour q,r-1 side 6)
-                int v1x = x;
-                int v1z = z - 1;
-                int v1y = -v1x - v1z;
-                // corner 2 (canonical neighbour q+1,r-1 side 6)
-                int v2x = x + 1;
-                int v2z = z - 1;
-                int v2y = -v2x - v2z;
-                yield java.util.List.of(
-                    new Vertex(v1x, v1y, v1z, 6),
-                    new Vertex(v2x, v2y, v2z, 6)
-                );
-            }
-            case 7 -> {
-                // Between corners 6 and 10
-                // corner 6 (canonical same hex side 6)
-                int v1x = x;
-                int v1z = z;
-                int v1y = -v1x - v1z;
-                // corner 10 (canonical neighbour q, r-1 side 6)
-                int v2x = x;
-                int v2z = z - 1;
-                int v2y = -v2x - v2z;
-                yield java.util.List.of(
-                    new Vertex(v1x, v1y, v1z, 6),
-                    new Vertex(v2x, v2y, v2z, 6)
-                );
-            }
-            case 11 -> {
-                // Between corners 2 and 6
-                // corner 2 (canonical neighbour q+1,r-1 side 6)
-                int v1x = x + 1;
-                int v1z = z - 1;
-                int v1y = -v1x - v1z;
-                // corner 6 (canonical same hex side 6)
-                int v2x = x;
-                int v2z = z;
-                int v2y = -v2x - v2z;
-                yield java.util.List.of(
-                    new Vertex(v1x, v1y, v1z, 6),
-                    new Vertex(v2x, v2y, v2z, 6)
-                );
-            }
-            default -> java.util.List.of(); // invalid side value
-        };
-
-        // Canonicalise endpoints to guarantee side 0/6 representation
-        java.util.Set<String> endpointKeys = new java.util.HashSet<>(2);
-        for (Vertex v : endpoints) {
-            endpointKeys.add(toCanonical.apply(v).key());
-        }
-
-        /* ------------------------------------------------------------------
-         * 2. Iterate over the current player's existing buildings.  Placement
-         *    is valid if one of the following holds:
-         *      • A settlement / city occupies one of the endpoints.
-         *      • Another own road shares an endpoint with the candidate road.
-         * ------------------------------------------------------------------ */
+        java.util.Set<String> myRoadCoords = new java.util.HashSet<>();
+        java.util.Set<String> mySettlementEdgeCoords = new java.util.HashSet<>();
 
         for (Building b : activeGameCache.getBuildings()) {
-            if (!ownPlayerId.equals(b.owner())) {
-                continue; // ignore other players
+            if (b == null || !myPlayerId.equals(b.owner())) {
+                continue;
             }
 
             if (b.type() == BuildingEnum.ROAD) {
-                // For roads compare their endpoints with ours
-                java.util.List<Vertex> otherEndpoints = switch (Math.floorMod(b.side(), 12)) {
-                    case 3 -> {
-                        int ox1 = b.x();
-                        int oz1 = b.z() - 1;
-                        int oy1 = -ox1 - oz1;
-                        int ox2 = b.x() + 1;
-                        int oz2 = b.z() - 1;
-                        int oy2 = -ox2 - oz2;
-                        yield java.util.List.of(new Vertex(ox1, oy1, oz1, 6), new Vertex(ox2, oy2, oz2, 6));
-                    }
-                    case 7 -> {
-                        int ox1 = b.x();
-                        int oz1 = b.z();
-                        int oy1 = -ox1 - oz1;
-                        int ox2 = b.x();
-                        int oz2 = b.z() - 1;
-                        int oy2 = -ox2 - oz2;
-                        yield java.util.List.of(new Vertex(ox1, oy1, oz1, 6), new Vertex(ox2, oy2, oz2, 6));
-                    }
-                    case 11 -> {
-                        int ox1 = b.x() + 1;
-                        int oz1 = b.z() - 1;
-                        int oy1 = -ox1 - oz1;
-                        int ox2 = b.x();
-                        int oz2 = b.z();
-                        int oy2 = -ox2 - oz2;
-                        yield java.util.List.of(new Vertex(ox1, oy1, oz1, 6), new Vertex(ox2, oy2, oz2, 6));
-                    }
-                    default -> java.util.List.of();
-                };
-
-                for (Vertex ov : otherEndpoints) {
-                    if (endpointKeys.contains(toCanonical.apply(ov).key())) {
-                        return true; // adjacent to own road
-                    }
-                }
-
-            } else { // Settlement / City
-                Vertex canon = toCanonical.apply(new Vertex(b.x(), b.y(), b.z(), b.side()));
-                if (endpointKeys.contains(canon.key())) {
-                    return true; // adjacent to own settlement/city
-                }
-            }
-            // Also allow directly if settlement/city and road matches one of its incident edges
-            if (b.type() == BuildingEnum.SETTLEMENT || b.type() == BuildingEnum.CITY) {
-                // Determine canonical vertex (side 0 or 6)
-                int vSide = Math.floorMod(b.side(), 12);
+                myRoadCoords.addAll(endpointCoordSet(b.x(), b.z(), b.side()));
+            } else if (b.type() == BuildingEnum.SETTLEMENT || b.type() == BuildingEnum.CITY) {
+                // collect coordinates of all incident edges to this settlement
                 int vx = b.x();
                 int vz = b.z();
+                int vSide = Math.floorMod(b.side(), 12);
 
+                // bring vertex into canonical 0/6 side so HexGridUtil works
                 switch (vSide) {
                     case 2 -> {
                         vx = b.x() + 1;
@@ -477,18 +335,85 @@ public class ActiveGameService {
                     }
                 }
 
-                java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> adj =
+                for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
                     de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz,
-                        vSide);
-                for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : adj) {
-                    if (rk.x() == x && rk.y() == y && rk.z() == z && rk.side() == side) {
-                        return true;
-                    }
+                        vSide)) {
+                    mySettlementEdgeCoords.addAll(endpointCoordSet(rk.x(), rk.z(), rk.side()));
                 }
             }
         }
 
-        return false; // no adjacent own piece found
+        // Placement rule
+        return !java.util.Collections.disjoint(candidate, myRoadCoords)
+            || !java.util.Collections.disjoint(candidate, mySettlementEdgeCoords);
+    }
+
+    // ---------------------------------------------------------------------
+    //  Shared helper – canonical road endpoint computation (canonical side 0/6)
+    // ---------------------------------------------------------------------
+
+    public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
+        Set<String> result = new HashSet<>(2);
+        int s = Math.floorMod(side, 12);
+
+        switch (s) {
+            case 3 -> {
+                // "NE–SW" road: verbindet die NW- und NE-Ecken dieses Tiles
+                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/0);
+            }
+            case 7 -> {
+                // "NW–SE" road: verbindet die SE-Ecke dieses Tiles mit der NW-Ecke des südlichen Nachbarn
+                addEndpoint(result, x, z,     /*canonicalSide=*/6);
+                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
+            }
+            case 11 -> {
+                // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
+                addEndpoint(result, x + 0, z + 0, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z + 0, /*canonicalSide=*/0);
+            }
+            default -> {
+                // alle anderen Seiten sind in diesem Schema ungültig für Roads
+            }
+        }
+
+        log.info("Road", "Endpoints for road at ({}, {}, side={}): {}", x, z, side, result);
+        return result;
+    }
+
+    /**
+     * Convenience helper to compute y aus x,z und fügt den Schlüssel "x,y,z|canonicalSide" zur
+     * Menge hinzu.
+     */
+    private static void addEndpoint(Set<String> set, int x, int z, int canonicalSide) {
+        int y = -x - z;
+        set.add(x + "," + y + "," + z + "|" + canonicalSide);
+    }
+
+    // ---------------------------------------------------------------------
+    //  Side-agnostic helpers used exclusively by validateRoadPlacement
+    // ---------------------------------------------------------------------
+
+    /**
+     * Returns the plain cube-coordinate key “x,y,z” (no side)
+     */
+    private static String coordKey(int x, int z) {
+        int y = -x - z;
+        return x + "," + y + "," + z;
+    }
+
+    /**
+     * Endpoints of a road as coordinate keys (no side).
+     */
+    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
+        java.util.Set<String> s = new java.util.HashSet<>(2);
+        for (String k : getRoadEndpointKeys(x, z, side)) {
+            int idx = k.indexOf('|');
+            if (idx > 0) {
+                s.add(k.substring(0, idx));
+            }
+        }
+        return s;
     }
 
     public boolean validateBuildingPlacement(
@@ -538,10 +463,10 @@ public class ActiveGameService {
      * checked.  Afterwards the vertex must additionally be connected to at least one of the current
      * player's own roads.
      *
-     * @param x     Cube X coord
-     * @param y     Cube Y coord
-     * @param z     Cube Z coord
-     * @param side  REST side value (even) referring to the corner
+     * @param x             Cube X coord
+     * @param y             Cube Y coord
+     * @param z             Cube Z coord
+     * @param side          REST side value (even) referring to the corner
      * @param foundingPhase {@code true} if the initial setup phase is still in progress
      * @return {@code true} if placement is legal
      */
@@ -637,7 +562,8 @@ public class ActiveGameService {
                 continue;
             }
             for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
-                if (rk.x() == b.x() && rk.y() == b.y() && rk.z() == b.z() && rk.side() == b.side()) {
+                if (rk.x() == b.x() && rk.y() == b.y() && rk.z() == b.z()
+                    && rk.side() == b.side()) {
                     return true; // connected to own road
                 }
             }
@@ -738,8 +664,8 @@ public class ActiveGameService {
     }
 
     public Player getPlayerByID(String userId) {
-        for (Player player: activeGameCache.getPlayers()) {
-            if (userId.equals(player.userId())){
+        for (Player player : activeGameCache.getPlayers()) {
+            if (userId.equals(player.userId())) {
                 return player;
             }
         }

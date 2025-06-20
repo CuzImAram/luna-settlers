@@ -2,9 +2,11 @@ package de.uniks.stp25.settletp.controller.ingame;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_UPDATED;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -13,7 +15,8 @@ import static org.mockito.Mockito.verify;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
-import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Friend;
@@ -33,7 +36,7 @@ import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.scene.canvas.Canvas;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -109,6 +112,7 @@ public class InGameControllerTest extends ControllerTest {
         lenient().doReturn(null).when(app).show(any(String.class));
     }
 
+
     @Test
     public void leaveGameTest() {
         Platform.runLater(() -> {
@@ -128,16 +132,51 @@ public class InGameControllerTest extends ControllerTest {
     }
 
     @Test
-    public void allComponentsShowTest() {
-        assertTrue(inGameController.playersList.isVisible());
-        assertFalse(inGameController.playersList.getItems().isEmpty());
-        assertInstanceOf(Canvas.class, inGameController.boardPane.getChildren().getFirst());
-        Platform.runLater(() -> {
-            assertTrue(inGameController.overlayPane.getChildren().stream()
-                .anyMatch(c -> c instanceof BurgerMenuComponent));
-            assertTrue(inGameController.fullScreenVbox.getChildren().stream()
-                .anyMatch(c -> c instanceof HudComponent));
+    public void updatePlayerTest() {
+        // get first PlayerComponent from Listview
+        PlayerComponent pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        int size = inGameController.playersList.getChildrenUnmodifiable().size();
+        assertInstanceOf(PlayerComponent.class, pc);
+        // check initial rendering
+        assertEquals("4", pc.resourceCountLabel.getText());
+        assertEquals("user 2", pc.playerNameLabel.getText());
+        // send event
+        Platform.runLater(() -> ownPlayerSubject.onNext(new Event<>("players." + PLAYER_UPDATED.userId() + ".updated", PLAYER_UPDATED)));
+        waitForFxEvents();
+        // get first PlayerComponent again
+        pc = (PlayerComponent) ((VirtualFlow<?>)inGameController.playersList.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertInstanceOf(PlayerComponent.class, pc);
+        // check that playerCard was overridden (not added) and Values have changed
+        assertEquals(size, inGameController.playersList.getChildrenUnmodifiable().size());
+        assertEquals("6", pc.resourceCountLabel.getText());
+        assertEquals("user 2", pc.playerNameLabel.getText());
+    }
+
+    @Test
+    public void updateBuildingsTest() {
+        // get initial building count
+        int size = inGameController.activeGameCache.getBuildings().size();
+        // fire ws events to add new buildings
+        List<Event<Building>> events = List.of(
+            new Event<>("games." + GAME_2._id() + ".buildings." + SETTLEMENT_1.gameId() + ".created", SETTLEMENT_1),
+            new Event<>("games." + GAME_2._id() + ".buildings." + STREET.gameId() + ".created", STREET)
+        );
+        events.forEach(e -> {
+            buildingSubject.onNext(e);
         });
-        //TODO: Add check for Eventlog
+        waitForFxEvents();
+        // check that buildings are in cache list
+        assertEquals(size + events.size(), inGameController.activeGameCache.getBuildings().size());
+    }
+
+    @Test
+    public void updateEventLogTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "roll", 6, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        assertEquals(OWN_USER.name() + " rolled a 6.", emc.eventLabel.getText());
+        assertEquals("roll", emc.move.action());
     }
 }
