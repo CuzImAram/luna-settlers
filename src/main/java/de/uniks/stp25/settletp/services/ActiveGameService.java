@@ -1,10 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -16,16 +12,11 @@ import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
 
 import java.util.*;
-
-import javafx.beans.property.SimpleMapProperty;
-import javafx.collections.FXCollections;
+import java.util.Map;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-
-import javafx.collections.ObservableMap;
 import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
@@ -91,20 +82,23 @@ public class ActiveGameService {
                 }
             }
         });
-        activeGameCache.getMove().addListener((obs, oldValue, newValue )-> {
+        activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
 
-            if (Objects.equals(oldValue, newValue)) {
-                return;
+            while (c.next()) {
+                if (c.wasAdded() && !c.getAddedSubList().isEmpty()) {
+                    Move move = c.getAddedSubList().getFirst(); // First added move
+                    if (!move.action().equals("roll")) {
+                        return; // Skip if action is "roll"
+                    }
+                    System.out.println(move);
+                    EventUtil rollEvt = new EventUtil(
+                            "dice-trigger",
+                            "rollValue", move.roll()
+                    );
+                    eventDispatcher.emit(rollEvt.getEvent());
+                    break; // Only handle the first added move
+                }
             }
-            if(!newValue.action().equals("roll")){
-                return;
-            }
-
-            EventUtil rollEvt = new EventUtil(
-                "dice-trigger",
-                "rollValue", newValue.roll()
-            );
-            eventDispatcher.emit(rollEvt.getEvent());
         });
         activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
             EventUtil moveEvent = new EventUtil(
@@ -114,6 +108,17 @@ public class ActiveGameService {
                 "userId", currentUserId
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
+        });
+        activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
+            getGameStateLabel();
+            if(newValue != null) {
+                EventUtil eventUtil = new EventUtil(
+                    "change-label",
+                    "gameId", activeGameCache.getGameId(),
+                    "state", activeGameCache.getGameStateLabelMap().getFirst()
+                );
+                this.eventDispatcher.emit(eventUtil.getEvent());
+            }
         });
     }
 
@@ -262,12 +267,19 @@ public class ActiveGameService {
     public void getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
         String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
-        String currentPlayerName = activeGameCache.getUsers().get(currentPlayerId).name();
+
+        User user = activeGameCache.getUsers().get(currentPlayerId);
+        if (user == null) {
+            System.err.println("User not found for ID: " + currentPlayerId);
+            return; // or fallback logic
+        }
+
+        String currentPlayerName = user.name();
         String currentAction = currentGameState.expectedMoves().getFirst().action();
-        this.gameStateLabelMap.clear();
+
         activeGameCache.setGameStateLabelMap(Map.of(
-            "name", currentPlayerName,
-            "action", currentAction
+                "name", currentPlayerName,
+                "action", currentAction
         ));
     }
 

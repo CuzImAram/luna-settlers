@@ -12,12 +12,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -33,7 +28,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
@@ -1252,7 +1249,6 @@ public class InGameController extends SimpleController {
         event.get("type"); // Just to ensure the event is processed
         // reset any previous previews so building preview starts fresh
         activateSettlementPreview();
-        setFoundingSettlement1Text();
     }
 
     @OnEvent("founding-road-1")
@@ -1262,7 +1258,6 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
-        setFoundingRoad1Text();
 
     }
 
@@ -1272,7 +1267,6 @@ public class InGameController extends SimpleController {
         deactivateRoadPreview();
         deactivateSettlementPreview();
         activateSettlementPreview();
-        setFoundingSettlement2Text();
     }
 
     @OnEvent("founding-road-2")
@@ -1282,32 +1276,37 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
-        setFoundingRoad2Text();
     }
 
     @OnEvent("roll")
     private void handleRoll() {
         activeGameService.rollDice();
-        setRollText();
     }
 
     @OnEvent("build")
     private void handleBuild() {
-        pauseForDiceResult();
+
+    }
+
+    @OnEvent("change-label")
+    public void changeLabel(Map<String, Object> event) {
+        Map<String, String> newState = (Map<String, String>) event.get("state"); // getFirst() alternative for Java 8+
+        Platform.runLater(() -> {
+            switch (newState.get("action")) {
+                case "founding-settlement-1" -> setFoundingSettlement1Text(newState.get("name"));
+                case "founding-settlement-2" -> setFoundingSettlement2Text(newState.get("name"));
+                case "founding-road-1" -> setFoundingRoad1Text(newState.get("name"));
+                case "founding-road-2" -> setFoundingRoad2Text(newState.get("name"));
+                case "roll" -> setRollText(newState.get("name"));
+                case "build" -> pauseForDiceResult(newState);
+            }
+        });
+        if(newState != null){
+        states.add(newState);}
     }
 
     @OnEvent("not-my-turn")
     private void handleNotMyTurn() {
-        String action = activeGameService.getGameStateLabel().get("action");
-        switch (action) {
-            case "founding-settlement-1" -> setFoundingSettlement1Text();
-            case "founding-settlement-2" -> setFoundingSettlement2Text();
-            case "founding-road-1" -> setFoundingRoad1Text();
-            case "founding-road-2" -> setFoundingRoad2Text();
-            case "roll" -> setRollText();
-            case "build" -> pauseForDiceResult();
-        }
-
         deactivateRoadPreview();
         deactivateSettlementPreview();
         deactivateCityPreview();
@@ -1316,49 +1315,47 @@ public class InGameController extends SimpleController {
     @OnEvent("eventlog-update")
     private void handleEventLogUpdate(Map<String, Object> event) {
         move = (Move) event.get("move");
-
-        states.add(activeGameService.getGameStateLabel());
     }
 
 
-    private void pauseForDiceResult() {
+    private void pauseForDiceResult(Map<String,String> newState) {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
         pause.setOnFinished(event -> {
-            setBuildText();
             log.info("Ingame", "Pause done, setting build text");
+            setBuildText(newState.get("name"));
         });
         pause.play();
     }
 
-    private void setFoundingSettlement1Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingSettlement1Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding First Outpost");
     }
 
-    private void setFoundingRoad1Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingRoad1Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding First Hyperlane");
     }
 
-    private void setFoundingSettlement2Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingSettlement2Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding Second Outpost");
     }
 
-    private void setFoundingRoad2Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingRoad2Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding Second Hyperlane");
     }
 
-    private void setRollText() {
+    private void setRollText(String name) {
         turnLabel.setText(
-            activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
+            name + "'s Turn: " + "Rolling...");
     }
 
-    private void setBuildText() {
+    private void setBuildText(String name) {
         turnLabel.setText(
-            activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Building...");
+            name  + "'s Turn: " + "Building...");
     }
 
     /* -------------------------- preview support --------------------------- */
