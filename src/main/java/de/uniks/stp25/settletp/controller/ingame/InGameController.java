@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
@@ -2181,16 +2183,25 @@ public class InGameController extends SimpleController {
         );
     }
 
+    private final ListChangeListener<Move> moveAddedListener = e -> {
+        if(e.next() && e.wasAdded()) {
+            scrollToBottom(eventLogListView);
+            System.out.println("test scroll");
+        };
+    };
+
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
             move -> app.initAndRender(eventMessageComponentProvider.get(),
                 Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
         );
+        activeGameCache.getMoves().addListener(moveAddedListener);
     }
 
     @OnDestroy
     public void destroy() {
+        activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.clean();
         boardPane.getChildren().clear();
         this.players.clear();
