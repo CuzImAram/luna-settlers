@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.util;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import javafx.geometry.Point2D;
 
 /**
@@ -433,9 +434,26 @@ public class HexGridUtil {
             this.side = side;
         }
 
+        public RoadKey(int x, int z, int side) {
+            this(x, -x - z, z, side);
+        }
+
         @Override
         public String toString() {
-            return x + "," + y + "," + z + ",s" + side;
+            return "(" + x + "," + y + "," + z + ",s" + side + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof RoadKey roadKey)) {
+                return false;
+            }
+            return x == roadKey.x && z == roadKey.z && side == roadKey.side;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, z, side);
         }
     }
 

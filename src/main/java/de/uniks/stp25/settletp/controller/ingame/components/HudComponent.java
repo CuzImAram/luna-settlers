@@ -2,8 +2,8 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
@@ -18,12 +18,16 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
 import io.reactivex.rxjava3.core.Scheduler;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.collections.MapChangeListener;
@@ -1012,12 +1016,13 @@ public class HudComponent extends HBox {
             if (selectedStructureImage != null) {
                 // Determine the correct normal image for the previously selected one
                 Image oldNormalImage = null;
-                if (selectedStructureImage == structureHyperlaneImage)
+                if (selectedStructureImage == structureHyperlaneImage) {
                     oldNormalImage = hyperlaneImageNormal;
-                else if (selectedStructureImage == structureOutpostImage)
+                } else if (selectedStructureImage == structureOutpostImage) {
                     oldNormalImage = outpostImageNormal;
-                else if (selectedStructureImage == structureStarbaseImage)
+                } else if (selectedStructureImage == structureStarbaseImage) {
                     oldNormalImage = starbaseImageNormal;
+                }
                 resetImageViewToNormal(selectedStructureImage, oldNormalImage);
                 log.debug("HUD", "Deselected old: {}", selectedStructureImage);
             }
@@ -1028,12 +1033,55 @@ public class HudComponent extends HBox {
         updatePreview(); // Add this call
     }
 
+    private boolean hasEnoughResourcesAndBuildings(List<ResourceDetail> requiredResources,
+        BuildingEnum buildingType) {
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer == null || currentPlayer.resources() == null
+            || currentPlayer.remainingBuildings() == null) {
+            return false;
+        }
+
+        if (currentPlayer.remainingBuildings().getOrDefault(buildingType, 0) <= 0) {
+            log.warn("HUD", "Not enough buildings of type {}. Required: > 0, Has: {}", buildingType,
+                currentPlayer.remainingBuildings().getOrDefault(buildingType, 0));
+            return false;
+        }
+
+        Map<Resources, Integer> playerResources = currentPlayer.resources();
+        Map<Image, Resources> imageMap = activeGameCache.getImageToResourceTypeMapCache();
+
+        for (ResourceDetail resourceDetail : requiredResources) {
+            Resources resourceType = imageMap.get(resourceDetail.getImage());
+            if (resourceType == null) {
+                log.warn("HUD",
+                    "Resource type for image not found in cache. Cannot verify resources.");
+                return false; // Or handle as error
+            }
+
+            int requiredAmount;
+            try {
+                requiredAmount = Integer.parseInt(resourceDetail.getLabelText());
+            } catch (NumberFormatException e) {
+                log.error("HUD", "Could not parse required amount from resource detail: "
+                    + resourceDetail.getLabelText(), e);
+                return false; // Cannot verify
+            }
+
+            int playerAmount = playerResources.getOrDefault(resourceType, 0);
+            if (playerAmount < requiredAmount) {
+                log.warn("HUD", "Not enough {}. Required: {}, Has: {}", resourceType,
+                    requiredAmount, playerAmount);
+                return false;
+            }
+        }
+        log.info("HUD", "Has enough resources and buildings");
+        return true;
+    }
+
     /**
      * Updates the building preview based on the currently selected structure.
      */
     private void updatePreview() {
-        buildingComponent.disablePreview(); // Always disable any existing preview first
-
         deactivateAllPreviews();
 
         if (selectedStructureImage == null) {
@@ -1044,18 +1092,66 @@ public class HudComponent extends HBox {
         }
 
 
-        log.info("HUD", "Updating preview for selected structure: {}",
+        log.info("HUD", "Checking preview for selected structure: {}",
             selectedStructureImage.getId());
 
         if (selectedStructureImage == structureHyperlaneImage) {
             log.debug("HUD", "Enabling Hyperlane preview.");
-            inGameController.activateRoadPreview();
+            // Predicate: allow preview only for roads that are adjacent to any existing road OR
+            // to any settlement/city – irrespective of owner.
+            Predicate<int[]> roadPredicate = coords -> {
+                int x = coords[0];
+                int z = coords[2];
+                int y = -x - z;        // cube coordinate
+                int side = coords[3];
+                return isRoadAdjacentToExisting(x, y, z, side);
+            };
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
+                BuildingEnum.ROAD)) {
+                inGameController.activateRoadPreview(roadPredicate, "build");
+            }
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
-            inGameController.activateSettlementPreview();
+            // Predicate for valid settlement placement: a vertex is only eligible when
+            // 1) it is connected to at least one of the current player's own roads and
+            // 2) no neighbouring vertex is already occupied by another settlement or city
+            //    – irrespective of the owner.
+
+            Predicate<int[]> settlementPredicate = coords -> {
+                if (coords == null || coords.length < 4) {
+                    return false;
+                }
+
+                int x = coords[0];
+                int y = coords[1];
+                int z = coords[2];
+                int side = coords[3];
+
+                /*
+                 * Re-use the authoritative validation logic from the ActiveGameService instead of
+                 * re-implementing the complex checks here.  Passing `false` for the founding phase
+                 * parameter ensures we enforce the regular build-phase rules which require a
+                 * connection to one of the player's own roads and maintain the distance rule to
+                 * neighbouring settlements.
+                 */
+                try {
+                    return activeGameService.validateSettlementPlacement(x, y, z, side, false);
+                } catch (Exception ex) {
+                    log.warn("Preview", "Settlement predicate validation failed: {}",
+                        ex.getMessage());
+                    return false;
+                }
+            };
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getOutpostResourcesCache(),
+                BuildingEnum.SETTLEMENT)) {
+                inGameController.activateSettlementPreview(settlementPredicate, "build");
+            }
         } else if (selectedStructureImage == structureStarbaseImage) {
-            log.debug("HUD", "Enabling Starbase preview.");
-            inGameController.activateCityPreview();
+            if (hasEnoughResourcesAndBuildings(activeGameCache.getStarbaseResourcesCache(),
+                BuildingEnum.CITY)) {
+                log.info("HUD", "Enabling Starbase preview.");
+                inGameController.activateCityPreview();
+            }
         }
 
         // Ensure that a previously active city preview is disabled when the
@@ -1069,6 +1165,83 @@ public class HudComponent extends HBox {
         inGameController.deactivateRoadPreview();
         inGameController.deactivateSettlementPreview();
         inGameController.deactivateCityPreview();
+    }
+    /**
+     * Returns {@code true} if the candidate road described by the REST coordinate tuple
+     * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a
+     * settlement / city on the board. Ownership of the neighbouring building is ignored – the
+     * method purely checks for physical adjacency.
+     */
+    private boolean isRoadAdjacentToExisting(int x, int y, int z, int side) {
+        // candidate to test road endpoints
+        Set<RoadKey> candidate = getRoadEndpoints(new RoadKey(x, z, side));
+        String me = activeGameCache.getCurrentPlayerProperty().get().userId();
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b == null || !me.equals(b.owner())) {
+                continue;  // nur eigene Gebäude betrachten
+            }
+
+            if (b.type() == BuildingEnum.ROAD) {
+                for (RoadKey end : getRoadEndpoints(new RoadKey(b.x(), b.z(), b.side()))) {
+                    if (candidate.contains(end)) {
+                        return true;
+                    }
+                }
+            } else {
+                // building is a settlement or city
+                int by = -b.x() - b.z();
+                RoadKey vert = canonicalVertexKey(b.x(), by, b.z(), b.side());
+                if (candidate.contains(vert)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private Set<RoadKey> getRoadEndpoints(RoadKey road) {
+        Set<RoadKey> keys = new HashSet<>();
+        int q = road.x();
+        int r = road.z();
+        switch (road.side()) {
+            case 3 -> {
+                keys.add(new RoadKey(q + 1, r - 1, 6));
+                keys.add(new RoadKey(q, r + 1, 0));
+            }
+
+            case 7 -> {
+                keys.add(new RoadKey(q - 1, r + 1, 0));
+                keys.add(new RoadKey(q, r, 6));
+            }
+
+            case 11 -> {
+                keys.add(new RoadKey(q, r, 0));
+                keys.add(new RoadKey(q, r - 1, 6));
+            }
+        }
+        return keys;
+    }
+
+    //TODO: remove, because of what the fuck???
+    private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
+        int s = Math.floorMod(side, 12);
+        return switch (s) {
+            case 0 -> new RoadKey(x, y, z, 0);
+            case 6 -> new RoadKey(x, y, z, 6);
+            // … edge‐midpoints wie gehabt …
+            case 3 ->
+                // NE corner → keep on this hex as side 0
+                new RoadKey(x, y, z, 0);
+            case 7 ->
+                // SW corner → keep on this hex as side 6
+                new RoadKey(x, y, z, 6);
+            case 11 ->
+                // **NW corner → map to side 6 statt 0**
+                new RoadKey(x, y, z, 6);
+            // … rest …
+            default -> throw new IllegalArgumentException("Invalid side: " + s);
+        };
     }
 
 

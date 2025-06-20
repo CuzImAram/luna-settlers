@@ -395,9 +395,17 @@ public class ActiveGameService {
     // ---------------------------------------------------------------------
 
     /**
+     * Returns the plain cube-coordinate key “x,y,z” (no side)
+     */
+    private static String coordKey(int x, int z) {
+        int y = -x - z;
+        return x + "," + y + "," + z;
+    }
+
+    /**
      * Endpoints of a road as coordinate keys (no side).
      */
-    public static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
+    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
         java.util.Set<String> s = new java.util.HashSet<>(2);
         for (String k : getRoadEndpointKeys(x, z, side)) {
             int idx = k.indexOf('|');

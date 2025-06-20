@@ -293,8 +293,11 @@ public class GameLobbyController extends SimpleController {
                         .findFirst()
                         .filter(m -> !m.ready())
                         .ifPresent(m -> {
-                            // Nur senden, falls eine gültige Farbe vorliegt (nicht null)
-                            String usedColor = this.color != null ? this.color : m.color();
+                            // only send, if there is a valid color set
+                            String usedColor =
+                                (this.color != null && !this.color.equals("null"))
+                                    ? this.color
+                                    : m.color();
                             if (usedColor == null || usedColor.isBlank()) {
                                 log.warn("GameLobbyController",
                                     "Kein gültiger Farbwert für Member-Patch, überspringe Update");
