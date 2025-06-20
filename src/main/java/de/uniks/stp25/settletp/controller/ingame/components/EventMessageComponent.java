@@ -50,7 +50,8 @@ public class EventMessageComponent extends VBox {
         System.out.println("This action: " + move.action());
 
         switch (move.action()) {
-            case "founding-roll", "roll" -> eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
+            case "roll" -> eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
+            case "founding-roll" -> eventLabel.setText("Founding: " + playerName + " rolled a " + move.roll() + ".");
             case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
             case "founding-settlement-2" -> {
                 State currentGameState = activeGameCache.getState().get();
