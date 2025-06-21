@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
+import com.google.gson.stream.JsonToken;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
@@ -62,6 +63,7 @@ public class ActiveGameService {
     @Inject
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
+        getGameStateLabel();
         currentUserId = tokenProvider.getCurrentUser()._id();
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
@@ -112,16 +114,9 @@ public class ActiveGameService {
         });
         activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
             getGameStateLabel();
-
-            if (newValue != null && !activeGameCache.getGameStateLabelMap().isEmpty()) {
-                EventUtil eventUtil = new EventUtil(
-                    "change-label",
-                    "gameId", activeGameCache.getGameId(),
-                    "state", activeGameCache.getGameStateLabelMap().getFirst()
-                );
-                this.eventDispatcher.emit(eventUtil.getEvent());
-            }
         });
+        getGameStateLabel();
+
     }
 
     // Handles expected moves based on the current game state and player.
@@ -294,7 +289,14 @@ public class ActiveGameService {
             "action", currentGameState.expectedMoves().getFirst().action()
         );
 
-        activeGameCache.setGameStateLabelMap(label);
+
+        EventUtil eventUtil = new EventUtil(
+                "change-label",
+                "gameId", activeGameCache.getGameId(),
+                "state",label
+        );
+        this.eventDispatcher.emit(eventUtil.getEvent());
+
         return label;
     }
 

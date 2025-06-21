@@ -147,7 +147,6 @@ public class ActiveGameCache {
                 .subscribe(
                     playerEvent -> {
                         this.players.setAll(playerEvent);
-                        populateUsersFromPlayers();
                         updateCurrentPlayer();
                         logger.info("AGC", "Init player in active game cache");
                     }
@@ -199,6 +198,7 @@ public class ActiveGameCache {
                 )
         );
         setWebSocketConnection();
+        populateUsersFromPlayers();
     }
 
     /**
