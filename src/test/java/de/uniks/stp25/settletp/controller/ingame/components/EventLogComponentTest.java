@@ -23,9 +23,10 @@ public class EventLogComponentTest extends InGameControllerTest {
         double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
 
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+
         pause.setOnFinished(event -> {
-            assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-            EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
             assertEquals(OWN_USER.name() + " rolled a 6.", emc.eventLabel.getText());
             assertEquals("roll", emc.move.action());
         });
