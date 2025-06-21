@@ -296,7 +296,7 @@ public class ActiveGameService {
                 "state",label
         );
         this.eventDispatcher.emit(eventUtil.getEvent());
-
+        activeGameCache.setGameStateLabelMap(label);
         return label;
     }
 
