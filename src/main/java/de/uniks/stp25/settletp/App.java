@@ -36,8 +36,6 @@ public class App extends FulibFxApp {
     @Inject
     TokenProvider tokenProvider;
     @Inject
-    ActiveGameService activeGameService;
-    @Inject
     UserService userService;
     @Inject
     GameManagementService gameManagementService;
@@ -169,8 +167,6 @@ public class App extends FulibFxApp {
                 log.warn("Close App", "Could not leave games: {}", e.getMessage());
             }
         }
-
-        activeGameService.clean();
 
         // 3. Close WebSocket connection (also waits for close handshake)
         webSocketBus.dispose();
