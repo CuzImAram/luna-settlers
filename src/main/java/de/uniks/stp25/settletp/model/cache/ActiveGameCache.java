@@ -455,7 +455,7 @@ public class ActiveGameCache {
     }
 
     private void setMove(Move move, ObjectProperty<Move> moveProperty) {
-        System.out.println("Setting move in ActiveGameCache: " + move);
+        logger.info("AGC", "Setting move in ActiveGameCache: " + move);
         moveProperty.set(move);
     }
 
@@ -551,11 +551,6 @@ public class ActiveGameCache {
         return tiles;
     }
 
-    /**
-     * Returns the property representing the current game map.
-     *
-     * @return ObjectProperty of Map
-     */
     // ---------------------------------------------------------------------
     //  Board topology accessors
     // ---------------------------------------------------------------------
@@ -719,9 +714,6 @@ public class ActiveGameCache {
         tiles.clear();
         roadPositions.clear();
         vertexPositions.clear();
-
-        vertexPositions.clear();
-        roadPositions.clear();
 
         boardReady.set(false);
 
