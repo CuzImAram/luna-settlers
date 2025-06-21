@@ -527,8 +527,7 @@ public class BurgerMenuComponent extends VBox {
                                 });
 
                             if (!chatAlreadyOpen) {
-                                Notifications.create()
-                                    .owner(parentPane.getScene().getWindow())
+                                Notifications notification = Notifications.create()
                                     .title(user != null ? user.name() : "New Message")
                                     .text("You have a new message.")
                                     .graphic(avatarImage != null ? avatarView : null)
@@ -543,8 +542,11 @@ public class BurgerMenuComponent extends VBox {
                                                 "friends", friends));
 
                                         component.prepare(parentPane);
-                                    })
-                                    .show();
+                                    });
+                                if (parentPane.getScene() != null && parentPane.getScene().getWindow() != null) {
+                                    notification.owner(parentPane.getScene().getWindow());
+                                }
+                                notification.show();
                             }
                         }
                     })
