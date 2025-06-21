@@ -63,6 +63,7 @@ public class ChatComponent extends VBox {
 
     private final ObservableList<Message> messages = FXCollections.observableArrayList();
     private boolean transparentBackground;
+    private boolean renderWithoutChatBar = false;
 
     @Inject
     public ChatComponent() {
@@ -163,9 +164,16 @@ public class ChatComponent extends VBox {
     }
 
     public void setRenderWithoutChatBar(boolean dontRender) {
-        // change display state of chatBar dynamically
-        this.messageField.setVisible(!dontRender);
-        this.sendButton.setVisible(!dontRender);
+        if (this.renderWithoutChatBar != dontRender) {
+            // change display state of chatBar dynamically
+            this.messageField.setVisible(!dontRender);
+            this.sendButton.setVisible(!dontRender);
+            // request focus for chat bar
+            if (!dontRender) {
+                this.messageField.requestFocus();
+            }
+            this.renderWithoutChatBar = dontRender;
+        }
     }
 
     public boolean getTransparentBackground() {

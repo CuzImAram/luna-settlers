@@ -769,7 +769,7 @@ public class HudComponent extends HBox {
             chatPopup.show(app.stage(), x, y);
         });
 
-        // add keyinterupt for key 'c'
+        // add key interupt for key 'c'
         this.app.stage().getScene().addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.C) {
                 e.consume();
@@ -782,15 +782,17 @@ public class HudComponent extends HBox {
         });
 
         // always display chat bar if chat is clicked
-        chatComponent.setOnMouseClicked(event -> {
-                // set popup to auto disappear when opened by button
-                chatPopup.setAutoHide(true);
-                // enable chat bar
-                chatComponent.setRenderWithoutChatBar(false);
-                // stop automatically vanishing the chat preview
-                chatTimer.stop();
-            }
-        );
+        this.chatPopup.getScene().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
+            // set popup to auto disappear when opened by button
+            chatPopup.setAutoHide(true);
+            // enable chat bar
+            chatComponent.setRenderWithoutChatBar(false);
+            // stop automatically vanishing the chat preview
+            chatTimer.stop();
+            log.debug("HC", "InGame chat clicked");
+        });
+
+
     }
 
     // ___ Destroy Logic ___
