@@ -127,7 +127,7 @@ public class TimeDiceComponent extends VBox {
     public void handleNotMyTurn() {
         clockDice.setDisable(true); // Ensure dice is disabled
         log.info("TimeDiceComponent", "Not my turn, disabling clock dice.");
-        String action = activeGameCache.getGameStateLabelMap().getFirst().get("action");
+        String action = activeGameService.getGameStateLabel().get("action");
         if (action == null) {
             log.warn("TimeDiceComponent", "Action is null in handleNotMyTurn. Dice remains disabled.");
             return;
