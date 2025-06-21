@@ -73,7 +73,7 @@ public class ChatMessageComponent extends HBox {
         subscriber.subscribe(
             userService.getUserById(senderId).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(user -> {
                 this.user = user;
-                this.update_Style();
+                this.updateStyle();
             }));
         // resolve game member color
         subscriber.subscribe(
@@ -81,7 +81,7 @@ public class ChatMessageComponent extends HBox {
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(member -> {
                     this.color = member.color();
-                    this.update_Style();
+                    this.updateStyle();
                 }));
 
         // subscribe to all member changes
@@ -93,7 +93,7 @@ public class ChatMessageComponent extends HBox {
                     // check if this is the member of this message
                     if (changed.userId().equals(senderId)) {
                         this.color = changed.color();
-                        this.update_Style();
+                        this.updateStyle();
                     }
                 })
         );
@@ -111,7 +111,7 @@ public class ChatMessageComponent extends HBox {
         timeLabel.setText(formattedTime);
 
         // update style
-        this.update_Style();
+        this.updateStyle();
 
     }
 
@@ -141,7 +141,7 @@ public class ChatMessageComponent extends HBox {
         messageText.wrappingWidthProperty().bind(messageBox.prefWidthProperty().subtract(20));
     }
 
-    private void update_Style() {
+    private void updateStyle() {
 
         getChildren().clear();
         // Bind widths relative to chat container (parent region)
