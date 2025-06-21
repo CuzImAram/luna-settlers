@@ -36,6 +36,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
@@ -84,7 +85,6 @@ public class FriendListComponent extends AnchorPane {
     @Inject
     public TokenProvider tokenProvider;
 
-
     @Param("parent")
     public StackPane parentRoot;
     @Param("button")
@@ -96,11 +96,9 @@ public class FriendListComponent extends AnchorPane {
     @Param("friends")
     public ObservableList<Friend> userFriends;
 
-
     SortedList<User> sortedNonFriends;
     SortedList<User> sortedFriends;
     SortedList<User> sortedPendingFriends;
-
 
     FilteredList<User> friends;
     FilteredList<User> nonFriends;
@@ -123,33 +121,48 @@ public class FriendListComponent extends AnchorPane {
         friends = new FilteredList<>(allUserList, isFriend(currentUserId));
         pendingFriends = new FilteredList<>(allUserList, isPending(currentUserId));
 
+        // Live filter on keystroke
+        searchText.bind(searchField.textProperty());
+
         searchText.addListener((obs, oldVal, newVal) -> {
+            String query = newVal.toLowerCase();
+
             nonFriends.setPredicate(user ->
-                isNonFriend(currentUserId).test(user) &&
-                    user.name().toLowerCase().contains(newVal.toLowerCase())
+                    isNonFriend(currentUserId).test(user) &&
+                            user.name().toLowerCase().contains(query)
             );
             friends.setPredicate(user ->
-                isFriend(currentUserId).test(user) &&
-                    user.name().toLowerCase().contains(newVal.toLowerCase())
+                    isFriend(currentUserId).test(user) &&
+                            user.name().toLowerCase().contains(query)
             );
             pendingFriends.setPredicate(user ->
-                isPending(currentUserId).test(user) &&
-                    user.name().toLowerCase().contains(newVal.toLowerCase())
+                    isPending(currentUserId).test(user) &&
+                            user.name().toLowerCase().contains(query)
             );
+
+            // Force re-sorting
+            sortedNonFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
+            sortedFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
+            sortedPendingFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
         });
 
         userFriends.addListener((ListChangeListener<Friend>) change -> {
             nonFriends.setPredicate(isNonFriend(currentUserId));
             friends.setPredicate(isFriend(currentUserId));
             pendingFriends.setPredicate(isPending(currentUserId));
+
+            // Force re-sorting
+            sortedNonFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
+            sortedFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
+            sortedPendingFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
         });
 
         sortedNonFriends = new SortedList<>(nonFriends,
-            Comparator.comparing(user -> user.name().toLowerCase()));
+                Comparator.comparing(user -> user.name().toLowerCase()));
         sortedFriends = new SortedList<>(friends,
-            Comparator.comparing(user -> user.name().toLowerCase()));
+                Comparator.comparing(user -> user.name().toLowerCase()));
         sortedPendingFriends = new SortedList<>(pendingFriends,
-            Comparator.comparing(user -> user.name().toLowerCase()));
+                Comparator.comparing(user -> user.name().toLowerCase()));
 
         addableListView.setItems(sortedNonFriends);
         friendsList.setItems(sortedFriends);
@@ -166,10 +179,7 @@ public class FriendListComponent extends AnchorPane {
         pendingText.managedProperty().bind(pendingText.visibleProperty());
     }
 
-    /**
-     * Dispose all subscriptions when the friend list component is destroyed.
-     */
-    @org.fulib.fx.annotation.event.OnDestroy
+    @OnDestroy
     public void destroy() {
         subscriber.dispose();
     }
@@ -181,44 +191,35 @@ public class FriendListComponent extends AnchorPane {
             }
 
             Optional<Friend> relation = userFriends.stream()
-                .filter(friend ->
-                    (friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
-                        (friend.to().equals(currentUserId) && friend.from().equals(user._id()))
-                )
-                .findFirst();
+                    .filter(friend ->
+                            (friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
+                                    (friend.to().equals(currentUserId) && friend.from().equals(user._id()))
+                    )
+                    .findFirst();
 
-            // Include if:
-            // - no relation exists, OR
-            // - it's a request sent by the current user
             return relation.isEmpty() || (
-                relation.get().status().equals("requested") &&
-                    relation.get().from().equals(currentUserId)
+                    relation.get().status().equals("requested") &&
+                            relation.get().from().equals(currentUserId)
             );
         };
     }
 
     private Predicate<User> isFriend(String currentUserId) {
         return user -> !user._id().equals(currentUserId) &&
-            userFriends.stream().anyMatch(friend ->
-                friend.status().equals("accepted") &&
-                    ((friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
-                        (friend.to().equals(currentUserId) && friend.from().equals(user._id())))
-            );
+                userFriends.stream().anyMatch(friend ->
+                        friend.status().equals("accepted") &&
+                                ((friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
+                                        (friend.to().equals(currentUserId) && friend.from().equals(user._id())))
+                );
     }
 
     private Predicate<User> isPending(String currentUserId) {
         return user -> !user._id().equals(currentUserId) &&
-            userFriends.stream().anyMatch(friend ->
-                friend.to().equals(currentUserId) &&
-                    friend.from().equals(user._id()) &&
-                    friend.status().equals("requested")
-            );
-    }
-
-    private void handleSearch(ActionEvent actionEvent) {
-        String query = searchField.getText();
-        searchText.set(query != null ? query.trim() : "");
-        //searchField.clear();
+                userFriends.stream().anyMatch(friend ->
+                        friend.to().equals(currentUserId) &&
+                                friend.from().equals(user._id()) &&
+                                friend.status().equals("requested")
+                );
     }
 
     public void prepare() {
@@ -232,7 +233,7 @@ public class FriendListComponent extends AnchorPane {
 
     public void setButtons() {
         backButton.setOnAction(this::handleCloseChat);
-        searchButton.setOnAction(this::handleSearch);
+        // searchButton is no longer needed
     }
 
     private void handleCloseChat(ActionEvent actionEvent) {
@@ -256,9 +257,7 @@ public class FriendListComponent extends AnchorPane {
     }
 
     private void openMenu() {
-        // Align this menu to the top-right corner
         StackPane.setAlignment(this, Pos.TOP_RIGHT);
-        // Limit menu height to at most 65% of parent height
         this.prefHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
         this.maxHeightProperty().bind(parentRoot.heightProperty().multiply(0.65));
         this.setTranslateX(this.getPrefWidth());
@@ -275,9 +274,7 @@ public class FriendListComponent extends AnchorPane {
         slideIn.setToX(0);
         slideIn.play();
         this.listVisible = true;
-        // set cursor to search field
-
-        searchText.set("");
+        
         searchField.clear();
 
         Platform.runLater(() -> Platform.runLater(() -> searchField.requestFocus()));
@@ -314,11 +311,11 @@ public class FriendListComponent extends AnchorPane {
                     setGraphic(null);
                 } else {
                     ChatUserComponent component = app.initAndRender(
-                        menuUserComponentProvider.get(),
-                        Map.of("item", user,
-                            "overlayPane", parentRoot,
-                            "friend", userFriends,
-                            "newMessages", newMessages)
+                            menuUserComponentProvider.get(),
+                            Map.of("item", user,
+                                    "overlayPane", parentRoot,
+                                    "friend", userFriends,
+                                    "newMessages", newMessages)
                     );
                     setGraphic(component);
                 }
