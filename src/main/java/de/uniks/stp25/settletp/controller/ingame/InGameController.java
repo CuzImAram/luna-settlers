@@ -13,7 +13,12 @@ import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -401,6 +406,29 @@ public class InGameController extends SimpleController {
     private void updateVertexVisuals() {
         log.debug("Render", "updateVertexVisuals invoked – total components {}",
             vertexComponentsByKey.size());
+
+        // ---------------------------------------------------------------------
+        // Reset all active vertex previews before we (re-)apply the current
+        // visualisation rules.  This prevents situations where a preview that
+        // was shown earlier (e.g. while hovering a vertex) lingers on screen
+        // when the mouse cursor left the component without JavaFX firing the
+        // expected MOUSE_EXITED event – a race condition that can occur when
+        // another player places a building and the corresponding vertex
+        // component is re-rendered simultaneously.  By clearing any
+        // previously active preview first we guarantee that the subsequent
+        // logic shows a preview only for the vertex that is actually hovered
+        // at this moment so no “ghost” settlement remains visible.
+        // ---------------------------------------------------------------------
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc != null && bc.isInPreview()) {
+                bc.disablePreview();
+                // Ensure the placeholder returns to its empty hitbox state so
+                // follow-up rules can decide freshly whether a preview should
+                // be displayed again (for example if the cursor is still on
+                // this vertex).
+                bc.showEmptyHitbox();
+            }
+        }
 
         // Build lookup map: canonical vertex key  ->  Building present at that vertex
         // The REST API can specify the same physical vertex via six different side values
@@ -1265,8 +1293,8 @@ public class InGameController extends SimpleController {
     @OnEvent("founding-settlement-2")
     private void handleFoundingSettlement2() {
         currentFoundingAction = "founding-settlement-2";
-        deactivateRoadPreview();
-        deactivateSettlementPreview();
+        //deactivateRoadPreview();
+        //deactivateSettlementPreview();
         activateSettlementPreview();
     }
 
@@ -1300,7 +1328,8 @@ public class InGameController extends SimpleController {
 
     @OnEvent("change-label")
     public void changeLabel(Map<String, Object> event) {
-        Map<String, String> newState = (Map<String, String>) event.get("state"); // getFirst() alternative for Java 8+
+        Map<String, String> newState = (Map<String, String>) event.get(
+            "state"); // getFirst() alternative for Java 8+
         Platform.runLater(() -> {
             switch (newState.get("action")) {
                 case "founding-settlement-1" -> setFoundingSettlement1Text(newState.get("name"));
@@ -1311,8 +1340,9 @@ public class InGameController extends SimpleController {
                 case "build" -> pauseForDiceResult(newState);
             }
         });
-        if(newState != null){
-        states.add(newState);}
+        if (newState != null) {
+            states.add(newState);
+        }
     }
 
     @OnEvent("not-my-turn")
@@ -1344,7 +1374,7 @@ public class InGameController extends SimpleController {
     }
 
 
-    private void pauseForDiceResult(Map<String,String> newState) {
+    private void pauseForDiceResult(Map<String, String> newState) {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
         pause.setOnFinished(event -> {
@@ -1381,7 +1411,7 @@ public class InGameController extends SimpleController {
 
     private void setBuildText(String name) {
         turnLabel.setText(
-            name  + "'s Turn: " + "Building...");
+            name + "'s Turn: " + "Building...");
     }
 
     /* -------------------------- preview support --------------------------- */
