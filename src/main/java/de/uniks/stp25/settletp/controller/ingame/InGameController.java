@@ -34,6 +34,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -192,6 +193,9 @@ public class InGameController extends SimpleController {
 
     private double lastBoardPaneW = -1;
     private double lastBoardPaneH = -1;
+
+    // Name Label
+    private String NameLabelName = "Guest";
 
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)
@@ -402,6 +406,29 @@ public class InGameController extends SimpleController {
     private void updateVertexVisuals() {
         log.debug("Render", "updateVertexVisuals invoked – total components {}",
             vertexComponentsByKey.size());
+
+        // ---------------------------------------------------------------------
+        // Reset all active vertex previews before we (re-)apply the current
+        // visualisation rules.  This prevents situations where a preview that
+        // was shown earlier (e.g. while hovering a vertex) lingers on screen
+        // when the mouse cursor left the component without JavaFX firing the
+        // expected MOUSE_EXITED event – a race condition that can occur when
+        // another player places a building and the corresponding vertex
+        // component is re-rendered simultaneously.  By clearing any
+        // previously active preview first we guarantee that the subsequent
+        // logic shows a preview only for the vertex that is actually hovered
+        // at this moment so no “ghost” settlement remains visible.
+        // ---------------------------------------------------------------------
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc != null && bc.isInPreview()) {
+                bc.disablePreview();
+                // Ensure the placeholder returns to its empty hitbox state so
+                // follow-up rules can decide freshly whether a preview should
+                // be displayed again (for example if the cursor is still on
+                // this vertex).
+                bc.showEmptyHitbox();
+            }
+        }
 
         // Build lookup map: canonical vertex key  ->  Building present at that vertex
         // The REST API can specify the same physical vertex via six different side values
@@ -1233,6 +1260,11 @@ public class InGameController extends SimpleController {
         app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
     }
 
+    @OnRender(2)
+    public void listenToNameLabel() {
+
+    }
+
     // ______ Event and Turn handler ________
     @OnEvent("founding-roll")
     private void handleFoundingRoll(Map<String, Object> event1) {
@@ -1246,7 +1278,6 @@ public class InGameController extends SimpleController {
         event.get("type"); // Just to ensure the event is processed
         // reset any previous previews so building preview starts fresh
         activateSettlementPreview();
-        setFoundingSettlement1Text();
     }
 
     @OnEvent("founding-road-1")
@@ -1256,17 +1287,15 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
-        setFoundingRoad1Text();
 
     }
 
     @OnEvent("founding-settlement-2")
     private void handleFoundingSettlement2() {
         currentFoundingAction = "founding-settlement-2";
-        deactivateRoadPreview();
-        deactivateSettlementPreview();
+        //deactivateRoadPreview();
+        //deactivateSettlementPreview();
         activateSettlementPreview();
-        setFoundingSettlement2Text();
     }
 
     @OnEvent("founding-road-2")
@@ -1276,83 +1305,113 @@ public class InGameController extends SimpleController {
         // reset previous road preview so it can be reactivated
         deactivateRoadPreview();
         activateRoadPreview();
-        setFoundingRoad2Text();
     }
 
     @OnEvent("roll")
     private void handleRoll() {
+        // 1. Immediately trigger the dice roll via the service so the game logic continues.
         activeGameService.rollDice();
-        setRollText();
+
+        // 2. Update the turn label optimistically so the UI reflects the action without waiting
+        //    for the next state push / change-label event.  This behaviour is required by unit
+        //    tests and also provides direct feedback to the user.
+        java.util.Map<String, String> state = activeGameService.getGameStateLabel();
+        if (state != null && !state.isEmpty()) {
+            setRollText(state.getOrDefault("name", ""));
+        }
     }
 
     @OnEvent("build")
     private void handleBuild() {
-        pauseForDiceResult();
+
+    }
+
+    @OnEvent("change-label")
+    public void changeLabel(Map<String, Object> event) {
+        Map<String, String> newState = (Map<String, String>) event.get(
+            "state"); // getFirst() alternative for Java 8+
+        Platform.runLater(() -> {
+            switch (newState.get("action")) {
+                case "founding-settlement-1" -> setFoundingSettlement1Text(newState.get("name"));
+                case "founding-settlement-2" -> setFoundingSettlement2Text(newState.get("name"));
+                case "founding-road-1" -> setFoundingRoad1Text(newState.get("name"));
+                case "founding-road-2" -> setFoundingRoad2Text(newState.get("name"));
+                case "roll" -> setRollText(newState.get("name"));
+                case "build" -> pauseForDiceResult(newState);
+            }
+        });
+        if (newState != null) {
+            states.add(newState);
+        }
     }
 
     @OnEvent("not-my-turn")
     private void handleNotMyTurn() {
-        String action = activeGameService.getGameStateLabel().get("action");
-        switch (action) {
-            case "founding-settlement-1" -> setFoundingSettlement1Text();
-            case "founding-settlement-2" -> setFoundingSettlement2Text();
-            case "founding-road-1" -> setFoundingRoad1Text();
-            case "founding-road-2" -> setFoundingRoad2Text();
-            case "roll" -> setRollText();
-            case "build" -> pauseForDiceResult();
-        }
-
         deactivateRoadPreview();
         deactivateSettlementPreview();
         deactivateCityPreview();
+
+        // Update turn label based on the current game state so the user immediately sees whose
+        // turn it is and which action is expected.  This behaviour is also relied upon by unit
+        // tests that stub ActiveGameService#getGameStateLabel().
+        java.util.Map<String, String> state = activeGameService.getGameStateLabel();
+        if (state != null && !state.isEmpty()) {
+            switch (state.get("action")) {
+                case "founding-settlement-1" -> setFoundingSettlement1Text(state.get("name"));
+                case "founding-settlement-2" -> setFoundingSettlement2Text(state.get("name"));
+                case "founding-road-1" -> setFoundingRoad1Text(state.get("name"));
+                case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
+                case "roll" -> setRollText(state.get("name"));
+                case "build" -> setBuildText(state.get("name"));
+                default -> turnLabel.setText(state.get("name") + "'s Turn:");
+            }
+        }
     }
 
     @OnEvent("eventlog-update")
     private void handleEventLogUpdate(Map<String, Object> event) {
         move = (Move) event.get("move");
-
-        states.add(activeGameService.getGameStateLabel());
     }
 
 
-    private void pauseForDiceResult() {
+    private void pauseForDiceResult(Map<String, String> newState) {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
         pause.setOnFinished(event -> {
-            setBuildText();
             log.info("Ingame", "Pause done, setting build text");
+            setBuildText(newState.get("name"));
         });
         pause.play();
     }
 
-    private void setFoundingSettlement1Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingSettlement1Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding First Outpost");
     }
 
-    private void setFoundingRoad1Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingRoad1Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding First Hyperlane");
     }
 
-    private void setFoundingSettlement2Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingSettlement2Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding Second Outpost");
     }
 
-    private void setFoundingRoad2Text() {
-        turnLabel.setText(activeGameService.getGameStateLabel().get("name") + "'s Turn: "
+    private void setFoundingRoad2Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
             + "Founding Second Hyperlane");
     }
 
-    private void setRollText() {
+    private void setRollText(String name) {
         turnLabel.setText(
-            activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Rolling...");
+            name + "'s Turn: " + "Rolling...");
     }
 
-    private void setBuildText() {
+    private void setBuildText(String name) {
         turnLabel.setText(
-            activeGameService.getGameStateLabel().get("name") + "'s Turn: " + "Building...");
+            name + "'s Turn: " + "Building...");
     }
 
     /* -------------------------- preview support --------------------------- */
