@@ -2186,9 +2186,8 @@ public class InGameController extends SimpleController {
     private final ListChangeListener<Move> moveAddedListener = e -> {
         if (e.next() && e.wasAdded()) {
             scrollToBottom(eventLogListView);
-            System.out.println("test scroll");
+            log.info("IGC", "test scroll");
         }
-        ;
     };
 
     @OnRender(1)
