@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -177,6 +178,7 @@ public class HudComponent extends HBox {
 
     // _______ listeners _____________
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+    private ChangeListener<Player> currentPlayerListener;
 
     // _______ State Variables _____________
     private boolean isClickable;
@@ -254,11 +256,12 @@ public class HudComponent extends HBox {
     @OnRender
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
-        activeGameCache.getCurrentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+        currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-        });
+        };
+        activeGameCache.getCurrentPlayerProperty().addListener(currentPlayerListener);
 
         // Initial display based on the current player from the cache
         Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
@@ -804,6 +807,25 @@ public class HudComponent extends HBox {
     public void destroy() {
         subscriber.dispose();
         listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
+        if (currentPlayerListener != null) {
+            activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
+        }
+        if (chatPopup != null) {
+            chatPopup.hide();
+        }
+        chatTimer.stop();
+
+        if (outpostTooltip != null) {
+            Tooltip.uninstall(structureOutpostHbox, outpostTooltip);
+        }
+        if (hyperlaneTooltip != null) {
+            Tooltip.uninstall(structureHyperlaneHbox, hyperlaneTooltip);
+        }
+        if (starbaseTooltip != null) {
+            Tooltip.uninstall(structureStarbaseHbox, starbaseTooltip);
+        }
+
+        log.info("HUD", "Destroyed");
     }
 
     // ___ Structure Image Hover Effects ___

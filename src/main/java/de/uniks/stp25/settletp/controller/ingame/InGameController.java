@@ -197,6 +197,10 @@ public class InGameController extends SimpleController {
     // Name Label
     private String NameLabelName = "Guest";
 
+    private HudComponent hudComponent;
+    private PlayerComponent playerComponent;
+    private TimeDiceComponent timeDiceComponent;
+
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)
      * ---------------------------------------------------------------------- */
@@ -357,6 +361,7 @@ public class InGameController extends SimpleController {
                 continue;
             }
 
+            // Components
             BuildingComponent bc = buildingProvider.get();
             // Store userData first so dev label can access coordinates during render()
             bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
@@ -1219,7 +1224,7 @@ public class InGameController extends SimpleController {
 
     @OnRender(3)
     public void renderHud() {
-        HudComponent hudComponent = hudComponentProvider.get();
+        hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
             "parent", fullScreenVbox,
             "parentOverlay", overlayPane,
@@ -1256,7 +1261,7 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderTimeDice() {
-        TimeDiceComponent timeDiceComponent = timeDiceComponentProvider.get();
+        timeDiceComponent = timeDiceComponentProvider.get();
         app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
     }
 
@@ -2226,8 +2231,9 @@ public class InGameController extends SimpleController {
                     // fill with placeholder User until actual user is loaded
                     user = new User(player.userId(), "", "online", "", "", null);
                 }
+                playerComponent = playerComponentProvider.get();
                 return app.initAndRender(
-                    playerComponentProvider.get(),
+                    playerComponent,
                     Map.of(
                         "player", player,
                         "user", user
@@ -2267,5 +2273,10 @@ public class InGameController extends SimpleController {
         this.players.clear();
         this.subscriber.dispose();
         dispose();
+
+        hudComponent.destroy();
+        playerComponent.destroy();
+        timeDiceComponent.destroy();
+        log.info("InGameController", "Destroyed");
     }
 }

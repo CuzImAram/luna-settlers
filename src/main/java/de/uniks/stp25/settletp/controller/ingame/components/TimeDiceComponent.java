@@ -23,6 +23,7 @@ import javafx.scene.shape.Line;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -115,6 +116,18 @@ public class TimeDiceComponent extends VBox {
     @OnInit
     public void init() {
         activeGameService.addDispatcher(this);
+    }
+
+    @OnRender
+    public void onRender() {
+        isCountdownRunning = false; // Reset countdown state on render
+        diceAnimationCompleted = false; // Reset dice animation state on render
+        isShufflingActive = false; // Reset shuffling state on render
+        isHoveringClockDice = false;
+        isInDiceResultPause = false; // Reset dice result pause state on render
+        clickedButton = false; // Reset clicked button state on render
+        isFirstRoll = true; // Reset first roll state on render
+        log.info("TimeDiceComponent", "Component rendered. Resetting states.");
     }
 
     // ______ Event and Turn handler ________
@@ -690,5 +703,19 @@ public class TimeDiceComponent extends VBox {
             log.info("TimeDiceComponent: Nixie Result Check", "Nixie 2 and 3 updated to final sum: {}",
                 finalSum);
         }
+    }
+
+    @OnDestroy
+    public void destroy() {
+        if (countdownTimeline != null) {
+            countdownTimeline.stop();
+        }
+        if (diceResultDisplayPause != null) {
+            diceResultDisplayPause.stop();
+        }
+        if (preCountdownPause != null) {
+            preCountdownPause.stop();
+        }
+        log.info("TimeDiceComponent", "Destroyed");
     }
 }
