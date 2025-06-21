@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Group;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
@@ -44,6 +45,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.constructs.forloop.FxFor;
@@ -139,6 +141,35 @@ public class DirectMessageComponent extends AnchorPane {
     final ObservableList<Message> messages = FXCollections.observableArrayList();
 
     private final Set<String> subscribedGroups = new HashSet<>();
+
+
+    @OnInit
+    public void init() {
+        if (this.chatPartner != null) {
+            subscriber.subscribe(webSocketBus.userEvents(
+                    event -> event.data()._id().equals(this.chatPartner._id()))
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(this::handleUserUpdate));
+        }
+    }
+
+    private void handleUserUpdate(Event<User> event) {
+        final User updatedUser = event.data();
+        if (event.event().endsWith(".updated")) {
+            if (!Objects.equals(this.chatPartner.avatar(), updatedUser.avatar())) {
+                Image avatarImage = AvatarCache.get(updatedUser.avatar(), 32, 32);
+                Platform.runLater(() -> profileImage.setImage(avatarImage));
+            }
+            if (!Objects.equals(this.chatPartner.status(), updatedUser.status())) {
+                if (updatedUser.status().equals("offline")) {
+                    statusIcon.setImage(OFFLINE_STATUS_ICON);
+                } else {
+                    statusIcon.setImage(ONLINE_STATUS_ICON);
+                }
+            }
+            this.chatPartner = updatedUser;
+        }
+    }
 
 
     @OnRender
@@ -423,3 +454,4 @@ public class DirectMessageComponent extends AnchorPane {
         subscriber.dispose();
     }
 }
+
