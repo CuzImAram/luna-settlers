@@ -403,6 +403,9 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
+            } else if(playerList.size() < 2) {
+                readyErrorLabel.setText("Cannot start with less than 2 players.");
+                readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
