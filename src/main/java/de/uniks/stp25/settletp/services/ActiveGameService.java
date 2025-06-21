@@ -1,9 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
+import com.google.gson.stream.JsonToken;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -13,12 +11,9 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+
+import java.util.*;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -68,10 +63,10 @@ public class ActiveGameService {
     @Inject
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
+        getGameStateLabel();
         currentUserId = tokenProvider.getCurrentUser()._id();
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
-
             while (c.next()) {
                 if (c.wasAdded() || c.wasReplaced()) {
                     changed = true;
@@ -90,22 +85,23 @@ public class ActiveGameService {
                 }
             }
         });
-        activeGameCache.getCurrentMove().addListener((obs, oldValue, newValue) -> {
+        activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
 
-            if (Objects.equals(oldValue, newValue) || newValue == null || newValue.roll() == 0) {
-                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}",
-                    newValue != null ? newValue.roll() : null, oldValue.roll());
-                return;
+            while (c.next()) {
+                if (c.wasAdded() && !c.getAddedSubList().isEmpty()) {
+                    Move move = c.getAddedSubList().getFirst(); // First added move
+                    if (!move.action().equals("roll")) {
+                        return; // Skip if action is "roll"
+                    }
+                    System.out.println(move);
+                    EventUtil rollEvt = new EventUtil(
+                            "dice-trigger",
+                            "rollValue", move.roll()
+                    );
+                    eventDispatcher.emit(rollEvt.getEvent());
+                    break; // Only handle the first added move
+                }
             }
-
-            log.info("AGS", "Triggered!");
-            log.info("AGS", "oldValue: {}", oldValue != null ? oldValue.roll() : "null");
-            log.info("AGS", "newValue: {}", newValue.roll());
-            EventUtil rollEvt = new EventUtil(
-                "dice-trigger",
-                "rollValue", newValue.roll()
-            );
-            eventDispatcher.emit(rollEvt.getEvent());
         });
         activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
             EventUtil moveEvent = new EventUtil(
@@ -116,6 +112,11 @@ public class ActiveGameService {
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
         });
+        activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
+            getGameStateLabel();
+        });
+        getGameStateLabel();
+
     }
 
     // Handles expected moves based on the current game state and player.
@@ -260,16 +261,43 @@ public class ActiveGameService {
         );
     }
 
-    public Map<String, String> getGameStateLabel() {
+    /**
+     * Returns a descriptive label of the current game state in the form of a map with keys
+     * "name" (current player’s name) and "action" (expected move).  If the data required to build
+     * the label is not yet available an empty map is returned.  Whenever a non-empty label is
+     * produced it is also stored in the ActiveGameCache so listeners can access it reactively.
+     */
+    public java.util.Map<String, String> getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
-        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
-        String currentPlayerName = activeGameCache.getUsers().get(currentPlayerId).name();
-        String currentAction = currentGameState.expectedMoves().getFirst().action();
 
-        return Map.of(
-            "name", currentPlayerName,
-            "action", currentAction
+        if (currentGameState == null
+            || currentGameState.expectedMoves() == null
+            || currentGameState.expectedMoves().isEmpty()
+            || currentGameState.expectedMoves().getFirst().players() == null
+            || currentGameState.expectedMoves().getFirst().players().isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+
+        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
+        User user = activeGameCache.getUsers().get(currentPlayerId);
+        if (user == null) {
+            return java.util.Collections.emptyMap();
+        }
+
+        java.util.Map<String, String> label = java.util.Map.of(
+            "name", user.name(),
+            "action", currentGameState.expectedMoves().getFirst().action()
         );
+
+
+        EventUtil eventUtil = new EventUtil(
+                "change-label",
+                "gameId", activeGameCache.getGameId(),
+                "state",label
+        );
+        this.eventDispatcher.emit(eventUtil.getEvent());
+        activeGameCache.setGameStateLabelMap(label);
+        return label;
     }
 
     public boolean validateRoadPlacement(

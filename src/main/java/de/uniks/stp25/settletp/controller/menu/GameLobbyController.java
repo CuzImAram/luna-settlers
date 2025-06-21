@@ -8,9 +8,11 @@ import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -289,6 +291,16 @@ public class GameLobbyController extends SimpleController {
             if (ownMember == null) {
                 return;
             }
+            /*
+             * If the user has already picked a color **before** the initial members were fetched
+             * (e.g. because the REST response was delayed) the previous setColor() call could not
+             * propagate the choice to the server as {@link #ownMember} was still {@code null} at
+             * that point.  Now that the member record is finally available we retry the update so
+             * the color information is synchronised properly.  The method internally checks for
+             * {@code ownMember == null} and the validity of {@link #color}, therefore calling it
+             * here is safe and idempotent.
+             */
+            update_user_color();
         }
         // react to host changes: update host icon, kick and ready button visibility
         gameCache.item.addListener((obs, oldVal, newVal) -> {
