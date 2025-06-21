@@ -2,18 +2,21 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Map;
+
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
+
+import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -51,19 +54,19 @@ public class EventMessageComponent extends VBox {
         actionType = move.action();
         playerName = user.name();
 
-        log.info("EMC", "This action: " + move.action());
-
         switch (move.action()) {
-            case "founding-roll", "roll" ->
-                eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
-            case "founding-settlement-1" ->
-                eventLabel.setText(playerName + " placed their first Outpost.");
+            case "roll" -> {
+                double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+                PauseTransition pause = new PauseTransition(Duration.millis(delay));
+                pause.setOnFinished(event -> {
+                    eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
+                });
+                pause.play();
+            }
+            case "founding-roll" -> eventLabel.setText("Founding: " + playerName + " rolled a " + move.roll() + ".");
+            case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
             case "founding-settlement-2" -> {
-                State currentGameState = activeGameCache.getState().get();
-                String currentPlayerID = currentGameState.expectedMoves().getFirst().players()
-                    .getFirst();
-                Player currentPlayer = activeGameService.getPlayerByID(currentPlayerID);
-
+                Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
                 getResourcesSettlement(currentPlayer);
             }
             case "founding-road-1" ->
