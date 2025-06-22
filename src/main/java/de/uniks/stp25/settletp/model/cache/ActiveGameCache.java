@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -65,7 +66,7 @@ public class ActiveGameCache {
     private List<ResourceDetail> outpostResourcesCache;
     private List<ResourceDetail> hyperlaneResourcesCache;
     private List<ResourceDetail> starbaseResourcesCache;
-    private java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
+    private final java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
 
     // _______ ObservableLists _____
     private final ObservableList<Player> players = FXCollections.observableArrayList();
@@ -468,15 +469,15 @@ public class ActiveGameCache {
     public void initializeResourceData() {
         String basePath = "/de/uniks/stp25/settletp/assets/hud/";
         Image foodImage = new Image(
-            getClass().getResource(basePath + "resource-food.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png")).toExternalForm());
         Image bioFiberImage = new Image(
-            getClass().getResource(basePath + "resource-biofiber.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png")).toExternalForm());
         Image carbonFiberImage = new Image(
-            getClass().getResource(basePath + "resource-carbonfiber.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png")).toExternalForm());
         Image alloysImage = new Image(
-            getClass().getResource(basePath + "resource-alloys.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png")).toExternalForm());
         Image heliumImage = new Image(
-            getClass().getResource(basePath + "resource-helium.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png")).toExternalForm());
 
         // Populate the map
         imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization
@@ -611,13 +612,14 @@ public class ActiveGameCache {
         }
 
         // For non-road types, the exact tuple is unique already.
+        String format = String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
         if (b.type() != BuildingEnum.ROAD) {
-            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+            return format;
         }
 
         int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(b.side());
         if (edgeIdx < 0) {
-            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+            return format;
         }
 
         // Current tile (axial)
@@ -628,8 +630,8 @@ public class ActiveGameCache {
         de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
             de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
 
-        int nx = neighbour.q;
-        int nz = neighbour.r;
+        int nx = neighbour.q();
+        int nz = neighbour.r();
         int ny = -nx - nz;
 
         int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
@@ -879,8 +881,8 @@ public class ActiveGameCache {
         de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
             de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
 
-        int nx = neighbour.q;
-        int nz = neighbour.r;
+        int nx = neighbour.q();
+        int nz = neighbour.r();
         int ny = -nx - nz;
 
         int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(

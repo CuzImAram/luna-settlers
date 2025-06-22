@@ -267,9 +267,10 @@ public class BurgerMenuComponent extends VBox {
         if (this.activeGameService != null) {
             this.activeGameService.clean();
         }
-
         // goto main lobby
         app.show("/login/mainLobby");
+
+        System.gc();
     }
 
     private void handleLogoutButton(ActionEvent actionEvent) {
@@ -300,9 +301,7 @@ public class BurgerMenuComponent extends VBox {
                             }
                         );
                     subscriber.subscribe(dis2);
-                }, error -> {
-                    Dialog.error(error, "logout failed");
-                }
+                }, error -> Dialog.error(error, "logout failed")
             );
         subscriber.subscribe(dis);
         webSocketBus.dispose();
