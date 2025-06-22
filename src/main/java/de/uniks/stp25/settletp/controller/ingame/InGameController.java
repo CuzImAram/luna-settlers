@@ -203,6 +203,17 @@ public class InGameController extends SimpleController {
 
     private javafx.beans.value.ChangeListener<Number> paneSizeListener;
 
+    /**
+     * Additional listeners that throttle expensive board re-layout operations when the size of the
+     * {@link #boardPane} actually changes (see {@link #setupBoardRendering()}).  They are stored in
+     * dedicated fields so they can be removed in {@link #destroy()} – otherwise the listeners would
+     * keep a strong reference to this controller instance and therefore prevent the entire scene
+     * (including all child nodes and images) from being garbage-collected after the user has left
+     * the game.
+     */
+    private javafx.beans.value.ChangeListener<Number> boardWidthListener;
+    private javafx.beans.value.ChangeListener<Number> boardHeightListener;
+
     private double lastBoardPaneW = -1;
     private double lastBoardPaneH = -1;
 
@@ -1175,21 +1186,24 @@ public class InGameController extends SimpleController {
         lastBoardPaneW = boardPane.getWidth();
         lastBoardPaneH = boardPane.getHeight();
 
-        boardPane.widthProperty().addListener((obs, o, n) -> {
+        boardWidthListener = (obs, o, n) -> {
             double newW = n.doubleValue();
             if (Math.abs(newW - lastBoardPaneW) > 4) { // Threshold 4 px
                 lastBoardPaneW = newW;
                 resizeDebounce.playFromStart();
             }
-        });
+        };
 
-        boardPane.heightProperty().addListener((obs, o, n) -> {
+        boardHeightListener = (obs, o, n) -> {
             double newH = n.doubleValue();
             if (Math.abs(newH - lastBoardPaneH) > 4) { // Threshold 4 px
                 lastBoardPaneH = newH;
                 resizeDebounce.playFromStart();
             }
-        });
+        };
+
+        boardPane.widthProperty().addListener(boardWidthListener);
+        boardPane.heightProperty().addListener(boardHeightListener);
 
         // initial compute
         updateHexSizeBinding();
@@ -2305,6 +2319,28 @@ public class InGameController extends SimpleController {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
+        }
+
+        // Remove size listeners that were attached in setupBoardRendering().
+        if (boardPane != null) {
+            if (paneSizeListener != null) {
+                boardPane.widthProperty().removeListener(paneSizeListener);
+                boardPane.heightProperty().removeListener(paneSizeListener);
+                paneSizeListener = null;
+            }
+            if (boardWidthListener != null) {
+                boardPane.widthProperty().removeListener(boardWidthListener);
+                boardWidthListener = null;
+            }
+            if (boardHeightListener != null) {
+                boardPane.heightProperty().removeListener(boardHeightListener);
+                boardHeightListener = null;
+            }
+        }
+
+        if (resizeDebounce != null) {
+            resizeDebounce.stop();
+            resizeDebounce = null;
         }
 
         activeGameCache.clean();
