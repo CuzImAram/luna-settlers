@@ -71,11 +71,9 @@ public class MainLobbyPlayersComponent extends HBox {
         isFriend = friends.stream().anyMatch(
             friend -> friend.from().equals(player._id()) || friend.to().equals(player._id())
         );
-        friends.addListener((ListChangeListener<Friend>) change -> {
-            isFriend = friends.stream().anyMatch(
-                friend -> friend.from().equals(player._id()) || friend.to().equals(player._id())
-            );
-        });
+        friends.addListener((ListChangeListener<Friend>) change -> isFriend = friends.stream().anyMatch(
+            friend -> friend.from().equals(player._id()) || friend.to().equals(player._id())
+        ));
     }
 
     /**

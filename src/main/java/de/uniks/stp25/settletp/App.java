@@ -6,7 +6,6 @@ import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.routing.Routes;
-import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.UserService;

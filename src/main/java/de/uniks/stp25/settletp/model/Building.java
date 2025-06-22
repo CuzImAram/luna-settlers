@@ -2,8 +2,6 @@ package de.uniks.stp25.settletp.model;
 
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 
-import java.util.List;
-
 public record Building(
     int x,
     int y,

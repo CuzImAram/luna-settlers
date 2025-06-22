@@ -5,7 +5,7 @@ import java.util.Map;
 
 public class EventUtil {
 
-    private Map<String, Object> event = new HashMap<>();
+    private final Map<String, Object> event = new HashMap<>();
 
     public EventUtil(
         String type,

@@ -300,9 +300,7 @@ public class BurgerMenuComponent extends VBox {
                             }
                         );
                     subscriber.subscribe(dis2);
-                }, error -> {
-                    Dialog.error(error, "logout failed");
-                }
+                }, error -> Dialog.error(error, "logout failed")
             );
         subscriber.subscribe(dis);
         webSocketBus.dispose();

@@ -44,7 +44,7 @@
                     <Insets bottom="20.0" left="30.0"/>
                 </HBox.margin>
                 <!-- Chat messages container -->
-                <VBox fx:id="chatContainer" fillWidth="true" spacing="10" styleClass="dark-pane"
+                <VBox fx:id="chatContainer" spacing="10" styleClass="dark-pane"
                     VBox.vgrow="ALWAYS">
                     <VBox.margin>
                         <Insets bottom="20.0" right="10.0" top="40.0"/>
@@ -60,7 +60,7 @@
                     <Region HBox.hgrow="ALWAYS"/>
                 </HBox>
             </VBox>
-            <VBox alignment="CENTER" fillWidth="true" VBox.vgrow="ALWAYS">
+            <VBox alignment="CENTER" VBox.vgrow="ALWAYS">
                 <Label fx:id="gameNameLabel" alignment="CENTER" styleClass="game-label"
                     text="Game 4">
                     <font>
@@ -77,24 +77,22 @@
                         <Insets bottom="100.0"/>
                     </padding>
                     <HBox prefHeight="100.0" prefWidth="200.0">
-                        <children>
-                            <StackPane>
-                                <Button fx:id="startGameButton" mnemonicParsing="false"
-                                    onAction="#handleStartGameButton" style="-fx-font-size: 28;"
-                                    styleClass="auth-button" text="Start Game" visible="false"/>
-                                <Button fx:id="readyButton" onAction="#onReadyClicked"
-                                    style="-fx-font-size: 28;" styleClass="auth-button" text="Ready"
-                                    visible="false"/>
-                            </StackPane>
-                            <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS"/>
-                            <ColorPicker fx:id="colorPicker" onAction="#handleColorPicker"
-                                prefHeight="55.0" prefWidth="300.0" promptText="Pick Color"
-                                styleClass="player-color-picker">
-                                <HBox.margin>
-                                    <Insets top="20.0"/>
-                                </HBox.margin>
-                            </ColorPicker>
-                        </children>
+                        <StackPane>
+                            <Button fx:id="startGameButton" mnemonicParsing="false"
+                                onAction="#handleStartGameButton" style="-fx-font-size: 28;"
+                                styleClass="auth-button" text="Start Game" visible="false"/>
+                            <Button fx:id="readyButton" onAction="#onReadyClicked"
+                                style="-fx-font-size: 28;" styleClass="auth-button" text="Ready"
+                                visible="false"/>
+                        </StackPane>
+                        <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS"/>
+                        <ColorPicker fx:id="colorPicker" onAction="#handleColorPicker"
+                            prefHeight="55.0" prefWidth="300.0" promptText="Pick Color"
+                            styleClass="player-color-picker">
+                            <HBox.margin>
+                                <Insets top="20.0"/>
+                            </HBox.margin>
+                        </ColorPicker>
                     </HBox>
                     <Label fx:id="readyErrorLabel" styleClass="message-bar"
                         text="Not everyone is ready"/>

@@ -22,6 +22,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -170,7 +171,7 @@ public class GameLobbyController extends SimpleController {
                                         if (node instanceof javafx.scene.control.Hyperlink hl) {
                                             hl.setOpacity(0);
                                             hl.setFocusTraversable(false);
-                                            hl.setOnAction(ev -> ev.consume());
+                                            hl.setOnAction(Event::consume);
                                         }
                                     });
                                 }
