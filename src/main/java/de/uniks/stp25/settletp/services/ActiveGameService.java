@@ -1,30 +1,18 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.Dialog;
-import de.uniks.stp25.settletp.util.EventDispatcher;
-import de.uniks.stp25.settletp.util.EventUtil;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import java.util.Set;
-import javafx.collections.ListChangeListener;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
+import javafx.collections.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.controller.*;
 
 @Singleton
 public class ActiveGameService {
@@ -234,7 +222,10 @@ public class ActiveGameService {
         this.pioneersService.move(
             this.activeGameCache.getGameId(),
             action,
-            building
+            building,
+            null,
+            null,
+            null
         ).blockingSubscribe(
             move -> {
                 log.info("AGS", "Building created successfully");
@@ -255,6 +246,9 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "founding-roll",
+                null,
+                null,
+                null,
                 null
             ).subscribe(
                 move -> log.info("AGS", "Founding roll successful: {}", move),
@@ -601,45 +595,6 @@ public class ActiveGameService {
     }
 
     // _______ Functions _____________
-
-    /**
-     * Sends a move to the server to create a building at the specified coordinates and side.
-     *
-     * @param x            The x-coordinate.
-     * @param y            The y-coordinate.
-     * @param z            The z-coordinate.
-     * @param side         The side of the hex.
-     * @param buildingType The type of building to create.
-     */
-    public void createBuilding(
-        int x,
-        int y,
-        int z,
-        int side,
-        BuildingEnum buildingType
-    ) {
-        if (!validateBuildingPlacement(x, y, z, side, buildingType) && !buildingType.equals(
-            BuildingEnum.ROAD)) {
-            log.error("AGS",
-                "Invalid building placement at coordinates: {}, {}, {}, side: {}, type: {}", x, y,
-                z, side, buildingType);
-            return;
-        }
-        subscriber.subscribe(
-            this.pioneersService.move(
-                    this.activeGameCache.getGameId(),
-                    "build",
-                    new CreateBuildingDto(x, y, z, side, buildingType
-                    )
-                )
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    move -> log.info("AGS", "Building created successfully: {}", move),
-                    throwable -> log.error("AGS", "Error creating building: {}", throwable)
-                )
-        );
-    }
-
     /**
      * Sends a move to the server to roll the dice.
      */
@@ -648,6 +603,9 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "roll",
+                null,
+                null,
+                null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Dice rolled successfully: {}", move),
@@ -664,6 +622,9 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "build",
+                null,
+                null,
+                null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Turn finished successfully: {}", move),
@@ -678,14 +639,5 @@ public class ActiveGameService {
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
         this.subscriber.dispose();
-    }
-
-    public Player getPlayerByID(String userId) {
-        for (Player player : activeGameCache.getPlayers()) {
-            if (userId.equals(player.userId())) {
-                return player;
-            }
-        }
-        return null;
     }
 }
