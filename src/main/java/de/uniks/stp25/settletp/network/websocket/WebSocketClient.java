@@ -76,7 +76,7 @@ public class WebSocketClient {
             if (webSocket != null && webSocket.getSession() != null && webSocket.getSession()
                 .isOpen()) {
                 log.info("WS", "Closing WebSocket session…");
-                webSocket.getSession().close();
+                webSocket.session.close();
             }
         } catch (Exception e) {
             log.error("WS", "Error while closing WebSocket session", e);
