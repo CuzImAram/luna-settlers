@@ -1,22 +1,33 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.Constants.DEV_MODE;
+import static de.uniks.stp25.settletp.Constants.*;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.util.AppLogger;
-import java.util.Collection;
-import javafx.scene.control.Tooltip;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Line;
-import org.fulib.fx.annotation.param.Param;
-import org.jetbrains.annotations.NotNull;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.event.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.shape.*;
+import javafx.scene.transform.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.param.*;
+import org.jetbrains.annotations.*;
 
 /**
  * Road rendered as a line with adjustable length and orientation. A thick stroke visualizes road
  * and simultaneously acts as hitbox (color overlay).
  */
-@org.fulib.fx.annotation.controller.Component
+@Component
 public class RoadComponent extends BoardElementComponent {
 
     public static final AppLogger log = AppLogger.of(RoadComponent.class);
@@ -62,10 +73,10 @@ public class RoadComponent extends BoardElementComponent {
     /**
      * Interaction handler for hitbox clicks
      */
-    private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
+    private EventHandler<MouseEvent> interactHandler;
 
     /* -------------------------------- DEV label support ------------------------------- */
-    private javafx.scene.control.Label devLabel;
+    private Label devLabel;
     private String devText;
 
     /* -------------------------------- DEV tooltip ------------------------------- */
@@ -73,13 +84,13 @@ public class RoadComponent extends BoardElementComponent {
 
     /* ------------------------------------------------ geometry helpers ------------------- */
 
-    @javax.inject.Inject
-    de.uniks.stp25.settletp.services.BoardGeometryService geometryService;
+    @Inject
+    BoardGeometryService geometryService;
 
-    @javax.inject.Inject
-    de.uniks.stp25.settletp.model.cache.ActiveGameCache activeGameCache;
+    @Inject
+    ActiveGameCache activeGameCache;
 
-    private final javafx.beans.value.ChangeListener<Number> sizeListener = (obs, o, n) -> updatePosition();
+    private final ChangeListener<Number> sizeListener = (obs, o, n) -> updatePosition();
 
     private boolean listenersAttached = false;
 
@@ -177,7 +188,7 @@ public class RoadComponent extends BoardElementComponent {
      * Enables mouse interaction using the supplied handler and makes the hitbox receptive for
      * events.
      */
-    public void enableInteraction(javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+    public void enableInteraction(EventHandler<MouseEvent> handler) {
         setInteractHandler(handler);
         setMouseTransparent(false);
     }
@@ -216,7 +227,7 @@ public class RoadComponent extends BoardElementComponent {
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         attachPreviewHandlers();
-        javafx.application.Platform.runLater(this::toFront);
+        Platform.runLater(this::toFront);
         setMouseTransparent(false);
     }
 
@@ -370,10 +381,10 @@ public class RoadComponent extends BoardElementComponent {
         // Rotate both lines around midpoint
         hitboxLine.getTransforms().clear();
         roadLine.getTransforms().clear();
-        javafx.scene.transform.Rotate rot = new javafx.scene.transform.Rotate(orientationDeg, 0, 0);
+        Rotate rot = new Rotate(orientationDeg, 0, 0);
         hitboxLine.getTransforms().add(rot);
         // Need separate instance for second line
-        javafx.scene.transform.Rotate rot2 = new javafx.scene.transform.Rotate(orientationDeg, 0,
+        Rotate rot2 = new Rotate(orientationDeg, 0,
             0);
         roadLine.getTransforms().add(rot2);
 
@@ -489,18 +500,18 @@ public class RoadComponent extends BoardElementComponent {
         }
 
         parentProperty().addListener((obs, oldP, newP) -> {
-            if (oldP instanceof javafx.scene.layout.Pane op) {
+            if (oldP instanceof Pane op) {
                 op.widthProperty().removeListener(sizeListener);
                 op.heightProperty().removeListener(sizeListener);
             }
-            if (newP instanceof javafx.scene.layout.Pane np) {
+            if (newP instanceof Pane np) {
                 np.widthProperty().addListener(sizeListener);
                 np.heightProperty().addListener(sizeListener);
                 updatePosition();
             }
         });
 
-        if (getParent() instanceof javafx.scene.layout.Pane pane) {
+        if (getParent() instanceof Pane pane) {
             pane.widthProperty().addListener(sizeListener);
             pane.heightProperty().addListener(sizeListener);
         }
@@ -514,8 +525,8 @@ public class RoadComponent extends BoardElementComponent {
             return;
         }
 
-        javafx.scene.Parent parentNode = getParent();
-        if (!(parentNode instanceof javafx.scene.layout.Pane pane)) {
+        Parent parentNode = getParent();
+        if (!(parentNode instanceof Pane pane)) {
             return;
         }
 
@@ -530,9 +541,9 @@ public class RoadComponent extends BoardElementComponent {
 
         Collection<Tile> tilesCol = getTiles();
 
-        for (de.uniks.stp25.settletp.model.Tile t : tilesCol) {
-            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        for (Tile t : tilesCol) {
+            Point2D pix = HexGridUtil.axialToPixel(
+                new HexGridUtil.Axial(t.x(), t.z()), hexSize);
             if (pix.getX() < minX) {
                 minX = pix.getX();
             }
@@ -555,13 +566,13 @@ public class RoadComponent extends BoardElementComponent {
         double offsetY = (pane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
 
         // Determine edge position for this road
-        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.deduceEdgeIndex(
+        int edgeIdx = HexGridUtil.deduceEdgeIndex(
             building.side(), building.x(), building.y(), building.z());
 
-        javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(building.x(), building.z()), hexSize);
+        Point2D tileCenter = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(building.x(), building.z()), hexSize);
 
-        double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(
+        double roadWidth = HexTileComponent.strokeWidth(
             hexSize);
 
         javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
@@ -583,8 +594,8 @@ public class RoadComponent extends BoardElementComponent {
             && !activeGameCache.getTiles().isEmpty()) {
             tilesCol = activeGameCache.getTiles();
         } else {
-            java.util.List<Tile> tmp = new java.util.ArrayList<>();
-            int radius = de.uniks.stp25.settletp.services.BoardGeometryService.BOARD_RADIUS;
+            List<Tile> tmp = new ArrayList<>();
+            int radius = BoardGeometryService.BOARD_RADIUS;
             for (int q = -radius; q <= radius; q++) {
                 for (int r = -radius; r <= radius; r++) {
                     int z = -q - r;
