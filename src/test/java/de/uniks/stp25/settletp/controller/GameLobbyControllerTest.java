@@ -197,7 +197,8 @@ public class GameLobbyControllerTest extends ControllerTest {
                 TestConstants.GAME_1_MEMBER_2.gameId(),
                 USER_2._id(),
                 true,
-                "#DEADFF"
+                "#DEADFF",
+            false
         );
         membersSubject.onNext(new Event<>(
                 "games." + GAME_1._id() + ".members.updated",
@@ -294,7 +295,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testGameNameUpdate_UpdatesLabelOnEvent() {
         Game newGame = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), "newGameName",
-                GAME_1.owner(), GAME_1.members(), false);
+                GAME_1.owner(), GAME_1.members(), false, java.util.Map.of());
         // send update event
         gameSubject.onNext(new Event<>("games." + GAME_1._id() + ".updated", newGame));
         waitForFxEvents();

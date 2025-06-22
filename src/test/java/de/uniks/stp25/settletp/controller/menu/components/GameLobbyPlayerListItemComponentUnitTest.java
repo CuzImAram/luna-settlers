@@ -23,7 +23,7 @@ class GameLobbyPlayerListItemComponentUnitTest {
     void setUp() throws Exception {
         comp = new GameLobbyPlayerListItemComponent();
         // Create dummy member
-        member = new Member("c", "u", "g1", "user1", false, null);
+        member = new Member("c", "u", "g1", "user1", false, null, false);
         comp.member = member;
 
         // Prepare UI controls

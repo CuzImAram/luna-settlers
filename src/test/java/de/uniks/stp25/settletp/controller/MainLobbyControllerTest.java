@@ -30,7 +30,7 @@ import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
-import java.util.List;
+import java.util.*;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -400,7 +400,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             TestConstants.GAME_1.createdAt(), TestConstants.GAME_1.updatedAt(),
             TestConstants.GAME_1._id(), "newgame", TestConstants.GAME_1.owner(),
             TestConstants.GAME_1.members(),
-            false);
+            false, Map.of());
         Event<Game> updateEvt = new Event<>("games.updated", updatedGame);
         Platform.runLater(() -> gamesSubject.onNext(updateEvt));
         waitForFxEvents();
