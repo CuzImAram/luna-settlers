@@ -305,6 +305,7 @@ public class BurgerMenuComponent extends VBox {
                 }
             );
         subscriber.subscribe(dis);
+        webSocketBus.dispose();
     }
 
     private void handleCloseGameButton(ActionEvent actionEvent) {

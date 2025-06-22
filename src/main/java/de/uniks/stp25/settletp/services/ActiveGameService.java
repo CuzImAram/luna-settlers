@@ -1,7 +1,11 @@
 package de.uniks.stp25.settletp.services;
 
-import com.google.gson.stream.JsonToken;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -11,9 +15,11 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
-
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -38,7 +44,6 @@ public class ActiveGameService {
     @Inject
     EventDispatcher eventDispatcher;
     // _______ Fields ______________
-    String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
 
@@ -64,7 +69,6 @@ public class ActiveGameService {
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
         getGameStateLabel();
-        currentUserId = tokenProvider.getCurrentUser()._id();
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
             while (c.next()) {
@@ -108,7 +112,7 @@ public class ActiveGameService {
                 "eventlog-update",
                 "gameId", activeGameCache.getGameId(),
                 "move", newValue,
-                "userId", currentUserId
+                "userId", tokenProvider.getCurrentUser()._id()
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
         });
@@ -121,7 +125,7 @@ public class ActiveGameService {
 
     // Handles expected moves based on the current game state and player.
     private void handleExpectedMoves(ExpectedMove expectedMove) {
-        if (!expectedMove.players().contains(currentUserId)) {
+        if (!expectedMove.players().contains(tokenProvider.getCurrentUser()._id())) {
             EventUtil event = new EventUtil(
                 "not-my-turn"
             );
