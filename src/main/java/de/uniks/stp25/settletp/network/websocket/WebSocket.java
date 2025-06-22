@@ -97,6 +97,9 @@ public class WebSocket extends Endpoint {
 
     @Override
     public void onClose(Session session, CloseReason reason) {
+        dispatcher.removeAllHandlers();
+        subscribedPatterns.clear();
+        patternHandlers.clear();
         this.session = null;
     }
 
