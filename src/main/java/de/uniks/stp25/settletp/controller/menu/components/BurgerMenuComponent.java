@@ -267,9 +267,10 @@ public class BurgerMenuComponent extends VBox {
         if (this.activeGameService != null) {
             this.activeGameService.clean();
         }
-
         // goto main lobby
         app.show("/login/mainLobby");
+
+        System.gc();
     }
 
     private void handleLogoutButton(ActionEvent actionEvent) {

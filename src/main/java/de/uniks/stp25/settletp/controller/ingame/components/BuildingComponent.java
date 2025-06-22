@@ -563,6 +563,33 @@ public class BuildingComponent extends BoardElementComponent {
         setOnMouseExited(null);
     }
 
+    /* --------------------------------------------------- public cleanup API ------------------- */
+
+    /**
+     * Releases all listeners and handlers that were registered by this component so the instance
+     * can be garbage-collected once it is removed from the scene graph. Must be invoked by the
+     * owning controller when a game is left and the board is torn down.
+     */
+    public void destroy() {
+        // Detach preview hovers
+        detachPreviewHandlers();
+
+        // Remove dynamic size listeners
+        if (geometryService != null) {
+            geometryService.hexSizeProperty().removeListener(sizeListener);
+        }
+
+        // Remove listeners from current parent pane (if any)
+        if (getParent() instanceof javafx.scene.layout.Pane pane) {
+            pane.widthProperty().removeListener(sizeListener);
+            pane.heightProperty().removeListener(sizeListener);
+        }
+
+        // No further action required – any remaining lambda listeners refer only to this instance
+        // and therefore do not prevent it from being collected once the node is removed from the
+        // scene graph.
+    }
+
     /* --------------------------------------------------- internal relayout logic ------------- */
 
     private void attachListenersIfNeeded() {

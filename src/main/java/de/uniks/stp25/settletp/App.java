@@ -6,7 +6,6 @@ import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.routing.Routes;
-import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -58,7 +57,7 @@ public class App extends FulibFxApp {
     public void start(Stage primaryStage) {
 
         // optional: show on second monitor if available
-        moveStageToSecondMonitor(primaryStage, false);
+        //moveStageToSecondMonitor(primaryStage, false);
 
         // inject dependencies if not already set (e.g., by tests)
         if (this.component == null) {
@@ -76,7 +75,8 @@ public class App extends FulibFxApp {
 
         //Load custom font 2
         Font.loadFont(getClass()
-                .getResourceAsStream("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"), 12);
+            .getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"), 12);
 
         try {
             //set the icon on the computer taskbar (window) and dock (macOS)
