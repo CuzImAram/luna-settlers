@@ -1,19 +1,33 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static de.uniks.stp25.settletp.Constants.DEV_MODE;
+
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.Collection;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.event.EventHandler;
+import javafx.geometry.Point2D;
+import javafx.scene.Parent;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.param.Param;
 import org.jetbrains.annotations.Nullable;
@@ -82,7 +96,7 @@ public class BuildingComponent extends BoardElementComponent {
      * which means the preview is shown unconditionally – callers may supply a custom predicate to
      * suppress the preview for logically impossible placements.
      */
-    private java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> previewPredicate =
+    private Predicate<Building> previewPredicate =
         b -> true;
 
     // Preparation for fxFor: model reference injected via @Param so the component can determine
@@ -99,7 +113,7 @@ public class BuildingComponent extends BoardElementComponent {
     /**
      * Interaction handler supplied by API user
      */
-    private javafx.event.EventHandler<javafx.scene.input.MouseEvent> interactHandler;
+    private EventHandler<MouseEvent> interactHandler;
 
     /* -------------------------------------------------- DEV support ---------------------- */
     /**
@@ -108,7 +122,7 @@ public class BuildingComponent extends BoardElementComponent {
      * previous approach where {@code InGameController} created standalone label nodes on the board
      * pane that had to be updated manually.
      */
-    private javafx.scene.control.Label devLabel;
+    private Label devLabel;
 
     /**
      * Text displayed inside the developer label. If {@code null} a default text is generated from
@@ -117,21 +131,21 @@ public class BuildingComponent extends BoardElementComponent {
     private String devText;
 
     /* -------------------------------- DEV tooltip support --------------------------- */
-    private javafx.scene.control.Tooltip devTooltip;
+    private Tooltip devTooltip;
 
     /* ------------------------------------------------ geometry helpers --------------------- */
 
-    @javax.inject.Inject
-    de.uniks.stp25.settletp.services.BoardGeometryService geometryService;
+    @Inject
+    BoardGeometryService geometryService;
 
-    @javax.inject.Inject
-    de.uniks.stp25.settletp.model.cache.ActiveGameCache activeGameCache;
+    @Inject
+    ActiveGameCache activeGameCache;
 
     /**
      * Listeners that trigger a re-layout whenever the underlying Pane is resized or the global
      * hexSize changes.  They are attached lazily once the component is added to a parent.
      */
-    private final javafx.beans.value.ChangeListener<Number> sizeListener = (obs, o, n) -> updatePosition();
+    private final ChangeListener<Number> sizeListener = (obs, o, n) -> updatePosition();
 
     private boolean listenersAttached = false;
 
@@ -142,7 +156,7 @@ public class BuildingComponent extends BoardElementComponent {
     public void setDevText(String text) {
         this.devText = text;
         // Re-render so the new text becomes visible immediately (also for plain hitboxes)
-        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+        if (DEV_MODE) {
             render();
         }
     }
@@ -178,7 +192,7 @@ public class BuildingComponent extends BoardElementComponent {
      * previous handler.
      */
     public void setInteractHandler(
-        javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        EventHandler<MouseEvent> handler) {
         this.interactHandler = handler;
         // Re-render so that the new handler gets attached to the (potentially newly created)
         // hitbox shape.  Without this, handlers set *after* the last render call (e.g. by
@@ -226,7 +240,7 @@ public class BuildingComponent extends BoardElementComponent {
      * Enable mouse interaction using the supplied click handler.
      */
     public void enableInteraction(
-        javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        EventHandler<MouseEvent> handler) {
         setInteractHandler(handler);
         setMouseTransparent(false);
     }
@@ -362,7 +376,7 @@ public class BuildingComponent extends BoardElementComponent {
         Platform.runLater(this::updatePosition);
 
         /* -------------------------- DEV coordinate label ------------------------------ */
-        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+        if (DEV_MODE) {
             // Determine text – use explicit override first, otherwise derive from model
             String txt = getTxt();
 
@@ -411,7 +425,7 @@ public class BuildingComponent extends BoardElementComponent {
 
             if (devTooltip == null) {
                 devTooltip = new Tooltip(tooltipText);
-                devTooltip.setShowDelay(javafx.util.Duration.millis(50));
+                devTooltip.setShowDelay(Duration.millis(50));
                 Tooltip.install(this, devTooltip);
             } else {
                 devTooltip.setText(tooltipText);
@@ -474,7 +488,7 @@ public class BuildingComponent extends BoardElementComponent {
      */
     public void enablePreview(Color color,
         BuildingType type,
-        java.util.function.Predicate<de.uniks.stp25.settletp.model.Building> predicate) {
+        Predicate<Building> predicate) {
         log.debug("Preview", "enablePreview color {} type {}", color, type);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
@@ -638,8 +652,8 @@ public class BuildingComponent extends BoardElementComponent {
             return;
         }
 
-        javafx.scene.Parent parentNode = getParent();
-        if (!(parentNode instanceof javafx.scene.layout.Pane pane)) {
+        Parent parentNode = getParent();
+        if (!(parentNode instanceof Pane pane)) {
             return; // cannot position without pane metrics
         }
 
@@ -649,9 +663,9 @@ public class BuildingComponent extends BoardElementComponent {
 
         Collection<Tile> tileCollection = getTiles();
 
-        for (de.uniks.stp25.settletp.model.Tile t : tileCollection) {
-            javafx.geometry.Point2D pix = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
-                new de.uniks.stp25.settletp.util.HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        for (Tile t : tileCollection) {
+            Point2D pix = HexGridUtil.axialToPixel(
+                new HexGridUtil.Axial(t.x(), t.z()), hexSize);
             if (pix.getX() < minX) {
                 minX = pix.getX();
             }
@@ -674,13 +688,13 @@ public class BuildingComponent extends BoardElementComponent {
         double offsetY = (pane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
 
         // Calculate specific vertex position
-        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
-            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(building.x(), building.z());
-        javafx.geometry.Point2D tileCenter = de.uniks.stp25.settletp.util.HexGridUtil.axialToPixel(
+        HexGridUtil.Axial axial =
+            new HexGridUtil.Axial(building.x(), building.z());
+        Point2D tileCenter = HexGridUtil.axialToPixel(
             axial, hexSize);
-        int cornerIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToCornerIndex(
+        int cornerIdx = HexGridUtil.apiSideToCornerIndex(
             building.side());
-        javafx.geometry.Point2D cp = de.uniks.stp25.settletp.util.HexGridUtil.getHexCorners(
+        Point2D cp = HexGridUtil.getHexCorners(
             tileCenter, hexSize)[cornerIdx % 6];
 
         // Place the component such that its internal origin (0,0) – which we use as logical
@@ -699,7 +713,7 @@ public class BuildingComponent extends BoardElementComponent {
         } else {
             // Fallback: generate coordinates for standard radius board
             java.util.List<Tile> tmp = new java.util.ArrayList<>();
-            int radius = de.uniks.stp25.settletp.services.BoardGeometryService.BOARD_RADIUS;
+            int radius = BoardGeometryService.BOARD_RADIUS;
             for (int q = -radius; q <= radius; q++) {
                 for (int r = -radius; r <= radius; r++) {
                     int z = -q - r;
