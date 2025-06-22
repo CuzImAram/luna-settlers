@@ -28,7 +28,7 @@ public class WebSocket extends Endpoint {
 
     Session session;
     private final MessageDispatcher dispatcher = new MessageDispatcher();
-    private final String uri = "wss://pioneers.uniks.de/ws/v2/events";
+    private final String uri = "wss://pioneers.uniks.de/ws/v3/events";
     private String jwt;
     private final Set<String> subscribedPatterns = ConcurrentHashMap.newKeySet();
     final Map<String, Set<Consumer<String>>> patternHandlers = new ConcurrentHashMap<>();
@@ -74,7 +74,7 @@ public class WebSocket extends Endpoint {
                     primaryUri,
                     primaryEx.getMessage());
 
-                String legacyUri = "wss://pioneers.uniks.de/ws/v2/events";
+                String legacyUri = "wss://pioneers.uniks.de/ws/v3/events";
                 container.connectToServer(this, config, URI.create(legacyUri));
                 log.info("WS", "Connected to legacy WebSocket endpoint {}", legacyUri);
             }
