@@ -65,10 +65,7 @@ public class EventMessageComponent extends VBox {
             }
             case "founding-roll" -> eventLabel.setText("Founding: " + playerName + " rolled a " + move.roll() + ".");
             case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
-            case "founding-settlement-2" -> {
-                Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-                getResourcesSettlement(currentPlayer);
-            }
+            case "founding-settlement-2" -> eventLabel.setText(playerName + " placed their second Outpost.");
             case "founding-road-1" ->
                 eventLabel.setText(playerName + " placed their first Hyperlane.");
             case "founding-road-2" ->
@@ -86,40 +83,5 @@ public class EventMessageComponent extends VBox {
                 }
             }
         }
-    }
-
-    // Updates the received ressources
-    private void getResourcesSettlement(Player player) {
-        Platform.runLater(() -> {
-                if (player != null && player.resources() != null
-                    && player.remainingBuildings() != null) {
-                    Map<Resources, Integer> newResources = player.resources();
-
-                    String helium = String.valueOf(newResources.getOrDefault(Resources.ORE, 0));
-                    String bioFiber = String.valueOf(newResources.getOrDefault(Resources.WOOL, 0));
-                    String carbonFiber = String.valueOf(newResources.getOrDefault(Resources.LUMBER, 0));
-                    String alloy = String.valueOf(newResources.getOrDefault(Resources.BRICK, 0));
-                    String food = String.valueOf(newResources.getOrDefault(Resources.GRAIN, 0));
-
-                    if (!helium.equals("0")) {
-                        received.append(helium).append(" Helium ");
-                    }
-                    if (!bioFiber.equals("0")) {
-                        received.append(bioFiber).append(" Biofiber ");
-                    }
-                    if (!carbonFiber.equals("0")) {
-                        received.append(carbonFiber).append(" Carbonfiber ");
-                    }
-                    if (!alloy.equals("0")) {
-                        received.append(alloy).append(" Alloy ");
-                    }
-                    if (!food.equals("0")) {
-                        received.append(food).append(" Food ");
-                    }
-                    eventLabel.setText(playerName + " placed their second Outpost \n and received \n" +
-                        received.toString());
-                }
-            }
-        );
     }
 }
