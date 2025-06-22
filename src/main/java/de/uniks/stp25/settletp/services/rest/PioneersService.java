@@ -1,13 +1,14 @@
 package de.uniks.stp25.settletp.services.rest;
 
 import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.dto.CreateMoveDto;
-import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
+import de.uniks.stp25.settletp.model.Map;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.network.repositories.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-
-import javax.inject.Inject;
-import java.util.List;
+import java.util.*;
+import javax.inject.*;
 
 public class PioneersService {
 
@@ -31,6 +32,10 @@ public class PioneersService {
         return this.pioneersRepository.getPlayers(gameId);
     }
 
+    public Observable<Player> updatePlayer(String gameId, String userId, boolean active) {
+        return this.pioneersRepository.updatePlayer(gameId, userId, new UpdatePlayerDto(active));
+    }
+
     public Observable<State> getState(String gameId) {
         return this.pioneersRepository.getState(gameId);
     }
@@ -43,8 +48,16 @@ public class PioneersService {
         return this.pioneersRepository.getBuildings(gameId);
     }
 
-    public Observable<Move> move(String gameId, String action, CreateBuildingDto building) {
-        CreateMoveDto createMoveDto = new CreateMoveDto(action, building);
+    public Observable<Move> move(String gameId, String action, CreateBuildingDto building, RobDto rob, java.util.Map<Resources, Integer> resources, String partner) {
+        CreateMoveDto createMoveDto = new CreateMoveDto(action, building, rob, resources, partner);
         return this.pioneersRepository.move(gameId, createMoveDto);
+    }
+
+    public Observable<List<Move>> getMoves(String gameId) {
+        return this.pioneersRepository.getMoves(gameId);
+    }
+
+    public Observable<Move> getMove(String gameId, String moveId) {
+        return this.pioneersRepository.getMove(gameId, moveId);
     }
 }

@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.model;
 
+import de.uniks.stp25.settletp.model.enums.*;
+import java.util.Map;
+
 public record Game(
     String createdAt,
     String updatedAt,
@@ -7,7 +10,8 @@ public record Game(
     String name,
     String owner,
     int members,
-    boolean started
+    boolean started,
+    Map<GameSettings, Integer> settings
 ) {
 
 }

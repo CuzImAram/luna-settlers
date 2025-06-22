@@ -424,7 +424,7 @@ public class GameLobbyController extends SimpleController {
                 subscriber.subscribe(
                     gameService
                         .updateGame(
-                            game._id(), null, null, null, true)
+                            game._id(), null, null, null, true, null)
                         .observeOn(fx_Scheduler)
                         .subscribe(
                             g -> log.info(
@@ -481,7 +481,7 @@ public class GameLobbyController extends SimpleController {
                 app.show("/login/mainLobby");
 
                 disposables.subscribe(
-                    gameService.updateGame(gameId, null, newOwnerId, null, game.started())
+                    gameService.updateGame(gameId, null, newOwnerId, null, game.started(), null)
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
                         .subscribe(
                             x -> log.info("GameLobby", "Host left – ownership transferred"),
