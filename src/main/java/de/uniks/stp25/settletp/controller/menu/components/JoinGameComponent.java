@@ -20,7 +20,7 @@ import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
-import retrofit2.adapter.rxjava3.HttpException;
+import retrofit2.HttpException;
 
 @Component(view = "JoinGameComponent.fxml")
 public class JoinGameComponent extends VBox {

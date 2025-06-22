@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -217,8 +218,6 @@ public class InGameController extends SimpleController {
     private double lastBoardPaneW = -1;
     private double lastBoardPaneH = -1;
 
-    // Name Label
-    private String NameLabelName = "Guest";
 
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
@@ -636,10 +635,9 @@ public class InGameController extends SimpleController {
                 return String.format("%d,%d,%d|6", nx, ny, nz);
             }
             case 4: { // lower-right corner → neighbour (q,r+1), side 0
-                int nx = x;
                 int nz = z + 1;
-                int ny = -nx - nz;
-                return String.format("%d,%d,%d|0", nx, ny, nz);
+                int ny = -x - nz;
+                return String.format("%d,%d,%d|0", x, ny, nz);
             }
             case 8: { // lower-left corner → neighbour (q-1,r+1), side 0
                 int nx = x - 1;
@@ -648,10 +646,9 @@ public class InGameController extends SimpleController {
                 return String.format("%d,%d,%d|0", nx, ny, nz);
             }
             case 10: { // upper-left corner → neighbour (q,r-1), side 6
-                int nx = x;
                 int nz = z - 1;
-                int ny = -nx - nz;
-                return String.format("%d,%d,%d|6", nx, ny, nz);
+                int ny = -x - nz;
+                return String.format("%d,%d,%d|6", x, ny, nz);
             }
             default:
                 // Fallback – should not occur but keeps behaviour stable if server sends odd side
@@ -667,7 +664,7 @@ public class InGameController extends SimpleController {
         if (USE_CANVAS_TILES) {
             boardCanvas = new javafx.scene.canvas.Canvas();
             // Keep canvas at the back so dynamic nodes render on top
-            boardPane.getChildren().add(0, boardCanvas);
+            boardPane.getChildren().addFirst(boardCanvas);
 
             // Bind canvas size so it always matches boardPane
             boardCanvas.widthProperty().bind(boardPane.widthProperty());
@@ -731,34 +728,9 @@ public class InGameController extends SimpleController {
         }
 
         // update when pane resized
-        paneSizeListener = (obs, o, n) -> updateAllPositions();
+        ChangeListener<Number> paneSizeListener = (obs, o, n) -> updateAllPositions();
         boardPane.widthProperty().addListener(paneSizeListener);
         boardPane.heightProperty().addListener(paneSizeListener);
-    }
-
-    // ---------------------------------------------------------------------------------
-    // Legacy per-Building render paths removed – the board is now rendered exclusively via the
-    // global component maps and the canvas-based tile renderer.
-    // ---------------------------------------------------------------------------------
-
-    /**
-     * Empty stub kept so that rare code paths that still reference the former manual road update
-     * method compile without changes. The legacy renderer has been fully removed, therefore this
-     * method performs no action.
-     */
-    @Deprecated
-    @SuppressWarnings("unused")
-    private void updateRoadComponents() {
-        // no-op (legacy renderer removed)
-    }
-
-    /**
-     * Empty stub kept for backwards-compatibility. No legacy vertex updates are executed anymore.
-     */
-    @Deprecated
-    @SuppressWarnings("unused")
-    private void updateVertexComponents() {
-        // no-op (legacy renderer removed)
     }
 
     /* ----------------------------- Tiles -------------------------------------- */
@@ -816,7 +788,6 @@ public class InGameController extends SimpleController {
         // position roads
         double roadWidth = de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.strokeWidth(
             hexSize);
-        double roadLen = hexSize;
         roadComponentsByKey.values().forEach(rc -> {
             int[] data = (int[]) rc.getUserData();
             if (data == null || data.length < 4) {
@@ -826,7 +797,7 @@ public class InGameController extends SimpleController {
 
             RoadLayout lay = computeRoadLayout(x, y, z, side, hexSize, roadWidth);
 
-            rc.setLength(roadLen);
+            rc.setLength(hexSize);
             rc.setStrokeThickness(roadWidth);
             rc.setOrientationDeg(lay.orientationDeg());
             rc.setLayoutX(lay.centerX() + offsetX);
@@ -1114,10 +1085,9 @@ public class InGameController extends SimpleController {
         }
         int radius = 2;
         int cols = radius * 2 + 1;
-        int rows = cols;
 
         double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
-        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (rows - 1));
+        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (cols - 1));
 
         double hexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight)
             * de.uniks.stp25.settletp.services.BoardGeometryService.SIZE_FACTOR;
@@ -1236,8 +1206,8 @@ public class InGameController extends SimpleController {
 
     @OnInit
     public void init() {
-        //app.stage().setMaximized(true);
-        //app.stage().setFullScreen(true);
+        app.stage().setMaximized(true);
+        app.stage().setFullScreen(true);
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(
@@ -1275,9 +1245,6 @@ public class InGameController extends SimpleController {
         // Renderer entfällt – Komponenten werden über ObservableLists erzeugt.
         updateTileComponents();
 
-        // Aktualisiere Vertex-Komponenten, damit neu gebaute Siedlungen / Städte sofort sichtbar
-        // werden und Platzhalter ihre korrekte Visualisierung erhalten.
-        updateVertexComponents();
 
         // Road-Komponenten werden bereits global erzeugt, benötigen nur Relayout in
         // updateAllPositions (wird indirekt durch updateTileComponents aufgerufen).
@@ -1301,10 +1268,6 @@ public class InGameController extends SimpleController {
         app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
     }
 
-    @OnRender(2)
-    public void listenToNameLabel() {
-
-    }
 
     // ______ Event and Turn handler ________
     @OnEvent("founding-roll")
@@ -1334,8 +1297,6 @@ public class InGameController extends SimpleController {
     @OnEvent("founding-settlement-2")
     private void handleFoundingSettlement2() {
         currentFoundingAction = "founding-settlement-2";
-        //deactivateRoadPreview();
-        //deactivateSettlementPreview();
         activateSettlementPreview();
     }
 
@@ -1360,11 +1321,6 @@ public class InGameController extends SimpleController {
         if (state != null && !state.isEmpty()) {
             setRollText(state.getOrDefault("name", ""));
         }
-    }
-
-    @OnEvent("build")
-    private void handleBuild() {
-
     }
 
     @OnEvent("change-label")

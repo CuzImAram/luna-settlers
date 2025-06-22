@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import javafx.geometry.Point2D;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * HexGridUtil implements the core conversions and relationships for a Catan-like hex grid based on
@@ -18,98 +19,71 @@ public class HexGridUtil {
     public static final AppLogger log = AppLogger.of(HexGridUtil.class);
 
     /**
-     * Represents a pair (q, r) of axial coordinates.
-     */
-    public static class Axial {
+         * Represents a pair (q, r) of axial coordinates.
+         */
+        public record Axial(int q, int r) {
 
-        public final int q;
-        public final int r;
-
-        public Axial(int q, int r) {
-            this.q = q;
-            this.r = r;
-        }
-
-        @Override
-        public String toString() {
-            return "Axial(" + q + ", " + r + ")";
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) {
-                return true;
+            @Override
+            public String toString() {
+                return "Axial(" + q + ", " + r + ")";
             }
-            if (!(o instanceof Axial)) {
-                return false;
-            }
-            Axial other = (Axial) o;
-            return this.q == other.q && this.r == other.r;
-        }
 
-        @Override
-        public int hashCode() {
-            return 31 * q + r;
-        }
+            @Override
+            public boolean equals(Object o) {
+                if (this == o) {
+                    return true;
+                }
+                if (!(o instanceof Axial(int q1, int r1))) {
+                    return false;
+                }
+                return this.q == q1 && this.r == r1;
+            }
 
         /**
-         * Converts to cube coordinates: x = q, z = r, y = –x – z.
-         */
-        public Cube toCube() {
-            int x = q;
-            int z = r;
-            int y = -x - z;
-            return new Cube(x, y, z);
+             * Converts to cube coordinates: x = q, z = r, y = –x – z.
+             */
+            public Cube toCube() {
+                int x = q;
+                int z = r;
+                int y = -x - z;
+                return new Cube(x, y, z);
+            }
         }
-    }
 
     /**
-     * Cube coordinates (x, y, z), where x + y + z = 0.
-     */
-    public static class Cube {
+         * Cube coordinates (x, y, z), where x + y + z = 0.
+         */
+        public record Cube(int x, int y, int z) {
 
-        public final int x;
-        public final int y;
-        public final int z;
-
-        public Cube(int x, int y, int z) {
-            if (x + y + z != 0) {
-                throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
+            public Cube {
+                if (x + y + z != 0) {
+                    throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
+                }
             }
-            this.x = x;
-            this.y = y;
-            this.z = z;
-        }
 
-        @Override
-        public String toString() {
-            return "Cube(" + x + ", " + y + ", " + z + ")";
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) {
-                return true;
+            @Override
+            public String toString() {
+                return "Cube(" + x + ", " + y + ", " + z + ")";
             }
-            if (!(o instanceof Cube)) {
-                return false;
-            }
-            Cube other = (Cube) o;
-            return this.x == other.x && this.y == other.y && this.z == other.z;
-        }
 
-        @Override
-        public int hashCode() {
-            return 31 * x + 17 * y + z;
-        }
+            @Override
+            public boolean equals(Object o) {
+                if (this == o) {
+                    return true;
+                }
+                if (!(o instanceof Cube(int x1, int y1, int z1))) {
+                    return false;
+                }
+                return this.x == x1 && this.y == y1 && this.z == z1;
+            }
 
         /**
-         * Converts back to axial: q = x, r = z.
-         */
-        public Axial toAxial() {
-            return new Axial(x, z);
+             * Converts back to axial: q = x, r = z.
+             */
+            public Axial toAxial() {
+                return new Axial(x, z);
+            }
         }
-    }
 
     // ------------------------------------------------------------------------
     // Basic neighbor offsets in axial coordinates (pointy-top orientation)
@@ -184,42 +158,34 @@ public class HexGridUtil {
         return cubeF.toAxial();
     }
 
-    /**
-     * Helper class for fractional cube coordinates, used to round when converting from pixel to
-     * hex.
-     */
-    private static class CubeFractional {
-
-        final double x, y, z;
-
-        CubeFractional(double x, double y, double z) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-        }
-
         /**
-         * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
+         * Helper class for fractional cube coordinates, used to round when converting from pixel to
+         * hex.
          */
-        public Cube round() {
-            double rx = Math.round(x);
-            double ry = Math.round(y);
-            double rz = Math.round(z);
+        private record CubeFractional(double x, double y, double z) {
 
-            double xDiff = Math.abs(rx - x);
-            double yDiff = Math.abs(ry - y);
-            double zDiff = Math.abs(rz - z);
+            /**
+             * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
+             */
+            public Cube round() {
+                double rx = Math.round(x);
+                double ry = Math.round(y);
+                double rz = Math.round(z);
 
-            if (xDiff > yDiff && xDiff > zDiff) {
-                rx = -ry - rz;
-            } else if (yDiff > zDiff) {
-                ry = -rx - rz;
-            } else {
-                rz = -rx - ry;
+                double xDiff = Math.abs(rx - x);
+                double yDiff = Math.abs(ry - y);
+                double zDiff = Math.abs(rz - z);
+
+                if (xDiff > yDiff && xDiff > zDiff) {
+                    rx = -ry - rz;
+                } else if (yDiff > zDiff) {
+                    ry = -rx - rz;
+                } else {
+                    rz = -rx - ry;
+                }
+                return new Cube((int) rx, (int) ry, (int) rz);
             }
-            return new Cube((int) rx, (int) ry, (int) rz);
         }
-    }
 
     // ------------------------------------------------------------------------
     // Corner (Vertex) and Edge calculations
@@ -317,13 +283,7 @@ public class HexGridUtil {
      */
     public record VertexKey(int x, int y, int z, int side) {
 
-        public VertexKey(int x, int y, int z, int side) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.side = side;
-        }
-
+        @NotNull
         @Override
         public String toString() {
             return x + "," + y + "," + z + ",s" + side;
@@ -363,50 +323,7 @@ public class HexGridUtil {
         java.util.List<VertexKey> result = new java.util.ArrayList<>(6);
 
         for (int side = 0; side < 12; side += 2) { // 0,2,4,6,8,10
-            VertexKey vk;
-            switch (side) {
-                case 0 -> {
-                    int xx = q;
-                    int zz = r;
-                    int yy = -xx - zz;
-                    vk = new VertexKey(xx, yy, zz, 0);
-                }
-                case 2 -> {
-                    // obere-rechte Ecke ⇒ Nachbar (q+1,r-1)  mit side 6
-                    int xx = q + 1;
-                    int zz = r - 1;
-                    int yy = -xx - zz;
-                    vk = new VertexKey(xx, yy, zz, 6);
-                }
-                case 4 -> {
-                    // untere-rechte Ecke ⇒ Nachbar (q, r+1)  mit side 0
-                    int xx = q;
-                    int zz = r + 1;
-                    int yy = -xx - zz;
-                    vk = new VertexKey(xx, yy, zz, 0);
-                }
-                case 6 -> {
-                    int xx = q;
-                    int zz = r;
-                    int yy = -xx - zz;
-                    vk = new VertexKey(xx, yy, zz, 6);
-                }
-                case 8 -> {
-                    // untere-linke Ecke ⇒ Nachbar (q-1, r+1)  mit side 0
-                    int xx = q - 1;
-                    int zz = r + 1;
-                    int yy = -xx - zz;
-                    vk = new VertexKey(xx, yy, zz, 0);
-                }
-                case 10 -> {
-                    // obere-linke Ecke ⇒ Nachbar (q, r-1)  mit side 6
-                    int xx = q;
-                    int zz = r - 1;
-                    int yy = -xx - zz;
-                    vk = new VertexKey(xx, yy, zz, 6);
-                }
-                default -> throw new IllegalStateException("Unexpected side " + side);
-            }
+            VertexKey vk = getVertexKey(q, r, side);
 
             String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
             if (seen.add(key)) {
@@ -415,6 +332,55 @@ public class HexGridUtil {
         }
 
         return result;
+    }
+
+    @NotNull
+    private static VertexKey getVertexKey(int q, int r, int side) {
+        VertexKey vk;
+        switch (side) {
+            case 0 -> {
+                int xx = q;
+                int zz = r;
+                int yy = -xx - zz;
+                vk = new VertexKey(xx, yy, zz, 0);
+            }
+            case 2 -> {
+                // obere-rechte Ecke ⇒ Nachbar (q+1,r-1)  mit side 6
+                int xx = q + 1;
+                int zz = r - 1;
+                int yy = -xx - zz;
+                vk = new VertexKey(xx, yy, zz, 6);
+            }
+            case 4 -> {
+                // untere-rechte Ecke ⇒ Nachbar (q, r+1)  mit side 0
+                int xx = q;
+                int zz = r + 1;
+                int yy = -xx - zz;
+                vk = new VertexKey(xx, yy, zz, 0);
+            }
+            case 6 -> {
+                int xx = q;
+                int zz = r;
+                int yy = -xx - zz;
+                vk = new VertexKey(xx, yy, zz, 6);
+            }
+            case 8 -> {
+                // untere-linke Ecke ⇒ Nachbar (q-1, r+1)  mit side 0
+                int xx = q - 1;
+                int zz = r + 1;
+                int yy = -xx - zz;
+                vk = new VertexKey(xx, yy, zz, 0);
+            }
+            case 10 -> {
+                // obere-linke Ecke ⇒ Nachbar (q, r-1)  mit side 6
+                int xx = q;
+                int zz = r - 1;
+                int yy = -xx - zz;
+                vk = new VertexKey(xx, yy, zz, 6);
+            }
+            default -> throw new IllegalStateException("Unexpected side " + side);
+        }
+        return vk;
     }
 
     /* ------------------------------------------------------------------------
@@ -427,17 +393,11 @@ public class HexGridUtil {
      */
     public record RoadKey(int x, int y, int z, int side) {
 
-        public RoadKey(int x, int y, int z, int side) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.side = side;
-        }
-
         public RoadKey(int x, int z, int side) {
             this(x, -x - z, z, side);
         }
 
+        @NotNull
         @Override
         public String toString() {
             return "(" + x + "," + y + "," + z + ",s" + side + ")";

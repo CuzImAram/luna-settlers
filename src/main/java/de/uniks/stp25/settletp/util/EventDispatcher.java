@@ -56,23 +56,15 @@ public class EventDispatcher {
         }
     }
 
-    private static class MethodInvoker {
-
-        private final Object target;
-        private final Method method;
-
-        public MethodInvoker(Object target, Method method) {
-            this.target = target;
-            this.method = method;
-        }
+    private record MethodInvoker(Object target, Method method) {
 
         public void invoke(Map<String, Object> data) throws Exception {
-            if (method.getParameterCount() == 1 &&
-                method.getParameterTypes()[0].isAssignableFrom(Map.class)) {
-                method.invoke(target, data);
-            } else {
-                method.invoke(target);
+                if (method.getParameterCount() == 1 &&
+                    method.getParameterTypes()[0].isAssignableFrom(Map.class)) {
+                    method.invoke(target, data);
+                } else {
+                    method.invoke(target);
+                }
             }
         }
-    }
 }

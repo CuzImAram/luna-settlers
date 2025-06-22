@@ -116,9 +116,7 @@ public class ActiveGameService {
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
         });
-        activeGameCache.getState().addListener((observable, oldValue, newValue) -> {
-            getGameStateLabel();
-        });
+        activeGameCache.getState().addListener((observable, oldValue, newValue) -> getGameStateLabel());
         getGameStateLabel();
 
     }
@@ -259,12 +257,8 @@ public class ActiveGameService {
                 "founding-roll",
                 null
             ).subscribe(
-                move -> {
-                    log.info("AGS", "Founding roll successful: {}", move);
-                },
-                throwable -> {
-                    log.error("AGS", "Error during founding roll: {}", throwable);
-                }
+                move -> log.info("AGS", "Founding roll successful: {}", move),
+                throwable -> log.error("AGS", "Error during founding roll: {}", throwable)
             )
         );
     }
@@ -405,8 +399,8 @@ public class ActiveGameService {
             }
             case 11 -> {
                 // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
-                addEndpoint(result, x + 0, z + 0, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z + 0, /*canonicalSide=*/0);
+                addEndpoint(result, x, z, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z, /*canonicalSide=*/0);
             }
             default -> {
                 // alle anderen Seiten sind in diesem Schema ungültig für Roads
@@ -463,19 +457,17 @@ public class ActiveGameService {
             BuildingEnum.SETTLEMENT))) {
             return false;
         }
-        int q = x;
-        int r = z;
 
         List<NeighborCheck> conflictingPositions = switch (side) {
             case 0 -> List.of(
-                new NeighborCheck(q + 1, r - 2, 6),
-                new NeighborCheck(q + 1, r - 1, 6),
-                new NeighborCheck(q, r - 1, 6)
+                new NeighborCheck(x + 1, z - 2, 6),
+                new NeighborCheck(x + 1, z - 1, 6),
+                new NeighborCheck(x, z - 1, 6)
             );
             case 6 -> List.of(
-                new NeighborCheck(q, r + 1, 0),
-                new NeighborCheck(q - 1, r + 1, 0),
-                new NeighborCheck(q - 1, r, 0)
+                new NeighborCheck(x, z + 1, 0),
+                new NeighborCheck(x - 1, z + 1, 0),
+                new NeighborCheck(x - 1, z, 0)
             );
             default -> List.of(); // No conflicts for other sides
         };
@@ -642,12 +634,8 @@ public class ActiveGameService {
                 )
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    move -> {
-                        log.info("AGS", "Building created successfully: {}", move);
-                    },
-                    throwable -> {
-                        log.error("AGS", "Error creating building: {}", throwable);
-                    }
+                    move -> log.info("AGS", "Building created successfully: {}", move),
+                    throwable -> log.error("AGS", "Error creating building: {}", throwable)
                 )
         );
     }
@@ -662,12 +650,8 @@ public class ActiveGameService {
                 "roll",
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> {
-                    log.info("AGS", "Dice rolled successfully: {}", move);
-                },
-                throwable -> {
-                    log.error("AGS", "Error rolling dice: {}", throwable);
-                }
+                move -> log.info("AGS", "Dice rolled successfully: {}", move),
+                throwable -> log.error("AGS", "Error rolling dice: {}", throwable)
             )
         );
     }
@@ -682,12 +666,8 @@ public class ActiveGameService {
                 "build",
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> {
-                    log.info("AGS", "Turn finished successfully: {}", move);
-                },
-                throwable -> {
-                    log.error("AGS", "Error finishing turn: {}", throwable);
-                }
+                move -> log.info("AGS", "Turn finished successfully: {}", move),
+                throwable -> log.error("AGS", "Error finishing turn: {}", throwable)
             )
         );
     }

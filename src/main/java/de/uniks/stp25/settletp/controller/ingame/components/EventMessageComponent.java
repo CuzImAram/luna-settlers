@@ -10,9 +10,8 @@ import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import javax.inject.Inject;
-
 import javafx.util.Duration;
+import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -53,9 +52,7 @@ public class EventMessageComponent extends VBox {
             case "roll" -> {
                 double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
                 PauseTransition pause = new PauseTransition(Duration.millis(delay));
-                pause.setOnFinished(event -> {
-                    eventLabel.setText(playerName + " rolled a " + move.roll() + ".");
-                });
+                pause.setOnFinished(event -> eventLabel.setText(playerName + " rolled a " + move.roll() + "."));
                 pause.play();
             }
             case "founding-roll" -> eventLabel.setText("Founding rolls are being made... and set.");

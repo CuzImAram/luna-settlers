@@ -16,78 +16,66 @@
     stylesheets="@../../../style/general.css" type="VBox" xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
     fx:controller="de.uniks.stp25.settletp.controller.menu.components.JoinGameComponent">
-    <children>
-        <HBox alignment="CENTER_LEFT" styleClass="overlapping-pane-light">
-            <children>
-                <Label fx:id="joinGameLabel" text="Join - Game x">
-                    <HBox.margin>
-                        <Insets bottom="5.0" top="5.0"/>
-                    </HBox.margin>
-                    <padding>
-                        <Insets left="10.0"/>
-                    </padding>
-                </Label>
-            </children>
+    <HBox alignment="CENTER_LEFT" styleClass="overlapping-pane-light">
+        <VBox.margin>
+            <Insets/>
+        </VBox.margin>
+        <Label fx:id="joinGameLabel" text="Join - Game x">
+            <HBox.margin>
+                <Insets bottom="5.0" top="5.0"/>
+            </HBox.margin>
+            <padding>
+                <Insets left="10.0"/>
+            </padding>
+        </Label>
+    </HBox>
+    <VBox prefHeight="80.0" prefWidth="300.0">
+        <VBox.margin>
+            <Insets left="100.0" right="100.0" top="30.0"/>
+        </VBox.margin>
+        <Label text="Password:">
+            <padding>
+                <Insets left="5.0"/>
+            </padding>
+        </Label>
+        <StackPane alignment="CENTER_RIGHT">
             <VBox.margin>
                 <Insets/>
             </VBox.margin>
-        </HBox>
-        <VBox prefHeight="80.0" prefWidth="300.0">
-            <children>
-                <Label text="Password:">
-                    <padding>
-                        <Insets left="5.0"/>
-                    </padding>
-                </Label>
-                <StackPane alignment="CENTER_RIGHT">
-                    <children>
-                        <PasswordField fx:id="passwordField" prefHeight="28.0"
-                            styleClass="password-field"/>
-                        <TextField fx:id="passwordVisibleField" prefHeight="28.0"
-                            styleClass="text-field"
-                            visible="false"/>
-                        <Button fx:id="passwordVisibleButton" alignment="CENTER"
-                            mnemonicParsing="false"
-                            onAction="#togglePasswordVisibility"
-                            style="-fx-background-color: transparent;">
-                            <graphic>
-                                <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-                                    preserveRatio="true">
-                                    <image>
-                                        <Image url="@../../../assets/icons/password_eye.png"/>
-                                    </image>
-                                </ImageView>
-                            </graphic>
-                        </Button>
-                    </children>
-                    <VBox.margin>
-                        <Insets/>
-                    </VBox.margin>
-                </StackPane>
-                <HBox alignment="CENTER">
-                    <children>
-                        <Label fx:id="errorLabel" styleClass="message-bar" text="Password is wrong"
-                            visible="false"/>
-                    </children>
-                </HBox>
-            </children>
-            <VBox.margin>
-                <Insets left="100.0" right="100.0" top="30.0"/>
-            </VBox.margin>
-        </VBox>
+            <PasswordField fx:id="passwordField" prefHeight="28.0"
+                styleClass="password-field"/>
+            <TextField fx:id="passwordVisibleField" prefHeight="28.0"
+                styleClass="text-field"
+                visible="false"/>
+            <Button fx:id="passwordVisibleButton" alignment="CENTER"
+                mnemonicParsing="false"
+                onAction="#togglePasswordVisibility"
+                style="-fx-background-color: transparent;">
+                <graphic>
+                    <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
+                        preserveRatio="true">
+                        <Image url="@../../../assets/icons/password_eye.png"/>
+                    </ImageView>
+                </graphic>
+            </Button>
+        </StackPane>
         <HBox alignment="CENTER">
             <children>
-                <Button fx:id="joinGameButton" defaultButton="true" mnemonicParsing="false"
-                    onAction="#handleJoinGameButton" style="-fx-font-size: 18;"
-                    styleClass="auth-button"
-                    text="Join"/>
-                <Region prefWidth="60.0"/>
-                <Button fx:id="cancelButton" mnemonicParsing="false" onAction="#handleCancelButton"
-                    style="-fx-font-size: 18;" styleClass="auth-button" text="Cancel"/>
+                <Label fx:id="errorLabel" styleClass="message-bar" text="Password is wrong"
+                    visible="false"/>
             </children>
-            <VBox.margin>
-                <Insets bottom="15.0"/>
-            </VBox.margin>
         </HBox>
-    </children>
+    </VBox>
+    <HBox alignment="CENTER">
+        <VBox.margin>
+            <Insets bottom="15.0"/>
+        </VBox.margin>
+        <Button fx:id="joinGameButton" defaultButton="true" mnemonicParsing="false"
+            onAction="#handleJoinGameButton" style="-fx-font-size: 18;"
+            styleClass="auth-button"
+            text="Join"/>
+        <Region prefWidth="60.0"/>
+        <Button fx:id="cancelButton" mnemonicParsing="false" onAction="#handleCancelButton"
+            style="-fx-font-size: 18;" styleClass="auth-button" text="Cancel"/>
+    </HBox>
 </fx:root>

@@ -27,7 +27,7 @@
         </font>
     </Label>
 
-    <VBox fx:id="loginPane" alignment="CENTER" fillWidth="true" spacing="8.0" styleClass="pane"
+    <VBox fx:id="loginPane" alignment="CENTER" spacing="8.0" styleClass="pane"
         AnchorPane.bottomAnchor="90.0" AnchorPane.leftAnchor="200.0" AnchorPane.rightAnchor="200.0"
         AnchorPane.topAnchor="120.0">
         <padding>
@@ -48,7 +48,7 @@
         <Region prefHeight="200.0" prefWidth="200.0"/>
 
         <!-- Username -->
-        <VBox alignment="CENTER_LEFT" fillWidth="true">
+        <VBox alignment="CENTER_LEFT">
             <Label text="User Name:">
                 <font>
                     <Font size="16.0"/>
@@ -69,7 +69,7 @@
         </VBox>
 
         <!-- Password mit Toggle -->
-        <VBox alignment="CENTER_LEFT" fillWidth="true">
+        <VBox alignment="CENTER_LEFT">
             <Label text="Password:">
                 <font>
                     <Font size="16.0"/>

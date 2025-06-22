@@ -588,7 +588,7 @@ public class HudComponent extends HBox {
         if (resources != null) { // Null check for resources is fine to keep
             for (ResourceDetail resource : resources) {
                 tooltipContent.getChildren()
-                    .add(createResourceHBox(resource.getLabelText(), resource.getImage()));
+                    .add(createResourceHBox(resource.labelText(), resource.image()));
             }
         }
 
@@ -1114,7 +1114,7 @@ public class HudComponent extends HBox {
         Map<Image, Resources> imageMap = activeGameCache.getImageToResourceTypeMapCache();
 
         for (ResourceDetail resourceDetail : requiredResources) {
-            Resources resourceType = imageMap.get(resourceDetail.getImage());
+            Resources resourceType = imageMap.get(resourceDetail.image());
             if (resourceType == null) {
                 log.warn("HUD",
                     "Resource type for image not found in cache. Cannot verify resources.");
@@ -1123,10 +1123,10 @@ public class HudComponent extends HBox {
 
             int requiredAmount;
             try {
-                requiredAmount = Integer.parseInt(resourceDetail.getLabelText());
+                requiredAmount = Integer.parseInt(resourceDetail.labelText());
             } catch (NumberFormatException e) {
                 log.error("HUD", "Could not parse required amount from resource detail: "
-                    + resourceDetail.getLabelText(), e);
+                    + resourceDetail.labelText(), e);
                 return false; // Cannot verify
             }
 
