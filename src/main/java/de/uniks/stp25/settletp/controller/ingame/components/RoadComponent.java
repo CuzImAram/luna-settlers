@@ -257,6 +257,27 @@ public class RoadComponent extends BoardElementComponent {
         hitboxLine.setOnMouseExited(null);
     }
 
+    /* --------------------------------------------------- public cleanup API ------------------- */
+
+    /**
+     * Releases all listeners and event handlers so this component can be garbage-collected after
+     * leaving a game. Should be invoked by the owning controller during teardown.
+     */
+    public void destroy() {
+        // Detach preview hovers
+        detachPreviewHandlers();
+
+        // Remove dynamic size listeners
+        if (geometryService != null) {
+            geometryService.hexSizeProperty().removeListener(sizeListener);
+        }
+
+        if (getParent() instanceof javafx.scene.layout.Pane pane) {
+            pane.widthProperty().removeListener(sizeListener);
+            pane.heightProperty().removeListener(sizeListener);
+        }
+    }
+
     /* ------------------------------------------------ convenience API ------------------- */
 
     /**

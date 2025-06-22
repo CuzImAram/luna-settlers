@@ -57,7 +57,7 @@ public class App extends FulibFxApp {
     public void start(Stage primaryStage) {
 
         // optional: show on second monitor if available
-        moveStageToSecondMonitor(primaryStage, false);
+        //moveStageToSecondMonitor(primaryStage, false);
 
         // inject dependencies if not already set (e.g., by tests)
         if (this.component == null) {
@@ -75,7 +75,8 @@ public class App extends FulibFxApp {
 
         //Load custom font 2
         Font.loadFont(getClass()
-                .getResourceAsStream("/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"), 12);
+            .getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"), 12);
 
         try {
             //set the icon on the computer taskbar (window) and dock (macOS)

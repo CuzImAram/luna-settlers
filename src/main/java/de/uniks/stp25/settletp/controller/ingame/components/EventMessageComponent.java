@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -23,7 +24,6 @@ public class EventMessageComponent extends VBox {
     @FXML
     public Label eventLabel;
 
-    StringBuilder received = new StringBuilder();
     String actionType;
     String playerName;
 
@@ -55,7 +55,7 @@ public class EventMessageComponent extends VBox {
                 pause.setOnFinished(event -> eventLabel.setText(playerName + " rolled a " + move.roll() + "."));
                 pause.play();
             }
-            case "founding-roll" -> eventLabel.setText("Founding: " + playerName + " rolled a " + move.roll() + ".");
+            case "founding-roll" -> eventLabel.setText("Founding rolls are being made... and set.");
             case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
             case "founding-settlement-2" -> eventLabel.setText(playerName + " placed their second Outpost.");
             case "founding-road-1" ->

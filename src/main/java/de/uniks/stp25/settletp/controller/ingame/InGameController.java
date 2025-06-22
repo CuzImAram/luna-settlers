@@ -190,9 +190,38 @@ public class InGameController extends SimpleController {
     // physical edge). These are recreated when road preview is active.
     private final java.util.List<RoadComponent> roadPreviewHitboxes = new java.util.ArrayList<>();
 
+    /* -----------------------------------------------------------
+     *  Listeners that are attached to ActiveGameCache observables
+     *  and therefore must be removed in destroy() to avoid memory
+     *  leaks and duplicated callbacks when the user re-enters a
+     *  game after a leaveGame.
+     * --------------------------------------------------------- */
+
+    private javafx.collections.ListChangeListener<Building> roadChangeListener;
+    private javafx.collections.ListChangeListener<Building> vertexChangeListener;
+    private javafx.collections.ListChangeListener<de.uniks.stp25.settletp.model.Tile> tileChangeListener;
+    private javafx.beans.value.ChangeListener<Boolean> boardReadyListener;
+
+    private javafx.beans.value.ChangeListener<Number> paneSizeListener;
+
+    /**
+     * Additional listeners that throttle expensive board re-layout operations when the size of the
+     * {@link #boardPane} actually changes (see {@link #setupBoardRendering()}).  They are stored in
+     * dedicated fields so they can be removed in {@link #destroy()} – otherwise the listeners would
+     * keep a strong reference to this controller instance and therefore prevent the entire scene
+     * (including all child nodes and images) from being garbage-collected after the user has left
+     * the game.
+     */
+    private javafx.beans.value.ChangeListener<Number> boardWidthListener;
+    private javafx.beans.value.ChangeListener<Number> boardHeightListener;
+
     private double lastBoardPaneW = -1;
     private double lastBoardPaneH = -1;
 
+
+    private HudComponent hudComponent;
+    private PlayerComponent playerComponent;
+    private TimeDiceComponent timeDiceComponent;
 
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)
@@ -252,8 +281,10 @@ public class InGameController extends SimpleController {
             updateAllPositions();
 
             // Listen for building events to switch hitboxes to visible roads and vice versa
-            activeGameCache.getBuildings().addListener(
-                (javafx.collections.ListChangeListener<Building>) change -> updateRoadVisuals());
+            if (roadChangeListener == null) {
+                roadChangeListener = (javafx.collections.ListChangeListener<Building>) change -> updateRoadVisuals();
+                activeGameCache.getBuildings().addListener(roadChangeListener);
+            }
 
             // Initial visual update based on current game state
             updateRoadVisuals();
@@ -354,6 +385,7 @@ public class InGameController extends SimpleController {
                 continue;
             }
 
+            // Components
             BuildingComponent bc = buildingProvider.get();
             // Store userData first so dev label can access coordinates during render()
             bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
@@ -377,8 +409,10 @@ public class InGameController extends SimpleController {
 
         updateAllPositions();
 
-        activeGameCache.getBuildings().addListener(
-            (javafx.collections.ListChangeListener<Building>) change -> updateVertexVisuals());
+        if (vertexChangeListener == null) {
+            vertexChangeListener = (javafx.collections.ListChangeListener<Building>) change -> updateVertexVisuals();
+            activeGameCache.getBuildings().addListener(vertexChangeListener);
+        }
 
         updateVertexVisuals();
 
@@ -649,8 +683,11 @@ public class InGameController extends SimpleController {
             // appearance updates automatically via ActiveGameCache observers.
 
             // Tiles
-            activeGameCache.getTiles().addListener(
-                (javafx.collections.ListChangeListener<de.uniks.stp25.settletp.model.Tile>) c -> updateTileComponents());
+
+            if (tileChangeListener == null) {
+                tileChangeListener = (javafx.collections.ListChangeListener<de.uniks.stp25.settletp.model.Tile>) c -> updateTileComponents();
+                activeGameCache.getTiles().addListener(tileChangeListener);
+            }
 
             // Initial components: tiles manual
             updateTileComponents();
@@ -662,19 +699,22 @@ public class InGameController extends SimpleController {
             // boardReady flag so both vertices *and* roads are guaranteed to be present before we
             // create any hit-box components.
 
-            activeGameCache.boardReadyProperty().addListener((obs, wasReady, isReady) -> {
-                if (!wasReady && isReady) {
-                    createGlobalRoadComponents();
-                    createGlobalVertexComponents();
+            if (boardReadyListener == null) {
+                boardReadyListener = (obs, wasReady, isReady) -> {
+                    if (!wasReady && isReady) {
+                        createGlobalRoadComponents();
+                        createGlobalVertexComponents();
 
-                    // If the user has already requested a settlement placement while the board
-                    // was still loading we activate the preview now so the request is not lost.
-                    if (settlementPreviewPending) {
-                        settlementPreviewPending = false;
-                        activateSettlementPreview();
+                        // If the user has already requested a settlement placement while the board
+                        // was still loading we activate the preview now so the request is not lost.
+                        if (settlementPreviewPending) {
+                            settlementPreviewPending = false;
+                            activateSettlementPreview();
+                        }
                     }
-                }
-            });
+                };
+                activeGameCache.boardReadyProperty().addListener(boardReadyListener);
+            }
 
             // Trigger once immediately in case the topology has already finished initialising
             if (activeGameCache.isBoardReady()) {
@@ -1116,21 +1156,24 @@ public class InGameController extends SimpleController {
         lastBoardPaneW = boardPane.getWidth();
         lastBoardPaneH = boardPane.getHeight();
 
-        boardPane.widthProperty().addListener((obs, o, n) -> {
+        boardWidthListener = (obs, o, n) -> {
             double newW = n.doubleValue();
             if (Math.abs(newW - lastBoardPaneW) > 4) { // Threshold 4 px
                 lastBoardPaneW = newW;
                 resizeDebounce.playFromStart();
             }
-        });
+        };
 
-        boardPane.heightProperty().addListener((obs, o, n) -> {
+        boardHeightListener = (obs, o, n) -> {
             double newH = n.doubleValue();
             if (Math.abs(newH - lastBoardPaneH) > 4) { // Threshold 4 px
                 lastBoardPaneH = newH;
                 resizeDebounce.playFromStart();
             }
-        });
+        };
+
+        boardPane.widthProperty().addListener(boardWidthListener);
+        boardPane.heightProperty().addListener(boardHeightListener);
 
         // initial compute
         updateHexSizeBinding();
@@ -1187,7 +1230,7 @@ public class InGameController extends SimpleController {
 
     @OnRender(3)
     public void renderHud() {
-        HudComponent hudComponent = hudComponentProvider.get();
+        hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
             "parent", fullScreenVbox,
             "parentOverlay", overlayPane,
@@ -1221,7 +1264,7 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderTimeDice() {
-        TimeDiceComponent timeDiceComponent = timeDiceComponentProvider.get();
+        timeDiceComponent = timeDiceComponentProvider.get();
         app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
     }
 
@@ -2180,8 +2223,9 @@ public class InGameController extends SimpleController {
                     // fill with placeholder User until actual user is loaded
                     user = new User(player.userId(), "", "online", "", "", null);
                 }
+                playerComponent = playerComponentProvider.get();
                 return app.initAndRender(
-                    playerComponentProvider.get(),
+                    playerComponent,
                     Map.of(
                         "player", player,
                         "user", user
@@ -2214,12 +2258,77 @@ public class InGameController extends SimpleController {
 
     @OnDestroy
     public void destroy() {
+        // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
+        if (roadChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(roadChangeListener);
+            roadChangeListener = null;
+        }
+        if (vertexChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(vertexChangeListener);
+            vertexChangeListener = null;
+        }
+        if (tileChangeListener != null) {
+            activeGameCache.getTiles().removeListener(tileChangeListener);
+            tileChangeListener = null;
+        }
+        if (boardReadyListener != null) {
+            activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
+            boardReadyListener = null;
+        }
+
+        // Remove size listeners that were attached in setupBoardRendering().
+        if (boardPane != null) {
+            if (paneSizeListener != null) {
+                boardPane.widthProperty().removeListener(paneSizeListener);
+                boardPane.heightProperty().removeListener(paneSizeListener);
+                paneSizeListener = null;
+            }
+            if (boardWidthListener != null) {
+                boardPane.widthProperty().removeListener(boardWidthListener);
+                boardWidthListener = null;
+            }
+            if (boardHeightListener != null) {
+                boardPane.heightProperty().removeListener(boardHeightListener);
+                boardHeightListener = null;
+            }
+        }
+
+        if (resizeDebounce != null) {
+            resizeDebounce.stop();
+            resizeDebounce = null;
+        }
+
         activeGameCache.clean();
         activeGameService.clean();
         boardPane.getChildren().clear();
         this.players.clear();
         this.subscriber.dispose();
         dispose();
+        activeGameService.removeDispatcher(this);
+        hudComponent.destroy();
+        playerComponent.destroy();
+        timeDiceComponent.destroy();
+
+        // Ensure all dynamically instantiated board elements release their listeners
+        roadComponentsByKey.values().forEach(rc -> {
+            try {
+                rc.destroy();
+            } catch (Exception ignore) {
+            }
+        });
+        roadPreviewHitboxes.forEach(rc -> {
+            try {
+                rc.destroy();
+            } catch (Exception ignore) {
+            }
+        });
+        vertexComponentsByKey.values().forEach(vc -> {
+            try {
+                vc.destroy();
+            } catch (Exception ignore) {
+            }
+        });
+        log.info("InGameController", "Destroyed");
     }
 }

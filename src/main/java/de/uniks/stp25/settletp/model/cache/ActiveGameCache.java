@@ -72,7 +72,7 @@ public class ActiveGameCache {
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
-    private final ObservableList<Move> moves = FXCollections.observableArrayList();
+    public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
@@ -437,11 +437,13 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    this.moves.add(addEvt.data());
+                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty()) ) {
+                        this.moves.add(addEvt.data());
+                    }
                 },
                 updateEvt -> {
                     moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
-                    moves.add(updateEvt.data());
+                        moves.add(updateEvt.data());
                 },
                 removeEvt -> moves.removeIf(
                     existing -> existing._id().equals(removeEvt.data()._id())),

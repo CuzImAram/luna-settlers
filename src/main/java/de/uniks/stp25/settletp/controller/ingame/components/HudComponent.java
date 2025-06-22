@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -177,10 +178,17 @@ public class HudComponent extends HBox {
 
     // _______ listeners _____________
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+    private ChangeListener<Player> currentPlayerListener;
 
     // _______ State Variables _____________
     private boolean isClickable;
     private ImageView selectedStructureImage = null;
+
+    // --- Listeners added at runtime that must be removed in destroy() to avoid memory leaks ----
+    private javafx.beans.value.ChangeListener<Number> stageWidthListener;
+    private javafx.beans.value.ChangeListener<Number> stageHeightListener;
+    private javafx.event.EventHandler<KeyEvent> keyPressHandler;
+    private javafx.event.EventHandler<MouseEvent> chatPopupClickHandler;
 
     /**
      * Constructor for HudComponent. Injected by Dagger.
@@ -254,11 +262,12 @@ public class HudComponent extends HBox {
     @OnRender
     public void renderPlayerResourcesAndStructures() {
         // Listen to ActiveGameCache.currentPlayerProperty for updates to the current player
-        activeGameCache.getCurrentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+        currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
             // updateResourcesAndStructures is already called within its own Platform.runLater
             // so, direct call here is fine, and it will handle its own Platform.runLater for UI updates.
             updateResourcesAndStructures(newPlayer);
-        });
+        };
+        activeGameCache.getCurrentPlayerProperty().addListener(currentPlayerListener);
 
         // Initial display based on the current player from the cache
         Player initialPlayer = activeGameCache.getCurrentPlayerProperty().get();
@@ -748,11 +757,14 @@ public class HudComponent extends HBox {
         chatComponent.setPrefWidth(app.stage().getWidth() * 0.4);
         chatComponent.setPrefHeight(app.stage().getHeight() * 0.4);
 
-        // update automatically
-        app.stage().widthProperty().addListener(
-            (obs, oldVal, newVal) -> chatComponent.setPrefWidth(newVal.doubleValue() * 0.4));
-        app.stage().heightProperty().addListener(
-            (obs, oldVal, newVal) -> chatComponent.setPrefHeight(newVal.doubleValue() * 0.4));
+        // update automatically – store listeners so they can be removed later
+        stageWidthListener = (obs, oldVal, newVal) -> chatComponent.setPrefWidth(
+            newVal.doubleValue() * 0.4);
+        stageHeightListener = (obs, oldVal, newVal) -> chatComponent.setPrefHeight(
+            newVal.doubleValue() * 0.4);
+
+        app.stage().widthProperty().addListener(stageWidthListener);
+        app.stage().heightProperty().addListener(stageHeightListener);
 
         // add button event for displaying chat
         chatButton.setOnAction(event -> {
@@ -770,27 +782,23 @@ public class HudComponent extends HBox {
         });
 
         // add key interupt for key 'c'
-        this.app.stage().getScene().addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+        keyPressHandler = e -> {
             if (e.getCode() == KeyCode.C) {
                 e.consume();
-                // just call the chatbutton function
-                // not nice but c key is just an alias for the button
                 chatButton.fire();
-                // clear input because sometimes there will be a remaining text
                 chatComponent.clearInput();
             }
-        });
+        };
+        this.app.stage().getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyPressHandler);
 
         // always display chat bar if chat is clicked
-        this.chatPopup.getScene().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
-            // set popup to auto disappear when opened by button
+        chatPopupClickHandler = event -> {
             chatPopup.setAutoHide(true);
-            // enable chat bar
             chatComponent.setRenderWithoutChatBar(false);
-            // stop automatically vanishing the chat preview
             chatTimer.stop();
             log.debug("HC", "InGame chat clicked");
-        });
+        };
+        this.chatPopup.getScene().addEventFilter(MouseEvent.MOUSE_CLICKED, chatPopupClickHandler);
 
 
     }
@@ -803,7 +811,46 @@ public class HudComponent extends HBox {
     @OnDestroy
     public void destroy() {
         subscriber.dispose();
+        activeGameService.removeDispatcher(this);
         listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
+        if (currentPlayerListener != null) {
+            activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
+        }
+        if (chatPopup != null) {
+            chatPopup.hide();
+        }
+        chatTimer.stop();
+
+        // Remove dynamically added stage listeners / event filters
+        if (stageWidthListener != null) {
+            app.stage().widthProperty().removeListener(stageWidthListener);
+            stageWidthListener = null;
+        }
+        if (stageHeightListener != null) {
+            app.stage().heightProperty().removeListener(stageHeightListener);
+            stageHeightListener = null;
+        }
+        if (keyPressHandler != null) {
+            this.app.stage().getScene().removeEventFilter(KeyEvent.KEY_PRESSED, keyPressHandler);
+            keyPressHandler = null;
+        }
+        if (chatPopupClickHandler != null && this.chatPopup.getScene() != null) {
+            this.chatPopup.getScene().removeEventFilter(MouseEvent.MOUSE_CLICKED,
+                chatPopupClickHandler);
+            chatPopupClickHandler = null;
+        }
+
+        if (outpostTooltip != null) {
+            Tooltip.uninstall(structureOutpostHbox, outpostTooltip);
+        }
+        if (hyperlaneTooltip != null) {
+            Tooltip.uninstall(structureHyperlaneHbox, hyperlaneTooltip);
+        }
+        if (starbaseTooltip != null) {
+            Tooltip.uninstall(structureStarbaseHbox, starbaseTooltip);
+        }
+
+        log.info("HUD", "Destroyed");
     }
 
     // ___ Structure Image Hover Effects ___
