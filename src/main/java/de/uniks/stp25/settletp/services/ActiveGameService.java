@@ -192,6 +192,10 @@ public class ActiveGameService {
         eventDispatcher.register(listener);
     }
 
+    public void removeDispatcher(Object listener) {
+        eventDispatcher.unregister(listener);
+    }
+
     /**
      * Sends a move to the server to create a building.
      *

@@ -2273,7 +2273,7 @@ public class InGameController extends SimpleController {
         this.players.clear();
         this.subscriber.dispose();
         dispose();
-
+        activeGameService.removeDispatcher(this);
         hudComponent.destroy();
         playerComponent.destroy();
         timeDiceComponent.destroy();

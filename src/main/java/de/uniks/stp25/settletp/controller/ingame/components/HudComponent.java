@@ -806,6 +806,7 @@ public class HudComponent extends HBox {
     @OnDestroy
     public void destroy() {
         subscriber.dispose();
+        activeGameService.removeDispatcher(this);
         listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
         if (currentPlayerListener != null) {
             activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);

@@ -32,6 +32,12 @@ public class EventDispatcher {
         }
     }
 
+    public void unregister(Object listener) {
+        for (List<MethodInvoker> invokers : handlers.values()) {
+            invokers.removeIf(invoker -> invoker.target.equals(listener));
+        }
+    }
+
     public void emit(Map<String, Object> event) {
         Object typeObj = event.get("type");
         if (!(typeObj instanceof String type)) {

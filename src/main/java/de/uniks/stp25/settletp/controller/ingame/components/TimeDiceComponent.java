@@ -707,6 +707,7 @@ public class TimeDiceComponent extends VBox {
 
     @OnDestroy
     public void destroy() {
+        activeGameService.removeDispatcher(this);
         if (countdownTimeline != null) {
             countdownTimeline.stop();
         }
