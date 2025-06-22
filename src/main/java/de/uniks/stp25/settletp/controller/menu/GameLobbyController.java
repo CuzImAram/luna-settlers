@@ -8,11 +8,9 @@ import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -415,9 +413,9 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
-            } else if(playerList.size() < 2) {
-                readyErrorLabel.setText("Cannot start with less than 2 players.");
-                readyErrorLabel.setVisible(true);
+//            } else if(playerList.size() < 2) {
+//                readyErrorLabel.setText("Cannot start with less than 2 players.");
+//                readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
