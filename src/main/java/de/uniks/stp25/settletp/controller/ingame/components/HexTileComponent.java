@@ -1,15 +1,18 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static de.uniks.stp25.settletp.Constants.DEV_MODE;
+
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import javafx.fxml.FXML;
+import javafx.geometry.Point2D;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
 import javax.inject.Inject;
-import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.param.Param;
 
 /**
  * Visual representation of a single hexagonal tile on the board.
@@ -50,7 +53,7 @@ public class HexTileComponent extends BoardElementComponent {
      */
     public void setDevText(String text) {
         this.devText = text;
-        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+        if (DEV_MODE) {
             render();
         }
     }
@@ -98,9 +101,9 @@ public class HexTileComponent extends BoardElementComponent {
 
         // Update polygon points to match hex size, centered at (0,0)
         hexShape.getPoints().clear();
-        javafx.geometry.Point2D center = new javafx.geometry.Point2D(hexSize, hexSize);
-        javafx.geometry.Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
-        for (javafx.geometry.Point2D p : corners) {
+        Point2D center = new Point2D(hexSize, hexSize);
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+        for (Point2D p : corners) {
             hexShape.getPoints().addAll(p.getX(), p.getY());
         }
 
@@ -137,7 +140,7 @@ public class HexTileComponent extends BoardElementComponent {
         // Keine eigene Klick-Interaktion mehr
 
         /* -------------------------- DEV coordinate label ------------------------------ */
-        if (de.uniks.stp25.settletp.Constants.DEV_MODE) {
+        if (DEV_MODE) {
             String txt = devText;
             if (txt == null && tile != null) {
                 txt = String.format("T(%d,%d)", tile.x(), tile.z());

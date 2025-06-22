@@ -46,6 +46,10 @@ public class MessageDispatcher implements MessageHandler.Whole<String> {
         handlers.removeIf(ph -> ph.handler.equals(handler));
     }
 
+    public void removeAllHandlers () {
+        handlers.clear();
+    }
+
     @Override
     public void onMessage(String message) {
         log.debug("WS", "Received WebSocket message: {}", message);

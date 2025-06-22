@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -65,14 +66,15 @@ public class ActiveGameCache {
     private List<ResourceDetail> outpostResourcesCache;
     private List<ResourceDetail> hyperlaneResourcesCache;
     private List<ResourceDetail> starbaseResourcesCache;
-    private java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
+    private final java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
 
     // _______ ObservableLists _____
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
-    private final ObservableList<Move> moves = FXCollections.observableArrayList();
+    public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
+    private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
     // -----------------------------------------------------------------------------------------
     // Board readiness flag – see field declaration below.
@@ -146,7 +148,6 @@ public class ActiveGameCache {
                 .subscribe(
                     playerEvent -> {
                         this.players.setAll(playerEvent);
-                        populateUsersFromPlayers();
                         updateCurrentPlayer();
                         logger.info("AGC", "Init player in active game cache");
                     }
@@ -159,6 +160,7 @@ public class ActiveGameCache {
                     mapEvt -> {
                         logger.info("AGC", "Init map in active game cache: {}", mapEvt);
                         this.map.set(mapEvt);
+                        System.out.println(mapEvt.tiles());
 
                         // Update tiles observable list
                         this.tiles.setAll(mapEvt.tiles());
@@ -187,6 +189,7 @@ public class ActiveGameCache {
                         if (state.expectedMoves() != null) {
                             this.expectedMove.addAll(state.expectedMoves());
                         }
+
                     },
                     throwable -> logger.error(
                         "AGC",
@@ -196,6 +199,7 @@ public class ActiveGameCache {
                 )
         );
         setWebSocketConnection();
+        populateUsersFromPlayers();
     }
 
     /**
@@ -433,11 +437,13 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    this.moves.add(addEvt.data());
+                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty()) ) {
+                        this.moves.add(addEvt.data());
+                    }
                 },
                 updateEvt -> {
                     moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
-                    moves.add(updateEvt.data());
+                        moves.add(updateEvt.data());
                 },
                 removeEvt -> moves.removeIf(
                     existing -> existing._id().equals(removeEvt.data()._id())),
@@ -452,7 +458,7 @@ public class ActiveGameCache {
     }
 
     private void setMove(Move move, ObjectProperty<Move> moveProperty) {
-        System.out.println("Setting move in ActiveGameCache: " + move);
+        logger.info("AGC", "Setting move in ActiveGameCache: " + move);
         moveProperty.set(move);
     }
 
@@ -463,15 +469,15 @@ public class ActiveGameCache {
     public void initializeResourceData() {
         String basePath = "/de/uniks/stp25/settletp/assets/hud/";
         Image foodImage = new Image(
-            getClass().getResource(basePath + "resource-food.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png")).toExternalForm());
         Image bioFiberImage = new Image(
-            getClass().getResource(basePath + "resource-biofiber.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png")).toExternalForm());
         Image carbonFiberImage = new Image(
-            getClass().getResource(basePath + "resource-carbonfiber.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png")).toExternalForm());
         Image alloysImage = new Image(
-            getClass().getResource(basePath + "resource-alloys.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png")).toExternalForm());
         Image heliumImage = new Image(
-            getClass().getResource(basePath + "resource-helium.png").toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png")).toExternalForm());
 
         // Populate the map
         imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization
@@ -548,11 +554,6 @@ public class ActiveGameCache {
         return tiles;
     }
 
-    /**
-     * Returns the property representing the current game map.
-     *
-     * @return ObjectProperty of Map
-     */
     // ---------------------------------------------------------------------
     //  Board topology accessors
     // ---------------------------------------------------------------------
@@ -611,13 +612,14 @@ public class ActiveGameCache {
         }
 
         // For non-road types, the exact tuple is unique already.
+        String format = String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
         if (b.type() != BuildingEnum.ROAD) {
-            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+            return format;
         }
 
         int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(b.side());
         if (edgeIdx < 0) {
-            return String.format("%d,%d,%d|%d", b.x(), b.y(), b.z(), b.side());
+            return format;
         }
 
         // Current tile (axial)
@@ -628,8 +630,8 @@ public class ActiveGameCache {
         de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
             de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
 
-        int nx = neighbour.q;
-        int nz = neighbour.r;
+        int nx = neighbour.q();
+        int nz = neighbour.r();
         int ny = -nx - nz;
 
         int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
@@ -716,9 +718,6 @@ public class ActiveGameCache {
         tiles.clear();
         roadPositions.clear();
         vertexPositions.clear();
-
-        vertexPositions.clear();
-        roadPositions.clear();
 
         boardReady.set(false);
 
@@ -882,8 +881,8 @@ public class ActiveGameCache {
         de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
             de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
 
-        int nx = neighbour.q;
-        int nz = neighbour.r;
+        int nx = neighbour.q();
+        int nz = neighbour.r();
         int ny = -nx - nz;
 
         int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
@@ -911,5 +910,13 @@ public class ActiveGameCache {
 
     public ObservableList<Move> getMoves() {
         return moves;
+    }
+
+    public void setGameStateLabelMap(java.util.Map<String, String> labelMap) {
+        this.gameStateLabelMap.addFirst(labelMap);
+    }
+
+    public ObservableList<java.util.Map<String, String>> getGameStateLabelMap() {
+        return gameStateLabelMap;
     }
 }

@@ -22,6 +22,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -170,7 +171,7 @@ public class GameLobbyController extends SimpleController {
                                         if (node instanceof javafx.scene.control.Hyperlink hl) {
                                             hl.setOpacity(0);
                                             hl.setFocusTraversable(false);
-                                            hl.setOnAction(ev -> ev.consume());
+                                            hl.setOnAction(Event::consume);
                                         }
                                     });
                                 }
@@ -289,6 +290,16 @@ public class GameLobbyController extends SimpleController {
             if (ownMember == null) {
                 return;
             }
+            /*
+             * If the user has already picked a color **before** the initial members were fetched
+             * (e.g. because the REST response was delayed) the previous setColor() call could not
+             * propagate the choice to the server as {@link #ownMember} was still {@code null} at
+             * that point.  Now that the member record is finally available we retry the update so
+             * the color information is synchronised properly.  The method internally checks for
+             * {@code ownMember == null} and the validity of {@link #color}, therefore calling it
+             * here is safe and idempotent.
+             */
+            update_user_color();
         }
         // react to host changes: update host icon, kick and ready button visibility
         gameCache.item.addListener((obs, oldVal, newVal) -> {
@@ -402,6 +413,9 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setVisible(true);
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
+                readyErrorLabel.setVisible(true);
+            } else if(playerList.size() < 2) {
+                readyErrorLabel.setText("Cannot start with less than 2 players.");
                 readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state

@@ -16,93 +16,77 @@
     type="AnchorPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
     fx:controller="de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent">
 
-    <children>
-        <VBox fillWidth="true" spacing="10.0" AnchorPane.bottomAnchor="0.0"
-            AnchorPane.leftAnchor="0.0"
-            AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+    <VBox spacing="10.0" AnchorPane.bottomAnchor="0.0"
+        AnchorPane.leftAnchor="0.0"
+        AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
 
-            <!-- Header -->
-            <HBox alignment="CENTER_LEFT" spacing="10.0"
-                style="-fx-border-color: #09283F; -fx-border-width: 0 0 5 0;">
+        <!-- Header -->
+        <HBox alignment="CENTER_LEFT" spacing="10.0"
+            style="-fx-border-color: #09283F; -fx-border-width: 0 0 5 0;">
+            <padding>
+                <Insets bottom="10" left="10" right="10" top="10"/>
+            </padding>
+
+            <Button fx:id="closeButton" style="-fx-background-color: transparent;">
+                <graphic>
+                    <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
+                        preserveRatio="true">
+                        <Image url="@../../../assets/icons/back_button.png"/>
+                    </ImageView>
+                </graphic>
+            </Button>
+
+            <ImageView fx:id="profileImage" fitHeight="32.0" fitWidth="32.0"
+                preserveRatio="true">
+                <Image url="@../../../assets/avatars/default_avatar.png"/>
+            </ImageView>
+            <Text fx:id="chatPartnerName" style="-fx-font-weight: bold; -fx-font-size: 20px;"
+                text="Thomas"/>
+            <ImageView fx:id="statusIcon" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+                <Image url="@../../../assets/icons/offline.png"/>
+            </ImageView>
+            <Button fx:id="sendFRButton" mnemonicParsing="false" styleClass="add-button"
+                text="+"
+                textAlignment="CENTER"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="burgerMenuButton" alignment="CENTER_RIGHT" mnemonicParsing="false"
+                style="-fx-background-color: transparent;">
+                <graphic>
+                    <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
+                        preserveRatio="true">
+                        <Image url="@../../../assets/icons/burger_menu.png"/>
+                    </ImageView>
+                </graphic>
+            </Button>
+        </HBox>
+
+        <!-- Messages Scroll Area -->
+        <ScrollPane fx:id="scrollPane" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER"
+            VBox.vgrow="ALWAYS">
+            <VBox fx:id="messageContainer" spacing="10.0">
                 <padding>
                     <Insets bottom="10" left="10" right="10" top="10"/>
                 </padding>
+            </VBox>
+        </ScrollPane>
+        <StackPane alignment="CENTER_RIGHT">
+            <padding>
+                <Insets bottom="5.0" left="5.0" right="5.0" top="5.0"/>
+            </padding>
+            <TextField fx:id="messageField" prefHeight="60.0" promptText="write..."
+                style="-fx-font-size: 22; -fx-border-width: 5;" styleClass="message-field"/>
+            <Button fx:id="sendButton" defaultButton="true"
+                style="-fx-background-color: transparent;">
+                <graphic>
+                    <ImageView fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+                        <Image url="@../../../assets/icons/send_message.png"/>
+                    </ImageView>
+                </graphic>
+                <StackPane.margin>
+                    <Insets right="8.0" top="5.0"/>
+                </StackPane.margin>
+            </Button>
+        </StackPane>
 
-                <Button fx:id="closeButton" style="-fx-background-color: transparent;">
-                    <graphic>
-                        <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-                            preserveRatio="true">
-                            <image>
-                                <Image url="@../../../assets/icons/back_button.png"/>
-                            </image>
-                        </ImageView>
-                    </graphic>
-                </Button>
-
-                <ImageView fx:id="profileImage" fitHeight="32.0" fitWidth="32.0"
-                    preserveRatio="true">
-                    <image>
-                        <Image url="@../../../assets/avatars/default_avatar.png"/>
-                    </image>
-                </ImageView>
-                <Text fx:id="chatPartnerName" style="-fx-font-weight: bold; -fx-font-size: 20px;"
-                    text="Thomas"/>
-                <ImageView fx:id="statusIcon" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
-                    <image>
-                        <Image url="@../../../assets/icons/offline.png"/>
-                    </image>
-                </ImageView>
-                <Button fx:id="sendFRButton" mnemonicParsing="false" styleClass="add-button"
-                    text="+"
-                    textAlignment="CENTER"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="burgerMenuButton" alignment="CENTER_RIGHT" mnemonicParsing="false"
-                    style="-fx-background-color: transparent;">
-                    <graphic>
-                        <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-                            preserveRatio="true">
-                            <image>
-                                <Image url="@../../../assets/icons/burger_menu.png"/>
-                            </image>
-                        </ImageView>
-                    </graphic>
-                </Button>
-            </HBox>
-
-            <!-- Messages Scroll Area -->
-            <ScrollPane fx:id="scrollPane" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER"
-                VBox.vgrow="ALWAYS">
-                <content>
-                    <VBox fx:id="messageContainer" spacing="10.0">
-                        <padding>
-                            <Insets bottom="10" left="10" right="10" top="10"/>
-                        </padding>
-                    </VBox>
-                </content>
-            </ScrollPane>
-            <StackPane alignment="CENTER_RIGHT">
-                <children>
-                    <TextField fx:id="messageField" prefHeight="60.0" promptText="write..."
-                        style="-fx-font-size: 22; -fx-border-width: 5;" styleClass="message-field"/>
-                    <Button fx:id="sendButton" defaultButton="true"
-                        style="-fx-background-color: transparent;">
-                        <graphic>
-                            <ImageView fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
-                                <image>
-                                    <Image url="@../../../assets/icons/send_message.png"/>
-                                </image>
-                            </ImageView>
-                        </graphic>
-                        <StackPane.margin>
-                            <Insets right="8.0" top="5.0"/>
-                        </StackPane.margin>
-                    </Button>
-                </children>
-                <padding>
-                    <Insets bottom="5.0" left="5.0" right="5.0" top="5.0"/>
-                </padding>
-            </StackPane>
-
-        </VBox>
-    </children>
+    </VBox>
 </fx:root>

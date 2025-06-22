@@ -35,7 +35,7 @@ public class PlayerComponent extends StackPane {
     @Inject
     public ActiveGameCache activeGameCache;
 
-    private List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+    private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
 
 
     @Param("player")

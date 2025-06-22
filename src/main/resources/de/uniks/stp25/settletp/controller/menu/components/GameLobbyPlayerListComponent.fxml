@@ -6,7 +6,5 @@
     type="ScrollPane" vbarPolicy="NEVER" xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
     fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent">
-    <content>
-        <TilePane fx:id="itemListPane" alignment="CENTER" hgap="20" prefColumns="2" vgap="20"/>
-    </content>
+    <TilePane fx:id="itemListPane" alignment="CENTER" hgap="20" prefColumns="2" vgap="20"/>
 </fx:root>

@@ -2,8 +2,10 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -17,7 +19,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
@@ -43,7 +44,6 @@ public class ActiveGameService {
     @Inject
     EventDispatcher eventDispatcher;
     // _______ Fields ______________
-    String currentUserId = null;
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
 
@@ -68,10 +68,9 @@ public class ActiveGameService {
     @Inject
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
-        currentUserId = tokenProvider.getCurrentUser()._id();
+        getGameStateLabel();
         activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
-
             while (c.next()) {
                 if (c.wasAdded() || c.wasReplaced()) {
                     changed = true;
@@ -90,37 +89,41 @@ public class ActiveGameService {
                 }
             }
         });
-        activeGameCache.getCurrentMove().addListener((obs, oldValue, newValue) -> {
+        activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
 
-            if (Objects.equals(oldValue, newValue) || newValue == null || newValue.roll() == 0) {
-                log.info("AGS", "Ignored redundant change newValue.roll(): {}, oldValue.roll(): {}",
-                    newValue != null ? newValue.roll() : null, oldValue.roll());
-                return;
+            while (c.next()) {
+                if (c.wasAdded() && !c.getAddedSubList().isEmpty()) {
+                    Move move = c.getAddedSubList().getFirst(); // First added move
+                    if (!move.action().equals("roll")) {
+                        return; // Skip if action is "roll"
+                    }
+                    System.out.println(move);
+                    EventUtil rollEvt = new EventUtil(
+                            "dice-trigger",
+                            "rollValue", move.roll()
+                    );
+                    eventDispatcher.emit(rollEvt.getEvent());
+                    break; // Only handle the first added move
+                }
             }
-
-            log.info("AGS", "Triggered!");
-            log.info("AGS", "oldValue: {}", oldValue != null ? oldValue.roll() : "null");
-            log.info("AGS", "newValue: {}", newValue.roll());
-            EventUtil rollEvt = new EventUtil(
-                "dice-trigger",
-                "rollValue", newValue.roll()
-            );
-            eventDispatcher.emit(rollEvt.getEvent());
         });
         activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
             EventUtil moveEvent = new EventUtil(
                 "eventlog-update",
                 "gameId", activeGameCache.getGameId(),
                 "move", newValue,
-                "userId", currentUserId
+                "userId", tokenProvider.getCurrentUser()._id()
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
         });
+        activeGameCache.getState().addListener((observable, oldValue, newValue) -> getGameStateLabel());
+        getGameStateLabel();
+
     }
 
     // Handles expected moves based on the current game state and player.
     private void handleExpectedMoves(ExpectedMove expectedMove) {
-        if (!expectedMove.players().contains(currentUserId)) {
+        if (!expectedMove.players().contains(tokenProvider.getCurrentUser()._id())) {
             EventUtil event = new EventUtil(
                 "not-my-turn"
             );
@@ -191,6 +194,10 @@ public class ActiveGameService {
         eventDispatcher.register(listener);
     }
 
+    public void removeDispatcher(Object listener) {
+        eventDispatcher.unregister(listener);
+    }
+
     /**
      * Sends a move to the server to create a building.
      *
@@ -250,26 +257,49 @@ public class ActiveGameService {
                 "founding-roll",
                 null
             ).subscribe(
-                move -> {
-                    log.info("AGS", "Founding roll successful: {}", move);
-                },
-                throwable -> {
-                    log.error("AGS", "Error during founding roll: {}", throwable);
-                }
+                move -> log.info("AGS", "Founding roll successful: {}", move),
+                throwable -> log.error("AGS", "Error during founding roll: {}", throwable)
             )
         );
     }
 
-    public Map<String, String> getGameStateLabel() {
+    /**
+     * Returns a descriptive label of the current game state in the form of a map with keys
+     * "name" (current player’s name) and "action" (expected move).  If the data required to build
+     * the label is not yet available an empty map is returned.  Whenever a non-empty label is
+     * produced it is also stored in the ActiveGameCache so listeners can access it reactively.
+     */
+    public java.util.Map<String, String> getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
-        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
-        String currentPlayerName = activeGameCache.getUsers().get(currentPlayerId).name();
-        String currentAction = currentGameState.expectedMoves().getFirst().action();
 
-        return Map.of(
-            "name", currentPlayerName,
-            "action", currentAction
+        if (currentGameState == null
+            || currentGameState.expectedMoves() == null
+            || currentGameState.expectedMoves().isEmpty()
+            || currentGameState.expectedMoves().getFirst().players() == null
+            || currentGameState.expectedMoves().getFirst().players().isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+
+        String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
+        User user = activeGameCache.getUsers().get(currentPlayerId);
+        if (user == null) {
+            return java.util.Collections.emptyMap();
+        }
+
+        java.util.Map<String, String> label = java.util.Map.of(
+            "name", user.name(),
+            "action", currentGameState.expectedMoves().getFirst().action()
         );
+
+
+        EventUtil eventUtil = new EventUtil(
+                "change-label",
+                "gameId", activeGameCache.getGameId(),
+                "state",label
+        );
+        this.eventDispatcher.emit(eventUtil.getEvent());
+        activeGameCache.setGameStateLabelMap(label);
+        return label;
     }
 
     public boolean validateRoadPlacement(
@@ -369,8 +399,8 @@ public class ActiveGameService {
             }
             case 11 -> {
                 // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
-                addEndpoint(result, x + 0, z + 0, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z + 0, /*canonicalSide=*/0);
+                addEndpoint(result, x, z, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z, /*canonicalSide=*/0);
             }
             default -> {
                 // alle anderen Seiten sind in diesem Schema ungültig für Roads
@@ -427,19 +457,17 @@ public class ActiveGameService {
             BuildingEnum.SETTLEMENT))) {
             return false;
         }
-        int q = x;
-        int r = z;
 
         List<NeighborCheck> conflictingPositions = switch (side) {
             case 0 -> List.of(
-                new NeighborCheck(q + 1, r - 2, 6),
-                new NeighborCheck(q + 1, r - 1, 6),
-                new NeighborCheck(q, r - 1, 6)
+                new NeighborCheck(x + 1, z - 2, 6),
+                new NeighborCheck(x + 1, z - 1, 6),
+                new NeighborCheck(x, z - 1, 6)
             );
             case 6 -> List.of(
-                new NeighborCheck(q, r + 1, 0),
-                new NeighborCheck(q - 1, r + 1, 0),
-                new NeighborCheck(q - 1, r, 0)
+                new NeighborCheck(x, z + 1, 0),
+                new NeighborCheck(x - 1, z + 1, 0),
+                new NeighborCheck(x - 1, z, 0)
             );
             default -> List.of(); // No conflicts for other sides
         };
@@ -606,12 +634,8 @@ public class ActiveGameService {
                 )
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    move -> {
-                        log.info("AGS", "Building created successfully: {}", move);
-                    },
-                    throwable -> {
-                        log.error("AGS", "Error creating building: {}", throwable);
-                    }
+                    move -> log.info("AGS", "Building created successfully: {}", move),
+                    throwable -> log.error("AGS", "Error creating building: {}", throwable)
                 )
         );
     }
@@ -626,12 +650,8 @@ public class ActiveGameService {
                 "roll",
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> {
-                    log.info("AGS", "Dice rolled successfully: {}", move);
-                },
-                throwable -> {
-                    log.error("AGS", "Error rolling dice: {}", throwable);
-                }
+                move -> log.info("AGS", "Dice rolled successfully: {}", move),
+                throwable -> log.error("AGS", "Error rolling dice: {}", throwable)
             )
         );
     }
@@ -646,12 +666,8 @@ public class ActiveGameService {
                 "build",
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> {
-                    log.info("AGS", "Turn finished successfully: {}", move);
-                },
-                throwable -> {
-                    log.error("AGS", "Error finishing turn: {}", throwable);
-                }
+                move -> log.info("AGS", "Turn finished successfully: {}", move),
+                throwable -> log.error("AGS", "Error finishing turn: {}", throwable)
             )
         );
     }

@@ -37,6 +37,7 @@ import org.fulib.fx.controller.Subscriber;
 public class MessageComponent extends HBox {
 
     private static final Logger log = LogManager.getLogger(MessageComponent.class);
+    private static Popup activeDeletePopup;
 
     @FXML
     private Text messageText;
@@ -141,7 +142,11 @@ public class MessageComponent extends HBox {
         // Show the delete popup on right-click
         bubble.setOnMousePressed(event -> {
             if (event.getButton() == MouseButton.SECONDARY && isOwn) {
+                if (activeDeletePopup != null) {
+                    activeDeletePopup.hide();
+                }
                 deletePopup.show(bubble, event.getScreenX(), event.getScreenY());
+                activeDeletePopup = deletePopup;
             } else {
                 deletePopup.hide();
             }
@@ -150,15 +155,21 @@ public class MessageComponent extends HBox {
         // Hide the delete popup on other clicks
         this.setOnMousePressed(event -> {
             if (event.getButton() != MouseButton.SECONDARY) {
-                deletePopup.hide();
+                if (activeDeletePopup != null) {
+                    activeDeletePopup.hide();
+                    activeDeletePopup = null;
+                }
                 confirmPopup.hide();
             }
         });
 
         // Show a confirmation popup when delete is clicked
         deleteButton.setOnAction(e -> {
+            double x = deletePopup.getX();
+            double y = deletePopup.getY();
             deletePopup.hide();
-            confirmPopup.show(bubble, deletePopup.getX(), deletePopup.getY());
+            activeDeletePopup = null;
+            confirmPopup.show(bubble, x, y);
         });
 
         // Confirm deletion

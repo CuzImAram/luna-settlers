@@ -403,9 +403,7 @@ public class MainLobbyController extends SimpleController {
                     app.show("/login/login");
                 });
             disposables.subscribe(dis2);
-        }, error -> {
-            Dialog.error(error, "logout failed");
-        });
+        }, error -> Dialog.error(error, "logout failed"));
         disposables.subscribe(dis);
     }
 

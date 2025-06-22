@@ -10,10 +10,8 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
-<?import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent?>
-<?import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent?>
 
-<StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1080.0" prefWidth="1920.0" styleClass="background" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.InGameController">
+<StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1080.0" prefWidth="1920.0" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.InGameController">
     <VBox fx:id="fullScreenVbox" alignment="TOP_CENTER" spacing="10" StackPane.alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
         <HBox alignment="CENTER" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
             <VBox alignment="TOP_CENTER" HBox.hgrow="ALWAYS">
@@ -37,16 +35,13 @@
                 <Pane id="boardPane" fx:id="boardPane" VBox.vgrow="ALWAYS" />
             </VBox>
             <VBox alignment="TOP_CENTER" maxWidth="420.0" HBox.hgrow="ALWAYS">
-                <Label styleClass="text" text="Event Log" />
-                <VBox minHeight="420.0" prefWidth="420.0" styleClass="event-log"
-                      VBox.vgrow="ALWAYS">
+                <VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="420.0" prefWidth="420.0" styleClass="event-log" VBox.vgrow="ALWAYS">
                     <ListView fx:id="eventLogListView" style="-fx-background-color: transparent">
                         <VBox.margin>
-                            <Insets bottom="40.0" left="20.0" right="20.0" top="40.0"/>
+                            <Insets bottom="40.0" left="20.0" right="20.0" top="40.0" />
                         </VBox.margin>
                     </ListView>
                 </VBox>
-                <Label layoutX="674.0" layoutY="438.0" styleClass="text" text="Players" />
                 <ListView fx:id="playersList" layoutX="15.0" layoutY="32.0" prefHeight="600.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS" />
             </VBox>
             <VBox.margin>
