@@ -28,7 +28,7 @@ public class WebSocket extends Endpoint {
 
     Session session;
     private final MessageDispatcher dispatcher = new MessageDispatcher();
-    private final String uri = "wss://pioneers.uniks.de/ws/v2/events";
+    private final String uri = "wss://pioneers.uniks.de/ws/v3/events";
     private String jwt;
     private final Set<String> subscribedPatterns = ConcurrentHashMap.newKeySet();
     final Map<String, Set<Consumer<String>>> patternHandlers = new ConcurrentHashMap<>();
@@ -59,18 +59,18 @@ public class WebSocket extends Endpoint {
                 })
                 .build();
 
-            // Prefer the v2 WebSocket endpoint (current production). If the connection attempt
-            // fails we will fall back to the legacy v1 URL below so older server versions still
+            // Prefer the v3 WebSocket endpoint (current production). If the connection attempt
+            // fails we will fall back to the legacy v2 URL below so older server versions still
             // work.  A 503 (Service Unavailable) response – as observed recently – is a strong
             // indicator that the requested endpoint is no longer supported, therefore we try v2
             // first.
 
-            String primaryUri = this.uri; // v2
+            String primaryUri = this.uri; // v3
             try {
                 container.connectToServer(this, config, URI.create(primaryUri));
                 log.info("WS", "Connected to WebSocket endpoint {}", primaryUri);
             } catch (Exception primaryEx) {
-                log.warn("WS", "Connection to {} failed ({}). Trying legacy /v1/ endpoint…",
+                log.warn("WS", "Connection to {} failed ({}). Trying legacy /v2/ endpoint…",
                     primaryUri,
                     primaryEx.getMessage());
 

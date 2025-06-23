@@ -91,7 +91,7 @@ public class JoinGameComponent extends VBox {
         String chosenColor = "#0000FF"; // TODO: replace by colour picker in UI
 
         Disposable dis = gameMembersService.createGameMember(game._id(), false, password,
-                chosenColor)
+                chosenColor, false)
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(this::handleJoinGameSuccess, this::handleJoinGameError);
         subscriber.subscribe(dis);

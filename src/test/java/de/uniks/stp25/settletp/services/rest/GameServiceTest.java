@@ -95,7 +95,7 @@ class GameServiceTest {
 
         when(repo.updateGame(eq(id), any(UpdateGameDto.class))).thenReturn(Observable.just(game));
 
-        Game result = service.updateGame(id, name, owner, pw, false).blockingFirst();
+        Game result = service.updateGame(id, name, owner, pw, false, null).blockingFirst();
         assertEquals(game, result);
 
         verify(repo).updateGame(eq(id),
@@ -107,7 +107,7 @@ class GameServiceTest {
     void updateGame_error() {
         when(repo.updateGame(anyString(), any(UpdateGameDto.class)))
             .thenReturn(Observable.error(new RuntimeException("fail")));
-        service.updateGame("id", "n", "o", "pw", false).test().assertError(RuntimeException.class);
+        service.updateGame("id", "n", "o", "pw", false, null).test().assertError(RuntimeException.class);
     }
 
     @Test

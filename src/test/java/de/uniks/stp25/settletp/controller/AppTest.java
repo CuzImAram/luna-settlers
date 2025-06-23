@@ -1,20 +1,24 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-import java.lang.reflect.Field;
-import java.util.List;
-import javafx.application.Platform;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
+import java.lang.reflect.*;
+import java.util.*;
+import java.util.Map;
+import java.util.concurrent.*;
+import javafx.application.*;
+import org.junit.jupiter.api.*;
+import org.mockito.*;
+import org.testfx.util.*;
 
 /**
  * Integration-ähnlicher Smoke-Test, der den wichtigsten Pfad der Anwendung nachzeichnet: 1.
@@ -42,17 +46,17 @@ public class AppTest extends InGameControllerTest {
         var gameService = testComponent.gamesService();
         var gamesRepo = testComponent.gamesRepository();
         // Mock createGame so that it returns TEST_GAME
-        de.uniks.stp25.settletp.model.Game TEST_GAME = new de.uniks.stp25.settletp.model.Game(
-            "0", "0", "game_created", "TEST_GAME", createdUser._id(), 0, false);
+        Game TEST_GAME = new Game(
+            "0", "0", "game_created", "TEST_GAME", createdUser._id(), 0, false, Map.of());
         Mockito.doReturn(Observable.just(TEST_GAME))
-            .when(gamesRepo).createGame(Mockito.any());
+            .when(gamesRepo).createGame(any());
 
         var createdGame = gameService.createGame("TEST_GAME", null).blockingFirst();
         assertEquals(TEST_GAME._id(), createdGame._id());
 
         // InGameController soll nun mit dem neuen Spiel arbeiten.
         Platform.runLater(() -> inGameController.game = createdGame);
-        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        waitForFxEvents();
 
         // Da der ActiveGameCache bereits initialisiert wurde, setzen wir wenigstens Spieler und
         // eine minimalistische Map, damit das Board als „ready“ gilt.
@@ -62,17 +66,19 @@ public class AppTest extends InGameControllerTest {
                 List.of(TestConstants.PLAYER, TestConstants.PLAYER_2));
 
             // Game-State mit initialem ExpectedMove (founding-roll)
-            de.uniks.stp25.settletp.model.State state = new de.uniks.stp25.settletp.model.State(
+            State state = new State(
                 "0", createdGame._id(),
-                List.of(new ExpectedMove("founding-roll", List.of(OWN_USER._id())))
+                List.of(new ExpectedMove("founding-roll", List.of(OWN_USER._id()))),
+                new Point3D(0, 0, 0), null
             );
             inGameController.activeGameCache.getState().set(state);
 
             // Einfaches 1-Hex-Map-Dummy
             var dummyMap = new de.uniks.stp25.settletp.model.Map(
                 createdGame._id(),
-                List.of(new de.uniks.stp25.settletp.model.Tile(0, 0, 0,
-                    de.uniks.stp25.settletp.model.enums.TileType.DESERT, 0))
+                List.of(new Tile(0, 0, 0,
+                    TileType.DESERT, 0)),
+                List.of()
             );
             inGameController.activeGameCache.getMap().set(dummyMap);
 
@@ -86,7 +92,7 @@ public class AppTest extends InGameControllerTest {
                 throw new RuntimeException(e);
             }
         });
-        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        waitForFxEvents();
     }
 
     @Test
@@ -121,14 +127,15 @@ public class AppTest extends InGameControllerTest {
                 // Aktualisiere auch die State-Property, da ActiveGameService.getGameStateLabel()
                 // darauf zugreift.
                 inGameController.activeGameCache.getState().set(
-                    new de.uniks.stp25.settletp.model.State(
+                    new State(
                         "0",
                         inGameController.game._id(),
-                        List.of(new ExpectedMove(action, List.of(OWN_USER._id())))
+                        List.of(new ExpectedMove(action, List.of(OWN_USER._id()))),
+                        new Point3D(0, 0, 0), null
                     )
                 );
             });
-            org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+            waitForFxEvents();
 
             // kurze Plausibilitätsprüfung: Bei Settlement-Actions sollte der Settlement-Preview
             // zumindest einmal aktiviert werden – wir prüfen hier nur, dass der Flag irgendwann
@@ -138,7 +145,7 @@ public class AppTest extends InGameControllerTest {
         }
 
         // Kurze Wartezeit, damit der PauseTransition (4 s) ablaufen kann.
-        org.testfx.util.WaitForAsyncUtils.sleep(5, java.util.concurrent.TimeUnit.SECONDS);
+        WaitForAsyncUtils.sleep(5, TimeUnit.SECONDS);
 
         // Nach Abschluss sollte der letzte Label-Text „Building…“ enthalten.
         assertTrue(inGameController.turnLabel.getText().contains("Building"));
@@ -155,21 +162,21 @@ public class AppTest extends InGameControllerTest {
         // inject spy back if others hold reference
         inGameController.activeGameService.pioneersService = pioneersServiceSpy;
         Mockito.lenient()
-            .when(pioneersServiceSpy.move(Mockito.any(), Mockito.any(), Mockito.any()))
+            .when(pioneersServiceSpy.move(any(), any(), any(), any(), any(), any()))
             .thenAnswer(inv -> {
                 // Rückgabe eines Dummy-Move, wichtige Werte übernommen
-                de.uniks.stp25.settletp.model.dto.CreateBuildingDto dto =
+                CreateBuildingDto dto =
                     inv.getArgument(2);
-                return Observable.just(new de.uniks.stp25.settletp.model.Move(
+                return Observable.just(new Move(
                     "m" + System.nanoTime(), "0", inGameController.game._id(), OWN_USER._id(),
-                    "build", 0, ""));
+                    "build", 0, "", null, null, null));
             });
 
         // --- Straße bauen ---
         // Hilfsmethode für FX-Thread-Sicherheit
         java.util.function.Consumer<Runnable> runFx = run -> {
             Platform.runLater(run);
-            org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+            waitForFxEvents();
         };
 
         de.uniks.stp25.settletp.model.dto.CreateBuildingDto roadDto =
@@ -186,7 +193,7 @@ public class AppTest extends InGameControllerTest {
             "games." + inGameController.game._id() + ".buildings." + ROAD_BUILDING._id() + ".created",
             ROAD_BUILDING));
 
-        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        waitForFxEvents();
 
         // --- Weitere Siedlung ---
         de.uniks.stp25.settletp.model.dto.CreateBuildingDto settlementDto =
@@ -201,7 +208,7 @@ public class AppTest extends InGameControllerTest {
         buildingSubject.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
             "games." + inGameController.game._id() + ".buildings." + SETTLEMENT_NEW._id() + ".created",
             SETTLEMENT_NEW));
-        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        waitForFxEvents();
 
         // --- Upgrade zur Stadt ---
         // Upgrade Settlement -> City via createBuilding + WS update
@@ -218,7 +225,7 @@ public class AppTest extends InGameControllerTest {
             "games." + inGameController.game._id() + ".buildings." + CITY_BUILDING._id() + ".updated",
             CITY_BUILDING));
 
-        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        waitForFxEvents();
 
         // ------ Verifikationen ------
         assertTrue(inGameController.activeGameCache.getBuildings().stream()
@@ -227,6 +234,6 @@ public class AppTest extends InGameControllerTest {
             .anyMatch(b -> b.type() == de.uniks.stp25.settletp.model.enums.BuildingEnum.ROAD));
 
         // createBuilding sollte dreimal aufgerufen worden sein (ROAD, SETTLEMENT, CITY-Upgrade)
-        Mockito.verify(agsSpy, Mockito.atLeast(3)).createBuilding(Mockito.eq("build"), Mockito.any());
+        Mockito.verify(agsSpy, Mockito.atLeast(3)).createBuilding(Mockito.eq("build"), any());
     }
 }

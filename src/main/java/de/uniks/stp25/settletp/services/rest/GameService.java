@@ -3,9 +3,10 @@ package de.uniks.stp25.settletp.services.rest;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.dto.CreateGameDto;
 import de.uniks.stp25.settletp.model.dto.UpdateGameDto;
+import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import io.reactivex.rxjava3.core.Observable;
-import java.util.List;
+import java.util.*;
 import javax.inject.Inject;
 
 /**
@@ -57,9 +58,9 @@ public class GameService {
      * @return An Observable emitting the updated Game object.
      */
     public Observable<Game> updateGame(String gameID, String name, String owner,
-        String gamePassword, boolean started) {
+        String gamePassword, boolean started, Map<GameSettings, Integer> settings) {
         return this.gamesRepository.updateGame(gameID,
-            new UpdateGameDto(name, owner, gamePassword, started));
+            new UpdateGameDto(name, owner, gamePassword, started, settings));
     }
 
     /**
@@ -73,6 +74,6 @@ public class GameService {
     }
 
     public Observable<Game> updateStartingFlag(String gameId, Boolean started) {
-        return this.updateGame(gameId, null, null, null, started);
+        return this.updateGame(gameId, null, null, null, started, null);
     }
 }

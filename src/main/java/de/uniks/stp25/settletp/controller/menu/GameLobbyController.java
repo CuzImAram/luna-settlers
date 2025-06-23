@@ -358,7 +358,7 @@ public class GameLobbyController extends SimpleController {
                                 gameMembersService.updateGameMember(
                                         newVal._id(),
                                         currentUserId,
-                                        new UpdateMemberDto(true, usedColor)
+                                        new UpdateMemberDto(true, usedColor, null)
                                     )
                                     .subscribe(
                                         updated -> {/* noop – wird per WebSocket-Event aktualisiert */},
@@ -424,7 +424,7 @@ public class GameLobbyController extends SimpleController {
                 subscriber.subscribe(
                     gameService
                         .updateGame(
-                            game._id(), null, null, null, true)
+                            game._id(), null, null, null, true, null)
                         .observeOn(fx_Scheduler)
                         .subscribe(
                             g -> log.info(
@@ -481,7 +481,7 @@ public class GameLobbyController extends SimpleController {
                 app.show("/login/mainLobby");
 
                 disposables.subscribe(
-                    gameService.updateGame(gameId, null, newOwnerId, null, game.started())
+                    gameService.updateGame(gameId, null, newOwnerId, null, game.started(), null)
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
                         .subscribe(
                             x -> log.info("GameLobby", "Host left – ownership transferred"),
@@ -523,7 +523,7 @@ public class GameLobbyController extends SimpleController {
             boolean isReady = ownMember.ready();
 
             // rest call to update player color
-            UpdateMemberDto update = new UpdateMemberDto(isReady, this.color);
+            UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
             disposables.subscribe(
                 gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(), update)
                     .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
@@ -619,7 +619,7 @@ public class GameLobbyController extends SimpleController {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(
                         gameCache.get()._id(), ownMember.userId(),
-                        new UpdateMemberDto(newReady, this.color)
+                        new UpdateMemberDto(newReady, this.color, null)
                     )
                     .observeOn(FulibFxApp.FX_SCHEDULER)
                     .subscribe(

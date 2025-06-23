@@ -54,7 +54,8 @@ public class TestConstants {
         "GAME_1",
         OWN_USER._id(),
         0,
-        false
+        false,
+        Map.of()
     );
 
     public static final Game GAME_1_started = new Game(
@@ -64,7 +65,8 @@ public class TestConstants {
         "GAME_1",
         OWN_USER._id(),
         0,
-        true
+        true,
+        Map.of()
     );
 
     public static final Game GAME_2 = new Game(
@@ -74,7 +76,8 @@ public class TestConstants {
         "GAME_2",
         OWN_USER._id(),
         0,
-        true
+        true,
+        Map.of()
     );
 
     public static final Game GAME_3 = new Game(
@@ -84,7 +87,8 @@ public class TestConstants {
         "GAME_1",
         OWN_USER._id(),
         0,
-        false
+        false,
+        Map.of()
     );
 
     public static final Member GAME_1_MEMBER_1 = new Member(
@@ -93,7 +97,8 @@ public class TestConstants {
         GAME_1._id(),
         OWN_USER._id(),
         false,
-        "#FF0000"
+        "#FF0000",
+        false
     );
 
     public static final Member GAME_1_MEMBER_2 = new Member(
@@ -102,15 +107,16 @@ public class TestConstants {
         GAME_1._id(),
         USER_2._id(),
         false,
-        "#FF0000"
+        "#FF0000",
+        false
     );
 
-    public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", 3, Map.of(
-        Resources.GRAIN, 1, Resources.BRICK, 2), Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10));
-    public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
-        Resources.GRAIN, 3, Resources.BRICK, 1), null);
-    public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
-        Resources.GRAIN, 4, Resources.BRICK, 2), null);
+    public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", true, 3, Map.of(
+        Resources.GRAIN, 1, Resources.BRICK, 2), Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10), 1, 1, null);
+    public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", true, 5, Map.of(
+        Resources.GRAIN, 3, Resources.BRICK, 1), null, 1, 1, null);
+    public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", true, 5, Map.of(
+        Resources.GRAIN, 4, Resources.BRICK, 2), null, 1, 1, null);
 
     public static final Friend PENDING = new Friend(
         "0", "0", "fid1",

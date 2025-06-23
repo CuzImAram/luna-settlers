@@ -17,7 +17,7 @@ public class EventLogComponentTest extends InGameControllerTest {
 
     @Test
     public void updateEventLogTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "roll", 6, null)));
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "roll", 6, null, null, null, null)));
         waitForFxEvents();
 
         double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
