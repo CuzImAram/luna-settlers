@@ -1170,7 +1170,7 @@ public class HudComponent extends HBox {
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
                 BuildingEnum.ROAD)) {
-                inGameController.activateRoadPreview(roadPredicate, "build");
+                inGameController.boardService.activateRoadPreview(roadPredicate, "build");
             }
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
@@ -1206,27 +1206,27 @@ public class HudComponent extends HBox {
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getOutpostResourcesCache(),
                 BuildingEnum.SETTLEMENT)) {
-                inGameController.activateSettlementPreview(settlementPredicate, "build");
+                inGameController.boardService.activateSettlementPreview(settlementPredicate, "build");
             }
         } else if (selectedStructureImage == structureStarbaseImage) {
             if (hasEnoughResourcesAndBuildings(activeGameCache.getStarbaseResourcesCache(),
                 BuildingEnum.CITY)) {
                 log.info("HUD", "Enabling Starbase preview.");
-                inGameController.activateCityPreview();
+                inGameController.boardService.activateCityPreview();
             }
         }
 
         // Ensure that a previously active city preview is disabled when the
         // starbase icon is no longer selected.
         if (selectedStructureImage != structureStarbaseImage) {
-            inGameController.deactivateCityPreview();
+            inGameController.boardService.deactivateCityPreview();
         }
     }
 
     private void deactivateAllPreviews() {
-        inGameController.deactivateRoadPreview();
-        inGameController.deactivateSettlementPreview();
-        inGameController.deactivateCityPreview();
+        inGameController.boardService.deactivateRoadPreview();
+        inGameController.boardService.deactivateSettlementPreview();
+        inGameController.boardService.deactivateCityPreview();
     }
 
     /**
