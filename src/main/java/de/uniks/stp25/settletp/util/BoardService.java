@@ -111,6 +111,12 @@ public class BoardService {
 
     private List<Tile> tiles;
 
+    public void renderHarborCorners() {
+        activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
+            this.activateCityPreview();
+        }));
+    }
+
 
     public void initialize(Game game, Pane boardPane) {
         this.game = game;
@@ -656,11 +662,11 @@ public class BoardService {
 
     /**
      * Returns the canonical key for a vertex (building) so it matches the representation used in
-     * {@link HexGridUtil.VertexKey}. A single physical vertex can be
-     * referenced by six different API side values (0,2,4,6,8,10).  The board topology list uses
-     * only sides 0 and 6 to describe vertices uniquely.  This helper therefore remaps the incoming
-     * coordinate (x,y,z,side) to the equivalent canonical tuple where {@code side ∈ {0,6}} and the
-     * {@code (x,y,z)} cube coordinate refers to the hex that owns that canonical side.
+     * {@link HexGridUtil.VertexKey}. A single physical vertex can be referenced by six different
+     * API side values (0,2,4,6,8,10).  The board topology list uses only sides 0 and 6 to describe
+     * vertices uniquely.  This helper therefore remaps the incoming coordinate (x,y,z,side) to the
+     * equivalent canonical tuple where {@code side ∈ {0,6}} and the {@code (x,y,z)} cube coordinate
+     * refers to the hex that owns that canonical side.
      */
     private static String canonicalVertexKey(Building b) {
         if (b == null) {
@@ -1050,7 +1056,6 @@ public class BoardService {
     }
 
 
-
     public void updateHexSizeBinding() {
         if (geometryService == null) {
             return;
@@ -1075,7 +1080,6 @@ public class BoardService {
         }
         // Renderer entfällt – Komponenten werden über ObservableLists erzeugt.
         updateTileComponents();
-
 
         // Road-Komponenten werden bereits global erzeugt, benötigen nur Relayout in
         // updateAllPositions (wird indirekt durch updateTileComponents aufgerufen).
@@ -1125,13 +1129,12 @@ public class BoardService {
      * road or its interactive hit-box on the board.
      * <p>
      * The calculation is intentionally kept straight-forward and relies exclusively on
-     * HexGridUtil’s canonical helpers: •
-     * {@link HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
+     * HexGridUtil’s canonical helpers: • {@link HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
      * determine the unique edge of <em>this</em> tile that the REST-API side value refers to (no
      * manual coordinate manipulation required). •
-     * {@link HexGridUtil#roadCenter(javafx.geometry.Point2D, double,
-     * int, double)} and {@link HexGridUtil#roadOrientationDeg(int)} to
-     * obtain the exact pixel position and rotation of that edge.
+     * {@link HexGridUtil#roadCenter(javafx.geometry.Point2D, double, int, double)} and
+     * {@link HexGridUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
+     * of that edge.
      * <p>
      * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
      * earlier edge-sharing heuristic.  Since the canonical {@code deduceEdgeIndex} already handles
@@ -1206,9 +1209,8 @@ public class BoardService {
      * Activates the road preview on every edge placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the controller falls back to
      * the internal validation using
-     * {@link ActiveGameService#validateRoadPlacement(int, int,
-     * int, int, BuildingEnum)}. The {@code action} string is
-     * forwarded to the backend when the player actually places the road.
+     * {@link ActiveGameService#validateRoadPlacement(int, int, int, int, BuildingEnum)}. The
+     * {@code action} string is forwarded to the backend when the player actually places the road.
      *
      * @param placementPredicate Optional predicate that receives the int[4] cube coordinate (x, y,
      *                           z, side) of a road and returns {@code true} if the preview should
@@ -1547,11 +1549,10 @@ public class BoardService {
     /**
      * Activates the settlement preview on every vertex placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic
-     * ({@link ActiveGameService#validateSettlementPlacement(int,
-     * int, int, int, boolean)}) is used instead – thereby preserving the existing behaviour.  The
-     * {@code action} string is forwarded to
-     * {@link ActiveGameService#createBuilding(String,
-     * CreateBuildingDto)} once the user confirms the placement.
+     * ({@link ActiveGameService#validateSettlementPlacement(int, int, int, int, boolean)}) is used
+     * instead – thereby preserving the existing behaviour.  The {@code action} string is forwarded
+     * to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the user confirms
+     * the placement.
      * <p>
      * The original no-argument variant of this method is kept for backwards compatibility and
      * delegates to this overload with {@code null} arguments.

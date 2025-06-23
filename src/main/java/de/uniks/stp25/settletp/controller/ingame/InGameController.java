@@ -377,7 +377,9 @@ public class InGameController extends SimpleController {
         dispose();
         activeGameService.removeDispatcher(this);
         hudComponent.destroy();
-        playerComponent.destroy();
+        if (playerComponent != null) {
+            playerComponent.destroy();
+        }
         timeDiceComponent.destroy();
 
         log.info("InGameController", "Destroyed");
