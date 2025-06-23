@@ -9,6 +9,7 @@ import de.uniks.stp25.settletp.controller.ingame.*;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.util.*;
 import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
 import java.lang.reflect.*;
@@ -101,8 +102,8 @@ public class AppTest extends InGameControllerTest {
         inGameController.activeGameService = agsSpy;
 
         // Helfer zum Zugriff auf die privaten Preview-Flags
-        Field roadPreview = InGameController.class.getDeclaredField("roadPreviewActive");
-        Field settlementPreview = InGameController.class.getDeclaredField(
+        Field roadPreview = BoardService.class.getDeclaredField("roadPreviewActive");
+        Field settlementPreview = BoardService.class.getDeclaredField(
             "settlementPreviewActive");
         roadPreview.setAccessible(true);
         settlementPreview.setAccessible(true);
