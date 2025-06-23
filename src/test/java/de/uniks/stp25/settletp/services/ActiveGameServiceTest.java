@@ -52,11 +52,11 @@ public class ActiveGameServiceTest {
     @Test
     void testCreateBuilding() {
         final CreateBuildingDto cb = new CreateBuildingDto(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-        when(ags.pioneersService.move(any(), any(), any(), any(), any(), any())).thenReturn(Observable.just(new Move("1", "0", GAME_2._id(), OWN_USER._id(), "", 0, "", null, null, null)));
+        when(ags.pioneersService.build(any(), any(), any())).thenReturn(Observable.just(new Move("1", "0", GAME_2._id(), OWN_USER._id(), "", 0, "", null, null, null)));
 
         ags.createBuilding("", cb);
         // check that building creation is forwarded to server
-        verify(ags.pioneersService).move(any(), any(), eq(cb), any(), any(), any());
+        verify(ags.pioneersService).build(any(), any(), eq(cb));
     }
 
 
