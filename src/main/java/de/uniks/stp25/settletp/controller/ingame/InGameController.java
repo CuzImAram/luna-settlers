@@ -123,19 +123,25 @@ public class InGameController extends SimpleController {
     }
 
 
+    private final MapChangeListener<String, User> userChangeListener = change -> {
+        if (playersList != null) {
+            Platform.runLater(playersList::refresh);
+        }
+    };
+    private final ListChangeListener<Move> moveAddedListener = e -> {
+        if (e.next() && e.wasAdded()) {
+            scrollToBottom(eventLogListView);
+            log.info("IGC", "test scroll");
+        }
+    };
+
     @OnInit
     public void init() {
         app.stage().setMaximized(true);
         app.stage().setFullScreen(true);
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
-        activeGameCache.getUsers().addListener(
-            (MapChangeListener<String, User>) change -> {
-                if (playersList != null) {
-                    Platform.runLater(playersList::refresh);
-                }
-            }
-        );
+        activeGameCache.getUsers().addListener(userChangeListener);
         // TODO: Add players to set
         players = activeGameCache.getPlayers();
     }
@@ -148,6 +154,62 @@ public class InGameController extends SimpleController {
         boardService.setupBoardRendering();
     }
 
+    @OnRender(1)
+    public void renderEventLog() {
+        configureListView(app, eventLogListView, activeGameCache.getMoves(),
+            move -> app.initAndRender(eventMessageComponentProvider.get(),
+                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+        );
+        activeGameCache.getMoves().addListener(moveAddedListener);
+    }
+
+    @OnRender(1)
+    public void renderTimeDice() {
+        timeDiceComponent = timeDiceComponentProvider.get();
+        app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
+    }
+
+
+    @OnRender(1)
+    public void renderPlayerList() {
+        // Nur rendern, wenn alle User-Daten für die Spieler geladen sind
+        if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
+            log.info(
+                "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
+                activeGameCache.getUsers().size(), players.size()
+            );
+            return;
+        }
+        configureListView(
+            app,
+            playersList,
+            players.filtered(
+                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+            player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                if (user == null) {
+                    log.warn("InGameController", "User for player {} is null, skipping render.",
+                        player.userId());
+                    // fill with placeholder User until actual user is loaded
+                    user = new User(player.userId(), "", "online", "", "", null);
+                }
+                playerComponent = playerComponentProvider.get();
+                return app.initAndRender(
+                    playerComponent,
+                    Map.of(
+                        "player", player,
+                        "user", user
+                    )
+                );
+            },
+            Comparator.comparing(player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                String name = user != null ? user.name() : null;
+                return name != null ? name : "";
+            })
+        );
+    }
+
     @OnRender(3)
     public void renderHud() {
         hudComponent = hudComponentProvider.get();
@@ -157,16 +219,7 @@ public class InGameController extends SimpleController {
             "inGameController", this
         ));
     }
-
-
-
-    @OnRender(1)
-    public void renderTimeDice() {
-        timeDiceComponent = timeDiceComponentProvider.get();
-        app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
-    }
-
-
+    
     // ______ Event and Turn handler ________
     @OnEvent("founding-roll")
     private void handleFoundingRoll(Map<String, Object> event1) {
@@ -221,6 +274,46 @@ public class InGameController extends SimpleController {
         }
     }
 
+    private void pauseForDiceResult(Map<String, String> newState) {
+        double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+        pause.setOnFinished(event -> {
+            log.info("Ingame", "Pause done, setting build text");
+            setBuildText(newState.get("name"));
+        });
+        pause.play();
+    }
+
+    private void setFoundingSettlement1Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
+            + "Founding First Outpost");
+    }
+
+    private void setFoundingRoad1Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
+            + "Founding First Hyperlane");
+    }
+
+    private void setFoundingSettlement2Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
+            + "Founding Second Outpost");
+    }
+
+    private void setFoundingRoad2Text(String name) {
+        turnLabel.setText(name + "'s Turn: "
+            + "Founding Second Hyperlane");
+    }
+
+    private void setRollText(String name) {
+        turnLabel.setText(
+            name + "'s Turn: " + "Rolling...");
+    }
+
+    private void setBuildText(String name) {
+        turnLabel.setText(
+            name + "'s Turn: " + "Building...");
+    }
+
     @OnEvent("change-label")
     public void changeLabel(Map<String, Object> event) {
         Map<String, String> newState = (Map<String, String>) event.get(
@@ -269,107 +362,11 @@ public class InGameController extends SimpleController {
     }
 
 
-    private void pauseForDiceResult(Map<String, String> newState) {
-        double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
-        PauseTransition pause = new PauseTransition(Duration.millis(delay));
-        pause.setOnFinished(event -> {
-            log.info("Ingame", "Pause done, setting build text");
-            setBuildText(newState.get("name"));
-        });
-        pause.play();
-    }
-
-    private void setFoundingSettlement1Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding First Outpost");
-    }
-
-    private void setFoundingRoad1Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding First Hyperlane");
-    }
-
-    private void setFoundingSettlement2Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding Second Outpost");
-    }
-
-    private void setFoundingRoad2Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding Second Hyperlane");
-    }
-
-    private void setRollText(String name) {
-        turnLabel.setText(
-            name + "'s Turn: " + "Rolling...");
-    }
-
-    private void setBuildText(String name) {
-        turnLabel.setText(
-            name + "'s Turn: " + "Building...");
-    }
-
-
-    @OnRender(1)
-    public void renderPlayerList() {
-        // Nur rendern, wenn alle User-Daten für die Spieler geladen sind
-        if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
-            log.info(
-                "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
-                activeGameCache.getUsers().size(), players.size()
-            );
-            return;
-        }
-        configureListView(
-            app,
-            playersList,
-            players.filtered(
-                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
-            player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                if (user == null) {
-                    log.warn("InGameController", "User for player {} is null, skipping render.",
-                        player.userId());
-                    // fill with placeholder User until actual user is loaded
-                    user = new User(player.userId(), "", "online", "", "", null);
-                }
-                playerComponent = playerComponentProvider.get();
-                return app.initAndRender(
-                    playerComponent,
-                    Map.of(
-                        "player", player,
-                        "user", user
-                    )
-                );
-            },
-            Comparator.comparing(player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                String name = user != null ? user.name() : null;
-                return name != null ? name : "";
-            })
-        );
-    }
-
-    private final ListChangeListener<Move> moveAddedListener = e -> {
-        if (e.next() && e.wasAdded()) {
-            scrollToBottom(eventLogListView);
-            log.info("IGC", "test scroll");
-        }
-    };
-
-    @OnRender(1)
-    public void renderEventLog() {
-        configureListView(app, eventLogListView, activeGameCache.getMoves(),
-            move -> app.initAndRender(eventMessageComponentProvider.get(),
-                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
-        );
-        activeGameCache.getMoves().addListener(moveAddedListener);
-    }
-
     @OnDestroy
     public void destroy() {
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
+        activeGameCache.getUsers().removeListener(userChangeListener);
         boardService.clean();
 
         activeGameCache.clean();
