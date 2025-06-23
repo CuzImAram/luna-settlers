@@ -1,13 +1,12 @@
 package de.uniks.stp25.settletp.services.rest;
 
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.dto.CreateGameDto;
-import de.uniks.stp25.settletp.model.dto.UpdateGameDto;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.network.repositories.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.*;
-import javax.inject.Inject;
+import javax.inject.*;
 
 /**
  * The GameService class is responsible for handling game-related operations. It interacts with the
@@ -58,7 +57,7 @@ public class GameService {
      * @return An Observable emitting the updated Game object.
      */
     public Observable<Game> updateGame(String gameID, String name, String owner,
-        String gamePassword, boolean started, Map<GameSettings, Integer> settings) {
+        String gamePassword, boolean started, GameSettings settings) {
         return this.gamesRepository.updateGame(gameID,
             new UpdateGameDto(name, owner, gamePassword, started, settings));
     }

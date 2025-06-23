@@ -37,7 +37,7 @@ public class TestGamesRepository implements GamesRepository {
         if (updateGameDto.owner() != null) {
             return success(
                 new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), GAME_1.name(),
-                    updateGameDto.owner(), 0, false, Map.of()));
+                    updateGameDto.owner(), 0, false, null));
         }
         return success(GAME_1);
     }
