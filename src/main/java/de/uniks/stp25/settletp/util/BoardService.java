@@ -112,6 +112,83 @@ public class BoardService {
     private List<Tile> tiles;
 
 
+    public void initialize(Game game, Pane boardPane) {
+        this.game = game;
+        this.boardPane = boardPane;
+        // ----------------------------------------------------------------------
+        // Static board canvas (hex tiles + number chips)
+        // ----------------------------------------------------------------------
+        if (USE_CANVAS_TILES) {
+            boardCanvas = new Canvas();
+            // Keep canvas at the back so dynamic nodes render on top
+            boardPane.getChildren().addFirst(boardCanvas);
+
+            // Bind canvas size so it always matches boardPane
+            boardCanvas.widthProperty().bind(boardPane.widthProperty());
+            boardCanvas.heightProperty().bind(boardPane.heightProperty());
+        }
+
+        // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
+        // und @Inject-Injektionen erfolgt sind.
+        if (activeGameCache != null) {
+            roads = new FilteredList<>(activeGameCache.getBuildings(),
+                b -> b.type() == BuildingEnum.ROAD);
+            vertices = new FilteredList<>(activeGameCache.getBuildings(),
+                b -> b.type() != BuildingEnum.ROAD);
+
+            // No additional per-Building listeners required – global component maps handle
+            // appearance updates automatically via ActiveGameCache observers.
+
+            // Tiles
+
+            if (tileChangeListener == null) {
+                tileChangeListener = c -> updateTileComponents();
+                activeGameCache.getTiles().addListener(tileChangeListener);
+            }
+
+            // Initial components: tiles manual
+            updateTileComponents();
+
+            // ---------------------------------------------------------------
+            // Board topology readiness handling
+            // ---------------------------------------------------------------
+            // Instead of listening to the individual topology lists we now wait for the aggregated
+            // boardReady flag so both vertices *and* roads are guaranteed to be present before we
+            // create any hit-box components.
+
+            if (boardReadyListener == null) {
+                boardReadyListener = (obs, wasReady, isReady) -> {
+                    if (!wasReady && isReady) {
+                        createGlobalRoadComponents();
+                        createGlobalVertexComponents();
+
+                        // If the user has already requested a settlement placement while the board
+                        // was still loading we activate the preview now so the request is not lost.
+                        if (settlementPreviewPending) {
+                            settlementPreviewPending = false;
+                            activateSettlementPreview();
+                        }
+                    }
+                };
+                activeGameCache.boardReadyProperty().addListener(boardReadyListener);
+            }
+
+            // Trigger once immediately in case the topology has already finished initialising
+            if (activeGameCache.isBoardReady()) {
+                createGlobalRoadComponents();
+                createGlobalVertexComponents();
+                if (settlementPreviewPending) {
+                    settlementPreviewPending = false;
+                    activateSettlementPreview();
+                }
+            }
+        }
+
+        // update when pane resized
+        ChangeListener<Number> paneSizeListener = (obs, o, n) -> updateAllPositions();
+        boardPane.widthProperty().addListener(paneSizeListener);
+        boardPane.heightProperty().addListener(paneSizeListener);
+    }
 
     public void setupBoardRendering() {
         if (boardRenderingSetupDone) {
@@ -631,84 +708,6 @@ public class BoardService {
                 // Fallback – should not occur but keeps behaviour stable if server sends odd side
                 return String.format("%d,%d,%d|%d", x, y, z, side);
         }
-    }
-
-    public void initialize(Game game, Pane boardPane) {
-        this.game = game;
-        this.boardPane = boardPane;
-        // ----------------------------------------------------------------------
-        // Static board canvas (hex tiles + number chips)
-        // ----------------------------------------------------------------------
-        if (USE_CANVAS_TILES) {
-            boardCanvas = new Canvas();
-            // Keep canvas at the back so dynamic nodes render on top
-            boardPane.getChildren().addFirst(boardCanvas);
-
-            // Bind canvas size so it always matches boardPane
-            boardCanvas.widthProperty().bind(boardPane.widthProperty());
-            boardCanvas.heightProperty().bind(boardPane.heightProperty());
-        }
-
-        // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
-        // und @Inject-Injektionen erfolgt sind.
-        if (activeGameCache != null) {
-            roads = new FilteredList<>(activeGameCache.getBuildings(),
-                b -> b.type() == BuildingEnum.ROAD);
-            vertices = new FilteredList<>(activeGameCache.getBuildings(),
-                b -> b.type() != BuildingEnum.ROAD);
-
-            // No additional per-Building listeners required – global component maps handle
-            // appearance updates automatically via ActiveGameCache observers.
-
-            // Tiles
-
-            if (tileChangeListener == null) {
-                tileChangeListener = c -> updateTileComponents();
-                activeGameCache.getTiles().addListener(tileChangeListener);
-            }
-
-            // Initial components: tiles manual
-            updateTileComponents();
-
-            // ---------------------------------------------------------------
-            // Board topology readiness handling
-            // ---------------------------------------------------------------
-            // Instead of listening to the individual topology lists we now wait for the aggregated
-            // boardReady flag so both vertices *and* roads are guaranteed to be present before we
-            // create any hit-box components.
-
-            if (boardReadyListener == null) {
-                boardReadyListener = (obs, wasReady, isReady) -> {
-                    if (!wasReady && isReady) {
-                        createGlobalRoadComponents();
-                        createGlobalVertexComponents();
-
-                        // If the user has already requested a settlement placement while the board
-                        // was still loading we activate the preview now so the request is not lost.
-                        if (settlementPreviewPending) {
-                            settlementPreviewPending = false;
-                            activateSettlementPreview();
-                        }
-                    }
-                };
-                activeGameCache.boardReadyProperty().addListener(boardReadyListener);
-            }
-
-            // Trigger once immediately in case the topology has already finished initialising
-            if (activeGameCache.isBoardReady()) {
-                createGlobalRoadComponents();
-                createGlobalVertexComponents();
-                if (settlementPreviewPending) {
-                    settlementPreviewPending = false;
-                    activateSettlementPreview();
-                }
-            }
-        }
-
-        // update when pane resized
-        ChangeListener<Number> paneSizeListener = (obs, o, n) -> updateAllPositions();
-        boardPane.widthProperty().addListener(paneSizeListener);
-        boardPane.heightProperty().addListener(paneSizeListener);
     }
 
     /* ----------------------------- Tiles -------------------------------------- */

@@ -219,7 +219,7 @@ public class InGameController extends SimpleController {
             "inGameController", this
         ));
     }
-    
+
     // ______ Event and Turn handler ________
     @OnEvent("founding-roll")
     private void handleFoundingRoll(Map<String, Object> event1) {
