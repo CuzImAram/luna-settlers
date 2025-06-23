@@ -221,6 +221,7 @@ public class ActiveGameService {
 
         this.pioneersService.build(
             this.activeGameCache.getGameId(),
+            action,
             building
         ).blockingSubscribe(
             move -> {

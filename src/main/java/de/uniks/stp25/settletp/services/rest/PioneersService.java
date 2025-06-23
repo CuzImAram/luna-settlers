@@ -53,8 +53,9 @@ public class PioneersService {
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
 
-    public Observable<Move> build(String gameId, CreateBuildingDto building) {
-        return this.pioneersRepository.move(gameId, new CreateMoveDto("build", building, null, null, null));
+    // action needed, because founding roll does not use "build"
+    public Observable<Move> build(String gameId, String action, CreateBuildingDto building) {
+        return this.pioneersRepository.move(gameId, new CreateMoveDto(action, building, null, null, null));
     }
 
     public Observable<Move> rob(String gameId, RobDto rob) {
