@@ -381,7 +381,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertTrue(readyBtn.isVisible(), "Ready button should be visible for non-host member");
     }
 
-    @Disabled("Memory")
     @Test
     public void testReadyButton_HiddenForHost() {
         // initialize the members
