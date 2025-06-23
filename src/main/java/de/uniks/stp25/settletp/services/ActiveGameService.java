@@ -219,13 +219,9 @@ public class ActiveGameService {
             log.warn("AGS", "Unable to apply optimistic building update: {}", ex.getMessage());
         }
 
-        this.pioneersService.move(
+        this.pioneersService.build(
             this.activeGameCache.getGameId(),
-            action,
-            building,
-            null,
-            null,
-            null
+            building
         ).blockingSubscribe(
             move -> {
                 log.info("AGS", "Building created successfully");
