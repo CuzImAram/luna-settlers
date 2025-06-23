@@ -19,7 +19,6 @@ import javafx.application.*;
 import javafx.beans.value.*;
 import javafx.collections.*;
 import javafx.collections.transformation.*;
-import javafx.fxml.*;
 import javafx.geometry.*;
 import javafx.scene.canvas.*;
 import javafx.scene.effect.*;
@@ -30,6 +29,7 @@ import javafx.scene.text.*;
 import javafx.util.*;
 import javax.inject.*;
 
+@Singleton
 public class BoardService {
     public static final AppLogger log = AppLogger.of(BoardService.class);
 
@@ -58,7 +58,8 @@ public class BoardService {
     private final java.util.Map<String, RoadComponent> roadComponentsByKey = new java.util.HashMap<>();
     private final java.util.Map<String, BuildingComponent> vertexComponentsByKey = new java.util.HashMap<>();
 
-    private final Pane boardPane;
+    private Pane boardPane;
+    private Game game;
 
     /**
      * Flag enabling the new canvas-based tile rendering. When set to {@code true} the controller no
@@ -91,8 +92,9 @@ public class BoardService {
 
     private ChangeListener<Number> paneSizeListener;
 
-    public BoardService(Pane boardPane) {
-        this.boardPane = boardPane;
+    @Inject
+    public BoardService() {
+
     }
 
     private boolean boardRenderingSetupDone = false;
@@ -111,7 +113,7 @@ public class BoardService {
 
 
 
-    public void setupBoardRendering(Game game) {
+    public void setupBoardRendering() {
         if (boardRenderingSetupDone) {
             return; // prevent duplicate listener registration
         }
@@ -196,6 +198,7 @@ public class BoardService {
             tiles = activeGameCache.getMap().get().tiles();
             renderBoard();
         }
+        System.out.println("finished init");
     }
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)
@@ -630,8 +633,9 @@ public class BoardService {
         }
     }
 
-    @FXML
-    public void initialize() {
+    public void initialize(Game game, Pane boardPane) {
+        this.game = game;
+        this.boardPane = boardPane;
         // ----------------------------------------------------------------------
         // Static board canvas (hex tiles + number chips)
         // ----------------------------------------------------------------------

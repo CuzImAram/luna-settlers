@@ -102,7 +102,7 @@ public class InGameController extends SimpleController {
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
-
+    @Inject
     public BoardService boardService;
 
     /* -------------------- new geometry / binding service -------------------- */
@@ -138,14 +138,14 @@ public class InGameController extends SimpleController {
         );
         // TODO: Add players to set
         players = activeGameCache.getPlayers();
-        boardService = new BoardService(boardPane);
     }
 
     // Ensure boardPane is available (injected) before we register listeners
 
     @OnRender
     public void setupBoard() {
-        boardService.setupBoardRendering(game);
+        boardService.initialize(game, boardPane);
+        boardService.setupBoardRendering();
     }
 
     @OnRender(3)
