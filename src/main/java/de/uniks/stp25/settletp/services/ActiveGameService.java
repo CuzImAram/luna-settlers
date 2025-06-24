@@ -643,11 +643,9 @@ public class ActiveGameService {
         Map<Resources, Integer> resources
     ) {
         subscriber.subscribe(
-            this.pioneersService.move(
+            this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "offer",
-                null,
-                null,
                 resources,
                 partner
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
@@ -682,11 +680,9 @@ public class ActiveGameService {
      */
     public void dropOffer(String partner) {
         subscriber.subscribe(
-            this.pioneersService.move(
+            this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "drop",
-                null,
-                null,
                 null,
                 partner
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
