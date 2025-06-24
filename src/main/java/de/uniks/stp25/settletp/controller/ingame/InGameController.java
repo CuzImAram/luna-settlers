@@ -102,8 +102,10 @@ public class InGameController extends SimpleController {
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
+//    @Inject
+//    public BoardService boardService;
     @Inject
-    public BoardService boardService;
+    public BoardRendererService boardRendererService;
 
     /* -------------------- new geometry / binding service -------------------- */
 
@@ -150,8 +152,12 @@ public class InGameController extends SimpleController {
 
     @OnRender
     public void setupBoard() {
-        boardService.initialize(game, boardPane);
-        boardService.setupBoardRendering();
+//        boardService.initialize(game, boardPane);
+//        boardService.setupBoardRendering();
+        boardRendererService.init(boardPane, game);
+        activeGameCache.getTiles().addListener((ListChangeListener<? super Tile>) c -> {
+            if(c.next() && c.wasAdded()) boardRendererService.populateTiles();
+        });
     }
 
     @OnRender(1)
@@ -226,7 +232,7 @@ public class InGameController extends SimpleController {
         log.info("Event", "Founding roll event received: {}", event1);
         activeGameService.rollDiceForFounding();
     }
-
+    /*
     @OnEvent("founding-settlement-1")
     private void handleFoundingSettlement1(Map<String, Object> event) {
         boardService.currentFoundingAction = "founding-settlement-1";
@@ -273,6 +279,8 @@ public class InGameController extends SimpleController {
             setRollText(state.getOrDefault("name", ""));
         }
     }
+
+     */
 
     private void pauseForDiceResult(Map<String, String> newState) {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
@@ -335,9 +343,9 @@ public class InGameController extends SimpleController {
 
     @OnEvent("not-my-turn")
     private void handleNotMyTurn() {
-        boardService.deactivateRoadPreview();
-        boardService.deactivateSettlementPreview();
-        boardService.deactivateCityPreview();
+//        boardService.deactivateRoadPreview();
+//        boardService.deactivateSettlementPreview();
+//        boardService.deactivateCityPreview();
 
         // Update turn label based on the current game state so the user immediately sees whose
         // turn it is and which action is expected.  This behaviour is also relied upon by unit
@@ -367,7 +375,7 @@ public class InGameController extends SimpleController {
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.getUsers().removeListener(userChangeListener);
-        boardService.clean();
+        //boardService.clean();
 
         activeGameCache.clean();
         activeGameService.clean();

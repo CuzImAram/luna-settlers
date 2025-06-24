@@ -14,7 +14,7 @@ import java.util.Map;
  * The {@code ImagePattern}s are used to texture the hexagon tiles on the board instead of the
  * previous plain colour fill.
  */
-final class TileTextures {
+public final class TileTextures {
 
     /**
      * path inside the resources folder where the tile textures are located
@@ -53,22 +53,33 @@ final class TileTextures {
      * @param height the desired pattern height in user coordinates
      * @return the paint that textures the tile at the given size
      */
-    static Paint forType(TileType type, double width, double height) {
+    public static Paint forType(TileType type, double width, double height) {
         String path = BASE_PATH + type.getAssetFileName();
         Image img = new Image(TileTextures.class.getResourceAsStream(path), 0, 0, true, true);
+
         if (img.isError()) {
             return javafx.scene.paint.Color.GRAY;
         }
+
         double imgW = img.getWidth();
         double imgH = img.getHeight();
+
         if (imgW <= 0 || imgH <= 0) {
             return new ImagePattern(img, 0, 0, 1, 1, true);
         }
-        double scale = Math.max(width / imgW, height / imgH);
+
+        // Calculate scaling factor to fit the image within the shape
+        double scale = Math.min(width / imgW, height / imgH);
+
+        // Scaled dimensions
         double scaledW = imgW * scale;
         double scaledH = imgH * scale;
+
+        // Offset to center the image
         double offsetX = (width - scaledW) / 2;
         double offsetY = (height - scaledH) / 2;
+
+        // Use the ImagePattern with absolute pixel dimensions
         return new ImagePattern(img, offsetX, offsetY, scaledW, scaledH, false);
     }
 
