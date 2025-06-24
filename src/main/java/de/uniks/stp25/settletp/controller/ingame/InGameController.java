@@ -17,7 +17,6 @@ import javafx.application.*;
 import javafx.collections.*;
 import javafx.fxml.*;
 import javafx.scene.control.*;
-import javafx.scene.image.*;
 import javafx.scene.layout.*;
 import javafx.util.*;
 import javax.inject.*;
@@ -37,8 +36,6 @@ public class InGameController extends SimpleController {
     public static final AppLogger log = AppLogger.of(InGameController.class);
 
     @FXML
-    public Button chatButton;
-    @FXML
     public StackPane overlayPane;
     @FXML
     public HBox gameOverlayBox;
@@ -50,31 +47,7 @@ public class InGameController extends SimpleController {
     @FXML
     public ListView<Player> playersList;
     @FXML
-    public HBox hudBarBox;
-    @FXML
-    public ImageView chatIcon;
-    @FXML
-    public CheckBox toggleSoundButton;
-    @FXML
-    public ImageView profileImage;
-    @FXML
     public Label username;
-    @FXML
-    public Label resourceFoodLabel;
-    @FXML
-    public Label resourceBiofiberLabel;
-    @FXML
-    public Label resourceCarbonfiberLabel;
-    @FXML
-    public Label resourceAlloysLabel;
-    @FXML
-    public Label resourceHeliumLabel;
-    @FXML
-    public Label structureHyperlaneLabel;
-    @FXML
-    public Label structureOutpostLabel;
-    @FXML
-    public Label structureStarbaseLabel;
     @FXML
     public Label turnLabel;
     @FXML

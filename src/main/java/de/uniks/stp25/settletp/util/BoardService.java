@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.util;
 
-import static de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.BORDER_WIDTH_PX;
-import static java.lang.Math.max;
+import static de.uniks.stp25.settletp.util.HexGridUtil.*;
+import static java.lang.Math.*;
 
 import de.uniks.stp25.settletp.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
@@ -12,15 +12,14 @@ import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.model.token.*;
 import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.util.HexGridUtil.*;
 import java.io.*;
 import java.util.*;
+import java.util.Map;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import javafx.application.*;
 import javafx.beans.value.*;
 import javafx.collections.*;
-import javafx.collections.transformation.*;
 import javafx.geometry.*;
 import javafx.scene.canvas.*;
 import javafx.scene.effect.*;
@@ -30,6 +29,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.*;
 import javafx.scene.text.*;
 import javafx.scene.transform.*;
+import javafx.stage.*;
 import javax.inject.*;
 
 @Singleton
@@ -53,33 +53,14 @@ public class BoardService {
     @Inject
     public Provider<BuildingComponent> buildingProvider;
 
-    // Observable Sichten auf die Building-Liste – bereit für fxFor im FXML
-    public FilteredList<Building> roads;
-    public FilteredList<Building> vertices;
-
     // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
-    private final java.util.Map<String, RoadComponent> roadComponentsByKey = new java.util.HashMap<>();
-    private final java.util.Map<String, BuildingComponent> vertexComponentsByKey = new java.util.HashMap<>();
+    private final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
+    private final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
 
     private Pane boardPane;
     private Game game;
 
-    /**
-     * Flag enabling the new canvas-based tile rendering. When set to {@code true} the controller no
-     * longer creates individual {@link HexTileComponent} nodes for every tile but instead draws the
-     * complete static board (hexagons + number tokens) onto a single
-     * {@link javafx.scene.canvas.Canvas}. This reduces the total node count drastically which in
-     * turn improves scene-graph and CSS performance.  Dynamic elements (roads, settlements, preview
-     * hitboxes …) remain regular nodes so they stay interactive.
-     */
-    private static final boolean USE_CANVAS_TILES = true;
-
-    private javafx.scene.canvas.Canvas boardCanvas; // created lazily once boardPane is ready
-
-
-    // Temporary road hitboxes (cannot be merged easily because board has >1 representation per
-    // physical edge). These are recreated when road preview is active.
-    private final List<RoadComponent> roadPreviewHitboxes = new ArrayList<>();
+    private Canvas boardCanvas; // created lazily once boardPane is ready
 
     /* -----------------------------------------------------------
      *  Listeners that are attached to ActiveGameCache observables
@@ -106,11 +87,6 @@ public class BoardService {
     private double mouseX, mouseY;
     private double translateX = 0, translateY = 0;
 
-
-    private double lastBoardPaneW = -1;
-    private double lastBoardPaneH = -1;
-
-
     private List<Tile> tiles;
 
     public void renderHarborCorners() {
@@ -126,24 +102,18 @@ public class BoardService {
         // ----------------------------------------------------------------------
         // Static board canvas (hex tiles + number chips)
         // ----------------------------------------------------------------------
-        if (USE_CANVAS_TILES) {
-            boardCanvas = new Canvas();
-            // Keep canvas at the back so dynamic nodes render on top
-            boardPane.getChildren().addFirst(boardCanvas);
+        boardCanvas = new Canvas();
+        // Keep canvas at the back so dynamic nodes render on top
+        boardPane.getChildren().addFirst(boardCanvas);
 
-            // Bind canvas size so it always matches boardPane
-            boardCanvas.widthProperty().bind(boardPane.widthProperty());
-            boardCanvas.heightProperty().bind(boardPane.heightProperty());
-        }
+        // Bind canvas size so it always matches boardPane
+        boardCanvas.widthProperty().bind(boardPane.widthProperty());
+        boardCanvas.heightProperty().bind(boardPane.heightProperty());
+
 
         // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
         // und @Inject-Injektionen erfolgt sind.
         if (activeGameCache != null) {
-            roads = new FilteredList<>(activeGameCache.getBuildings(),
-                b -> b.type() == BuildingEnum.ROAD);
-            vertices = new FilteredList<>(activeGameCache.getBuildings(),
-                b -> b.type() != BuildingEnum.ROAD);
-
             // No additional per-Building listeners required – global component maps handle
             // appearance updates automatically via ActiveGameCache observers.
 
@@ -191,13 +161,22 @@ public class BoardService {
                 }
             }
         }
-
+        // Initialize transforms
         Translate translateTransform = new Translate();
         Scale scaleTransform = new Scale(scale, scale, 0, 0);
 
         boardPane.getTransforms().addAll(translateTransform, scaleTransform);
 
-        // Handle mouse drag for panning
+// Get the screen dimensions
+        Rectangle2D screenBounds = Screen.getPrimary().getBounds();
+        double screenWidth = screenBounds.getWidth();
+        double screenHeight = screenBounds.getHeight();
+
+// Calculate offsets (10% of screen size)
+        double horizontalOffset = 0; //screenWidth * 0.1; // 10% of screen width
+        double verticalOffset = -screenHeight * 0.1; // 10% of screen height
+
+// Handle mouse drag for panning
         boardPane.setOnMousePressed((MouseEvent e) -> {
             mouseX = e.getSceneX();
             mouseY = e.getSceneY();
@@ -206,17 +185,38 @@ public class BoardService {
         boardPane.setOnMouseDragged((MouseEvent e) -> {
             double deltaX = e.getSceneX() - mouseX;
             double deltaY = e.getSceneY() - mouseY;
-            translateX += deltaX;
-            translateY += deltaY;
 
+            // Tentative translation values
+            double tentativeTranslateX = translateX + deltaX;
+            double tentativeTranslateY = translateY + deltaY;
+
+            // Get the scaled dimensions of the board
+            double boardWidth = boardPane.getBoundsInLocal().getWidth() * scale;
+            double boardHeight = boardPane.getBoundsInLocal().getHeight() * scale;
+
+            // Adjust boundaries based on screen dimensions and scaled board dimensions
+            double horizontalMargin = screenWidth * 0.15 * scale; // Scale the margin with the zoom
+            double minX = horizontalOffset - horizontalMargin;
+            double maxX = screenWidth - boardWidth + horizontalOffset + horizontalMargin;
+
+            double verticalMargin = screenHeight * 0.15 * scale; // Scale the margin with the zoom
+            double minY = verticalOffset - verticalMargin;
+            double maxY = screenHeight - boardHeight + verticalOffset + verticalMargin;
+
+            // Clamp translations within boundaries
+            translateX = Math.max(minX, Math.min(maxX, tentativeTranslateX));
+            translateY = Math.max(minY, Math.min(maxY, tentativeTranslateY));
+
+            // Apply the constrained translations
             translateTransform.setX(translateX);
             translateTransform.setY(translateY);
 
+            // Update mouse position for the next drag event
             mouseX = e.getSceneX();
             mouseY = e.getSceneY();
         });
 
-        // Handle scroll for zoom with centering
+// Handle scroll for zoom with centering
         boardPane.setOnScroll((ScrollEvent e) -> {
             if (e.isControlDown()) { // Only zoom when Ctrl is pressed
                 double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
@@ -237,7 +237,6 @@ public class BoardService {
                 e.consume();
             }
         });
-
     }
 
     public void setupBoardRendering() {
@@ -315,7 +314,6 @@ public class BoardService {
             if (hexSize <= 0) {
                 hexSize = 30;
             }
-            double roadWidth = HexTileComponent.strokeWidth(hexSize);
             double roadLen = hexSize;
 
             for (HexGridUtil.RoadKey rk : activeGameCache.getRoadPositions()) {
@@ -339,7 +337,7 @@ public class BoardService {
                     edgeIdx);
 
                 rc.setLength(roadLen);
-                rc.setStrokeThickness(roadWidth);
+                rc.setStrokeThickness(BORDER_WIDTH_PX);
                 rc.setOrientationDeg(orientation);
                 rc.showEmptyHitbox();
 
@@ -393,30 +391,6 @@ public class BoardService {
                     (p.color() == null || p.color().isBlank()) ? "#a0522d" : p.color()));
             } catch (IllegalArgumentException ex) {
                 ownerColors.put(p.userId(), javafx.scene.paint.Color.SIENNA);
-            }
-        }
-
-        // Collect keys of placeholders that already exist so we don't create duplicates.
-        Set<String> existingPlaceholderKeys = new HashSet<>();
-        for (RoadComponent rcExisting : roadPreviewHitboxes) {
-            int[] ud = (int[]) rcExisting.getUserData();
-            if (ud != null && ud.length >= 4) {
-                existingPlaceholderKeys.add(ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3]);
-            }
-        }
-
-        double hexSize = geometryService.hexSizeProperty().get();
-        if (hexSize <= 0) {
-            hexSize = 30;
-        }
-        double roadWidth = HexTileComponent.strokeWidth(hexSize);
-        double roadLen = hexSize;
-
-        // Collect keys of already created placeholder hitboxes so duplicates are avoided.
-        for (RoadComponent rcExisting : roadPreviewHitboxes) {
-            int[] ud = (int[]) rcExisting.getUserData();
-            if (ud != null && ud.length >= 4) {
-                existingPlaceholderKeys.add(ud[0] + "_" + ud[1] + "_" + ud[2] + "_" + ud[3]);
             }
         }
 
@@ -777,16 +751,14 @@ public class BoardService {
         // ------------------------------------------------------------------
         // Canvas based tile rendering
         // ------------------------------------------------------------------
-        if (USE_CANVAS_TILES) {
-            drawTilesOnCanvas(hexSize);
-        }
+        drawTilesOnCanvas(hexSize);
+
 
         // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
         // es gibt daher keine Tile-Komponenten mehr zu positionieren.
 
         // position roads
-        double roadWidth = HexTileComponent.strokeWidth(
-            hexSize);
+        double roadWidth = BORDER_WIDTH_PX;
         roadComponentsByKey.values().forEach(rc -> {
             int[] data = (int[]) rc.getUserData();
             if (data == null || data.length < 4) {
@@ -884,10 +856,6 @@ public class BoardService {
      *  Canvas-based tile drawing
      * ------------------------------------------------------------------ */
 
-    private double lastCanvasHexSize = -1;
-    private double lastCanvasOffsetX = Double.NaN;
-    private double lastCanvasOffsetY = Double.NaN;
-
     // Lazy loaded tile textures
     private static final java.util.Map<TileType, Image> TILE_TEXTURES =
         new java.util.EnumMap<>(TileType.class);
@@ -904,7 +872,7 @@ public class BoardService {
     }
 
     public void drawTilesOnCanvas(double hexSize) {
-        if (!USE_CANVAS_TILES || boardCanvas == null) {
+        if (boardCanvas == null) {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
@@ -913,7 +881,6 @@ public class BoardService {
             drawNumber(t, gc, hexSize);
         });
     }
-
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexGridUtil.axialToPixel(
@@ -1886,12 +1853,6 @@ public class BoardService {
 
         // Ensure all dynamically instantiated board elements release their listeners
         roadComponentsByKey.values().forEach(rc -> {
-            try {
-                rc.destroy();
-            } catch (Exception ignore) {
-            }
-        });
-        roadPreviewHitboxes.forEach(rc -> {
             try {
                 rc.destroy();
             } catch (Exception ignore) {
