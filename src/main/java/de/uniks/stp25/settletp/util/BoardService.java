@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.util;
 
+import static de.uniks.stp25.settletp.controller.ingame.components.HexTileComponent.BORDER_WIDTH_PX;
+import static java.lang.Math.max;
+
 import de.uniks.stp25.settletp.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
 import de.uniks.stp25.settletp.controller.ingame.components.*;
@@ -14,7 +17,6 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
-import javafx.animation.*;
 import javafx.application.*;
 import javafx.beans.value.*;
 import javafx.collections.*;
@@ -23,10 +25,11 @@ import javafx.geometry.*;
 import javafx.scene.canvas.*;
 import javafx.scene.effect.*;
 import javafx.scene.image.*;
+import javafx.scene.input.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
 import javafx.scene.text.*;
-import javafx.util.*;
+import javafx.scene.transform.*;
 import javax.inject.*;
 
 @Singleton
@@ -90,7 +93,6 @@ public class BoardService {
     private ListChangeListener<Tile> tileChangeListener;
     private ChangeListener<Boolean> boardReadyListener;
 
-    private ChangeListener<Number> paneSizeListener;
 
     @Inject
     public BoardService() {
@@ -99,11 +101,11 @@ public class BoardService {
 
     private boolean boardRenderingSetupDone = false;
 
-    private PauseTransition resizeDebounce;
 
+    private double scale = 1.0;
+    private double mouseX, mouseY;
+    private double translateX = 0, translateY = 0;
 
-    private ChangeListener<Number> boardWidthListener;
-    private ChangeListener<Number> boardHeightListener;
 
     private double lastBoardPaneW = -1;
     private double lastBoardPaneH = -1;
@@ -190,10 +192,52 @@ public class BoardService {
             }
         }
 
-        // update when pane resized
-        ChangeListener<Number> paneSizeListener = (obs, o, n) -> updateAllPositions();
-        boardPane.widthProperty().addListener(paneSizeListener);
-        boardPane.heightProperty().addListener(paneSizeListener);
+        Translate translateTransform = new Translate();
+        Scale scaleTransform = new Scale(scale, scale, 0, 0);
+
+        boardPane.getTransforms().addAll(translateTransform, scaleTransform);
+
+        // Handle mouse drag for panning
+        boardPane.setOnMousePressed((MouseEvent e) -> {
+            mouseX = e.getSceneX();
+            mouseY = e.getSceneY();
+        });
+
+        boardPane.setOnMouseDragged((MouseEvent e) -> {
+            double deltaX = e.getSceneX() - mouseX;
+            double deltaY = e.getSceneY() - mouseY;
+            translateX += deltaX;
+            translateY += deltaY;
+
+            translateTransform.setX(translateX);
+            translateTransform.setY(translateY);
+
+            mouseX = e.getSceneX();
+            mouseY = e.getSceneY();
+        });
+
+        // Handle scroll for zoom with centering
+        boardPane.setOnScroll((ScrollEvent e) -> {
+            if (e.isControlDown()) { // Only zoom when Ctrl is pressed
+                double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
+                scale *= delta;
+
+                // Adjust translate to center on mouse pointer
+                double mouseXInCanvas = e.getX();
+                double mouseYInCanvas = e.getY();
+
+                translateX -= (mouseXInCanvas - translateX) * (delta - 1);
+                translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+
+                scaleTransform.setX(scale);
+                scaleTransform.setY(scale);
+                translateTransform.setX(translateX);
+                translateTransform.setY(translateY);
+
+                e.consume();
+            }
+        });
+
     }
 
     public void setupBoardRendering() {
@@ -219,40 +263,12 @@ public class BoardService {
         // unmanaged children.  Consequently child bounds no longer influence
         // the surrounding layout and the canvas stays perfectly still.
         // ---------------------------------------------------------------------
-        boardPane.setPrefSize(0, 0);
-        boardPane.setMinSize(0, 0);
-        boardPane.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        resizeDebounce = new PauseTransition(Duration.millis(200));
-        resizeDebounce.setOnFinished(evt -> {
-            updateHexSizeBinding();
-            renderBoard();
-        });
+
 
         // Trigger Re-Layout nur bei echten Größenänderungen (z.B. Fenster-Resize). Minimale
         // Schwankungen, die durch das Hinzufügen von Kindern entstehen, werden ignoriert, damit
         // das gesamte Board nach dem Platzieren einer Siedlung nicht jedes Mal neu zentriert wird.
 
-        lastBoardPaneW = boardPane.getWidth();
-        lastBoardPaneH = boardPane.getHeight();
-
-        boardWidthListener = (obs, o, n) -> {
-            double newW = n.doubleValue();
-            if (Math.abs(newW - lastBoardPaneW) > 4) { // Threshold 4 px
-                lastBoardPaneW = newW;
-                resizeDebounce.playFromStart();
-            }
-        };
-
-        boardHeightListener = (obs, o, n) -> {
-            double newH = n.doubleValue();
-            if (Math.abs(newH - lastBoardPaneH) > 4) { // Threshold 4 px
-                lastBoardPaneH = newH;
-                resizeDebounce.playFromStart();
-            }
-        };
-
-        boardPane.widthProperty().addListener(boardWidthListener);
-        boardPane.heightProperty().addListener(boardHeightListener);
 
         // initial compute
         updateHexSizeBinding();
@@ -762,7 +778,7 @@ public class BoardService {
         // Canvas based tile rendering
         // ------------------------------------------------------------------
         if (USE_CANVAS_TILES) {
-            drawTilesOnCanvas(hexSize, offsetX, offsetY);
+            drawTilesOnCanvas(hexSize);
         }
 
         // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
@@ -887,164 +903,131 @@ public class BoardService {
         });
     }
 
-    private void drawTilesOnCanvas(double hexSize, double offsetX, double offsetY) {
+    public void drawTilesOnCanvas(double hexSize) {
         if (!USE_CANVAS_TILES || boardCanvas == null) {
             return;
         }
+        GraphicsContext gc = boardCanvas.getGraphicsContext2D();
+        activeGameCache.getTiles().forEach(t -> {
+            drawTile(t, gc, hexSize);
+            drawNumber(t, gc, hexSize);
+        });
+    }
 
-        // Only redraw when hex size changed or board offset changed (resize/zoom)
-        if (hexSize == lastCanvasHexSize && offsetX == lastCanvasOffsetX
-            && offsetY == lastCanvasOffsetY) {
-            return;
+
+    private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
+        Point2D hexCoords = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(tile.x(), tile.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth()/2, hexCoords.getY() + boardPane.getHeight()/2);
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
         }
 
-        lastCanvasHexSize = hexSize;
-        lastCanvasOffsetX = offsetX;
-        lastCanvasOffsetY = offsetY;
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(BORDER_WIDTH_PX);
+        gc.setStroke(Color.web("#354351"));
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
 
-        GraphicsContext gc = boardCanvas.getGraphicsContext2D();
-        double cw = boardCanvas.getWidth();
-        double ch = boardCanvas.getHeight();
-        gc.clearRect(0, 0, cw, ch);
+        Image tex = textureFor(tile.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 2;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
 
-        double strokeWidth = HexTileComponent.strokeWidth(hexSize);
-        gc.setLineWidth(strokeWidth);
-        // Outline color (#354351)
-        Color outlineCol = Color.web("#354351");
-        gc.setStroke(outlineCol);
+        // stroke border
+        gc.strokePolygon(xs, ys, 6);
+    }
 
-        for (Tile t : activeGameCache.getTiles()) {
-            Point2D center = HexGridUtil.axialToPixel(
-                new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+    private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
+        Point2D hexCoords = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth()/2, hexCoords.getY() + boardPane.getHeight()/2);
+        if (t.numberToken() > 0 && t.numberToken() != 7) {
+            // Draw the number token value with white fill and a thin black outline so the
+            // text remains legible on every texture.  Stroke width scales with the font size.
 
-            // Screen coordinates
-            double cx = center.getX() + offsetX;
-            double cy = center.getY() + offsetY;
+            // Font size scales with the size of the hexagon as before, however we switch from
+            // the regular BOLD weight to EXTRA_BOLD to gain a little more thickness of the
+            // glyphs themselves.  Together with the now slightly thicker stroke (below) this
+            // improves readability, especially for the small "2" and "12" tokens that are
+            // rendered with the smallest font size.
 
-            // Hex corners in screen space
-            javafx.geometry.Point2D[] corners = HexGridUtil.getHexCorners(
-                new javafx.geometry.Point2D(cx, cy), hexSize);
+            double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
+            // Verwende die stärkste im FontWeight-Enum verfügbare Gewichtung – BLACK – um die
+            // Ziffern noch dicker zu zeichnen.  Damit werden die Glyphen nochmals ein gutes
+            // Stück fetter als mit EXTRA_BOLD.
+            gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setTextBaseline(VPos.CENTER);
 
-            double[] xs = new double[6];
-            double[] ys = new double[6];
-            for (int i = 0; i < 6; i++) {
-                xs[i] = corners[i].getX();
-                ys[i] = corners[i].getY();
+            /* -------------------------- Outline (gleichmäßig außen) --------------- */
+            // Wir zeichnen die Kontur als mehrfach versetzte schwarze Schrift. Dadurch liegt
+            // sie vollständig außerhalb der weißen Ziffer und besitzt rundherum die gleiche
+            // visuelle Stärke.
+
+            String numStr = String.valueOf(t.numberToken());
+
+            double outlinePx = max(scale * 0.06, 0.8); // gewünschte Dicke der Outline in Pixeln
+
+            gc.setFill(Color.BLACK);
+            gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
+
+            // Uniformer Rand: Text in vielen Winkelrichtungen leicht versetzt zeichnen
+            // (radiale Sampling-Methode).  Dadurch entstehen keine ausgeprägten „Zacken“ wie
+            // bei der 8-Richtungs-Variante.
+
+            for (int deg = 0; deg < 360; deg += 15) { // 24 Samples
+                double rad = Math.toRadians(deg);
+                double dx = Math.cos(rad) * outlinePx;
+                double dy = Math.sin(rad) * outlinePx;
+                gc.fillText(numStr, center.getX() + dx, center.getY() + dy);
             }
 
-            // Ensure tile border uses desired stroke and width even if previous operations changed them
-            gc.setLineWidth(strokeWidth);
-            gc.setStroke(outlineCol);
+            /* -------------------------- Drop-Shadow ------------------------------- */
+            DropShadow ds = new DropShadow();
 
-            // ---- draw textured fill --------------------------------------
-            gc.save();
-            gc.beginPath();
-            gc.moveTo(xs[0], ys[0]);
-            for (int i = 1; i < 6; i++) {
-                gc.lineTo(xs[i], ys[i]);
+            double dsRadius = scale * 0.22;
+            if (dsRadius < 1.5) {
+                dsRadius = 1.5;
             }
-            gc.closePath();
-            gc.clip();
+            ds.setRadius(dsRadius);
+            ds.setOffsetX(scale * 0.12);
+            ds.setOffsetY(scale * 0.12);
+            ds.setColor(Color.color(0, 0, 0, 1.0));
+            ds.setBlurType(BlurType.GAUSSIAN);
+            gc.setEffect(ds);
 
-            Image tex = textureFor(t.type());
-            if (tex != null) {
-                double imgW = tex.getWidth();
-                double imgH = tex.getHeight();
-                if (imgW > 0 && imgH > 0) {
-                    double box = hexSize * 2;
-                    double scale = Math.max(box / imgW, box / imgH);
-                    double drawW = imgW * scale;
-                    double drawH = imgH * scale;
-                    double drawX = cx - drawW / 2;
-                    double drawY = cy - drawH / 2;
-                    gc.drawImage(tex, drawX, drawY, drawW, drawH);
-                }
-            }
-            gc.restore();
+            /* -------------------------- Weißer Fülltext --------------------------- */
+            gc.setFill(Color.WHITE);
+            gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
+            gc.fillText(numStr, center.getX(), center.getY());
 
-            // stroke border
-            gc.strokePolygon(xs, ys, 6);
-
-            // Number token
-            if (t.numberToken() > 0 && t.numberToken() != 7) {
-                // Draw the number token value with white fill and a thin black outline so the
-                // text remains legible on every texture.  Stroke width scales with the font size.
-
-                // Font size scales with the size of the hexagon as before, however we switch from
-                // the regular BOLD weight to EXTRA_BOLD to gain a little more thickness of the
-                // glyphs themselves.  Together with the now slightly thicker stroke (below) this
-                // improves readability, especially for the small "2" and "12" tokens that are
-                // rendered with the smallest font size.
-
-                double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
-                // Verwende die stärkste im FontWeight-Enum verfügbare Gewichtung – BLACK – um die
-                // Ziffern noch dicker zu zeichnen.  Damit werden die Glyphen nochmals ein gutes
-                // Stück fetter als mit EXTRA_BOLD.
-                gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
-                gc.setTextAlign(TextAlignment.CENTER);
-                gc.setTextBaseline(VPos.CENTER);
-
-                /* -------------------------- Outline (gleichmäßig außen) --------------- */
-                // Wir zeichnen die Kontur als mehrfach versetzte schwarze Schrift. Dadurch liegt
-                // sie vollständig außerhalb der weißen Ziffer und besitzt rundherum die gleiche
-                // visuelle Stärke.
-
-                String numStr = String.valueOf(t.numberToken());
-
-                double outlinePx = scale * 0.06; // gewünschte Dicke der Outline in Pixeln
-                if (outlinePx < 0.8) {
-                    outlinePx = 0.8;
-                }
-
-                gc.setFill(Color.BLACK);
-                gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
-
-                // Uniformer Rand: Text in vielen Winkelrichtungen leicht versetzt zeichnen
-                // (radiale Sampling-Methode).  Dadurch entstehen keine ausgeprägten „Zacken“ wie
-                // bei der 8-Richtungs-Variante.
-
-                for (int deg = 0; deg < 360; deg += 15) { // 24 Samples
-                    double rad = Math.toRadians(deg);
-                    double dx = Math.cos(rad) * outlinePx;
-                    double dy = Math.sin(rad) * outlinePx;
-                    gc.fillText(numStr, cx + dx, cy + dy);
-                }
-
-                /* -------------------------- Drop-Shadow ------------------------------- */
-                DropShadow ds = new DropShadow();
-
-                double dsRadius = scale * 0.22;
-                if (dsRadius < 1.5) {
-                    dsRadius = 1.5;
-                }
-                ds.setRadius(dsRadius);
-                ds.setOffsetX(scale * 0.12);
-                ds.setOffsetY(scale * 0.12);
-                ds.setColor(Color.color(0, 0, 0, 1.0));
-                ds.setBlurType(BlurType.GAUSSIAN);
-                gc.setEffect(ds);
-
-                /* -------------------------- Weißer Fülltext --------------------------- */
-                gc.setFill(Color.WHITE);
-                gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
-                gc.fillText(numStr, cx, cy);
-
-                // Effekt und Strichbreite zurücksetzen
-                gc.setEffect(null);
-                gc.setLineWidth(1.0);
-            }
-
-            /* ----------------------------------------------------
-             * Developer coordinate label (tile axial coordinates)
-             * -------------------------------------------------- */
-            if (Constants.DEV_MODE) {
-                String label = String.format("T(%d,%d)", t.x(), t.z());
-                gc.setFill(Color.WHITE);
-                gc.setFont(new Font(hexSize * 0.2));
-                gc.setTextAlign(TextAlignment.CENTER);
-                gc.setTextBaseline(VPos.TOP);
-                gc.fillText(label, cx, cy + hexSize * 0.2);
-            }
+            // Effekt und Strichbreite zurücksetzen
+            gc.setEffect(null);
+            gc.setLineWidth(1.0);
         }
     }
 
@@ -1899,28 +1882,6 @@ public class BoardService {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
-        }
-
-        // Remove size listeners that were attached in setupBoardRendering().
-        if (boardPane != null) {
-            if (paneSizeListener != null) {
-                boardPane.widthProperty().removeListener(paneSizeListener);
-                boardPane.heightProperty().removeListener(paneSizeListener);
-                paneSizeListener = null;
-            }
-            if (boardWidthListener != null) {
-                boardPane.widthProperty().removeListener(boardWidthListener);
-                boardWidthListener = null;
-            }
-            if (boardHeightListener != null) {
-                boardPane.heightProperty().removeListener(boardHeightListener);
-                boardHeightListener = null;
-            }
-        }
-
-        if (resizeDebounce != null) {
-            resizeDebounce.stop();
-            resizeDebounce = null;
         }
 
         // Ensure all dynamically instantiated board elements release their listeners
