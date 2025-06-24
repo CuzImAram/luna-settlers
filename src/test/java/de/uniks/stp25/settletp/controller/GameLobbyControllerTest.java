@@ -1,60 +1,31 @@
 package de.uniks.stp25.settletp.controller;
 
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
-import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.controller.menu.*;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
-import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
-import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.services.GameCache;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import io.reactivex.rxjava3.subjects.Subject;
-import java.util.List;
-import java.util.function.Predicate;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.scene.control.Button;
-import javafx.scene.control.ColorPicker;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.TilePane;
-import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
-import javafx.stage.Stage;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.network.*;
+import de.uniks.stp25.settletp.services.*;
+import io.reactivex.rxjava3.subjects.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.beans.property.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.text.*;
+import javafx.stage.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.*;
+import org.mockito.junit.jupiter.*;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
@@ -295,7 +266,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testGameNameUpdate_UpdatesLabelOnEvent() {
         Game newGame = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), "newGameName",
-                GAME_1.owner(), GAME_1.members(), false, java.util.Map.of());
+                GAME_1.owner(), GAME_1.members(), false, null);
         // send update event
         gameSubject.onNext(new Event<>("games." + GAME_1._id() + ".updated", newGame));
         waitForFxEvents();

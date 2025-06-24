@@ -55,7 +55,7 @@ public class TestConstants {
         OWN_USER._id(),
         0,
         false,
-        Map.of()
+        null
     );
 
     public static final Game GAME_1_started = new Game(
@@ -66,7 +66,7 @@ public class TestConstants {
         OWN_USER._id(),
         0,
         true,
-        Map.of()
+        null
     );
 
     public static final Game GAME_2 = new Game(
@@ -77,7 +77,7 @@ public class TestConstants {
         OWN_USER._id(),
         0,
         true,
-        Map.of()
+        null
     );
 
     public static final Game GAME_3 = new Game(
@@ -88,7 +88,7 @@ public class TestConstants {
         OWN_USER._id(),
         0,
         false,
-        Map.of()
+        null
     );
 
     public static final Member GAME_1_MEMBER_1 = new Member(

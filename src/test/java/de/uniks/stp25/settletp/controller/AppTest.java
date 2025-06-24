@@ -14,7 +14,6 @@ import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
 import java.lang.reflect.*;
 import java.util.*;
-import java.util.Map;
 import java.util.concurrent.*;
 import javafx.application.*;
 import org.junit.jupiter.api.*;
@@ -48,7 +47,7 @@ public class AppTest extends InGameControllerTest {
         var gamesRepo = testComponent.gamesRepository();
         // Mock createGame so that it returns TEST_GAME
         Game TEST_GAME = new Game(
-            "0", "0", "game_created", "TEST_GAME", createdUser._id(), 0, false, Map.of());
+            "0", "0", "game_created", "TEST_GAME", createdUser._id(), 0, false, null);
         Mockito.doReturn(Observable.just(TEST_GAME))
             .when(gamesRepo).createGame(any());
 
