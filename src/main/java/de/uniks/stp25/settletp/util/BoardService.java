@@ -167,7 +167,7 @@ public class BoardService {
         double screenHeight = screenBounds.getHeight();
 
 // Calculate offsets (10% of screen size)
-        double horizontalOffset = screenWidth * 0.1; // 10% of screen width
+        double horizontalOffset = 0; //screenWidth * 0.1; // 10% of screen width
         double verticalOffset = -screenHeight * 0.1; // 10% of screen height
 
 // Handle mouse drag for panning
@@ -188,18 +188,14 @@ public class BoardService {
             double boardWidth = boardPane.getBoundsInLocal().getWidth() * scale;
             double boardHeight = boardPane.getBoundsInLocal().getHeight() * scale;
 
-            // Adjust boundaries based on screen dimensions and offsets
-            double horizontalMargin = screenWidth* 0.25; // Allow extra panning horizontally
-            double minX = Math.min(horizontalOffset - horizontalMargin,
-                screenWidth - boardWidth + horizontalOffset + horizontalMargin);
-            double maxX = Math.max(horizontalOffset + horizontalMargin,
-                screenWidth - boardWidth + horizontalOffset - horizontalMargin);
+            // Adjust boundaries based on screen dimensions and scaled board dimensions
+            double horizontalMargin = screenWidth * 0.15 * scale; // Scale the margin with the zoom
+            double minX = horizontalOffset - horizontalMargin;
+            double maxX = screenWidth - boardWidth + horizontalOffset + horizontalMargin;
 
-            double verticalMargin = 0; // Adjust if you want more vertical freedom
-            double minY = Math.min(verticalOffset - verticalMargin,
-                screenHeight - boardHeight + verticalOffset + verticalMargin);
-            double maxY = Math.max(verticalOffset + verticalMargin,
-                screenHeight - boardHeight + verticalOffset - verticalMargin);
+            double verticalMargin = screenHeight * 0.15 * scale; // Scale the margin with the zoom
+            double minY = verticalOffset - verticalMargin;
+            double maxY = screenHeight - boardHeight + verticalOffset + verticalMargin;
 
             // Clamp translations within boundaries
             translateX = Math.max(minX, Math.min(maxX, tentativeTranslateX));
@@ -214,7 +210,7 @@ public class BoardService {
             mouseY = e.getSceneY();
         });
 
-        // Handle scroll for zoom with centering
+// Handle scroll for zoom with centering
         boardPane.setOnScroll((ScrollEvent e) -> {
             if (e.isControlDown()) { // Only zoom when Ctrl is pressed
                 double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
