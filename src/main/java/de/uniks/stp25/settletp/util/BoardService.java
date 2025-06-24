@@ -14,7 +14,6 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
-import javafx.animation.*;
 import javafx.application.*;
 import javafx.beans.value.*;
 import javafx.collections.*;
@@ -23,10 +22,11 @@ import javafx.geometry.*;
 import javafx.scene.canvas.*;
 import javafx.scene.effect.*;
 import javafx.scene.image.*;
+import javafx.scene.input.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
 import javafx.scene.text.*;
-import javafx.util.*;
+import javafx.scene.transform.*;
 import javax.inject.*;
 
 @Singleton
@@ -90,7 +90,6 @@ public class BoardService {
     private ListChangeListener<Tile> tileChangeListener;
     private ChangeListener<Boolean> boardReadyListener;
 
-    private ChangeListener<Number> paneSizeListener;
 
     @Inject
     public BoardService() {
@@ -99,11 +98,11 @@ public class BoardService {
 
     private boolean boardRenderingSetupDone = false;
 
-    private PauseTransition resizeDebounce;
 
+    private double scale = 1.0;
+    private double mouseX, mouseY;
+    private double translateX = 0, translateY = 0;
 
-    private ChangeListener<Number> boardWidthListener;
-    private ChangeListener<Number> boardHeightListener;
 
     private double lastBoardPaneW = -1;
     private double lastBoardPaneH = -1;
@@ -184,10 +183,52 @@ public class BoardService {
             }
         }
 
-        // update when pane resized
-        ChangeListener<Number> paneSizeListener = (obs, o, n) -> updateAllPositions();
-        boardPane.widthProperty().addListener(paneSizeListener);
-        boardPane.heightProperty().addListener(paneSizeListener);
+        Translate translateTransform = new Translate();
+        Scale scaleTransform = new Scale(scale, scale, 0, 0);
+
+        boardPane.getTransforms().addAll(translateTransform, scaleTransform);
+
+        // Handle mouse drag for panning
+        boardPane.setOnMousePressed((MouseEvent e) -> {
+            mouseX = e.getSceneX();
+            mouseY = e.getSceneY();
+        });
+
+        boardPane.setOnMouseDragged((MouseEvent e) -> {
+            double deltaX = e.getSceneX() - mouseX;
+            double deltaY = e.getSceneY() - mouseY;
+            translateX += deltaX;
+            translateY += deltaY;
+
+            translateTransform.setX(translateX);
+            translateTransform.setY(translateY);
+
+            mouseX = e.getSceneX();
+            mouseY = e.getSceneY();
+        });
+
+        // Handle scroll for zoom with centering
+        boardPane.setOnScroll((ScrollEvent e) -> {
+            if (e.isControlDown()) { // Only zoom when Ctrl is pressed
+                double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
+                scale *= delta;
+
+                // Adjust translate to center on mouse pointer
+                double mouseXInCanvas = e.getX();
+                double mouseYInCanvas = e.getY();
+
+                translateX -= (mouseXInCanvas - translateX) * (delta - 1);
+                translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+
+                scaleTransform.setX(scale);
+                scaleTransform.setY(scale);
+                translateTransform.setX(translateX);
+                translateTransform.setY(translateY);
+
+                e.consume();
+            }
+        });
+
     }
 
     public void setupBoardRendering() {
@@ -213,40 +254,12 @@ public class BoardService {
         // unmanaged children.  Consequently child bounds no longer influence
         // the surrounding layout and the canvas stays perfectly still.
         // ---------------------------------------------------------------------
-        boardPane.setPrefSize(0, 0);
-        boardPane.setMinSize(0, 0);
-        boardPane.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        resizeDebounce = new PauseTransition(Duration.millis(200));
-        resizeDebounce.setOnFinished(evt -> {
-            updateHexSizeBinding();
-            renderBoard();
-        });
+
 
         // Trigger Re-Layout nur bei echten Größenänderungen (z.B. Fenster-Resize). Minimale
         // Schwankungen, die durch das Hinzufügen von Kindern entstehen, werden ignoriert, damit
         // das gesamte Board nach dem Platzieren einer Siedlung nicht jedes Mal neu zentriert wird.
 
-        lastBoardPaneW = boardPane.getWidth();
-        lastBoardPaneH = boardPane.getHeight();
-
-        boardWidthListener = (obs, o, n) -> {
-            double newW = n.doubleValue();
-            if (Math.abs(newW - lastBoardPaneW) > 4) { // Threshold 4 px
-                lastBoardPaneW = newW;
-                resizeDebounce.playFromStart();
-            }
-        };
-
-        boardHeightListener = (obs, o, n) -> {
-            double newH = n.doubleValue();
-            if (Math.abs(newH - lastBoardPaneH) > 4) { // Threshold 4 px
-                lastBoardPaneH = newH;
-                resizeDebounce.playFromStart();
-            }
-        };
-
-        boardPane.widthProperty().addListener(boardWidthListener);
-        boardPane.heightProperty().addListener(boardHeightListener);
 
         // initial compute
         updateHexSizeBinding();
@@ -1898,28 +1911,6 @@ public class BoardService {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
-        }
-
-        // Remove size listeners that were attached in setupBoardRendering().
-        if (boardPane != null) {
-            if (paneSizeListener != null) {
-                boardPane.widthProperty().removeListener(paneSizeListener);
-                boardPane.heightProperty().removeListener(paneSizeListener);
-                paneSizeListener = null;
-            }
-            if (boardWidthListener != null) {
-                boardPane.widthProperty().removeListener(boardWidthListener);
-                boardWidthListener = null;
-            }
-            if (boardHeightListener != null) {
-                boardPane.heightProperty().removeListener(boardHeightListener);
-                boardHeightListener = null;
-            }
-        }
-
-        if (resizeDebounce != null) {
-            resizeDebounce.stop();
-            resizeDebounce = null;
         }
 
         // Ensure all dynamically instantiated board elements release their listeners
