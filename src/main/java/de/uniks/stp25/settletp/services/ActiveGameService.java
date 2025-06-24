@@ -674,25 +674,6 @@ public class ActiveGameService {
     }
 
     /**
-     * Sends a move to the server to drop an offer made to a partner.
-     *
-     * @param partner The ID of the partner player from whom the offer is dropped.
-     */
-    public void dropOffer(String partner) {
-        subscriber.subscribe(
-            this.pioneersService.trade(
-                this.activeGameCache.getGameId(),
-                "drop",
-                null,
-                partner
-            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Offer dropped successfully: {}", move),
-                throwable -> log.error("AGS", "Error dropping offer: {}", throwable)
-            )
-        );
-    }
-
-    /**
      * this method is for cleanup and disposal of this object
      */
     public void clean() {
