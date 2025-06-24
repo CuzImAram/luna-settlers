@@ -236,25 +236,6 @@ public class ActiveGameService {
     }
 
     /**
-     * Sends a move to the server to roll the dice during the founding phase.
-     */
-    public void rollDiceForFounding() {
-        subscriber.subscribe(
-            this.pioneersService.move(
-                this.activeGameCache.getGameId(),
-                "founding-roll",
-                null,
-                null,
-                null,
-                null
-            ).subscribe(
-                move -> log.info("AGS", "Founding roll successful: {}", move),
-                throwable -> log.error("AGS", "Error during founding roll: {}", throwable)
-            )
-        );
-    }
-
-    /**
      * Returns a descriptive label of the current game state in the form of a map with keys
      * "name" (current player’s name) and "action" (expected move).  If the data required to build
      * the label is not yet available an empty map is returned.  Whenever a non-empty label is
@@ -592,6 +573,26 @@ public class ActiveGameService {
     }
 
     // _______ Functions _____________
+
+    /**
+     * Sends a move to the server to roll the dice during the founding phase.
+     */
+    public void rollDiceForFounding() {
+        subscriber.subscribe(
+            this.pioneersService.move(
+                this.activeGameCache.getGameId(),
+                "founding-roll",
+                null,
+                null,
+                null,
+                null
+            ).subscribe(
+                move -> log.info("AGS", "Founding roll successful: {}", move),
+                throwable -> log.error("AGS", "Error during founding roll: {}", throwable)
+            )
+        );
+    }
+
     /**
      * Sends a move to the server to roll the dice.
      */
@@ -626,6 +627,71 @@ public class ActiveGameService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Turn finished successfully: {}", move),
                 throwable -> log.error("AGS", "Error finishing turn: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to make an offer to a partner.
+     *
+     * @param partner   The ID of the partner player to whom the offer is made.
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void makeOffer(
+        String partner,
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.move(
+                this.activeGameCache.getGameId(),
+                "offer",
+                null,
+                null,
+                resources,
+                partner
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    if ("684072366f72202b72406465".equals(partner)) {
+                        log.info("AGS", "Bank offer made successfully: {}", move);
+                    } else {
+                        log.info("AGS", "Offer made successfully: {}", move);
+                    }
+                },
+                throwable -> log.error("AGS", "Error making offer: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to make an offer to the bank with the fixed partner ID `684072366f72202b72406465`.
+     *
+     * @param resources A map of resources being offered, where keys are Resources and values are the amounts.
+     */
+    public void makeOfferBank(
+        Map<Resources,
+        Integer> resources
+    ) {
+        makeOffer("684072366f72202b72406465", resources);
+    }
+
+    /**
+     * Sends a move to the server to drop an offer made to a partner.
+     *
+     * @param partner The ID of the partner player from whom the offer is dropped.
+     */
+    public void dropOffer(String partner) {
+        subscriber.subscribe(
+            this.pioneersService.move(
+                this.activeGameCache.getGameId(),
+                "drop",
+                null,
+                null,
+                null,
+                partner
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Offer dropped successfully: {}", move),
+                throwable -> log.error("AGS", "Error dropping offer: {}", throwable)
             )
         );
     }
