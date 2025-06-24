@@ -29,6 +29,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.*;
 import javafx.scene.text.*;
 import javafx.scene.transform.*;
+import javafx.stage.*;
 import javax.inject.*;
 
 @Singleton
@@ -154,13 +155,22 @@ public class BoardService {
                 }
             }
         }
-
+        // Initialize transforms
         Translate translateTransform = new Translate();
         Scale scaleTransform = new Scale(scale, scale, 0, 0);
 
         boardPane.getTransforms().addAll(translateTransform, scaleTransform);
 
-        // Handle mouse drag for panning
+// Get the screen dimensions
+        Rectangle2D screenBounds = Screen.getPrimary().getBounds();
+        double screenWidth = screenBounds.getWidth();
+        double screenHeight = screenBounds.getHeight();
+
+// Calculate offsets (10% of screen size)
+        double horizontalOffset = screenWidth * 0.1; // 10% of screen width
+        double verticalOffset = -screenHeight * 0.1; // 10% of screen height
+
+// Handle mouse drag for panning
         boardPane.setOnMousePressed((MouseEvent e) -> {
             mouseX = e.getSceneX();
             mouseY = e.getSceneY();
@@ -169,12 +179,37 @@ public class BoardService {
         boardPane.setOnMouseDragged((MouseEvent e) -> {
             double deltaX = e.getSceneX() - mouseX;
             double deltaY = e.getSceneY() - mouseY;
-            translateX += deltaX;
-            translateY += deltaY;
 
+            // Tentative translation values
+            double tentativeTranslateX = translateX + deltaX;
+            double tentativeTranslateY = translateY + deltaY;
+
+            // Get the scaled dimensions of the board
+            double boardWidth = boardPane.getBoundsInLocal().getWidth() * scale;
+            double boardHeight = boardPane.getBoundsInLocal().getHeight() * scale;
+
+            // Adjust boundaries based on screen dimensions and offsets
+            double horizontalMargin = screenWidth* 0.25; // Allow extra panning horizontally
+            double minX = Math.min(horizontalOffset - horizontalMargin,
+                screenWidth - boardWidth + horizontalOffset + horizontalMargin);
+            double maxX = Math.max(horizontalOffset + horizontalMargin,
+                screenWidth - boardWidth + horizontalOffset - horizontalMargin);
+
+            double verticalMargin = 0; // Adjust if you want more vertical freedom
+            double minY = Math.min(verticalOffset - verticalMargin,
+                screenHeight - boardHeight + verticalOffset + verticalMargin);
+            double maxY = Math.max(verticalOffset + verticalMargin,
+                screenHeight - boardHeight + verticalOffset - verticalMargin);
+
+            // Clamp translations within boundaries
+            translateX = Math.max(minX, Math.min(maxX, tentativeTranslateX));
+            translateY = Math.max(minY, Math.min(maxY, tentativeTranslateY));
+
+            // Apply the constrained translations
             translateTransform.setX(translateX);
             translateTransform.setY(translateY);
 
+            // Update mouse position for the next drag event
             mouseX = e.getSceneX();
             mouseY = e.getSceneY();
         });
@@ -200,7 +235,6 @@ public class BoardService {
                 e.consume();
             }
         });
-
     }
 
     public void setupBoardRendering() {
