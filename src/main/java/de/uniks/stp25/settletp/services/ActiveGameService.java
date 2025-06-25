@@ -676,6 +676,7 @@ public class ActiveGameService {
         );
     }
 
+    //TODO: remove later, when not needed
 //    public void answerTradeFromOrigin(
 //        String partner,
 //        Map<Resources, Integer> resources
