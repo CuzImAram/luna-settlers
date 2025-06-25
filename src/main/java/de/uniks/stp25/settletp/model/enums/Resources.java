@@ -56,7 +56,9 @@ public enum Resources {
     }
 
     public static Image getHarborTexture(Resources resources) {
-        String path = "/de/uniks/stp25/settletp/assets/map/harbors/trading_station_" + (resources != null ? resources.name().toLowerCase(): "general") + ".png";
+        String path =
+            "/de/uniks/stp25/settletp/assets/map/harbors/trading_station_" + (resources != null
+                ? resources.name().toLowerCase() : "general") + ".png";
         InputStream in = InGameController.class.getResourceAsStream(path);
         if (in == null) {
             return null;

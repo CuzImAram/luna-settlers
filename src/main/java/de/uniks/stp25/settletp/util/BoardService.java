@@ -35,6 +35,7 @@ import javax.inject.*;
 
 @Singleton
 public class BoardService {
+
     public static final AppLogger log = AppLogger.of(BoardService.class);
 
     @Inject
@@ -110,7 +111,6 @@ public class BoardService {
         // Bind canvas size so it always matches boardPane
         boardCanvas.widthProperty().bind(boardPane.widthProperty());
         boardCanvas.heightProperty().bind(boardPane.heightProperty());
-
 
         // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
         // und @Inject-Injektionen erfolgt sind.
@@ -264,11 +264,9 @@ public class BoardService {
         // the surrounding layout and the canvas stays perfectly still.
         // ---------------------------------------------------------------------
 
-
         // Trigger Re-Layout nur bei echten Größenänderungen (z.B. Fenster-Resize). Minimale
         // Schwankungen, die durch das Hinzufügen von Kindern entstehen, werden ignoriert, damit
         // das gesamte Board nach dem Platzieren einer Siedlung nicht jedes Mal neu zentriert wird.
-
 
         // initial compute
         updateHexSizeBinding();
@@ -753,7 +751,6 @@ public class BoardService {
         // ------------------------------------------------------------------
         drawTilesOnCanvas(hexSize);
 
-
         // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
         // es gibt daher keine Tile-Komponenten mehr zu positionieren.
 
@@ -880,11 +877,13 @@ public class BoardService {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
         });
-        Image harborEdgeTexture = new Image(Objects.requireNonNull(BoardService.class.getResourceAsStream(
-            "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        Image harborEdgeTexture = new Image(
+            Objects.requireNonNull(BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
         activeGameCache.getHarbors().forEach(h -> {
             h.getCorners().forEach(c -> {
-                Point2D center = c.getRenderPosition(hexSize, new Point2D(boardPane.getWidth()/2, boardPane.getHeight()/2));
+                Point2D center = c.getRenderPosition(hexSize,
+                    new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
                 double imgW = harborEdgeTexture.getWidth();
                 double imgH = harborEdgeTexture.getHeight();
                 if (imgW > 0 && imgH > 0) {
@@ -904,7 +903,8 @@ public class BoardService {
     }
 
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
-        Point2D center = harbor.getRenderPosition(hexSize, new Point2D(boardPane.getWidth()/2, boardPane.getHeight()/2));
+        Point2D center = harbor.getRenderPosition(hexSize,
+            new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
         // Hex corners in screen space
         Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
 
@@ -947,7 +947,8 @@ public class BoardService {
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexGridUtil.axialToPixel(
             new HexGridUtil.Axial(tile.x(), tile.z()), hexSize);
-        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth()/2, hexCoords.getY() + boardPane.getHeight()/2);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
         // Hex corners in screen space
         Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
 
@@ -993,7 +994,8 @@ public class BoardService {
     private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexGridUtil.axialToPixel(
             new HexGridUtil.Axial(t.x(), t.z()), hexSize);
-        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth()/2, hexCoords.getY() + boardPane.getHeight()/2);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
         if (t.numberToken() > 0 && t.numberToken() != 7) {
             // Draw the number token value with white fill and a thin black outline so the
             // text remains legible on every texture.  Stroke width scales with the font size.

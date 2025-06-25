@@ -28,12 +28,12 @@ public record Harbor(
 
     public Axial toAxial() {
         return switch (side) {
-            case 1 -> new Axial(x+1, z-1);
-            case 3 -> new Axial(x+1, z);
-            case 5 -> new Axial(x, z+1);
-            case 7 -> new Axial(x-1, z+1);
-            case 9 -> new Axial(x-1, z);
-            case 11 -> new Axial(x, z-1);
+            case 1 -> new Axial(x + 1, z - 1);
+            case 3 -> new Axial(x + 1, z);
+            case 5 -> new Axial(x, z + 1);
+            case 7 -> new Axial(x - 1, z + 1);
+            case 9 -> new Axial(x - 1, z);
+            case 11 -> new Axial(x, z - 1);
             default -> new Axial(0, 0);
         };
     }

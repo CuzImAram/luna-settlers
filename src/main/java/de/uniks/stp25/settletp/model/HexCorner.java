@@ -17,53 +17,47 @@ public class HexCorner {
         this.y = y;
         this.z = z;
         switch (harborSide) {
-            case 1: {
-                if(pos == 6) {
-                    this.x = x+1;
-                    this.z = z-1;
+            case 1 -> {
+                if (pos == 6) {
+                    this.x = x + 1;
+                    this.z = z - 1;
                 }
-                break;
             }
-            case 3: {
-                if(pos == 6) {
-                    this.x = x+1;
-                    this.z = z-1;
+            case 3 -> {
+                if (pos == 6) {
+                    this.x = x + 1;
+                    this.z = z - 1;
                 } else {
-                    this.y = y-1;
-                    this.z = z+1;
+                    this.y = y - 1;
+                    this.z = z + 1;
                 }
-                break;
             }
-            case 5: {
-                if(pos == 0) {
-                    this.y = y-1;
-                    this.z = z+1;
+            case 5 -> {
+                if (pos == 0) {
+                    this.y = y - 1;
+                    this.z = z + 1;
                 }
-                break;
             }
-            case 7: {
-                if(pos == 0) {
-                    this.x = x-1;
-                    this.z = z+1;
+            case 7 -> {
+                if (pos == 0) {
+                    this.x = x - 1;
+                    this.z = z + 1;
                 }
-                break;
             }
-            case 9: {
-                if(pos == 0) {
-                    this.x = x-1;
-                    this.z = z+1;
+            case 9 -> {
+                if (pos == 0) {
+                    this.x = x - 1;
+                    this.z = z + 1;
                 } else {
-                    this.y = y+1;
-                    this.z = z-1;
+                    this.y = y + 1;
+                    this.z = z - 1;
                 }
-                break;
             }
-            case 11: {
-                if(pos == 6) {
-                    this.y = y+1;
-                    this.z = z-1;
+            case 11 -> {
+                if (pos == 6) {
+                    this.y = y + 1;
+                    this.z = z - 1;
                 }
-                break;
             }
         }
     }
