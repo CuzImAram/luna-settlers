@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
+import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
 import static de.uniks.stp25.settletp.util.HexGridUtil.*;
 import static java.lang.Math.*;
 
@@ -876,10 +877,30 @@ public class BoardService {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
-        activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
         activeGameCache.getTiles().forEach(t -> {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
+        });
+        Image harborEdgeTexture = new Image(Objects.requireNonNull(BoardService.class.getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        activeGameCache.getHarbors().forEach(h -> {
+            h.getCorners().forEach(c -> {
+                Point2D center = c.getRenderPosition(hexSize, new Point2D(boardPane.getWidth()/2, boardPane.getHeight()/2));
+                double imgW = harborEdgeTexture.getWidth();
+                double imgH = harborEdgeTexture.getHeight();
+                if (imgW > 0 && imgH > 0) {
+                    double box = hexSize / 2;
+                    double scale = max(box / imgW, box / imgH);
+                    double drawW = imgW * scale;
+                    double drawH = imgH * scale;
+                    double drawX = center.getX() - drawW / 2;
+                    double drawY = center.getY() - drawH / 2;
+                    gc.drawImage(harborEdgeTexture, drawX, drawY, drawW, drawH);
+                }
+            });
+        });
+        activeGameCache.getHarbors().forEach(h -> {
+            drawHarbor(h, gc, hexSize);
         });
     }
 
@@ -906,12 +927,12 @@ public class BoardService {
         gc.closePath();
         gc.clip();
 
-        Image tex = textureFor(TileType.DESERT);
+        Image tex = getHarborTexture(harbor.type());
         if (tex != null) {
             double imgW = tex.getWidth();
             double imgH = tex.getHeight();
             if (imgW > 0 && imgH > 0) {
-                double box = hexSize * 2;
+                double box = hexSize * 1.5;
                 double scale = max(box / imgW, box / imgH);
                 double drawW = imgW * scale;
                 double drawH = imgH * scale;

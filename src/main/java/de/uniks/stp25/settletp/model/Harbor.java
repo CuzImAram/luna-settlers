@@ -16,13 +16,10 @@ public record Harbor(
 ) {
 
     public List<HexCorner> getCorners() {
+        System.out.println("Harbor: " + this);
         return List.of(new HexCorner(x, y, z, side, 0), new HexCorner(x, y, z, side, 6));
     }
 
-    public List<HexCorner> getScreenCorners() {
-        Harbor h = rotateToScreen();
-        return List.of(new HexCorner(h.x, h.y, h.z, h.side, 0), new HexCorner(h.x, h.y, h.z, h.side, 6));
-    }
 
     public Point2D getRenderPosition(double size, Point2D origin) {
         Axial a = toAxial();
@@ -40,10 +37,6 @@ public record Harbor(
             case 11 -> new Axial(x, z-1);
             default -> new Axial(0, 0);
         };
-    }
-
-    public Harbor rotateToScreen() {
-        return new Harbor(-y, -z, -x, type,side+2 % 12);
     }
 
     public int getTradeRatio() {
