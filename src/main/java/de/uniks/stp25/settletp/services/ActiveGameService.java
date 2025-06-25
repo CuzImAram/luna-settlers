@@ -646,7 +646,7 @@ public class ActiveGameService {
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
-                    log.info("AGS", "Global offer made successfully: {}", move);
+                    log.info("AGS", "Global offer made successfully as Origin: {}", move);
                 },
                 throwable -> log.error("AGS", "Error making offer: {}", throwable)
             )
@@ -700,13 +700,13 @@ public class ActiveGameService {
     public void declineTrade() {
         String action;
         if (activeGameCache.getExpectedMoves().stream().anyMatch(
-            m -> m.action().equals("offer") && m.players()
+            m -> m.action().equals("offer") && m.players() // Trade Partner
                 .contains(tokenProvider.getCurrentUser()._id()))
         ) {
             log.info("AGS", "Declining trade offer");
             action = "offer";
         } else if (activeGameCache.getExpectedMoves().stream().anyMatch(
-            m -> m.action().equals("accept") && !m.players()
+            m -> m.action().equals("accept") && !m.players() //Origin Player
                 .contains(tokenProvider.getCurrentUser()._id()))
             && activeGameCache.getExpectedMoves().stream()
             .noneMatch(t -> t.action().equals("offer"))
@@ -725,7 +725,8 @@ public class ActiveGameService {
                 null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Trade declined successfully: {}", action),
+                move -> log.info("AGS", "Trade declined successfully as {}: {}",
+                    action.equals("offer") ? "Trade Partner" : "Origin", action),
                 throwable -> log.error("AGS", "Error declining trade: {}", throwable)
             )
         );
@@ -734,8 +735,7 @@ public class ActiveGameService {
     /**
      * Accepts an offer from a partner player.
      *
-     * @param partner   The ID of the partner player whose offer is being accepted.
-     *                  the amounts.
+     * @param partner The ID of the partner player whose offer is being accepted. the amounts.
      */
     public void acceptOfferAsOrigin(
         String partner
@@ -747,15 +747,15 @@ public class ActiveGameService {
                 null,
                 partner
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Offer accepted successfully: {}", move),
+                move -> log.info("AGS", "Offer accepted successfully as Origin: {}", move),
                 throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
             )
         );
     }
 
     /**
-     * Accepts the current trade offer as a trade partner, inverting the resources offered.
-     * This method is used when the player is the trade partner and wants to accept the offer.
+     * Accepts the current trade offer as a trade partner, inverting the resources offered. This
+     * method is used when the player is the trade partner and wants to accept the offer.
      */
     public void acceptOfferAsTradePartner() {
         subscriber.subscribe(
@@ -767,7 +767,7 @@ public class ActiveGameService {
                         e -> -e.getValue())), //invert the offer
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Offer accepted successfully: {}", move),
+                move -> log.info("AGS", "Offer accepted successfully as Tradepartner: {}", move),
                 throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
             )
         );
