@@ -164,16 +164,18 @@ public class GameLobbyController extends SimpleController {
                     javafx.application.Platform.runLater(() -> {
                         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
                             if (window instanceof javafx.stage.PopupWindow popup) {
-                                if (popup.getScene() != null && popup.getScene().getRoot() != null &&
+                                if (popup.getScene() != null && popup.getScene().getRoot() != null
+                                    &&
                                     popup.getScene().getRoot().lookup(".color-palette") != null) {
 
-                                    popup.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
-                                        if (node instanceof javafx.scene.control.Hyperlink hl) {
-                                            hl.setOpacity(0);
-                                            hl.setFocusTraversable(false);
-                                            hl.setOnAction(Event::consume);
-                                        }
-                                    });
+                                    popup.getScene().getRoot().lookupAll(".hyperlink")
+                                        .forEach(node -> {
+                                            if (node instanceof javafx.scene.control.Hyperlink hl) {
+                                                hl.setOpacity(0);
+                                                hl.setFocusTraversable(false);
+                                                hl.setOnAction(Event::consume);
+                                            }
+                                        });
                                 }
                             }
                         }
@@ -414,7 +416,7 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
-            } else if(playerList.size() < 2) {
+            } else if (playerList.size() < 2) {
                 readyErrorLabel.setText("Cannot start with less than 2 players.");
                 readyErrorLabel.setVisible(true);
             } else {
@@ -522,12 +524,15 @@ public class GameLobbyController extends SimpleController {
             // get ready-state of ownMember
             boolean isReady = ownMember.ready();
 
-            // rest call to update player color
-            UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
-            disposables.subscribe(
-                gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(), update)
-                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
-                        err -> log.error("GameLobby", "Error updating member color", err)));
+            if (this.color != null && !this.color.equals("null")) {
+                // rest call to update player color
+                UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
+                disposables.subscribe(
+                    gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
+                            update)
+                        .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
+                            err -> log.error("GameLobby", "Error updating member color", err)));
+            }
         }
     }
 
