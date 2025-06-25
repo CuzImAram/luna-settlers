@@ -143,12 +143,10 @@ public class ActiveGameCache {
                     mapEvt -> {
                         logger.info("AGC", "Init map in active game cache: {}", mapEvt);
                         this.map.set(mapEvt);
-                        System.out.println(mapEvt.tiles());
 
                         // Update tiles observable list
                         this.tiles.setAll(mapEvt.tiles());
                         this.harbors.setAll(mapEvt.harbors());
-                        harbors.forEach(System.out::println);
 
                         // Pre-compute board topology (vertices & roads) exactly once after the
                         // map has become available.  If the map gets updated later (should not

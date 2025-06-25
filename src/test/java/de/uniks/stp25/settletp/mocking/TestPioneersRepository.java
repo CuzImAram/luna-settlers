@@ -6,7 +6,7 @@ import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
@@ -15,7 +15,7 @@ public class TestPioneersRepository implements PioneersRepository {
 
     @Override
     public Observable<Map> getMap(String gameId) {
-        return success(new Map(gameId, List.of(new Tile(0, 0, 0, TileType.DESERT, 8)), List.of()));
+        return success(new Map(gameId, List.of(new Tile(0, 0, 0, TileType.DESERT, 8)), List.of(new Harbor(0, 0, 0, Resources.BRICK, 1))));
     }
 
     @Override

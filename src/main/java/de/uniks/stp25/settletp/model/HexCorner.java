@@ -68,13 +68,6 @@ public class HexCorner {
         }
     }
 
-    public Point2D toCartesian(double size, Point2D origin) {
-        double offset = side == 0 ? 1 : -1;
-        double px = origin.getX() + size * (Math.sqrt(3) * z + (Math.sqrt(3) / 2) * x);
-        double py = origin.getY() + size * ((3.0 / 2 * x) + offset);
-        return new Point2D(px, py);
-    }
-
     public Point2D getRenderPosition(double size, Point2D origin) {
         Axial a = new Axial(x, z);
         Point2D coords = HexGridUtil.axialToPixel(a, size);

@@ -297,7 +297,6 @@ public class BoardService {
             tiles = activeGameCache.getMap().get().tiles();
             renderBoard();
         }
-        System.out.println("finished init");
     }
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)

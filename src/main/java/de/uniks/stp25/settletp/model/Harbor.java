@@ -16,7 +16,6 @@ public record Harbor(
 ) {
 
     public List<HexCorner> getCorners() {
-        System.out.println("Harbor: " + this);
         return List.of(new HexCorner(x, y, z, side, 0), new HexCorner(x, y, z, side, 6));
     }
 
