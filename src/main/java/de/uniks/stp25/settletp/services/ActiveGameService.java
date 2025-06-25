@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
+import static java.util.stream.Collectors.toMap;
+
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.model.dto.*;
@@ -9,6 +11,7 @@ import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import java.util.*;
 import java.util.Map;
+import java.util.Map.Entry;
 import javafx.collections.*;
 import javax.inject.*;
 import org.fulib.fx.*;
@@ -20,11 +23,11 @@ public class ActiveGameService {
     // TODO: AGS und AGC auf Race conditions prüfen und mögliche Flags setzen
     // TODO: Testen der Validierung von Gebäude- und Straßenplatzierungen -> warten auf Map fixes
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
+    @Inject
+    public PioneersService pioneersService;
     // _______ Injects _____________
     @Inject
     ActiveGameCache activeGameCache;
-    @Inject
-    public PioneersService pioneersService;
     @Inject
     TokenProvider tokenProvider;
     @Inject
@@ -34,19 +37,74 @@ public class ActiveGameService {
     // _______ Fields ______________
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
-
-    private record NeighborCheck(int q, int r, int side) {
-
-    }
-
     private ExpectedMove lastHandledMove = null;
-    // _______ ObservableLists _____
 
     /**
      * Constructor for ActiveGameService. Injected by Dagger.
      */
     @Inject
     public ActiveGameService() {
+    }
+    // _______ ObservableLists _____
+
+    public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
+        Set<String> result = new HashSet<>(2);
+        int s = Math.floorMod(side, 12);
+
+        switch (s) {
+            case 3 -> {
+                // "NE–SW" road: verbindet die NW- und NE-Ecken dieses Tiles
+                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/0);
+            }
+            case 7 -> {
+                // "NW–SE" road: verbindet die SE-Ecke dieses Tiles mit der NW-Ecke des südlichen Nachbarn
+                addEndpoint(result, x, z,     /*canonicalSide=*/6);
+                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
+            }
+            case 11 -> {
+                // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
+                addEndpoint(result, x, z, /*canonicalSide=*/6);
+                addEndpoint(result, x + 1, z, /*canonicalSide=*/0);
+            }
+            default -> {
+                // alle anderen Seiten sind in diesem Schema ungültig für Roads
+            }
+        }
+
+        log.info("Road", "Endpoints for road at ({}, {}, side={}): {}", x, z, side, result);
+        return result;
+    }
+
+    /**
+     * Convenience helper to compute y aus x,z und fügt den Schlüssel "x,y,z|canonicalSide" zur
+     * Menge hinzu.
+     */
+    private static void addEndpoint(Set<String> set, int x, int z, int canonicalSide) {
+        int y = -x - z;
+        set.add(x + "," + y + "," + z + "|" + canonicalSide);
+    }
+
+    /**
+     * Returns the plain cube-coordinate key “x,y,z” (no side)
+     */
+    private static String coordKey(int x, int z) {
+        int y = -x - z;
+        return x + "," + y + "," + z;
+    }
+
+    /**
+     * Endpoints of a road as coordinate keys (no side).
+     */
+    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
+        java.util.Set<String> s = new java.util.HashSet<>(2);
+        for (String k : getRoadEndpointKeys(x, z, side)) {
+            int idx = k.indexOf('|');
+            if (idx > 0) {
+                s.add(k.substring(0, idx));
+            }
+        }
+        return s;
     }
 
     /**
@@ -57,7 +115,7 @@ public class ActiveGameService {
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
         getGameStateLabel();
-        activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
+        activeGameCache.getExpectedMoves().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
             while (c.next()) {
                 if (c.wasAdded() || c.wasReplaced()) {
@@ -65,8 +123,8 @@ public class ActiveGameService {
                 }
             }
 
-            if (changed && !activeGameCache.getExpectedMove().isEmpty()) {
-                ExpectedMove first = activeGameCache.getExpectedMove().getFirst();
+            if (changed && !activeGameCache.getExpectedMoves().isEmpty()) {
+                ExpectedMove first = activeGameCache.getExpectedMoves().getFirst();
 
                 if (!first.equals(lastHandledMove)) {
                     lastHandledMove = first;
@@ -87,8 +145,8 @@ public class ActiveGameService {
                     }
                     System.out.println(move);
                     EventUtil rollEvt = new EventUtil(
-                            "dice-trigger",
-                            "rollValue", move.roll()
+                        "dice-trigger",
+                        "rollValue", move.roll()
                     );
                     eventDispatcher.emit(rollEvt.getEvent());
                     break; // Only handle the first added move
@@ -104,7 +162,8 @@ public class ActiveGameService {
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
         });
-        activeGameCache.getState().addListener((observable, oldValue, newValue) -> getGameStateLabel());
+        activeGameCache.getState()
+            .addListener((observable, oldValue, newValue) -> getGameStateLabel());
         getGameStateLabel();
 
     }
@@ -186,6 +245,10 @@ public class ActiveGameService {
         eventDispatcher.unregister(listener);
     }
 
+    // ---------------------------------------------------------------------
+    //  Shared helper – canonical road endpoint computation (canonical side 0/6)
+    // ---------------------------------------------------------------------
+
     /**
      * Sends a move to the server to create a building.
      *
@@ -236,10 +299,10 @@ public class ActiveGameService {
     }
 
     /**
-     * Returns a descriptive label of the current game state in the form of a map with keys
-     * "name" (current player’s name) and "action" (expected move).  If the data required to build
-     * the label is not yet available an empty map is returned.  Whenever a non-empty label is
-     * produced it is also stored in the ActiveGameCache so listeners can access it reactively.
+     * Returns a descriptive label of the current game state in the form of a map with keys "name"
+     * (current player’s name) and "action" (expected move).  If the data required to build the
+     * label is not yet available an empty map is returned.  Whenever a non-empty label is produced
+     * it is also stored in the ActiveGameCache so listeners can access it reactively.
      */
     public java.util.Map<String, String> getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
@@ -263,16 +326,19 @@ public class ActiveGameService {
             "action", currentGameState.expectedMoves().getFirst().action()
         );
 
-
         EventUtil eventUtil = new EventUtil(
-                "change-label",
-                "gameId", activeGameCache.getGameId(),
-                "state",label
+            "change-label",
+            "gameId", activeGameCache.getGameId(),
+            "state", label
         );
         this.eventDispatcher.emit(eventUtil.getEvent());
         activeGameCache.setGameStateLabelMap(label);
         return label;
     }
+
+    // ---------------------------------------------------------------------
+    //  Side-agnostic helpers used exclusively by validateRoadPlacement
+    // ---------------------------------------------------------------------
 
     public boolean validateRoadPlacement(
         int x,
@@ -348,74 +414,6 @@ public class ActiveGameService {
         // Placement rule
         return !java.util.Collections.disjoint(candidate, myRoadCoords)
             || !java.util.Collections.disjoint(candidate, mySettlementEdgeCoords);
-    }
-
-    // ---------------------------------------------------------------------
-    //  Shared helper – canonical road endpoint computation (canonical side 0/6)
-    // ---------------------------------------------------------------------
-
-    public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
-        Set<String> result = new HashSet<>(2);
-        int s = Math.floorMod(side, 12);
-
-        switch (s) {
-            case 3 -> {
-                // "NE–SW" road: verbindet die NW- und NE-Ecken dieses Tiles
-                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/0);
-            }
-            case 7 -> {
-                // "NW–SE" road: verbindet die SE-Ecke dieses Tiles mit der NW-Ecke des südlichen Nachbarn
-                addEndpoint(result, x, z,     /*canonicalSide=*/6);
-                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
-            }
-            case 11 -> {
-                // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
-                addEndpoint(result, x, z, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z, /*canonicalSide=*/0);
-            }
-            default -> {
-                // alle anderen Seiten sind in diesem Schema ungültig für Roads
-            }
-        }
-
-        log.info("Road", "Endpoints for road at ({}, {}, side={}): {}", x, z, side, result);
-        return result;
-    }
-
-    /**
-     * Convenience helper to compute y aus x,z und fügt den Schlüssel "x,y,z|canonicalSide" zur
-     * Menge hinzu.
-     */
-    private static void addEndpoint(Set<String> set, int x, int z, int canonicalSide) {
-        int y = -x - z;
-        set.add(x + "," + y + "," + z + "|" + canonicalSide);
-    }
-
-    // ---------------------------------------------------------------------
-    //  Side-agnostic helpers used exclusively by validateRoadPlacement
-    // ---------------------------------------------------------------------
-
-    /**
-     * Returns the plain cube-coordinate key “x,y,z” (no side)
-     */
-    private static String coordKey(int x, int z) {
-        int y = -x - z;
-        return x + "," + y + "," + z;
-    }
-
-    /**
-     * Endpoints of a road as coordinate keys (no side).
-     */
-    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
-        java.util.Set<String> s = new java.util.HashSet<>(2);
-        for (String k : getRoadEndpointKeys(x, z, side)) {
-            int idx = k.indexOf('|');
-            if (idx > 0) {
-                s.add(k.substring(0, idx));
-            }
-        }
-        return s;
     }
 
     public boolean validateBuildingPlacement(
@@ -572,8 +570,6 @@ public class ActiveGameService {
         return false;
     }
 
-    // _______ Functions _____________
-
     /**
      * Sends a move to the server to roll the dice during the founding phase.
      */
@@ -592,6 +588,8 @@ public class ActiveGameService {
             )
         );
     }
+
+    // _______ Functions _____________
 
     /**
      * Sends a move to the server to roll the dice.
@@ -632,29 +630,23 @@ public class ActiveGameService {
     }
 
     /**
-     * Sends a move to the server to make an offer to a partner.
+     * Sends a move to the server to make an offer to all Players.
      *
-     * @param partner   The ID of the partner player to whom the offer is made.
      * @param resources A map of resources being offered, where keys are Resources and values are
      *                  the amounts.
      */
-    public void makeOffer(
-        String partner,
+    public void startTrade(
         Map<Resources, Integer> resources
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
-                "offer",
+                "build",
                 resources,
-                partner
+                null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
-                    if ("684072366f72202b72406465".equals(partner)) {
-                        log.info("AGS", "Bank offer made successfully: {}", move);
-                    } else {
-                        log.info("AGS", "Offer made successfully: {}", move);
-                    }
+                    log.info("AGS", "Global offer made successfully: {}", move);
                 },
                 throwable -> log.error("AGS", "Error making offer: {}", throwable)
             )
@@ -662,15 +654,123 @@ public class ActiveGameService {
     }
 
     /**
-     * Sends a move to the server to make an offer to the bank with the fixed partner ID `684072366f72202b72406465`.
+     * Sends a move to the server to make an offer to the bank with the fixed partner ID
+     * `684072366f72202b72406465`.
      *
-     * @param resources A map of resources being offered, where keys are Resources and values are the amounts.
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
      */
-    public void makeOfferBank(
-        Map<Resources,
-        Integer> resources
+    public void bankTrade(
+        Map<Resources, Integer> resources
     ) {
-        makeOffer("684072366f72202b72406465", resources);
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "build",
+                resources,
+                "684072366f72202b72406465"
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Bank trade made successfully: {}", move),
+                throwable -> log.error("AGS", "Error making bank trade: {}", throwable)
+            )
+        );
+    }
+
+//    public void answerTradeFromOrigin(
+//        String partner,
+//        Map<Resources, Integer> resources
+//    ) {
+//        subscriber.subscribe(
+//            this.pioneersService.trade(
+//                this.activeGameCache.getGameId(),
+//                "offer",
+//                resources,
+//                partner
+//            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+//                move -> log.info("AGS", "Trade accepted successfully: {}", move),
+//                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
+//            )
+//        );
+//    }
+
+    /**
+     * Declines a trade offer with "accept" (Trade Origin) and "offer" (Tradepartner) action based
+     * on the current expected moves.
+     */
+    public void declineTrade() {
+        String action;
+        if (activeGameCache.getExpectedMoves().stream().anyMatch(
+            m -> m.action().equals("offer") && m.players()
+                .contains(tokenProvider.getCurrentUser()._id()))
+        ) {
+            log.info("AGS", "Declining trade offer");
+            action = "offer";
+        } else if (activeGameCache.getExpectedMoves().stream().anyMatch(
+            m -> m.action().equals("accept") && !m.players()
+                .contains(tokenProvider.getCurrentUser()._id()))
+            && activeGameCache.getExpectedMoves().stream()
+            .noneMatch(t -> t.action().equals("offer"))
+        ) {
+            log.info("AGS", "Canceling trade offer");
+            action = "accept";
+        } else {
+            log.info("AGS", "Trade cannot be declined, no offer or accept action found");
+            return;
+        }
+
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                action,
+                null,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade declined successfully: {}", action),
+                throwable -> log.error("AGS", "Error declining trade: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Accepts an offer from a partner player.
+     *
+     * @param partner   The ID of the partner player whose offer is being accepted.
+     *                  the amounts.
+     */
+    public void acceptOfferAsOrigin(
+        String partner
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "accept",
+                null,
+                partner
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Offer accepted successfully: {}", move),
+                throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Accepts the current trade offer as a trade partner, inverting the resources offered.
+     * This method is used when the player is the trade partner and wants to accept the offer.
+     */
+    public void acceptOfferAsTradePartner() {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "offer",
+                activeGameCache.getCurrentTradeOffer().entrySet().stream()
+                    .collect(toMap(Entry::getKey,
+                        e -> -e.getValue())), //invert the offer
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Offer accepted successfully: {}", move),
+                throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
+            )
+        );
     }
 
     /**
@@ -679,5 +779,9 @@ public class ActiveGameService {
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
         this.subscriber.dispose();
+    }
+
+    private record NeighborCheck(int q, int r, int side) {
+
     }
 }

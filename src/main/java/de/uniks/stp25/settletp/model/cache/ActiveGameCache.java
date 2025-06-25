@@ -119,6 +119,9 @@ public class ActiveGameCache {
     // Expose tiles as observable list so UI can fxFor-bind to it
     private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
 
+    // Trade Fileds
+    private java.util.Map<Resources, Integer> currentTradeOffer;
+
 
     @Inject
     public ActiveGameCache() {
@@ -440,6 +443,13 @@ public class ActiveGameCache {
                     if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty()) ) {
                         this.moves.add(addEvt.data());
                     }
+
+                    if( addEvt.data().action().equals("build") && addEvt.data().resources() != null) {
+                        currentTradeOffer = addEvt.data().resources();
+                    } else if(!addEvt.data().action().equals("offer")) {
+                        currentTradeOffer = null;
+                    }
+
                 },
                 updateEvt -> {
                     moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
@@ -523,7 +533,7 @@ public class ActiveGameCache {
      *
      * @return ObservableList of ExpectedMove
      */
-    public ObservableList<ExpectedMove> getExpectedMove() {
+    public ObservableList<ExpectedMove> getExpectedMoves() {
         return expectedMove;
     }
 
@@ -918,5 +928,9 @@ public class ActiveGameCache {
 
     public ObservableList<java.util.Map<String, String>> getGameStateLabelMap() {
         return gameStateLabelMap;
+    }
+
+    public java.util.Map<Resources, Integer> getCurrentTradeOffer() {
+        return currentTradeOffer;
     }
 }

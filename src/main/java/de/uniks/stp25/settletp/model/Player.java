@@ -14,7 +14,7 @@ public record Player(
     Map<BuildingEnum, Integer> remainingBuildings,
     int victoryPoints,
     int longestRoad,
-    Object previousTradeOffer // TODO: Figure our what Class this is!!!
+    Map<Resources, Integer> previousTradeOffer
 ) {
 
 }
