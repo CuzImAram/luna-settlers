@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.model;
 
+import javafx.geometry.*;
+
 public class HexCorner {
 
     public int x;
@@ -56,6 +58,13 @@ public class HexCorner {
                 }
             }
         }
+    }
+
+    public Point2D toCartesian(double size, Point2D origin) {
+        double offset = side == 6 ? 1 : -1;
+        double px = origin.getX() + size * (Math.sqrt(3) * z + (Math.sqrt(3) / 2) * x);
+        double py = origin.getY() + size * ((3.0 / 2 * x) + offset);
+        return new Point2D(px, py);
     }
 
     @Override

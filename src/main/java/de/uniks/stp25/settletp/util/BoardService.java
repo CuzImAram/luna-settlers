@@ -176,7 +176,7 @@ public class BoardService {
         double horizontalOffset = 0; //screenWidth * 0.1; // 10% of screen width
         double verticalOffset = -screenHeight * 0.1; // 10% of screen height
 
-// Handle mouse drag for panning
+        // Handle mouse drag for panning
         boardPane.setOnMousePressed((MouseEvent e) -> {
             mouseX = e.getSceneX();
             mouseY = e.getSceneY();
@@ -876,10 +876,52 @@ public class BoardService {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
+        activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
         activeGameCache.getTiles().forEach(t -> {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
         });
+    }
+
+    public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
+        Point2D center = harbor.getRenderPosition(hexSize, new Point2D(boardPane.getWidth()/2, boardPane.getHeight()/2));
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(0);
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = textureFor(TileType.DESERT);
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 2;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
     }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {

@@ -148,7 +148,7 @@ public class ActiveGameCache {
                         // Update tiles observable list
                         this.tiles.setAll(mapEvt.tiles());
                         this.harbors.setAll(mapEvt.harbors());
-                        harbors.forEach(h -> h.getCorners().forEach(System.out::println));
+                        harbors.forEach(System.out::println);
 
                         // Pre-compute board topology (vertices & roads) exactly once after the
                         // map has become available.  If the map gets updated later (should not
