@@ -164,18 +164,16 @@ public class GameLobbyController extends SimpleController {
                     javafx.application.Platform.runLater(() -> {
                         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
                             if (window instanceof javafx.stage.PopupWindow popup) {
-                                if (popup.getScene() != null && popup.getScene().getRoot() != null
-                                    &&
+                                if (popup.getScene() != null && popup.getScene().getRoot() != null &&
                                     popup.getScene().getRoot().lookup(".color-palette") != null) {
 
-                                    popup.getScene().getRoot().lookupAll(".hyperlink")
-                                        .forEach(node -> {
-                                            if (node instanceof javafx.scene.control.Hyperlink hl) {
-                                                hl.setOpacity(0);
-                                                hl.setFocusTraversable(false);
-                                                hl.setOnAction(Event::consume);
-                                            }
-                                        });
+                                    popup.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
+                                        if (node instanceof javafx.scene.control.Hyperlink hl) {
+                                            hl.setOpacity(0);
+                                            hl.setFocusTraversable(false);
+                                            hl.setOnAction(Event::consume);
+                                        }
+                                    });
                                 }
                             }
                         }
@@ -416,9 +414,9 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
-            } else if (playerList.size() < 2) {
-                readyErrorLabel.setText("Cannot start with less than 2 players.");
-                readyErrorLabel.setVisible(true);
+//            } else if(playerList.size() < 2) {
+//                readyErrorLabel.setText("Cannot start with less than 2 players.");
+//                readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
