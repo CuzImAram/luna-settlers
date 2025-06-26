@@ -48,8 +48,6 @@ public class TradeOfferResourceComponent extends VBox {
     public ActiveGameService activeGameService;
 
     /* __________ Params __________ */
-    @Param("player")
-    Player player;
     @Param("resource")
     Resources resource;
 
