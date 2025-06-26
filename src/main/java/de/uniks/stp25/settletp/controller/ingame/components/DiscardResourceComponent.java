@@ -1,14 +1,14 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.SoundUtil;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -49,8 +49,14 @@ public class DiscardResourceComponent extends VBox {
     /* __________ Params __________ */
     @Param("resource")
     Resources resource;
+    @Param("maxAmount")
+    Integer maxAmount;
+    @Param("parent")
+    DiscardComponent parent;
+
 
     /* __________ Vars __________ */
+    private final IntegerProperty count = new SimpleIntegerProperty(0);
 
 
     /* __________ Constructor __________ */
@@ -67,5 +73,33 @@ public class DiscardResourceComponent extends VBox {
     @OnRender
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
+
+        resourceCountLabel.textProperty().bind(count.asString());
+
+        addButton.setOnAction(event -> {
+            if (count.get() < maxAmount && parent.getCurrentDiscardedCount() < parent.getResourcesToDiscardCount()) {
+                count.set(count.get() + 1);
+                parent.updateDiscardButtonState();
+            }
+        });
+
+        subtractButton.setOnAction(event -> {
+            if (count.get() > 0) {
+                count.set(count.get() - 1);
+                parent.updateDiscardButtonState();
+            }
+        });
+    }
+
+    public int getCount() {
+        return count.get();
+    }
+
+    public void setCount(int value) {
+        count.set(value);
+    }
+
+    public Resources getResource() {
+        return resource;
     }
 }
