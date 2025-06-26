@@ -59,6 +59,7 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
+    private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
     // -----------------------------------------------------------------------------------------
@@ -104,7 +105,7 @@ public class ActiveGameCache {
     // Expose tiles as observable list so UI can fxFor-bind to it
     private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
 
-    // Trade Fileds
+    // Trade Fields
     private java.util.Map<Resources, Integer> currentTradeOffer;
 
 
@@ -123,6 +124,7 @@ public class ActiveGameCache {
         init();
         setupCurrentPlayerUpdater();
         initializeResourceData();
+        initializeTradeRatios();
     }
 
     /**
@@ -429,9 +431,10 @@ public class ActiveGameCache {
                         this.moves.add(addEvt.data());
                     }
 
-                    if(addEvt.data().action().equals("build") && addEvt.data().resources() != null) {
+                    if (addEvt.data().action().equals("build")
+                        && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
-                    } else if(!addEvt.data().action().equals("offer")) {
+                    } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                     }
 
@@ -456,6 +459,19 @@ public class ActiveGameCache {
         logger.info("AGC", "Setting move in ActiveGameCache: " + move);
         moveProperty.set(move);
     }
+
+    /**
+     * Initializes the trade ratio map with 4:1 for each resource.
+     */
+    private void initializeTradeRatios() {
+        tradeRatios.clear();
+        tradeRatios.put(Resources.GRAIN, 4);
+        tradeRatios.put(Resources.WOOL, 4);
+        tradeRatios.put(Resources.LUMBER, 4);
+        tradeRatios.put(Resources.BRICK, 4);
+        tradeRatios.put(Resources.ORE, 4);
+    }
+
 
     /**
      * Initializes resource data like images and required resources for structures. This should be
@@ -914,5 +930,9 @@ public class ActiveGameCache {
 
     public java.util.Map<Resources, Integer> getCurrentTradeOffer() {
         return currentTradeOffer;
+    }
+
+    public ObservableMap<Resources, Integer> getTradeRatios() {
+        return tradeRatios;
     }
 }

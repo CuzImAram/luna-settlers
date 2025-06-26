@@ -11,6 +11,13 @@ public class HexCorner {
     public int z;
     public int side;
 
+    public HexCorner(int x, int y, int z, int side) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.side = side;
+    }
+
     public HexCorner(int x, int y, int z, int harborSide, int pos) {
         this.side = pos;
         this.x = x;
@@ -72,5 +79,15 @@ public class HexCorner {
     @Override
     public String toString() {
         return "x: " + x + " y: " + y + " z: " + z + " s: " + side;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof HexCorner other) {
+            return this.x == other.x && this.y == other.y && this.z == other.z
+                && this.side == other.side;
+        } else {
+            return super.equals(obj);
+        }
     }
 }

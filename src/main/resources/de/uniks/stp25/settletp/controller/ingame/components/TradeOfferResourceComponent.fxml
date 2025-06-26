@@ -9,15 +9,14 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<fx:root alignment="CENTER" spacing="5.0" type="VBox" xmlns:fx="http://javafx.com/fxml/1"
-    xmlns="http://javafx.com/javafx/21"
+<fx:root alignment="CENTER" spacing="5.0" stylesheets="@../../../style/inGame.css" type="VBox"
+    xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
     fx:controller="de.uniks.stp25.settletp.controller.ingame.components.TradeOfferResourceComponent">
     <children>
         <Label fx:id="ratioLabel" styleClass="label-ratio" text="4:1"/>
         <Button fx:id="addButton" alignment="CENTER" contentDisplay="CENTER">
             <styleClass>
                 <String fx:value="plus-minus-button"/>
-                <String fx:value="label-white"/>
             </styleClass>
             <graphic>
                 <ImageView fitHeight="16.0" fitWidth="16.0" pickOnBounds="true"
@@ -30,27 +29,21 @@
         </Button>
         <StackPane>
             <children>
-                <ImageView fx:id="resourceImage" fitHeight="48" fitWidth="48">
+                <ImageView fx:id="resourceImage" fitHeight="64.0" fitWidth="64.0">
                     <image>
                         <Image url="@../../../assets/hud/resource-food.png"/>
                     </image>
                 </ImageView>
                 <AnchorPane>
                     <children>
-                        <Label fx:id="resourceCountLabel" text="0" AnchorPane.bottomAnchor="0"
-                            AnchorPane.rightAnchor="5.0">
-                            <styleClass>
-                                <String fx:value="label-white"/>
-                                <String fx:value="label-outline"/>
-                            </styleClass>
-                        </Label>
+                        <Label fx:id="resourceCountLabel" styleClass="label-outline" text="0"
+                            AnchorPane.bottomAnchor="0" AnchorPane.rightAnchor="5.0"/>
                     </children>
                 </AnchorPane>
             </children>
         </StackPane>
         <Button fx:id="subtractButton">
             <styleClass>
-                <String fx:value="label-white"/>
                 <String fx:value="plus-minus-button"/>
             </styleClass>
             <graphic>

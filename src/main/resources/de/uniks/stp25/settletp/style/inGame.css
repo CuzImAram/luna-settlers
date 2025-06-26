@@ -36,21 +36,9 @@
     -fx-font-size: 24;
 }
 
-.label-green {
-    -fx-text-fill: rgba(0, 255, 30, 1);
-}
-
-.label-red {
-    -fx-text-fill: rgba(202, 16, 16, 1);
-}
-
-.label-white {
-    -fx-text-fill: white;
-}
-
 .label-ratio {
     -fx-text-fill: white;
-    -fx-font-size: 18;
+    -fx-font-size: 24;
 }
 
 .label-outline {
