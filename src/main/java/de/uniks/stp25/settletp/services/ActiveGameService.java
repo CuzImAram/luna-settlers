@@ -143,7 +143,6 @@ public class ActiveGameService {
                     if (!move.action().equals("roll")) {
                         return; // Skip if action is "roll"
                     }
-                    System.out.println(move);
                     EventUtil rollEvt = new EventUtil(
                         "dice-trigger",
                         "rollValue", move.roll()

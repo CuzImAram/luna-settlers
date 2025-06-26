@@ -34,7 +34,7 @@ public final class BoardGeometryService {
      * factor is kept in this central service so all callers (renderers, controllers, tests)
      * immediately profit from a single adjustment.
      */
-    public static final double SIZE_FACTOR = 0.9;
+    public static final double SIZE_FACTOR = 0.7;
 
     private final DoubleProperty hexSize = new SimpleDoubleProperty(100.0);
 
