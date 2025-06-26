@@ -6,6 +6,9 @@ import de.uniks.stp25.settletp.controller.ingame.*;
 import java.io.*;
 import javafx.scene.image.*;
 import java.io.InputStream;
+import java.util.Collections;
+import java.util.Map;
+import java.util.stream.Collectors;
 import javafx.scene.image.Image;
 
 /**
@@ -93,5 +96,18 @@ public enum Resources {
             return null;
         }
         return new Image(in);
+    }
+
+    public static Map<Resources, Integer> invert(Map<Resources, Integer> resources) {
+        if (resources == null) {
+            return Collections.emptyMap();
+        }
+        Map<Resources, Integer> invertedMap = new java.util.EnumMap<>(Resources.class);
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            if (entry.getValue() != null) {
+                invertedMap.put(entry.getKey(), -entry.getValue());
+            }
+        }
+        return invertedMap;
     }
 }

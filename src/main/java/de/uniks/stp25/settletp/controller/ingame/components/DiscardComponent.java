@@ -161,6 +161,7 @@ public class DiscardComponent extends StackPane {
     public void updateDiscardButtonState() {
         int totalDiscarded = getCurrentDiscardedCount();
         discardButton.setDisable(totalDiscarded != resourcesToDiscardCount);
+        resourceComponents.forEach(DiscardResourceComponent::updateButtonsVisibility);
     }
 
     public int getCurrentDiscardedCount() {

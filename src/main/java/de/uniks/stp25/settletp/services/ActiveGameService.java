@@ -766,9 +766,7 @@ public class ActiveGameService {
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "offer",
-                activeGameCache.getCurrentTradeOffer().entrySet().stream()
-                    .collect(toMap(Entry::getKey,
-                        e -> -e.getValue())), //invert the offer
+                Resources.invert(activeGameCache.getCurrentTradeOffer()), //invert the offer
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Offer accepted successfully as Tradepartner: {}", move),
@@ -790,7 +788,7 @@ public class ActiveGameService {
             this.pioneersService.drop(
                 this.activeGameCache.getGameId(),
                 "drop",
-                resources.entrySet().stream().collect(toMap(Map.Entry::getKey, e -> -e.getValue())) // invert the values to indicate dropping
+                Resources.invert(resources) // invert the values to indicate dropping
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Resources dropped successfully: {}", move),
                 throwable -> log.error("AGS", "Error dropping resources: {}", throwable)

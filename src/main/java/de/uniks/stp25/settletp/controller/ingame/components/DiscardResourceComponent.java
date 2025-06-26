@@ -84,6 +84,13 @@ public class DiscardResourceComponent extends VBox {
                 parent.updateDiscardButtonState();
             }
         });
+
+        updateButtonsVisibility();
+    }
+
+    public void updateButtonsVisibility() {
+        subtractButton.setVisible(count.get() > 0);
+        addButton.setVisible(count.get() < maxAmount && parent.getCurrentDiscardedCount() < parent.getResourcesToDiscardCount());
     }
 
     public int getCount() {

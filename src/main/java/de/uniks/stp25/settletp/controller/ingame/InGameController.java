@@ -202,7 +202,7 @@ public class InGameController extends SimpleController {
         ));
     }
 
-    @OnEvent("drop")
+    @OnEvent("build")
     public void renderDiscardMenu() {
         discardMenuComponent = discardMenuComponentProvider.get();
         app.initAndRender(discardMenuComponent, Map.of(
