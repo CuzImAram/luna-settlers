@@ -65,11 +65,6 @@ public class DiscardResourceComponent extends VBox {
     }
 
     /* __________ Methods __________ */
-    @OnInit
-    public void init() {
-
-    }
-
     @OnRender
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
