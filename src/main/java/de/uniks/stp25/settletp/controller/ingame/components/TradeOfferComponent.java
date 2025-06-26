@@ -21,6 +21,7 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -101,5 +102,17 @@ public class TradeOfferComponent extends AnchorPane {
         tradeOfferResourceComponents.add(component);
     }
 
+    @OnDestroy
+    public void destroy() {
+        // Remove this component from the ingame stack
+        ingamePane.getChildren().remove(this);
+        // Destroy each child resource component
+        for (TradeOfferResourceComponent comp : tradeOfferResourceComponents) {
+            comp.destroy();
+        }
+        // Clear UI and internal lists
+        resourceContainer.getChildren().clear();
+        tradeOfferResourceComponents.clear();
+    }
 
 }

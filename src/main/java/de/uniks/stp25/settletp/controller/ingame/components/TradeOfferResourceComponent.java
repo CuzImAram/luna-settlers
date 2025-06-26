@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.collections.ObservableMap;
+import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -16,6 +17,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -55,6 +57,8 @@ public class TradeOfferResourceComponent extends VBox {
     /* __________ Vars __________ */
     // Tracks how many resources are offered (+) or requested (-)
     private int resourceCount = 0;
+    // Listener reference for cleanup
+    private MapChangeListener<Resources, Integer> tradeRatioListener;
 
     /* __________ Constructor __________ */
     @Inject
@@ -64,6 +68,7 @@ public class TradeOfferResourceComponent extends VBox {
     /* __________ Methods __________ */
     @OnInit
     public void init() {
+
     }
 
     @OnRender(1)
@@ -71,6 +76,7 @@ public class TradeOfferResourceComponent extends VBox {
         resourceImage.setImage(Resources.textureFor(resource));
         initResourceCounter();
         initRatioLabel();
+        setTradeRatioListener();
     }
 
     /**
@@ -92,8 +98,18 @@ public class TradeOfferResourceComponent extends VBox {
 
     private void initRatioLabel() {
         ObservableMap<Resources, Integer> tradeRatios = activeGameCache.getTradeRatios();
-        int ratio = tradeRatios.getOrDefault(resource, 4);
+        int ratio = tradeRatios.getOrDefault(resource, 0);
         ratioLabel.setText(ratio + ":1");
+    }
+
+    private void setTradeRatioListener() {
+        // prepare and register listener for this resource
+        tradeRatioListener = change -> {
+            if (change.getKey().equals(resource)) {
+                initRatioLabel();
+            }
+        };
+        activeGameCache.getTradeRatios().addListener(tradeRatioListener);
     }
 
     /**
@@ -114,5 +130,13 @@ public class TradeOfferResourceComponent extends VBox {
         }
         // apply inline style with !important
         resourceCountLabel.setStyle("-fx-text-fill: " + color + " !important;");
+    }
+
+    @OnDestroy
+    public void destroy() {
+        // remove trade ratio listener to prevent memory leaks
+        if (tradeRatioListener != null) {
+            activeGameCache.getTradeRatios().removeListener(tradeRatioListener);
+        }
     }
 }
