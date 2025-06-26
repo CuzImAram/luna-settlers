@@ -1,13 +1,16 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
@@ -36,6 +39,8 @@ public class TradeOfferResourceComponent extends VBox {
 
     /* __________ Injects __________ */
     @Inject
+    App app;
+    @Inject
     public TokenProvider tokenProvider;
     @Inject
     public ActiveGameCache activeGameCache;
@@ -45,6 +50,11 @@ public class TradeOfferResourceComponent extends VBox {
     /* __________ Params __________ */
     @Param("player")
     Player player;
+    @Param("resource")
+    Resources resource;
+
+    /* __________ Vars __________ */
+
 
     /* __________ Constructor __________ */
     @Inject
@@ -59,6 +69,6 @@ public class TradeOfferResourceComponent extends VBox {
 
     @OnRender
     public void render() {
-
+        resourceImage.setImage(Resources.textureFor(resource));
     }
 }
