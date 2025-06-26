@@ -165,8 +165,7 @@ public class InGameController extends SimpleController {
         configureListView(
             app,
             playersList,
-            players.filtered(
-                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+            players,
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
