@@ -414,9 +414,9 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
-            } else if(playerList.size() < 2) {
-                readyErrorLabel.setText("Cannot start with less than 2 players.");
-                readyErrorLabel.setVisible(true);
+//            } else if(playerList.size() < 2) {
+//                readyErrorLabel.setText("Cannot start with less than 2 players.");
+//                readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
@@ -522,12 +522,15 @@ public class GameLobbyController extends SimpleController {
             // get ready-state of ownMember
             boolean isReady = ownMember.ready();
 
-            // rest call to update player color
-            UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
-            disposables.subscribe(
-                gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(), update)
-                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
-                        err -> log.error("GameLobby", "Error updating member color", err)));
+            if (this.color != null && !this.color.equals("null")) {
+                // rest call to update player color
+                UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
+                disposables.subscribe(
+                    gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
+                            update)
+                        .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
+                            err -> log.error("GameLobby", "Error updating member color", err)));
+            }
         }
     }
 
