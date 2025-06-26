@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -9,6 +10,8 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 
 import javafx.animation.PauseTransition;
+import javafx.beans.Observable;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -62,7 +65,7 @@ public class EventMessageComponent extends VBox {
             case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
             case "founding-settlement-2" -> eventLabel.setText(playerName + " placed their second Outpost.");
             case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
-            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second \n Hyperlane.");
+            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second \nHyperlane.");
             case "build" -> {
 
                 if (move.building() != null) {
@@ -78,6 +81,31 @@ public class EventMessageComponent extends VBox {
                 } else {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
+            }
+            case "drop" -> {
+                System.out.println("Drop was called.");
+                StringBuilder playersDrop = new StringBuilder();
+
+                ObservableList<Player> players = activeGameCache.getPlayers();
+                for (Player player : players) {
+                    int discard = activeGameCache.getSizeRessources(player);
+                    playersDrop.append(activeGameCache.getUsers().get(player.userId()));
+                }
+
+                eventLabel.setText("The following players need to discard half of their cards:\n"
+                + playersDrop.toString());
+            }
+            case "rob" -> {
+                System.out.println("Rob was called.");
+                eventLabel.setText("rob");
+            }
+            case "offer" -> {
+                System.out.println("Offer was called.");
+                eventLabel.setText("offer");
+            }
+            case "accept" -> {
+                System.out.println("Accept was called.");
+                eventLabel.setText("accept");
             }
         }
     }

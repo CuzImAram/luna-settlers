@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 public class EventLogComponentTest extends InGameControllerTest {
 
     @Test
-    public void updateEventLogTest() {
+    public void updateEventLogRollTest() {
         moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "roll", 6, null, null, null, null)));
         waitForFxEvents();
 
