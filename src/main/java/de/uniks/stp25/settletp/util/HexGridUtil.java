@@ -21,71 +21,71 @@ public class HexGridUtil {
     public static final double BORDER_WIDTH_PX = 4.0;
 
     /**
-         * Represents a pair (q, r) of axial coordinates.
-         */
-        public record Axial(int q, int r) {
+     * Represents a pair (q, r) of axial coordinates.
+     */
+    public record Axial(int q, int r) {
 
-            @Override
-            public String toString() {
-                return "Axial(" + q + ", " + r + ")";
-            }
+        @Override
+        public String toString() {
+            return "Axial(" + q + ", " + r + ")";
+        }
 
-            @Override
-            public boolean equals(Object o) {
-                if (this == o) {
-                    return true;
-                }
-                if (!(o instanceof Axial(int q1, int r1))) {
-                    return false;
-                }
-                return this.q == q1 && this.r == r1;
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
             }
+            if (!(o instanceof Axial(int q1, int r1))) {
+                return false;
+            }
+            return this.q == q1 && this.r == r1;
+        }
 
         /**
-             * Converts to cube coordinates: x = q, z = r, y = –x – z.
-             */
-            public Cube toCube() {
-                int x = q;
-                int z = r;
-                int y = -x - z;
-                return new Cube(x, y, z);
-            }
+         * Converts to cube coordinates: x = q, z = r, y = –x – z.
+         */
+        public Cube toCube() {
+            int x = q;
+            int z = r;
+            int y = -x - z;
+            return new Cube(x, y, z);
         }
+    }
 
     /**
-         * Cube coordinates (x, y, z), where x + y + z = 0.
-         */
-        public record Cube(int x, int y, int z) {
+     * Cube coordinates (x, y, z), where x + y + z = 0.
+     */
+    public record Cube(int x, int y, int z) {
 
-            public Cube {
-                if (x + y + z != 0) {
-                    throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
-                }
-            }
-
-            @Override
-            public String toString() {
-                return "Cube(" + x + ", " + y + ", " + z + ")";
-            }
-
-            @Override
-            public boolean equals(Object o) {
-                if (this == o) {
-                    return true;
-                }
-                if (!(o instanceof Cube(int x1, int y1, int z1))) {
-                    return false;
-                }
-                return this.x == x1 && this.y == y1 && this.z == z1;
-            }
-
-        /**
-             * Converts back to axial: q = x, r = z.
-             */
-            public Axial toAxial() {
-                return new Axial(x, z);
+        public Cube {
+            if (x + y + z != 0) {
+                throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
             }
         }
+
+        @Override
+        public String toString() {
+            return "Cube(" + x + ", " + y + ", " + z + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof Cube(int x1, int y1, int z1))) {
+                return false;
+            }
+            return this.x == x1 && this.y == y1 && this.z == z1;
+        }
+
+        /**
+         * Converts back to axial: q = x, r = z.
+         */
+        public Axial toAxial() {
+            return new Axial(x, z);
+        }
+    }
 
     // ------------------------------------------------------------------------
     // Basic neighbor offsets in axial coordinates (pointy-top orientation)
@@ -160,34 +160,34 @@ public class HexGridUtil {
         return cubeF.toAxial();
     }
 
+    /**
+     * Helper class for fractional cube coordinates, used to round when converting from pixel to
+     * hex.
+     */
+    private record CubeFractional(double x, double y, double z) {
+
         /**
-         * Helper class for fractional cube coordinates, used to round when converting from pixel to
-         * hex.
+         * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
          */
-        private record CubeFractional(double x, double y, double z) {
+        public Cube round() {
+            double rx = Math.round(x);
+            double ry = Math.round(y);
+            double rz = Math.round(z);
 
-            /**
-             * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
-             */
-            public Cube round() {
-                double rx = Math.round(x);
-                double ry = Math.round(y);
-                double rz = Math.round(z);
+            double xDiff = Math.abs(rx - x);
+            double yDiff = Math.abs(ry - y);
+            double zDiff = Math.abs(rz - z);
 
-                double xDiff = Math.abs(rx - x);
-                double yDiff = Math.abs(ry - y);
-                double zDiff = Math.abs(rz - z);
-
-                if (xDiff > yDiff && xDiff > zDiff) {
-                    rx = -ry - rz;
-                } else if (yDiff > zDiff) {
-                    ry = -rx - rz;
-                } else {
-                    rz = -rx - ry;
-                }
-                return new Cube((int) rx, (int) ry, (int) rz);
+            if (xDiff > yDiff && xDiff > zDiff) {
+                rx = -ry - rz;
+            } else if (yDiff > zDiff) {
+                ry = -rx - rz;
+            } else {
+                rz = -rx - ry;
             }
+            return new Cube((int) rx, (int) ry, (int) rz);
         }
+    }
 
     // ------------------------------------------------------------------------
     // Corner (Vertex) and Edge calculations

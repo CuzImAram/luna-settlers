@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
+import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
 import static de.uniks.stp25.settletp.util.HexGridUtil.*;
 import static java.lang.Math.*;
 
@@ -91,6 +92,12 @@ public class BoardService {
 
     private List<Tile> tiles;
 
+    public void renderHarborCorners() {
+        activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
+            this.activateCityPreview();
+        }));
+    }
+
 
     public void initialize(Game game, Pane boardPane) {
         this.game = game;
@@ -165,16 +172,16 @@ public class BoardService {
 
         boardPane.getTransforms().addAll(translateTransform, scaleTransform);
 
-// Get the screen dimensions
+        // Get the screen dimensions
         Rectangle2D screenBounds = Screen.getPrimary().getBounds();
         double screenWidth = screenBounds.getWidth();
         double screenHeight = screenBounds.getHeight();
 
-// Calculate offsets (10% of screen size)
+        // Calculate offsets (10% of screen size)
         double horizontalOffset = 0; //screenWidth * 0.1; // 10% of screen width
         double verticalOffset = -screenHeight * 0.1; // 10% of screen height
 
-// Handle mouse drag for panning
+        // Handle mouse drag for panning
         boardPane.setOnMousePressed((MouseEvent e) -> {
             mouseX = e.getSceneX();
             mouseY = e.getSceneY();
@@ -214,7 +221,7 @@ public class BoardService {
             mouseY = e.getSceneY();
         });
 
-// Handle scroll for zoom with centering
+        // Handle scroll for zoom with centering
         boardPane.setOnScroll((ScrollEvent e) -> {
             if (e.isControlDown()) { // Only zoom when Ctrl is pressed
                 double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
@@ -878,6 +885,71 @@ public class BoardService {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
         });
+        Image harborEdgeTexture = new Image(
+            Objects.requireNonNull(BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        activeGameCache.getHarbors().forEach(h -> {
+            h.getCorners().forEach(c -> {
+                Point2D center = c.getRenderPosition(hexSize,
+                    new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+                double imgW = harborEdgeTexture.getWidth();
+                double imgH = harborEdgeTexture.getHeight();
+                if (imgW > 0 && imgH > 0) {
+                    double box = hexSize / 2;
+                    double scale = max(box / imgW, box / imgH);
+                    double drawW = imgW * scale;
+                    double drawH = imgH * scale;
+                    double drawX = center.getX() - drawW / 2;
+                    double drawY = center.getY() - drawH / 2;
+                    gc.drawImage(harborEdgeTexture, drawX, drawY, drawW, drawH);
+                }
+            });
+        });
+        activeGameCache.getHarbors().forEach(h -> {
+            drawHarbor(h, gc, hexSize);
+        });
+    }
+
+    public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
+        Point2D center = harbor.getRenderPosition(hexSize,
+            new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(0);
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = getHarborTexture(harbor.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 1.5;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
         shouldRerenderTiles = false;
     }
 

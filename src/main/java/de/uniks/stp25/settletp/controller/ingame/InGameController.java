@@ -54,6 +54,12 @@ public class InGameController extends SimpleController {
     public Button burgerMenuButton;
     @FXML
     public VBox fullScreenVbox;
+    @FXML
+    public HBox centerBox;
+    @FXML
+    public StackPane centerPane;
+    @FXML
+    public VBox topBarBox;
 
     // -------- Board rendering helpers --------
     @Inject
@@ -139,7 +145,7 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderTimeDice() {
         timeDiceComponent = timeDiceComponentProvider.get();
-        app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
+        app.initAndRender(timeDiceComponent, Map.of("parent", centerPane));
     }
 
 
@@ -187,7 +193,7 @@ public class InGameController extends SimpleController {
     public void renderHud() {
         hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
-            "parent", fullScreenVbox,
+            "parent", topBarBox,
             "parentOverlay", overlayPane,
             "inGameController", this
         ));
@@ -350,7 +356,9 @@ public class InGameController extends SimpleController {
         dispose();
         activeGameService.removeDispatcher(this);
         hudComponent.destroy();
-        playerComponent.destroy();
+        if (playerComponent != null) {
+            playerComponent.destroy();
+        }
         timeDiceComponent.destroy();
 
         log.info("InGameController", "Destroyed");
