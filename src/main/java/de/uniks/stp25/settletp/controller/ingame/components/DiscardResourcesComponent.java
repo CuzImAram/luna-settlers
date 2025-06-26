@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;

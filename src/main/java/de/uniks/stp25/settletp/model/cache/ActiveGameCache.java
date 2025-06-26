@@ -444,7 +444,7 @@ public class ActiveGameCache {
                         this.moves.add(addEvt.data());
                     }
 
-                    if( addEvt.data().action().equals("build") && addEvt.data().resources() != null) {
+                    if(addEvt.data().action().equals("build") && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
                     } else if(!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;

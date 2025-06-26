@@ -207,6 +207,10 @@ public class ActiveGameService {
                     log.info("AGS", "Building expected, creating building...");
                     handleNextEvent("build");
                 }
+                case "drop" -> {
+                    log.info("AGS", "Dropping expected, dropping resources...");
+                    handleNextEvent("drop");
+                }
             }
         }
 

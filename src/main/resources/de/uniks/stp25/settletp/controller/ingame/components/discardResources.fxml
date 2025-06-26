@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<fx:root type="StackPane" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" styleClass="trade-pane" stylesheets="@../../../style/inGame.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" styleClass="trade-pane" stylesheets="@../../../style/inGame.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
    <children>
       <HBox fx:id="discardPane">
          <children>
@@ -16,7 +16,7 @@
                <children>
                   <Button fx:id="discardButton" mnemonicParsing="false" styleClass="default-button">
                      <graphic>
-                        <ImageView fitHeight="48" fitWidth="48">
+                        <ImageView fitHeight="48" fitWidth="48" styleClass="default-button">
                            <image>
                               <Image url="@../../../assets/drop/drop_arrow.png" />
                            </image>
@@ -25,7 +25,7 @@
                   </Button>
                   <Button fx:id="randomShuffleButton" mnemonicParsing="false" styleClass="default-button">
                      <graphic>
-                        <ImageView fitHeight="48" fitWidth="48">
+                        <ImageView fitHeight="48" fitWidth="48" styleClass="default-button">
                            <image>
                               <Image url="@../../../assets/drop/dice_random_resources.png" />
                            </image>
