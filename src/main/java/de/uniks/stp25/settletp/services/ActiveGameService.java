@@ -570,6 +570,8 @@ public class ActiveGameService {
         return false;
     }
 
+    // _______ Functions _____________
+
     /**
      * Sends a move to the server to roll the dice during the founding phase.
      */
@@ -588,8 +590,6 @@ public class ActiveGameService {
             )
         );
     }
-
-    // _______ Functions _____________
 
     /**
      * Sends a move to the server to roll the dice.
