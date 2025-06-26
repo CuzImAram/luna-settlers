@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
 import static de.uniks.stp25.settletp.util.HexGridUtil.*;
 import static java.lang.Math.*;
 
@@ -222,22 +222,30 @@ public class BoardService {
         });
 
         // Handle scroll for zoom with centering
+        final double MIN_SCALE = 0.5; // Adjust as needed
+        final double MAX_SCALE = 2.0; // Adjust as needed
+
         boardPane.setOnScroll((ScrollEvent e) -> {
             if (e.isControlDown()) { // Only zoom when Ctrl is pressed
                 double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
-                scale *= delta;
+                double newScale = scale * delta;
 
-                // Adjust translate to center on mouse pointer
-                double mouseXInCanvas = e.getX();
-                double mouseYInCanvas = e.getY();
+                // Ensure the scale is within the defined limits
+                if (newScale >= MIN_SCALE && newScale <= MAX_SCALE) {
+                    scale = newScale;
 
-                translateX -= (mouseXInCanvas - translateX) * (delta - 1);
-                translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+                    // Adjust translate to center on mouse pointer
+                    double mouseXInCanvas = e.getX();
+                    double mouseYInCanvas = e.getY();
 
-                scaleTransform.setX(scale);
-                scaleTransform.setY(scale);
-                translateTransform.setX(translateX);
-                translateTransform.setY(translateY);
+                    translateX -= (mouseXInCanvas - translateX) * (delta - 1);
+                    translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+
+                    scaleTransform.setX(scale);
+                    scaleTransform.setY(scale);
+                    translateTransform.setX(translateX);
+                    translateTransform.setY(translateY);
+                }
 
                 e.consume();
             }
