@@ -1,33 +1,23 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
-import de.uniks.stp25.settletp.util.AppLogger;
-import java.util.Arrays;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Random;
-
-import javafx.animation.KeyFrame;
-import javafx.animation.PauseTransition;
-import javafx.animation.Timeline;
-import javafx.fxml.FXML;
-import javafx.geometry.Point2D;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
-import javafx.scene.shape.Line;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.jetbrains.annotations.NotNull;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.annotation.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
+import javafx.animation.*;
+import javafx.fxml.*;
+import javafx.geometry.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import javafx.scene.shape.*;
+import javafx.util.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.jetbrains.annotations.*;
 
 @Component(view = "TimeDiceComponent.fxml")
 public class TimeDiceComponent extends VBox {
@@ -53,7 +43,7 @@ public class TimeDiceComponent extends VBox {
     ActiveGameCache activeGameCache;
 
     @Param("parent")
-    public HBox parentBox;
+    public StackPane parentBox;
 
     private final Random random = new Random();
     // track which nixies have been stopped
@@ -73,8 +63,10 @@ public class TimeDiceComponent extends VBox {
         0.2); // Total animation duration
     private static final Duration DICE_STOP = Duration.seconds(
         0.2); // Interval between each nixie stopping
-    private static final Duration DICE_ANIMATION_COMPLETE = DURATION_ANIMATION.add(DICE_STOP.multiply(4)); // Complete animation duration
-    private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3).add(DICE_ANIMATION_COMPLETE);
+    private static final Duration DICE_ANIMATION_COMPLETE = DURATION_ANIMATION.add(
+        DICE_STOP.multiply(4)); // Complete animation duration
+    private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3)
+        .add(DICE_ANIMATION_COMPLETE);
     private static final Duration TIME_TURN = Duration.seconds(
         90); // Total turn time in sec
     // Countdown timer constants and variables
@@ -133,8 +125,8 @@ public class TimeDiceComponent extends VBox {
     // ______ Event and Turn handler ________
 
     /**
-     * Handles the event when it is not the current player's turn.
-     * Disables the clock dice and starts the appropriate animation or countdown based on the game state action.
+     * Handles the event when it is not the current player's turn. Disables the clock dice and
+     * starts the appropriate animation or countdown based on the game state action.
      */
     @OnEvent("not-my-turn")
     public void handleNotMyTurn() {
@@ -142,27 +134,30 @@ public class TimeDiceComponent extends VBox {
         log.info("TimeDiceComponent", "Not my turn, disabling clock dice.");
         String action = activeGameService.getGameStateLabel().get("action");
         if (action == null) {
-            log.warn("TimeDiceComponent", "Action is null in handleNotMyTurn. Dice remains disabled.");
+            log.warn("TimeDiceComponent",
+                "Action is null in handleNotMyTurn. Dice remains disabled.");
             return;
         }
         switch (action) {
             case "roll":
-                log.info("TimeDiceComponent", "Other player is rolling. Starting animation display.");
+                log.info("TimeDiceComponent",
+                    "Other player is rolling. Starting animation display.");
                 startAnimation(); // Display the animation
                 break;
             case "build":
-                log.info("TimeDiceComponent", "Other player is building. Starting countdown display.");
+                log.info("TimeDiceComponent",
+                    "Other player is building. Starting countdown display.");
                 initializeTimerAndStartCountdown(false); // It's not this client's turn to build
                 break;
             default:
-                log.warn("TimeDiceComponent", "Unknown action in handleNotMyTurn: " + action + ". Dice remains disabled.");
+                log.warn("TimeDiceComponent",
+                    "Unknown action in handleNotMyTurn: " + action + ". Dice remains disabled.");
                 break;
         }
     }
 
     /**
-     * Handles the event when a roll is triggered in the game.
-     * Starts the dice animation sequence.
+     * Handles the event when a roll is triggered in the game. Starts the dice animation sequence.
      */
     @OnEvent("roll")
     public void handleRoll() {
@@ -192,18 +187,20 @@ public class TimeDiceComponent extends VBox {
     /**
      * Handles the event when a dice trigger is received with parameters (e.g., dice roll value).
      * Updates the finalSum used for the dice animation.
+     *
      * @param params Map containing the dice roll value (key: "rollValue").
      */
     @OnEvent("dice-trigger")
-    public void handleDiceTrigger(Map<String,Object> params) {
-        log.info("TimeDiceComponent", "Dice trigger event received with rollVal: {} ", params.get("rollValue"));
+    public void handleDiceTrigger(Map<String, Object> params) {
+        log.info("TimeDiceComponent", "Dice trigger event received with rollVal: {} ",
+            params.get("rollValue"));
         finalSum = (int) params.get("rollValue");
         log.info("TimeDiceComponent", "Final sum set to: {}", finalSum);
     }
 
     /**
-     * Handles the event when a build phase is triggered in the game.
-     * Initializes and starts the countdown timer for the build phase.
+     * Handles the event when a build phase is triggered in the game. Initializes and starts the
+     * countdown timer for the build phase.
      */
     @OnEvent("build")
     public void handleBuild() {
@@ -276,7 +273,8 @@ public class TimeDiceComponent extends VBox {
                 underLine.setVisible(false);
             }
             if (isCountdownRunning) {
-                log.info("TimeDiceComponent: Countdown", "Player clicked clock. Stopping countdown and finishing turn.");
+                log.info("TimeDiceComponent: Countdown",
+                    "Player clicked clock. Stopping countdown and finishing turn.");
                 stopCountdownLogic();
                 activeGameService.finishTurn();
             } else {
@@ -289,27 +287,33 @@ public class TimeDiceComponent extends VBox {
     /**
      * Initializes the countdown timer to the full turn duration (TIME_TURN) and then starts the
      * countdown logic.
+     *
      * @param isMyBuildTurn true if it is the current player's turn to build, false otherwise.
      */
     private void initializeTimerAndStartCountdown(boolean isMyBuildTurn) {
         log.info("TimeDiceComponent: Timer",
-            "Initializing and starting countdown from " + TIME_TURN + ". Is my build turn: " + isMyBuildTurn);
+            "Initializing and starting countdown from " + TIME_TURN + ". Is my build turn: "
+                + isMyBuildTurn);
         currentTime = TIME_TURN;
         startOrRestartCountdownLogic(isMyBuildTurn);
     }
 
     /**
-     *
      * Manages the core countdown mechanism. If a countdown timeline already exists, it is stopped.
      * Ensures currentTime is valid (resets to TIME_TURN if not). Creates a new Timeline that
      * triggers every second: - Decrements currentTime. - Updates the nixie display. - If
      * currentTime reaches zero, stops the countdown and starts the dice animation. Sets the
      * timeline to run indefinitely and starts it. Updates countdown state flags.
+     *
      * @param isMyBuildTurn true if it is the current player's turn to build, false otherwise.
      */
     private void startOrRestartCountdownLogic(boolean isMyBuildTurn) {
-        if (preCountdownPause != null) preCountdownPause.stop();
-        if (countdownTimeline != null) countdownTimeline.stop();
+        if (preCountdownPause != null) {
+            preCountdownPause.stop();
+        }
+        if (countdownTimeline != null) {
+            countdownTimeline.stop();
+        }
 
         clockDice.setDisable(true); // Ensure dice is locked during DICE_RESULT_VIEW_DURATION
         log.info("TimeDiceComponent", "Dice locked for DICE_RESULT_VIEW_DURATION.");
@@ -352,7 +356,8 @@ public class TimeDiceComponent extends VBox {
             } else {
                 clockDice.setDisable(true); // Ensure dice remains locked for not-my-turn player
                 clickedButton = true;
-                log.info("TimeDiceComponent", "Dice remains locked (not my build phase) and Clicked Button true.");
+                log.info("TimeDiceComponent",
+                    "Dice remains locked (not my build phase) and Clicked Button true.");
             }
         });
         preCountdownPause.play();
@@ -475,15 +480,18 @@ public class TimeDiceComponent extends VBox {
             double csiMillis = COUNTDOWN_STEP_INTERVAL.toMillis();
             double dsMillis = DICE_STOP.toMillis();
 
-            double minEffectiveMultiplier = ((double)targetNixie3 - targetNixie2) * csiMillis / dsMillis;
+            double minEffectiveMultiplier =
+                ((double) targetNixie3 - targetNixie2) * csiMillis / dsMillis;
 
             // The effective multiplier determines how many DICE_STOP intervals after Nixie 2 starts its countdown,
             // Nixie 3 will start its countdown. It must be at least 1.
-            int effectiveDiceStopMultiplierN2N3 = Math.max(1, (int)Math.ceil(minEffectiveMultiplier));
+            int effectiveDiceStopMultiplierN2N3 = Math.max(1,
+                (int) Math.ceil(minEffectiveMultiplier));
 
             int stopMultiplierNixie3 = stopMultiplierNixie2 + effectiveDiceStopMultiplierN2N3;
 
-            addNixieStopToTimeline(stopTimeline, 3, targetNixie3, stopMultiplierNixie3, true); // Last stop
+            addNixieStopToTimeline(stopTimeline, 3, targetNixie3, stopMultiplierNixie3,
+                true); // Last stop
             stopTimeline.play();
         });
         return pause;
@@ -522,8 +530,11 @@ public class TimeDiceComponent extends VBox {
 
                 // Interval calculation: starts fast (minInterval), ends slow (maxInterval)
                 // Formula: MIN * (MAX/MIN)^progress
-                double currentRequiredIntervalMillis = minIntervalMillis * Math.pow(maxIntervalMillis / minIntervalMillis, progressToStop);
-                currentRequiredIntervalMillis = Math.max(1.0, currentRequiredIntervalMillis); // Ensure positive delay
+                double currentRequiredIntervalMillis =
+                    minIntervalMillis * Math.pow(maxIntervalMillis / minIntervalMillis,
+                        progressToStop);
+                currentRequiredIntervalMillis = Math.max(1.0,
+                    currentRequiredIntervalMillis); // Ensure positive delay
 
                 long timeSinceLastShuffleNanos = nowNanos - nixieLastShuffleTimeNanos[nixieIndex];
                 double timeSinceLastShuffleMillis = timeSinceLastShuffleNanos / 1_000_000.0;
@@ -545,6 +556,7 @@ public class TimeDiceComponent extends VBox {
 
     /**
      * Helper method to store the last dice value for a given nixie position.
+     *
      * @param nixiePos The position of the nixie (0-3).
      * @param nixieNum The final number displayed on the nixie.
      */
@@ -566,8 +578,8 @@ public class TimeDiceComponent extends VBox {
     }
 
     /**
-     * Helper method to complete the overall dice animation.
-     * Stops the shuffling loop and marks the animation as completed.
+     * Helper method to complete the overall dice animation. Stops the shuffling loop and marks the
+     * animation as completed.
      */
     private void completeOverallAnimation() {
 
@@ -578,7 +590,9 @@ public class TimeDiceComponent extends VBox {
 
         //clockDice.setDisable(true); // Keep button disabled during the pause
 
-        log.info("TimeDiceComponent", "Dice Animation Complete. Starting " + DICE_RESULT_VIEW_DURATION.toSeconds() + " seconds pause to view dice.");
+        log.info("TimeDiceComponent",
+            "Dice Animation Complete. Starting " + DICE_RESULT_VIEW_DURATION.toSeconds()
+                + " seconds pause to view dice.");
 
         // Ensure any previous pause is stopped before starting a new one
         if (diceResultDisplayPause != null) {
@@ -589,18 +603,20 @@ public class TimeDiceComponent extends VBox {
         diceResultDisplayPause = new PauseTransition(DICE_RESULT_VIEW_DURATION);
         diceResultDisplayPause.setOnFinished(event -> {
             isInDiceResultPause = false;
-            log.info("TimeDiceComponent", DICE_RESULT_VIEW_DURATION.toSeconds() + "s dice view pause finished. Waiting for build event to start countdown.");
+            log.info("TimeDiceComponent", DICE_RESULT_VIEW_DURATION.toSeconds()
+                + "s dice view pause finished. Waiting for build event to start countdown.");
         });
         diceResultDisplayPause.play();
     }
 
     /**
-     * Adds a KeyFrame to the given timeline that initiates the stopping sequence (countdown)
-     * for the specified nixie.
+     * Adds a KeyFrame to the given timeline that initiates the stopping sequence (countdown) for
+     * the specified nixie.
      *
      * @param timeline       The Timeline to which the KeyFrame will be added.
      * @param nixiePos       The position index (0-3) of the nixie tube.
-     * @param nixieNum       The final digit (0-9) to be displayed on the nixie tube after countdown.
+     * @param nixieNum       The final digit (0-9) to be displayed on the nixie tube after
+     *                       countdown.
      * @param stopMultiplier An integer multiplier for DICE_STOP, determining the delay before this
      *                       nixie begins its stopping sequence.
      * @param isLastStop     A boolean indicating if this is the last nixie tube in the overall
@@ -633,9 +649,11 @@ public class TimeDiceComponent extends VBox {
                     loadNixie(nixiePos, currentDigitToShow);
                     // log.debug("TimeDiceComponent: Nixie Countdown", "Nixie " + nixiePos + " showing " + currentDigitToShow);
 
-                    if (currentDigitToShow == targetDigit) { // This is the final digit for this nixie's countdown
+                    if (currentDigitToShow
+                        == targetDigit) { // This is the final digit for this nixie's countdown
                         storeLastDiceValue(nixiePos, targetDigit); // Store the actual target digit
-                        log.info("TimeDiceComponent: Nixie " + nixiePos + " Countdown Finished", "Stopped at " + targetDigit);
+                        log.info("TimeDiceComponent: Nixie " + nixiePos + " Countdown Finished",
+                            "Stopped at " + targetDigit);
 
                         if (isLastStop) {
                             // This is the last nixie (e.g., nixiePos == 3) AND its countdown has finished.
@@ -678,6 +696,7 @@ public class TimeDiceComponent extends VBox {
                 throw new IllegalArgumentException("Invalid nixie position: " + nixiePos);
         }
     }
+
     // Returns the duration in milliseconds for which the dice result is displayed
     public static double getDiceResultViewDurationMilli() {
         return DICE_RESULT_VIEW_DURATION.toMillis();
@@ -700,7 +719,8 @@ public class TimeDiceComponent extends VBox {
         if (lastDiceVal2 != finalSum / 10 || lastDiceVal3 != finalSum % 10) {
             loadNixie(2, finalSum / 10);
             loadNixie(3, finalSum % 10);
-            log.info("TimeDiceComponent: Nixie Result Check", "Nixie 2 and 3 updated to final sum: {}",
+            log.info("TimeDiceComponent: Nixie Result Check",
+                "Nixie 2 and 3 updated to final sum: {}",
                 finalSum);
         }
     }
