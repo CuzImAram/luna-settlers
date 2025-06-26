@@ -371,7 +371,9 @@ public class InGameController extends SimpleController {
             playerComponent.destroy();
         }
         timeDiceComponent.destroy();
-        discardMenuComponent.destroy();
+        if (discardMenuComponent != null) {
+            discardMenuComponent.destroy();
+        }
 
         log.info("InGameController", "Destroyed");
     }
