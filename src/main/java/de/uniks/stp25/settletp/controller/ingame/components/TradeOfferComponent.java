@@ -1,5 +1,61 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-public class TradeOfferComponent {
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.VBox;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 
+@Component(view = "TradeOfferComponent.fxml")
+public class TradeOfferComponent extends AnchorPane {
+
+    /* __________ Logger __________ */
+    public static final AppLogger log = AppLogger.of(TradeOfferComponent.class);
+
+    /* __________ FXML Elements __________ */
+    @FXML
+    public VBox resourceContainer;
+    @FXML
+    public Button cancelButton;
+    @FXML
+    public Button tradeBankButton;
+    @FXML
+    public Button tradePlayersButton;
+
+    /* __________ Injects __________ */
+    @Inject
+    public TokenProvider tokenProvider;
+    @Inject
+    public ActiveGameCache activeGameCache;
+    @Inject
+    public ActiveGameService activeGameService;
+
+    /* __________ Params __________ */
+    @Param("player")
+    Player player;
+
+    /* __________ Constructor __________ */
+    @Inject
+    public TradeOfferComponent() {
+    }
+
+    /* __________ Methods __________ */
+    @OnInit
+    public void init() {
+
+    }
+
+    @OnRender
+    public void render() {
+
+    }
 }
