@@ -4,6 +4,7 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
@@ -155,7 +156,10 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void render() {
         app.stage().setResizable(true);
-        app.stage().setMaximized(true);
+        if (!Constants.DEV_MODE) {
+            app.stage().setMaximized(true);
+
+        }
         toggleSoundButton.setOnAction(this::handleSoundButton);
         toggleSoundButton.setSelected(tokenProvider.isMuted());
     }
@@ -253,16 +257,18 @@ public class MainLobbyController extends SimpleController {
             this.gameService.getGames()
                 .observeOn(fx_Scheduler)
                 .subscribe(serverGames -> {
-                    // Remove games that no longer exist
-                    gamesList.removeIf(local -> serverGames.stream().noneMatch(srv -> srv._id().equals(local._id())));
+                        // Remove games that no longer exist
+                        gamesList.removeIf(local -> serverGames.stream()
+                            .noneMatch(srv -> srv._id().equals(local._id())));
 
-                    // Add or replace games from server response
-                    serverGames.forEach(srv -> {
-                        gamesList.removeIf(local -> local._id().equals(srv._id()));
-                        gamesList.add(srv);
-                    });
-                },
-                    error -> log.warn("Lobby", "Could not resync games list: {}", error.getMessage())
+                        // Add or replace games from server response
+                        serverGames.forEach(srv -> {
+                            gamesList.removeIf(local -> local._id().equals(srv._id()));
+                            gamesList.add(srv);
+                        });
+                    },
+                    error -> log.warn("Lobby", "Could not resync games list: {}",
+                        error.getMessage())
                 )
         );
     }
