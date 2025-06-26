@@ -1,40 +1,22 @@
 package de.uniks.stp25.settletp.model.cache;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.ResourceDetail;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Objects;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import javafx.collections.ObservableMap;
-import javafx.scene.image.Image;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.util.HexGridUtil.*;
+import java.util.*;
+import javafx.beans.property.*;
+import javafx.collections.*;
+import javafx.scene.image.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.controller.*;
 
 @Singleton
 public class ActiveGameCache {
@@ -71,6 +53,7 @@ public class ActiveGameCache {
     // _______ ObservableLists _____
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
+    private final ObservableList<Harbor> harbors = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
@@ -160,10 +143,10 @@ public class ActiveGameCache {
                     mapEvt -> {
                         logger.info("AGC", "Init map in active game cache: {}", mapEvt);
                         this.map.set(mapEvt);
-                        System.out.println(mapEvt.tiles());
 
                         // Update tiles observable list
                         this.tiles.setAll(mapEvt.tiles());
+                        this.harbors.setAll(mapEvt.harbors());
 
                         // Pre-compute board topology (vertices & roads) exactly once after the
                         // map has become available.  If the map gets updated later (should not
@@ -437,13 +420,13 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty()) ) {
+                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty())) {
                         this.moves.add(addEvt.data());
                     }
                 },
                 updateEvt -> {
                     moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
-                        moves.add(updateEvt.data());
+                    moves.add(updateEvt.data());
                 },
                 removeEvt -> moves.removeIf(
                     existing -> existing._id().equals(removeEvt.data()._id())),
@@ -469,15 +452,20 @@ public class ActiveGameCache {
     public void initializeResourceData() {
         String basePath = "/de/uniks/stp25/settletp/assets/hud/";
         Image foodImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png"))
+                .toExternalForm());
         Image bioFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png"))
+                .toExternalForm());
         Image carbonFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png"))
+                .toExternalForm());
         Image alloysImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png"))
+                .toExternalForm());
         Image heliumImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png"))
+                .toExternalForm());
 
         // Populate the map
         imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization
@@ -554,6 +542,9 @@ public class ActiveGameCache {
         return tiles;
     }
 
+    public ObservableList<Harbor> getHarbors() {
+        return harbors;
+    }
     // ---------------------------------------------------------------------
     //  Board topology accessors
     // ---------------------------------------------------------------------
