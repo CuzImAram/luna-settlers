@@ -40,7 +40,7 @@ public class TradeOfferResourceComponent extends VBox {
 
     /* __________ Injects __________ */
     @Inject
-    App app;
+    public App app;
     @Inject
     public TokenProvider tokenProvider;
     @Inject
@@ -64,10 +64,9 @@ public class TradeOfferResourceComponent extends VBox {
     /* __________ Methods __________ */
     @OnInit
     public void init() {
-
     }
 
-    @OnRender
+    @OnRender(1)
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
         initResourceCounter();

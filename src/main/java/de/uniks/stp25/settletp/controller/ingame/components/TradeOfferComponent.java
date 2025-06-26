@@ -6,6 +6,8 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -50,6 +52,8 @@ public class TradeOfferComponent extends AnchorPane {
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
+    @Inject
+    public Provider<TradeOfferResourceComponent> tradeOfferResourceComponentProvider;
 
     /* __________ Params __________ */
     @Param("ingamePane")
@@ -58,11 +62,8 @@ public class TradeOfferComponent extends AnchorPane {
     Button tradeButton;
 
     /* __________ Vars __________ */
-    TradeOfferResourceComponent foodComponent = new TradeOfferResourceComponent();
-    TradeOfferResourceComponent biofiberComponent = new TradeOfferResourceComponent();
-    TradeOfferResourceComponent carbonfiberComponent = new TradeOfferResourceComponent();
-    TradeOfferResourceComponent alloysComponent = new TradeOfferResourceComponent();
-    TradeOfferResourceComponent heliumComponent = new TradeOfferResourceComponent();
+
+    private List<TradeOfferResourceComponent> tradeOfferResourceComponents = new ArrayList<>();
 
     /* __________ Constructor __________ */
     @Inject
@@ -85,33 +86,20 @@ public class TradeOfferComponent extends AnchorPane {
 
     @OnRender
     public void renderResourceControls() {
-        resourceContainer.getChildren().clear();
-
-        foodComponent = app.initAndRender(
-            foodComponent,
-            Map.of("resource", Resources.GRAIN)
-        );
-        biofiberComponent = app.initAndRender(
-            biofiberComponent,
-            Map.of("resource", Resources.WOOL)
-        );
-        carbonfiberComponent = app.initAndRender(
-            carbonfiberComponent,
-            Map.of("resource", Resources.LUMBER)
-        );
-        alloysComponent = app.initAndRender(
-            alloysComponent,
-            Map.of("resource", Resources.BRICK)
-        );
-        heliumComponent = app.initAndRender(
-            heliumComponent,
-            Map.of("resource", Resources.ORE)
-        );
-
-        resourceContainer.getChildren().add(foodComponent);
-        resourceContainer.getChildren().add(biofiberComponent);
-        resourceContainer.getChildren().add(carbonfiberComponent);
-        resourceContainer.getChildren().add(alloysComponent);
-        resourceContainer.getChildren().add(heliumComponent);
+        for (Resources resource : Resources.values()) {
+            if (resource.equals(Resources.UNKNOWN)) {
+                continue;
+            }
+            initComponent(resource);
+        }
     }
+
+    private void initComponent(Resources resource) {
+        TradeOfferResourceComponent component = tradeOfferResourceComponentProvider.get();
+        component = app.initAndRender(component, Map.of("resource", resource));
+        resourceContainer.getChildren().add(component);
+        tradeOfferResourceComponents.add(component);
+    }
+
+
 }
