@@ -81,6 +81,7 @@ public class DiscardComponent extends StackPane {
         resourcesToDiscardCount = totalResourceCount / 2;
 
         for (Resources resource : Resources.values()) {
+            if (resource == Resources.UNKNOWN) continue;
             addResourceComponent(resource, player.resources().getOrDefault(resource, 0));
         }
 
@@ -102,6 +103,7 @@ public class DiscardComponent extends StackPane {
         Player player = activeGameCache.getCurrentPlayerProperty().get();
         Map<Resources, Integer> playerResources = new HashMap<>();
         for (Resources resource : Resources.values()) {
+            if (resource == Resources.UNKNOWN) continue;
             playerResources.put(resource, player.resources().getOrDefault(resource, 0));
         }
 
