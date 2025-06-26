@@ -80,4 +80,14 @@ public class HexCorner {
     public String toString() {
         return "x: " + x + " y: " + y + " z: " + z + " s: " + side;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof HexCorner other) {
+            return this.x == other.x && this.y == other.y && this.z == other.z
+                && this.side == other.side;
+        } else {
+            return super.equals(obj);
+        }
+    }
 }
