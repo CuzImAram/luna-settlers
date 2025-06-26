@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.*;
 import com.google.gson.annotations.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
 import java.io.*;
+import java.util.EnumMap;
 import javafx.scene.image.*;
 import java.io.InputStream;
 import java.util.Collections;
@@ -51,8 +52,8 @@ public enum Resources {
      * Serialise the enum as a lower-case string so that the produced JSON matches the format
      * expected by the backend (e.g. "grain").
      */
-    @JsonValue
-    public String toJson() {
+    @Override
+    public String toString() {
         return name().toLowerCase();
     }
 
@@ -102,7 +103,7 @@ public enum Resources {
         if (resources == null) {
             return Collections.emptyMap();
         }
-        Map<Resources, Integer> invertedMap = new java.util.EnumMap<>(Resources.class);
+        Map<Resources, Integer> invertedMap = new EnumMap<>(Resources.class);
         for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
             if (entry.getValue() != null) {
                 invertedMap.put(entry.getKey(), -entry.getValue());
