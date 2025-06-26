@@ -48,6 +48,11 @@
     -fx-text-fill: white;
 }
 
+.label-ratio {
+    -fx-text-fill: white;
+    -fx-font-size: 18;
+}
+
 .label-outline {
     -fx-effect: dropshadow(gaussian, black, 2, 2, 0, 0);
 }
