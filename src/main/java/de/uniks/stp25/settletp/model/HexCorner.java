@@ -80,8 +80,4 @@ public class HexCorner {
     public String toString() {
         return "x: " + x + " y: " + y + " z: " + z + " s: " + side;
     }
-
-    public boolean equalsBuilding(Building building) {
-
-    }
 }
