@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.collections.ObservableMap;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -70,6 +71,7 @@ public class TradeOfferResourceComponent extends VBox {
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
         initResourceCounter();
+        initRatioLabel();
     }
 
     /**
@@ -90,7 +92,9 @@ public class TradeOfferResourceComponent extends VBox {
     }
 
     private void initRatioLabel() {
-        
+        ObservableMap<Resources, Integer> tradeRatios = activeGameCache.getTradeRatios();
+        int ratio = tradeRatios.getOrDefault(resource, 4);
+        ratioLabel.setText(ratio + ":1");
     }
 
     /**

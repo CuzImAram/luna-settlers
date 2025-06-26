@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
+import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
 import static de.uniks.stp25.settletp.util.HexGridUtil.*;
 import static java.lang.Math.*;
 
@@ -34,6 +35,7 @@ import javax.inject.*;
 
 @Singleton
 public class BoardService {
+
     public static final AppLogger log = AppLogger.of(BoardService.class);
 
     @Inject
@@ -89,6 +91,12 @@ public class BoardService {
 
     private List<Tile> tiles;
 
+    public void renderHarborCorners() {
+        activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
+            this.activateCityPreview();
+        }));
+    }
+
 
     public void initialize(Game game, Pane boardPane) {
         this.game = game;
@@ -103,7 +111,6 @@ public class BoardService {
         // Bind canvas size so it always matches boardPane
         boardCanvas.widthProperty().bind(boardPane.widthProperty());
         boardCanvas.heightProperty().bind(boardPane.heightProperty());
-
 
         // Wird von der FXML-Loader-Logik aufgerufen, nachdem alle @FXML-Felder injiziert
         // und @Inject-Injektionen erfolgt sind.
@@ -170,7 +177,7 @@ public class BoardService {
         double horizontalOffset = 0; //screenWidth * 0.1; // 10% of screen width
         double verticalOffset = -screenHeight * 0.1; // 10% of screen height
 
-// Handle mouse drag for panning
+        // Handle mouse drag for panning
         boardPane.setOnMousePressed((MouseEvent e) -> {
             mouseX = e.getSceneX();
             mouseY = e.getSceneY();
@@ -257,11 +264,9 @@ public class BoardService {
         // the surrounding layout and the canvas stays perfectly still.
         // ---------------------------------------------------------------------
 
-
         // Trigger Re-Layout nur bei echten Größenänderungen (z.B. Fenster-Resize). Minimale
         // Schwankungen, die durch das Hinzufügen von Kindern entstehen, werden ignoriert, damit
         // das gesamte Board nach dem Platzieren einer Siedlung nicht jedes Mal neu zentriert wird.
-
 
         // initial compute
         updateHexSizeBinding();
@@ -290,7 +295,6 @@ public class BoardService {
             tiles = activeGameCache.getMap().get().tiles();
             renderBoard();
         }
-        System.out.println("finished init");
     }
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)
@@ -646,11 +650,11 @@ public class BoardService {
 
     /**
      * Returns the canonical key for a vertex (building) so it matches the representation used in
-     * {@link HexGridUtil.VertexKey}. A single physical vertex can be
-     * referenced by six different API side values (0,2,4,6,8,10).  The board topology list uses
-     * only sides 0 and 6 to describe vertices uniquely.  This helper therefore remaps the incoming
-     * coordinate (x,y,z,side) to the equivalent canonical tuple where {@code side ∈ {0,6}} and the
-     * {@code (x,y,z)} cube coordinate refers to the hex that owns that canonical side.
+     * {@link HexGridUtil.VertexKey}. A single physical vertex can be referenced by six different
+     * API side values (0,2,4,6,8,10).  The board topology list uses only sides 0 and 6 to describe
+     * vertices uniquely.  This helper therefore remaps the incoming coordinate (x,y,z,side) to the
+     * equivalent canonical tuple where {@code side ∈ {0,6}} and the {@code (x,y,z)} cube coordinate
+     * refers to the hex that owns that canonical side.
      */
     private static String canonicalVertexKey(Building b) {
         if (b == null) {
@@ -746,7 +750,6 @@ public class BoardService {
         // Canvas based tile rendering
         // ------------------------------------------------------------------
         drawTilesOnCanvas(hexSize);
-
 
         // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
         // es gibt daher keine Tile-Komponenten mehr zu positionieren.
@@ -874,12 +877,78 @@ public class BoardService {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
         });
+        Image harborEdgeTexture = new Image(
+            Objects.requireNonNull(BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        activeGameCache.getHarbors().forEach(h -> {
+            h.getCorners().forEach(c -> {
+                Point2D center = c.getRenderPosition(hexSize,
+                    new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+                double imgW = harborEdgeTexture.getWidth();
+                double imgH = harborEdgeTexture.getHeight();
+                if (imgW > 0 && imgH > 0) {
+                    double box = hexSize / 2;
+                    double scale = max(box / imgW, box / imgH);
+                    double drawW = imgW * scale;
+                    double drawH = imgH * scale;
+                    double drawX = center.getX() - drawW / 2;
+                    double drawY = center.getY() - drawH / 2;
+                    gc.drawImage(harborEdgeTexture, drawX, drawY, drawW, drawH);
+                }
+            });
+        });
+        activeGameCache.getHarbors().forEach(h -> {
+            drawHarbor(h, gc, hexSize);
+        });
+    }
+
+    public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
+        Point2D center = harbor.getRenderPosition(hexSize,
+            new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(0);
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = getHarborTexture(harbor.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 1.5;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
     }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexGridUtil.axialToPixel(
             new HexGridUtil.Axial(tile.x(), tile.z()), hexSize);
-        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth()/2, hexCoords.getY() + boardPane.getHeight()/2);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
         // Hex corners in screen space
         Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
 
@@ -925,7 +994,8 @@ public class BoardService {
     private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexGridUtil.axialToPixel(
             new HexGridUtil.Axial(t.x(), t.z()), hexSize);
-        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth()/2, hexCoords.getY() + boardPane.getHeight()/2);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
         if (t.numberToken() > 0 && t.numberToken() != 7) {
             // Draw the number token value with white fill and a thin black outline so the
             // text remains legible on every texture.  Stroke width scales with the font size.
@@ -1000,7 +1070,6 @@ public class BoardService {
     }
 
 
-
     public void updateHexSizeBinding() {
         if (geometryService == null) {
             return;
@@ -1025,7 +1094,6 @@ public class BoardService {
         }
         // Renderer entfällt – Komponenten werden über ObservableLists erzeugt.
         updateTileComponents();
-
 
         // Road-Komponenten werden bereits global erzeugt, benötigen nur Relayout in
         // updateAllPositions (wird indirekt durch updateTileComponents aufgerufen).
@@ -1075,13 +1143,12 @@ public class BoardService {
      * road or its interactive hit-box on the board.
      * <p>
      * The calculation is intentionally kept straight-forward and relies exclusively on
-     * HexGridUtil’s canonical helpers: •
-     * {@link HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
+     * HexGridUtil’s canonical helpers: • {@link HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
      * determine the unique edge of <em>this</em> tile that the REST-API side value refers to (no
      * manual coordinate manipulation required). •
-     * {@link HexGridUtil#roadCenter(javafx.geometry.Point2D, double,
-     * int, double)} and {@link HexGridUtil#roadOrientationDeg(int)} to
-     * obtain the exact pixel position and rotation of that edge.
+     * {@link HexGridUtil#roadCenter(javafx.geometry.Point2D, double, int, double)} and
+     * {@link HexGridUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
+     * of that edge.
      * <p>
      * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
      * earlier edge-sharing heuristic.  Since the canonical {@code deduceEdgeIndex} already handles
@@ -1156,9 +1223,8 @@ public class BoardService {
      * Activates the road preview on every edge placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the controller falls back to
      * the internal validation using
-     * {@link ActiveGameService#validateRoadPlacement(int, int,
-     * int, int, BuildingEnum)}. The {@code action} string is
-     * forwarded to the backend when the player actually places the road.
+     * {@link ActiveGameService#validateRoadPlacement(int, int, int, int, BuildingEnum)}. The
+     * {@code action} string is forwarded to the backend when the player actually places the road.
      *
      * @param placementPredicate Optional predicate that receives the int[4] cube coordinate (x, y,
      *                           z, side) of a road and returns {@code true} if the preview should
@@ -1497,11 +1563,10 @@ public class BoardService {
     /**
      * Activates the settlement preview on every vertex placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic
-     * ({@link ActiveGameService#validateSettlementPlacement(int,
-     * int, int, int, boolean)}) is used instead – thereby preserving the existing behaviour.  The
-     * {@code action} string is forwarded to
-     * {@link ActiveGameService#createBuilding(String,
-     * CreateBuildingDto)} once the user confirms the placement.
+     * ({@link ActiveGameService#validateSettlementPlacement(int, int, int, int, boolean)}) is used
+     * instead – thereby preserving the existing behaviour.  The {@code action} string is forwarded
+     * to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the user confirms
+     * the placement.
      * <p>
      * The original no-argument variant of this method is kept for backwards compatibility and
      * delegates to this overload with {@code null} arguments.

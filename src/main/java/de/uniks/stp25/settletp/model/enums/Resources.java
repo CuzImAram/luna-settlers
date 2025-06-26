@@ -5,6 +5,11 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import com.google.gson.annotations.SerializedName;
 import java.io.InputStream;
 import javafx.scene.image.Image;
+import com.fasterxml.jackson.annotation.*;
+import com.google.gson.annotations.*;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import java.io.*;
+import javafx.scene.image.*;
 
 /**
  * Enumeration of all available resource types in the game.
@@ -66,6 +71,17 @@ public enum Resources {
         } catch (IllegalArgumentException ex) {
             return UNKNOWN;
         }
+    }
+
+    public static Image getHarborTexture(Resources resources) {
+        String path =
+            "/de/uniks/stp25/settletp/assets/map/harbors/trading_station_" + (resources != null
+                ? resources.name().toLowerCase() : "general") + ".png";
+        InputStream in = InGameController.class.getResourceAsStream(path);
+        if (in == null) {
+            return null;
+        }
+        return new Image(in);
     }
 
     private static final java.util.Map<Resources, Image> RESOURCE_TEXTURES =

@@ -93,6 +93,31 @@ public class ActiveGameService {
         return x + "," + y + "," + z;
     }
 
+    private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
+        if (c.next() && c.wasAdded()) {
+            c.getAddedSubList().forEach(b -> {
+                if (b.owner().equals(tokenProvider.getCurrentUser()._id())) {
+                    updateBestTradeRatio(b);
+                }
+            });
+        }
+    };
+
+    public void updateBestTradeRatio(Building b) {
+        HexCorner c = b.toIdentifiableHexCorner();
+        activeGameCache.getHarbors().stream().filter(h -> h.getCorners().stream().anyMatch(
+            hc -> hc.equals(c))).findAny().ifPresent(this::updateTradeRatio);
+    }
+
+    private void updateTradeRatio(Harbor h) {
+        if (h.type() == null) {
+            activeGameCache.getTradeRatios().forEach(
+                (key, value) -> activeGameCache.getTradeRatios().put(key, value < 3 ? value : 3));
+        } else {
+            activeGameCache.getTradeRatios().put(h.type(), 2);
+        }
+    }
+
     /**
      * Endpoints of a road as coordinate keys (no side).
      */
