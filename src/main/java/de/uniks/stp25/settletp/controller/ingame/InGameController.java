@@ -65,12 +65,12 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<EventMessageComponent> eventMessageComponentProvider;
     @Inject
-    public Provider<DiscardResourcesComponent> discardMenuComponentProvider;
+    public Provider<DiscardComponent> discardMenuComponentProvider;
 
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
-    private DiscardResourcesComponent discardMenuComponent;
+    private DiscardComponent discardMenuComponent;
 
     @Inject
     Subscriber subscriber;

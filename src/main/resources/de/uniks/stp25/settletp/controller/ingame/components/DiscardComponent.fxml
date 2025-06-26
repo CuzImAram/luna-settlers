@@ -7,11 +7,11 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" styleClass="trade-pane" stylesheets="@../../../style/inGame.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" styleClass="trade-pane" stylesheets="@../../../style/inGame.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.DiscardComponent">
    <children>
       <HBox fx:id="discardPane">
          <children>
-            <VBox fx:id="resourceContainer" alignment="CENTER" spacing="10" />
+            <HBox fx:id="resourceContainer" alignment="CENTER" spacing="10" />
             <VBox alignment="CENTER" spacing="40.0">
                <children>
                   <Button fx:id="discardButton" mnemonicParsing="false" styleClass="default-button">
