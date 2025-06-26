@@ -64,10 +64,13 @@ public class InGameController extends SimpleController {
     public Provider<TimeDiceComponent> timeDiceComponentProvider;
     @Inject
     public Provider<EventMessageComponent> eventMessageComponentProvider;
+    @Inject
+    public Provider<DiscardResourcesComponent> discardMenuComponentProvider;
 
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
+    private DiscardResourcesComponent discardMenuComponent;
 
     @Inject
     Subscriber subscriber;
@@ -190,6 +193,14 @@ public class InGameController extends SimpleController {
             "parent", fullScreenVbox,
             "parentOverlay", overlayPane,
             "inGameController", this
+        ));
+    }
+
+    @OnRender(3)
+    public void renderDiscardMenu() {
+        discardMenuComponent = discardMenuComponentProvider.get();
+        app.initAndRender(discardMenuComponent, Map.of(
+            "parentOverlay", overlayPane
         ));
     }
 
@@ -352,6 +363,7 @@ public class InGameController extends SimpleController {
         hudComponent.destroy();
         playerComponent.destroy();
         timeDiceComponent.destroy();
+        discardMenuComponent.destroy();
 
         log.info("InGameController", "Destroyed");
     }
