@@ -25,3 +25,53 @@
     -fx-background-repeat: no-repeat;
     -fx-background-position: center center;
 }
+
+.trade-pane {
+    -fx-background-color: rgba(16, 19, 36, 0.95);
+    -fx-border-color: rgba(255, 255, 255, 0.5);
+    -fx-border-width: 3;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 24;
+}
+
+.label-green {
+    -fx-text-fill: rgba(0, 255, 30, 1);
+}
+
+.label-red {
+    -fx-text-fill: rgba(202, 16, 16, 1);
+}
+
+.label-white {
+    -fx-text-fill: white;
+}
+
+.label-outline {
+    -fx-effect: dropshadow(gaussian, black, 2, 2, 0, 0);
+}
+
+.default-button {
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 2;
+    -fx-border-radius: 5px;
+    -fx-padding: 0px 0px 0px 0px;
+}
+
+.plus-minus-button {
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(30, 52, 70, 0.6);
+    -fx-border-width: 2;
+    -fx-border-radius: 5px;
+    -fx-padding: 0px 20px 0px 20px; /* top, right, bottom, left */
+}
+
+.plus-minus-button:hover {
+    -fx-border-color: rgba(255, 255, 255, 0.9);
+}
+
+.default-button:hover {
+    -fx-border-color: rgba(255, 255, 255, 0.9);
+}
