@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import static de.uniks.stp25.settletp.Constants.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
@@ -572,11 +573,8 @@ public class RoadComponent extends BoardElementComponent {
         Point2D tileCenter = HexGridUtil.axialToPixel(
             new HexGridUtil.Axial(building.x(), building.z()), hexSize);
 
-        double roadWidth = HexTileComponent.strokeWidth(
-            hexSize);
-
-        javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
-            tileCenter, hexSize, edgeIdx, roadWidth);
+        Point2D edgeCenter = HexGridUtil.roadCenter(
+            tileCenter, hexSize, edgeIdx, BORDER_WIDTH_PX);
 
         // No additional offset is necessary – HexGridUtil.roadCenter already returns the exact
         // geometric midpoint of the edge for all six orientations.  Earlier versions shifted the

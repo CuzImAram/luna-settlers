@@ -18,6 +18,8 @@ public class HexGridUtil {
 
     public static final AppLogger log = AppLogger.of(HexGridUtil.class);
 
+    public static final double BORDER_WIDTH_PX = 4.0;
+
     /**
          * Represents a pair (q, r) of axial coordinates.
          */
