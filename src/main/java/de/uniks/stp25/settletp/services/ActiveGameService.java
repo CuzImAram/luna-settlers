@@ -124,6 +124,9 @@ public class ActiveGameService {
             hc -> hc.equals(c))).findAny().ifPresent(this::updateTradeRatio);
     }
 
+    /**
+     * @param h u
+     */
     private void updateTradeRatio(Harbor h) {
         if (h.type() == null) {
             activeGameCache.getTradeRatios().forEach(
