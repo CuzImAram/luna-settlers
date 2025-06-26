@@ -74,6 +74,7 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
+    private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
     // -----------------------------------------------------------------------------------------
@@ -119,7 +120,7 @@ public class ActiveGameCache {
     // Expose tiles as observable list so UI can fxFor-bind to it
     private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
 
-    // Trade Fileds
+    // Trade Fields
     private java.util.Map<Resources, Integer> currentTradeOffer;
 
 
@@ -440,20 +441,21 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty()) ) {
+                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty())) {
                         this.moves.add(addEvt.data());
                     }
 
-                    if( addEvt.data().action().equals("build") && addEvt.data().resources() != null) {
+                    if (addEvt.data().action().equals("build")
+                        && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
-                    } else if(!addEvt.data().action().equals("offer")) {
+                    } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                     }
 
                 },
                 updateEvt -> {
                     moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
-                        moves.add(updateEvt.data());
+                    moves.add(updateEvt.data());
                 },
                 removeEvt -> moves.removeIf(
                     existing -> existing._id().equals(removeEvt.data()._id())),
@@ -479,15 +481,20 @@ public class ActiveGameCache {
     public void initializeResourceData() {
         String basePath = "/de/uniks/stp25/settletp/assets/hud/";
         Image foodImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png"))
+                .toExternalForm());
         Image bioFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png"))
+                .toExternalForm());
         Image carbonFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png"))
+                .toExternalForm());
         Image alloysImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png"))
+                .toExternalForm());
         Image heliumImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png")).toExternalForm());
+            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png"))
+                .toExternalForm());
 
         // Populate the map
         imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization

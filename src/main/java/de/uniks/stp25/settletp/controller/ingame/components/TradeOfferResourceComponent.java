@@ -69,10 +69,13 @@ public class TradeOfferResourceComponent extends VBox {
     @OnRender
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
-        initResourceCountLabel();
+        initResourceCounter();
     }
 
-    private void initResourceCountLabel() {
+    /**
+     * Inits the resourceCounter text and style and attaches button handlers
+     */
+    private void initResourceCounter() {
         // initialize label
         updateResourceCountLabel();
         // configure button actions
@@ -84,6 +87,10 @@ public class TradeOfferResourceComponent extends VBox {
             resourceCount--;
             updateResourceCountLabel();
         });
+    }
+
+    private void initRatioLabel() {
+        
     }
 
     /**
