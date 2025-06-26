@@ -781,7 +781,7 @@ public class ActiveGameService {
      * Sends a move to the server to drop resources.
      *
      * @param resources A map of resources being dropped, where keys are Resources and values are
-     *                  the amounts.
+     *                  the amounts (non inverted).
      */
     public void dropResources(
         Map<Resources, Integer> resources
@@ -790,7 +790,7 @@ public class ActiveGameService {
             this.pioneersService.drop(
                 this.activeGameCache.getGameId(),
                 "drop",
-                resources
+                resources.entrySet().stream().collect(toMap(Map.Entry::getKey, e -> -e.getValue())) // invert the values to indicate dropping
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Resources dropped successfully: {}", move),
                 throwable -> log.error("AGS", "Error dropping resources: {}", throwable)
