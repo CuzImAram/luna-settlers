@@ -797,6 +797,31 @@ public class ActiveGameService {
     }
 
     /**
+     * Sends a move to the server to rob a player at the specified coordinates.
+     *
+     * @param targetPlayerId The ID of the player being robbed.
+     * @param x              The cube X coordinate of the tile being robbed.
+     * @param y              The cube Y coordinate of the tile being robbed.
+     * @param z              The cube Z coordinate of the tile being robbed.
+     */
+    public void robPlayer(
+        String targetPlayerId,
+        int x,
+        int y,
+        int z
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.rob(
+                this.activeGameCache.getGameId(),
+                new RobDto(x, y, z, targetPlayerId)
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Robbed player successfully: {}", move),
+                throwable -> log.error("AGS", "Error robbing player: {}", throwable)
+            )
+        );
+    }
+
+    /**
      * this method is for cleanup and disposal of this object
      */
     public void clean() {
