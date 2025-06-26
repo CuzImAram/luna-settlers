@@ -2,20 +2,35 @@ package de.uniks.stp25.settletp.services;
 
 import static java.util.stream.Collectors.toMap;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.HexCorner;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.EventDispatcher;
+import de.uniks.stp25.settletp.util.EventUtil;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import javafx.collections.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.controller.*;
+import java.util.Set;
+import javafx.collections.ListChangeListener;
+import javafx.collections.MapChangeListener;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameService {
@@ -168,7 +183,6 @@ public class ActiveGameService {
                     if (!move.action().equals("roll")) {
                         return; // Skip if action is "roll"
                     }
-                    System.out.println(move);
                     EventUtil rollEvt = new EventUtil(
                         "dice-trigger",
                         "rollValue", move.roll()
@@ -190,6 +204,8 @@ public class ActiveGameService {
         activeGameCache.getState()
             .addListener((observable, oldValue, newValue) -> getGameStateLabel());
         getGameStateLabel();
+
+        activeGameCache.getBuildings().addListener(ownBuildingAddedListener);
 
     }
 
@@ -595,6 +611,8 @@ public class ActiveGameService {
         return false;
     }
 
+    // _______ Functions _____________
+
     /**
      * Sends a move to the server to roll the dice during the founding phase.
      */
@@ -613,8 +631,6 @@ public class ActiveGameService {
             )
         );
     }
-
-    // _______ Functions _____________
 
     /**
      * Sends a move to the server to roll the dice.
@@ -804,6 +820,7 @@ public class ActiveGameService {
      */
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+        activeGameCache.getBuildings().removeListener(ownBuildingAddedListener);
         this.subscriber.dispose();
     }
 
