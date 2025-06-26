@@ -35,7 +35,7 @@ public class TradeOfferResourceComponent extends VBox {
     @FXML
     public ImageView resourceImage;
     @FXML
-    Label resourceCountLabel;
+    public Label resourceCountLabel;
 
     /* __________ Injects __________ */
     @Inject
@@ -52,7 +52,8 @@ public class TradeOfferResourceComponent extends VBox {
     Resources resource;
 
     /* __________ Vars __________ */
-
+    // Tracks how many resources are offered (+) or requested (-)
+    private int resourceCount = 0;
 
     /* __________ Constructor __________ */
     @Inject
@@ -68,5 +69,40 @@ public class TradeOfferResourceComponent extends VBox {
     @OnRender
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
+        initResourceCountLabel();
+    }
+
+    private void initResourceCountLabel() {
+        // initialize label
+        updateResourceCountLabel();
+        // configure button actions
+        addButton.setOnAction(e -> {
+            resourceCount++;
+            updateResourceCountLabel();
+        });
+        subtractButton.setOnAction(e -> {
+            resourceCount--;
+            updateResourceCountLabel();
+        });
+    }
+
+    /**
+     * Updates the resourceCountLabel text and style based on current resourceCount. Displays the
+     * absolute count and applies the corresponding color class.
+     */
+    private void updateResourceCountLabel() {
+        // show absolute value
+        resourceCountLabel.setText(String.valueOf(Math.abs(resourceCount)));
+        // choose a direct color value for inline style
+        String color;
+        if (resourceCount > 0) {
+            color = "rgba(0, 255, 30, 1)"; // green
+        } else if (resourceCount < 0) {
+            color = "rgba(202, 16, 16, 1)"; // red
+        } else {
+            color = "white";
+        }
+        // apply inline style with !important
+        resourceCountLabel.setStyle("-fx-text-fill: " + color + " !important;");
     }
 }
