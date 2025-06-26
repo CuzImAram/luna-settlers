@@ -144,7 +144,7 @@ public class DiscardComponent extends StackPane {
     }
 
     /* __________ Helper __________ */
-    public void addResourceComponent(Resources resource, int maxAmount) {
+    private void addResourceComponent(Resources resource, int maxAmount) {
         DiscardResourceComponent component = discardResourceProvider.get();
         component = app.initAndRender(
             component,
