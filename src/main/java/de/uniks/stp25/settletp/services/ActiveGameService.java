@@ -778,6 +778,27 @@ public class ActiveGameService {
     }
 
     /**
+     * Sends a move to the server to drop resources.
+     *
+     * @param resources A map of resources being dropped, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void dropResources(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.drop(
+                this.activeGameCache.getGameId(),
+                "drop",
+                resources
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Resources dropped successfully: {}", move),
+                throwable -> log.error("AGS", "Error dropping resources: {}", throwable)
+            )
+        );
+    }
+
+    /**
      * this method is for cleanup and disposal of this object
      */
     public void clean() {

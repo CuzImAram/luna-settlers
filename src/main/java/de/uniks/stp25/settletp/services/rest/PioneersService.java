@@ -68,6 +68,11 @@ public class PioneersService {
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
 
+    public Observable<Move> drop(String gameId, String action, java.util.Map<Resources, Integer> resources) {
+        CreateMoveDto createMoveDto = new CreateMoveDto(action, null, null, resources, null);
+        return this.pioneersRepository.move(gameId, createMoveDto);
+    }
+
 
 
     public Observable<List<Move>> getMoves(String gameId) {
