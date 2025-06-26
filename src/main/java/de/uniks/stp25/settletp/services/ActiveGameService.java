@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
-import static java.util.stream.Collectors.toMap;
+import static java.util.Collections.*;
+import static java.util.stream.Collectors.*;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
@@ -11,7 +12,7 @@ import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import java.util.*;
 import java.util.Map;
-import java.util.Map.Entry;
+import java.util.Map.*;
 import javafx.collections.*;
 import javax.inject.*;
 import org.fulib.fx.*;
@@ -85,19 +86,42 @@ public class ActiveGameService {
         set.add(x + "," + y + "," + z + "|" + canonicalSide);
     }
 
+    private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
+        if (c.next() && c.wasAdded()) {
+            c.getAddedSubList().forEach(b -> {
+                if (b.owner().equals(tokenProvider.getCurrentUser()._id())) {
+                    updateBestTradeRatio(b);
+                }
+            });
+        }
+    };
+
     /**
-     * Returns the plain cube-coordinate key “x,y,z” (no side)
+     * @param b updates the trade ratios if the passed Building is placed on a Harbor
      */
-    private static String coordKey(int x, int z) {
-        int y = -x - z;
-        return x + "," + y + "," + z;
+    public void updateBestTradeRatio(Building b) {
+        HexCorner c = b.toIdentifiableHexCorner();
+        activeGameCache.getHarbors().stream().filter(h -> h.getCorners().stream().anyMatch(
+            hc -> hc.equals(c))).findAny().ifPresent(this::updateTradeRatio);
+    }
+
+    /**
+     * @param h updates the best trade ratio for the passed Harbor
+     */
+    private void updateTradeRatio(Harbor h) {
+        if (h.type() == null) {
+            activeGameCache.getTradeRatios().forEach(
+                (key, value) -> activeGameCache.getTradeRatios().put(key, value < 3 ? value : 3));
+        } else {
+            activeGameCache.getTradeRatios().put(h.type(), 2);
+        }
     }
 
     /**
      * Endpoints of a road as coordinate keys (no side).
      */
-    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
-        java.util.Set<String> s = new java.util.HashSet<>(2);
+    private static Set<String> endpointCoordSet(int x, int z, int side) {
+        Set<String> s = new HashSet<>(2);
         for (String k : getRoadEndpointKeys(x, z, side)) {
             int idx = k.indexOf('|');
             if (idx > 0) {
@@ -164,6 +188,8 @@ public class ActiveGameService {
         activeGameCache.getState()
             .addListener((observable, oldValue, newValue) -> getGameStateLabel());
         getGameStateLabel();
+
+        activeGameCache.getBuildings().addListener(ownBuildingAddedListener);
 
     }
 
@@ -263,7 +289,7 @@ public class ActiveGameService {
         // be replaced seamlessly by the authoritative update later.
 
         try {
-            de.uniks.stp25.settletp.model.Building optimistic = new de.uniks.stp25.settletp.model.Building(
+            Building optimistic = new Building(
                 (int) building.x(),
                 (int) building.y(),
                 (int) building.z(),
@@ -311,13 +337,13 @@ public class ActiveGameService {
             || currentGameState.expectedMoves().isEmpty()
             || currentGameState.expectedMoves().getFirst().players() == null
             || currentGameState.expectedMoves().getFirst().players().isEmpty()) {
-            return java.util.Collections.emptyMap();
+            return emptyMap();
         }
 
         String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
         User user = activeGameCache.getUsers().get(currentPlayerId);
         if (user == null) {
-            return java.util.Collections.emptyMap();
+            return emptyMap();
         }
 
         java.util.Map<String, String> label = java.util.Map.of(
@@ -357,15 +383,15 @@ public class ActiveGameService {
         // 1.  Build side-agnostic coordinate sets so 0/6 difference vanishes
         // ------------------------------------------------------------------
 
-        java.util.Set<String> candidate = endpointCoordSet(x, z, side);
+        Set<String> candidate = endpointCoordSet(x, z, side);
         if (candidate.isEmpty()) {
             return false;
         }
 
         String myPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
 
-        java.util.Set<String> myRoadCoords = new java.util.HashSet<>();
-        java.util.Set<String> mySettlementEdgeCoords = new java.util.HashSet<>();
+        Set<String> myRoadCoords = new HashSet<>();
+        Set<String> mySettlementEdgeCoords = new HashSet<>();
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b == null || !myPlayerId.equals(b.owner())) {
@@ -402,8 +428,8 @@ public class ActiveGameService {
                     }
                 }
 
-                for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
-                    de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz,
+                for (HexGridUtil.RoadKey rk :
+                    HexGridUtil.enumerateRoadsAtVertex(vx, vz,
                         vSide)) {
                     mySettlementEdgeCoords.addAll(endpointCoordSet(rk.x(), rk.z(), rk.side()));
                 }
@@ -411,8 +437,8 @@ public class ActiveGameService {
         }
 
         // Placement rule
-        return !java.util.Collections.disjoint(candidate, myRoadCoords)
-            || !java.util.Collections.disjoint(candidate, mySettlementEdgeCoords);
+        return !Collections.disjoint(candidate, myRoadCoords)
+            || !Collections.disjoint(candidate, mySettlementEdgeCoords);
     }
 
     public boolean validateBuildingPlacement(
@@ -501,8 +527,8 @@ public class ActiveGameService {
             }
         }
 
-        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> neighbours =
-            de.uniks.stp25.settletp.util.HexGridUtil.enumerateNeighbourVertices(vx, vz, vSide);
+        List<HexGridUtil.VertexKey> neighbours =
+            HexGridUtil.enumerateNeighbourVertices(vx, vz, vSide);
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b.type() != BuildingEnum.SETTLEMENT && b.type() != BuildingEnum.CITY) {
@@ -534,7 +560,7 @@ public class ActiveGameService {
                 }
             }
 
-            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey nv : neighbours) {
+            for (HexGridUtil.VertexKey nv : neighbours) {
                 if (nv.x() == ex && nv.z() == ez && nv.side() == eSide) {
                     return false; // adjacent settlement found
                 }
@@ -558,7 +584,7 @@ public class ActiveGameService {
             if (b.type() != BuildingEnum.ROAD || !ownPlayerId.equals(b.owner())) {
                 continue;
             }
-            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
+            for (HexGridUtil.RoadKey rk : incident) {
                 if (rk.x() == b.x() && rk.y() == b.y() && rk.z() == b.z()
                     && rk.side() == b.side()) {
                     return true; // connected to own road
@@ -778,6 +804,7 @@ public class ActiveGameService {
      */
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+        activeGameCache.getBuildings().removeListener(ownBuildingAddedListener);
         this.subscriber.dispose();
     }
 

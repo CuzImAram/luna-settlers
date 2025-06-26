@@ -1,5 +1,10 @@
 package de.uniks.stp25.settletp.model.enums;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.google.gson.annotations.SerializedName;
+import java.io.InputStream;
+import javafx.scene.image.Image;
 import com.fasterxml.jackson.annotation.*;
 import com.google.gson.annotations.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
@@ -16,18 +21,31 @@ import javafx.scene.image.*;
 public enum Resources {
 
     @SerializedName("grain")
-    GRAIN,
+    GRAIN("food"),
     @SerializedName("brick")
-    BRICK,
+    BRICK("alloys"),
     @SerializedName("ore")
-    ORE,
+    ORE("helium"),
     @SerializedName("lumber")
-    LUMBER,
+    LUMBER("carbonfiber"),
     @SerializedName("wool")
-    WOOL,
+    WOOL("biofiber"),
 
     // keep last so regular resources are preferred during valueOf look-ups
-    UNKOWN;
+    UNKNOWN("");
+
+    private final String assetFileName;
+
+    Resources(String assetFileName) {
+        this.assetFileName = assetFileName;
+    }
+
+    /**
+     * @return the associated tile image filename under assets/map/tiles
+     */
+    public String getAssetFileName() {
+        return "resource-" + assetFileName + ".png";
+    }
 
     /**
      * Serialise the enum as a lower-case string so that the produced JSON matches the format
@@ -40,18 +58,18 @@ public enum Resources {
 
     /**
      * Deserialise a resource type from JSON in a case-insensitive manner. If the value does not
-     * match any known resource, {@link #UNKOWN} is returned instead of causing a mapping
+     * match any known resource, {@link #UNKNOWN} is returned instead of causing a mapping
      * exception.
      */
     @JsonCreator
     public static Resources fromJson(String value) {
         if (value == null) {
-            return UNKOWN;
+            return UNKNOWN;
         }
         try {
             return Resources.valueOf(value.toUpperCase());
         } catch (IllegalArgumentException ex) {
-            return UNKOWN;
+            return UNKNOWN;
         }
     }
 
@@ -64,5 +82,19 @@ public enum Resources {
             return null;
         }
         return new Image(in);
+    }
+
+    private static final java.util.Map<Resources, Image> RESOURCE_TEXTURES =
+        new java.util.EnumMap<>(Resources.class);
+
+    public static Image textureFor(Resources type) {
+        return RESOURCE_TEXTURES.computeIfAbsent(type, t -> {
+            String path = "/de/uniks/stp25/settletp/assets/hud/" + t.getAssetFileName();
+            InputStream in = Resources.class.getResourceAsStream(path);
+            if (in == null) {
+                return null;
+            }
+            return new Image(in);
+        });
     }
 }
