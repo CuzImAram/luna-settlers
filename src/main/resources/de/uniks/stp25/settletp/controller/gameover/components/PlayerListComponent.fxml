@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.HBox?>
+
+<fx:root alignment="CENTER_RIGHT" prefHeight="400.0" prefWidth="600.0" styleClass="dark-pane" type="HBox" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent">
+    <stylesheets>
+        <URL value="@../../../style/general.css" />
+        <URL value="@../../../style/inGame.css" />
+    </stylesheets>
+    <ListView fx:id="playerListView" prefHeight="200.0" prefWidth="200.0" stylesheets="@../../../style/friendlist.css" HBox.hgrow="ALWAYS">
+      <HBox.margin>
+         <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+      </HBox.margin></ListView>
+</fx:root>

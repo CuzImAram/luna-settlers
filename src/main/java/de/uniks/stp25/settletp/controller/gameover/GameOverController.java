@@ -1,0 +1,45 @@
+package de.uniks.stp25.settletp.controller.gameover;
+
+
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.Game;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.StackPane;
+import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.param.Param;
+
+import javax.inject.Inject;
+
+@Controller
+@Title("SettleTP - Game Over")
+public class GameOverController {
+
+    @FXML
+    private StackPane overlayPane;
+    @FXML
+    private Label winningPlayerLabel;
+    @FXML
+    private Button winningPlayerButton;
+    @FXML
+    private Button leaveGameButton;
+
+    @Inject
+    App app;
+
+    @Param("game")
+    public Game game;
+
+    @Inject
+    public GameOverController() {
+    }
+
+    @OnInit
+    public void init() {
+        app.stage().setMaximized(true);
+        app.stage().setFullScreen(true);
+    }
+}

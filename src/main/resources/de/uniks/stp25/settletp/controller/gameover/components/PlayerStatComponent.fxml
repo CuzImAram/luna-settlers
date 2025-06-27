@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+
+<?import javafx.scene.image.Image?>
+<fx:root alignment="CENTER" stylesheets="@../../../style/friendlist.css" type="HBox" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.gameover.components.PlayerStatComponent">
+    <stylesheets>
+        <URL value="@../../../style/player_card.css" />
+        <URL value="@../../../style/general.css" />
+    </stylesheets>
+    <padding>
+        <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+    </padding>
+    <HBox alignment="CENTER" prefHeight="100.0" prefWidth="50.0">
+        <Label fx:id="placedLabel"/>
+    </HBox>
+    <ImageView fx:id="profileImageView" fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true">
+      <HBox.margin>
+         <Insets left="5.0" />
+      </HBox.margin></ImageView>
+    <Label fx:id="playerNameLabel" text="Label">
+      <HBox.margin>
+         <Insets left="5.0" />
+      </HBox.margin></Label>
+   <HBox prefHeight="100.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
+    <ImageView fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true">
+        <Image url="@../../../assets/icons/victory_points.png" />
+        <HBox.margin>
+         <Insets right="5.0" />
+      </HBox.margin></ImageView>
+    <Label fx:id="victoryPointsLabel" text="Label" />
+</fx:root>
