@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Random;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -33,13 +34,13 @@ public class DiscardComponent extends StackPane {
 
     /* __________ FXML Elements __________ */
     @FXML
-    public HBox discardPane;
-    @FXML
     public HBox resourceContainer;
     @FXML
     public Button discardButton;
     @FXML
     public Button randomShuffleButton;
+    @FXML
+    public Label discardResourcesLabel;
 
     /* __________ Injects __________ */
     @Inject
