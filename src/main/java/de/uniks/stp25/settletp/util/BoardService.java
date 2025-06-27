@@ -1,8 +1,9 @@
 package de.uniks.stp25.settletp.util;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.*;
-import static de.uniks.stp25.settletp.util.HexGridUtil.*;
-import static java.lang.Math.*;
+import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
+import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import static java.lang.Math.max;
 
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
@@ -10,6 +11,7 @@ import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -26,6 +28,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.IntFunction;
@@ -88,8 +91,8 @@ public class BoardService {
     private Canvas boardCanvas; // created lazily once boardPane is ready
 
     // Current translation, wil be set in updateAllPositions()
-    private double offsetXBoard = 0;   // local offsetX
-    private double offsetYBoard = 0;   // local offsetY
+    private final double offsetXBoard = 0;   // local offsetX
+    private final double offsetYBoard = 0;   // local offsetY
 
     /* -----------------------------------------------------------
      *  Listeners that are attached to ActiveGameCache observables
@@ -1739,7 +1742,7 @@ public class BoardService {
      *                           the legacy founding action handling.
      */
     public void activateSettlementPreview(java.util.function.Predicate<int[]>
-            placementPredicate,
+        placementPredicate,
         String action) {
         if (settlementPreviewActive) {
             throw new IllegalStateException(
