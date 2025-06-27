@@ -797,7 +797,7 @@ public class HudComponent extends HBox {
             chatPopup.show(app.stage(), x, y);
         });
 
-        // add key interupt for key 'c'
+        // add key interrupt for key 'c'
         keyPressHandler = e -> {
             if (e.getCode() == KeyCode.C) {
                 e.consume();
