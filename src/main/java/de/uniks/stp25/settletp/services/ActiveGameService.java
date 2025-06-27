@@ -236,6 +236,10 @@ public class ActiveGameService {
                     log.info("AGS", "Dropping expected, dropping resources...");
                     handleNextEvent("drop");
                 }
+                case "rob" -> {
+                    log.info("AGS", "Robbing expected, robbing...");
+                    handleNextEvent("rob");
+                }
             }
         }
 
