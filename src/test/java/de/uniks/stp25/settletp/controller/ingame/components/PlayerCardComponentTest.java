@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 public class PlayerCardComponentTest extends InGameControllerTest {
 
-
     @Test
     public void updatePlayerTest() {
         // get first PlayerComponent from Listview
