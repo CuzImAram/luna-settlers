@@ -127,7 +127,7 @@ public class TradeOfferComponent extends AnchorPane {
         // initialize bank button state
         //updateBankButtonState();
         // perform bank trade on click
-        tradeBankButton.setOnAction(this::handleTadeBankButton);
+        tradeBankButton.setOnAction(this::handleTradeBankButton);
 
         tradeButton.setOnMouseEntered(this::handleTradeButtonHover);
         tradeButton.setOnMouseExited(this::handleTradeButtonHoverExit);
@@ -210,7 +210,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleTadeBankButton(ActionEvent event) {
+    private void handleTradeBankButton(ActionEvent event) {
         Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
             .collect(Collectors.toMap(
                 TradeOfferResourceComponent::getResource,
