@@ -709,23 +709,30 @@ public class ActiveGameService {
         );
     }
 
-    //TODO: remove later, when not needed
-//    public void answerTradeFromOrigin(
-//        String partner,
-//        Map<Resources, Integer> resources
-//    ) {
-//        subscriber.subscribe(
-//            this.pioneersService.trade(
-//                this.activeGameCache.getGameId(),
-//                "offer",
-//                resources,
-//                partner
-//            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-//                move -> log.info("AGS", "Trade accepted successfully: {}", move),
-//                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
-//            )
-//        );
-//    }
+
+    /**
+     * Sends a move to the server to counter trade from the origin player with the specified
+     * partner and resources.
+     *
+     * @param partner   The ID of the origin player.
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void counterTradeFromOrigin(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "offer",
+                resources,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade accepted successfully: {}", move),
+                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
+            )
+        );
+    }
 
     /**
      * Declines a trade offer with "accept" (Trade Origin) and "offer" (Tradepartner) action based
