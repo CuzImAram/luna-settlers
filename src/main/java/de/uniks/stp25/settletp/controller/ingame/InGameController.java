@@ -70,10 +70,13 @@ public class InGameController extends SimpleController {
     public Provider<TimeDiceComponent> timeDiceComponentProvider;
     @Inject
     public Provider<EventMessageComponent> eventMessageComponentProvider;
+    @Inject
+    public Provider<DiscardComponent> discardMenuComponentProvider;
 
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
+    private DiscardComponent discardMenuComponent;
 
     @Inject
     Subscriber subscriber;
@@ -164,8 +167,7 @@ public class InGameController extends SimpleController {
         configureListView(
             app,
             playersList,
-            players.filtered(
-                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+            players,
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
@@ -198,6 +200,14 @@ public class InGameController extends SimpleController {
             "parent", topBarBox,
             "parentOverlay", overlayPane,
             "inGameController", this
+        ));
+    }
+
+    @OnEvent("drop")
+    public void renderDiscardMenu() {
+        discardMenuComponent = discardMenuComponentProvider.get();
+        app.initAndRender(discardMenuComponent, Map.of(
+            "parentOverlay", overlayPane
         ));
     }
 
@@ -362,6 +372,9 @@ public class InGameController extends SimpleController {
             playerComponent.destroy();
         }
         timeDiceComponent.destroy();
+        if (discardMenuComponent != null) {
+            discardMenuComponent.destroy();
+        }
 
         log.info("InGameController", "Destroyed");
     }

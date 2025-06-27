@@ -232,6 +232,14 @@ public class ActiveGameService {
                     log.info("AGS", "Building expected, creating building...");
                     handleNextEvent("build");
                 }
+                case "drop" -> {
+                    log.info("AGS", "Dropping expected, dropping resources...");
+                    handleNextEvent("drop");
+                }
+                case "rob" -> {
+                    log.info("AGS", "Robbing expected, robbing...");
+                    handleNextEvent("rob");
+                }
             }
         }
 
@@ -788,13 +796,57 @@ public class ActiveGameService {
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "offer",
-                activeGameCache.getCurrentTradeOffer().entrySet().stream()
-                    .collect(toMap(Entry::getKey,
-                        e -> -e.getValue())), //invert the offer
+                Resources.invert(activeGameCache.getCurrentTradeOffer()), //invert the offer
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Offer accepted successfully as Tradepartner: {}", move),
                 throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to drop resources.
+     *
+     * @param resources A map of resources being dropped, where keys are Resources and values are
+     *                  the amounts (non inverted).
+     */
+    public void dropResources(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.drop(
+                this.activeGameCache.getGameId(),
+                "drop",
+                Resources.invert(resources) // invert the values to indicate dropping
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Resources dropped successfully: {}", move),
+                throwable -> log.error("AGS", "Error dropping resources: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to rob a player at the specified coordinates.
+     *
+     * @param targetPlayerId The ID of the player being robbed.
+     * @param x              The cube X coordinate of the tile being robbed.
+     * @param y              The cube Y coordinate of the tile being robbed.
+     * @param z              The cube Z coordinate of the tile being robbed.
+     */
+    public void robPlayer(
+        String targetPlayerId,
+        int x,
+        int y,
+        int z
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.rob(
+                this.activeGameCache.getGameId(),
+                new RobDto(x, y, z, targetPlayerId)
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Robbed player successfully: {}", move),
+                throwable -> log.error("AGS", "Error robbing player: {}", throwable)
             )
         );
     }

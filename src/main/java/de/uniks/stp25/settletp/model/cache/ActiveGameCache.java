@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp.model.cache;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.*;
+import static de.uniks.stp25.settletp.model.enums.Resources.textureFor;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
@@ -476,22 +478,11 @@ public class ActiveGameCache {
      * called after the cache is constructed and services are available if needed.
      */
     public void initializeResourceData() {
-        String basePath = "/de/uniks/stp25/settletp/assets/hud/";
-        Image foodImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png"))
-                .toExternalForm());
-        Image bioFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png"))
-                .toExternalForm());
-        Image carbonFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png"))
-                .toExternalForm());
-        Image alloysImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png"))
-                .toExternalForm());
-        Image heliumImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png"))
-                .toExternalForm());
+        Image foodImage = textureFor(Resources.GRAIN);
+        Image bioFiberImage = textureFor(Resources.WOOL);
+        Image carbonFiberImage = textureFor(Resources.LUMBER);
+        Image alloysImage = textureFor(Resources.BRICK);
+        Image heliumImage = textureFor(Resources.ORE);
 
         // Populate the map
         imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization
