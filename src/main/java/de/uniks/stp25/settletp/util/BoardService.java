@@ -44,7 +44,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.effect.BlurType;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
@@ -90,10 +89,6 @@ public class BoardService {
 
     private Canvas boardCanvas; // created lazily once boardPane is ready
 
-    // Current translation, wil be set in updateAllPositions()
-    private final double offsetXBoard = 0;   // local offsetX
-    private final double offsetYBoard = 0;   // local offsetY
-
     /* -----------------------------------------------------------
      *  Listeners that are attached to ActiveGameCache observables
      *  and therefore must be removed in destroy() to avoid memory
@@ -119,6 +114,8 @@ public class BoardService {
     private double scale = 1.0;
     private double mouseX, mouseY;
     private double translateX = 0, translateY = 0;
+
+    private int robberPosX = 0, robberPosY = 0, robberPosZ = 0;
 
     private List<Tile> tiles;
 
@@ -856,11 +853,6 @@ public class BoardService {
 
         // Ensure built settlements/cities render above roads – bring vertex components forward
         vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
-
-        // update current offset for mouse click detection
-        System.err.println("offset set to " + offsetX + ", " + offsetY);
-//        this.offsetXBoard = offsetX;
-//        this.offsetYBoard = offsetY;
     }
 
 
@@ -871,26 +863,14 @@ public class BoardService {
      */
     private void onBoardClick(MouseEvent e) {
 
-        // transform coordinates back
-        double paneX = e.getX();
-        double paneY = e.getY();
-        System.err.println("Click received on position :" + paneX + "," + paneY);
-
-//        // revert pan
-//        double unscaledX = paneX - translateX;
-//        double unscaledY = paneY - translateY;
-//        System.err.println("unscaledX: " + unscaledX + ", unscaledY: " + unscaledY);
-//
-//        // revert zoom
-//        double localX = unscaledX / scale;
-//        double localY = unscaledY / scale;
-//        System.err.println("localX: " + localX + ", localY: " + localY);
-        double localX = paneX;
-        double localY = paneY;
+        // get coordinates from mouse click
+        double localX = e.getX();
+        double localY = e.getY();
+        System.err.println("Click received on position :" + localX + "," + localY);
 
         // remove centering
-        double boardX = localX - boardPane.getWidth() / 2.0 - offsetXBoard;
-        double boardY = localY - boardPane.getHeight() / 2.0 - offsetYBoard;
+        double boardX = localX - boardPane.getWidth() / 2.0;
+        double boardY = localY - boardPane.getHeight() / 2.0;
         System.err.println("boardX: " + boardX + ", boardY: " + boardY);
 
         // calc tile from pixel with help of axial coordinates
@@ -907,26 +887,12 @@ public class BoardService {
             System.out.printf("Hex getroffen: (%d,%d,%d)  Typ=%s Nummer=%d%n",
                 clicked.x(), clicked.y(), clicked.z(), clicked.type(), clicked.numberToken());
 
-            // Rote Markierung: kleiner Kreis an der Stelle, an der geklickt wurde.
-            GraphicsContext gc = boardCanvas.getGraphicsContext2D();
-            gc.setFill(javafx.scene.paint.Color.RED);
-            double markerRadius = 3;
-// Hier verwenden wir e.getX(), e.getY() – also die Canvas-Koordinaten des Events.
-            gc.fillOval(e.getX() - markerRadius, e.getY() - markerRadius, markerRadius * 2,
-                markerRadius * 2);
-            // hier weitere Spiellogik …
+            // place robber if allowed
+            this.updateRobberPos(clicked.x(), clicked.y(), clicked.z());
         } else {
             System.out.println("Klick außerhalb des Spielfelds");
         }
 
-//        // print map for debugging purpocies
-//        activeGameCache.getTiles().stream().forEach(t -> {
-//                System.err.println(
-//                    "Tile from type: " + t.type() + " at pos: (" + t.x() + "," + t.y() + ","
-//                        + t.z()
-//                        + ") with number: " + t.numberToken());
-//            }
-//        );
     }
 
     public double computeOptimalHexSize() {
@@ -1063,34 +1029,44 @@ public class BoardService {
         shouldRerenderTiles = false;
     }
 
-    public void simulateBruteForceClicks(MouseEvent mouseEvent) {
-        double step = 5.0;
-        double canvasW = boardCanvas.getWidth();
-        double canvasH = boardCanvas.getHeight();
+    /**
+     * updates the robber position if the player is curently allowed or forced
+     *
+     * @param x
+     * @param y
+     * @param z
+     */
+    private void updateRobberPos(int x, int y, int z) {
 
-        // Durchlaufe alle Punkte im Canvas, jeweils in 5-Pixel-Schritten
-        for (double x = 0; x < canvasW; x += step) {
-            System.err.println("DEBUGSHIT");
-            for (double y = 0; y < canvasH;
-                y += step) { // Erstelle ein neues MouseEvent als simulierten Klick an (x,y)
-                MouseEvent simulatedEvent = new MouseEvent(MouseEvent.MOUSE_CLICKED,
-                    // Event-Typ
-                    x, // x-Koordinate im lokalen Coordinate System (Canvas)
-                    y, // y-Koordinate
-                    x,
-                    // screenX (hier ebenfalls x, falls keine extra Transformation notwendig ist)
-                    y, // screenY
-                    MouseButton.PRIMARY, // Beispielsweise Linksklick
-                    1, // clickCount
-                    false, false, false, false, // no Alt/Control/Shift/Meta
-                    true, true, true, true, // setze weitere Flags falls nötig
-                    false, // primaryButtonDown
-                    false, // pickResult kann auch null übergeben werden
-                    null // Target, etc.
-                ); // Rufe die bestehende onBoardClick()-Methode mit dem simulierten Event auf
-                onBoardClick(simulatedEvent);
-            }
-        }
+        // TODO: check if robber is allowed to be moved
+
+        this.robberPosX = x;
+        this.robberPosY = y;
+        this.robberPosZ = z;
+
+        drawRobber();
+        System.err.println("Draw new robber at pos: " + x + " " + y + " " + " " + z);
+
+    }
+
+    /**
+     * redraw the position of the robber this function will completely re-render the map
+     */
+    private void drawRobber() {
+        GraphicsContext gc = boardCanvas.getGraphicsContext2D();
+
+        // get center of tile
+        double hexSize = geometryService.hexSizeProperty().get();
+        Point2D pos = HexGridUtil.axialToPixel(new HexGridUtil.Axial(robberPosX, robberPosZ),
+            hexSize);
+
+        double centerX = pos.getX() + boardPane.getWidth() / 2.0;
+        double centerY = pos.getY() + boardPane.getHeight() / 2.0;
+
+        System.err.println("calculated position from robber is " + centerX + " " + centerY);
+
+        gc.setFill(Color.RED);
+        gc.fillOval(centerX - 2, centerY - 2, 4, 4);
     }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
