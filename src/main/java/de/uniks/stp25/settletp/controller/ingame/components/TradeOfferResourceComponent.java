@@ -55,22 +55,35 @@ public class TradeOfferResourceComponent extends VBox {
     Resources resource;
 
     /* __________ Vars __________ */
-    // Tracks how many resources are offered (+) or requested (-)
+    // Tracks how many resources are offered (-) or requested (+)
     private int resourceCount = 0;
     // Listener reference for cleanup
     private MapChangeListener<Resources, Integer> tradeRatioListener;
 
     /* __________ Constructor __________ */
+
+    /**
+     * Constructor injected by Dagger.
+     */
     @Inject
     public TradeOfferResourceComponent() {
     }
 
     /* __________ Methods __________ */
+
+    /**
+     * Called automatically when the component is initialized. Currently empty but reserved for
+     * setup logic.
+     */
     @OnInit
     public void init() {
 
     }
 
+    /**
+     * Called every time this component is rendered. Updates the image, initializes the counter and
+     * ratio label, and registers the ratio listener.
+     */
     @OnRender(1)
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
@@ -80,7 +93,7 @@ public class TradeOfferResourceComponent extends VBox {
     }
 
     /**
-     * Inits the resourceCounter text and style and attaches button handlers
+     * Initializes the resource counter display and sets up the add and subtract button actions.
      */
     private void initResourceCounter() {
         // initialize label
@@ -96,12 +109,18 @@ public class TradeOfferResourceComponent extends VBox {
         });
     }
 
+    /**
+     * Initializes the ratio label with the player's trade ratio for this resource.
+     */
     private void initRatioLabel() {
         ObservableMap<Resources, Integer> tradeRatios = activeGameCache.getTradeRatios();
         int ratio = tradeRatios.getOrDefault(resource, 0);
         ratioLabel.setText(ratio + ":1");
     }
 
+    /**
+     * Registers a listener to update the ratio label when trade ratios change.
+     */
     private void setTradeRatioListener() {
         // prepare and register listener for this resource
         tradeRatioListener = change -> {
@@ -113,8 +132,7 @@ public class TradeOfferResourceComponent extends VBox {
     }
 
     /**
-     * Updates the resourceCountLabel text and style based on current resourceCount. Displays the
-     * absolute count and applies the corresponding color class.
+     * Updates the resource count label text and inline color based on current value.
      */
     private void updateResourceCountLabel() {
         // show absolute value
@@ -132,11 +150,22 @@ public class TradeOfferResourceComponent extends VBox {
         resourceCountLabel.setStyle("-fx-text-fill: " + color + " !important;");
     }
 
+    /**
+     * Cleans up by removing the trade ratio listener to prevent leaks.
+     */
     @OnDestroy
     public void destroy() {
         // remove trade ratio listener to prevent memory leaks
         if (tradeRatioListener != null) {
             activeGameCache.getTradeRatios().removeListener(tradeRatioListener);
         }
+    }
+
+    public Resources getResource() {
+        return resource;
+    }
+
+    public int getResourceCount() {
+        return resourceCount;
     }
 }
