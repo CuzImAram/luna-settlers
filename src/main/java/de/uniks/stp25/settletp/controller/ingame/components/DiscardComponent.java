@@ -18,7 +18,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
@@ -159,6 +158,7 @@ public class DiscardComponent extends StackPane {
     public void updateDiscardButtonState() {
         int totalDiscarded = getCurrentDiscardedCount();
         discardButton.setDisable(totalDiscarded != resourcesToDiscardCount);
+        discardResourcesLabel.setText("Discard Resources (" + totalDiscarded + "/" + resourcesToDiscardCount + ")");
         resourceComponents.forEach(DiscardResourceComponent::updateButtonsVisibility);
     }
 
