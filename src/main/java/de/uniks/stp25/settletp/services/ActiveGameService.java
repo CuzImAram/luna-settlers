@@ -694,7 +694,9 @@ public class ActiveGameService {
      *                  the amounts.
      */
     public void bankTrade(
-        Map<Resources, Integer> resources
+        Map<Resources, Integer> resources,
+        Runnable onSuccess,
+        Runnable onFailure
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
@@ -703,8 +705,18 @@ public class ActiveGameService {
                 resources,
                 "684072366f72202b72406465"
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Bank trade made successfully: {}", move),
-                throwable -> log.error("AGS", "Error making bank trade: {}", throwable)
+                move -> {
+                    log.info("AGS", "Bank trade made successfully: {}", move);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+                },
+                throwable -> {
+                    log.error("AGS", "Error making bank trade: {}", throwable);
+                    if (onFailure != null) {
+                        onFailure.run();
+                    }
+                }
             )
         );
     }
