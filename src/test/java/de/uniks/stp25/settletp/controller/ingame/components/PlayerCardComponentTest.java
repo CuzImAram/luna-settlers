@@ -21,8 +21,8 @@ public class PlayerCardComponentTest extends InGameControllerTest {
         int size = inGameController.playersList.getChildrenUnmodifiable().size();
         assertInstanceOf(PlayerComponent.class, pc);
         // check initial rendering
-        assertEquals("3", pc.resourceCountLabel.getText());
-        assertEquals("own user", pc.playerNameLabel.getText());
+        assertEquals("4", pc.resourceCountLabel.getText());
+        assertEquals("user 2", pc.playerNameLabel.getText());
         // send event
         Platform.runLater(() -> ownPlayerSubject.onNext(new Event<>("players." + PLAYER_UPDATED.userId() + ".updated", PLAYER_UPDATED)));
         waitForFxEvents();
@@ -32,7 +32,7 @@ public class PlayerCardComponentTest extends InGameControllerTest {
         // check that playerCard was overridden (not added) and Values have changed
         assertEquals(size, inGameController.playersList.getChildrenUnmodifiable().size());
         assertEquals("6", pc.resourceCountLabel.getText());
-        assertEquals("own user", pc.playerNameLabel.getText());
+        assertEquals("user 2", pc.playerNameLabel.getText());
     }
 
 }

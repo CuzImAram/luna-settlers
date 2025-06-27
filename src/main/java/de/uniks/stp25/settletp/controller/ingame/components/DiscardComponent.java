@@ -7,8 +7,6 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.SoundUtil;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,7 +30,6 @@ public class DiscardComponent extends StackPane {
 
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(DiscardComponent.class);
-
 
     /* __________ FXML Elements __________ */
     @FXML
@@ -171,7 +168,6 @@ public class DiscardComponent extends StackPane {
     public int getResourcesToDiscardCount() {
         return resourcesToDiscardCount;
     }
-
 
     /* __________ Destroy __________ */
     @OnDestroy
