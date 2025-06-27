@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.menu.components.ConfirmComponent;
-import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
@@ -24,7 +23,6 @@ import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -34,7 +32,6 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferResourceComponent;
 
 @Component(view = "TradeOfferComponent.fxml")
 public class TradeOfferComponent extends AnchorPane {
@@ -262,5 +259,4 @@ public class TradeOfferComponent extends AnchorPane {
         view.setFitHeight(64);
         tradeButton.setGraphic(view);
     }
-
 }
