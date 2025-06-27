@@ -7,8 +7,6 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.SoundUtil;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,9 +15,9 @@ import java.util.Map;
 import java.util.Random;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
@@ -32,18 +30,16 @@ public class DiscardComponent extends StackPane {
 
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(DiscardComponent.class);
-    private final CompositeDisposable disposables = new CompositeDisposable();
-
 
     /* __________ FXML Elements __________ */
-    @FXML
-    public HBox discardPane;
     @FXML
     public HBox resourceContainer;
     @FXML
     public Button discardButton;
     @FXML
     public Button randomShuffleButton;
+    @FXML
+    public Label discardResourcesLabel;
 
     /* __________ Injects __________ */
     @Inject
@@ -64,6 +60,7 @@ public class DiscardComponent extends StackPane {
     /* __________ Vars __________ */
     private final List<DiscardResourceComponent> resourceComponents = new ArrayList<>();
     private int resourcesToDiscardCount;
+    private final CompositeDisposable disposables = new CompositeDisposable();
 
     /* __________ Constructor __________ */
     @Inject
@@ -161,6 +158,7 @@ public class DiscardComponent extends StackPane {
     public void updateDiscardButtonState() {
         int totalDiscarded = getCurrentDiscardedCount();
         discardButton.setDisable(totalDiscarded != resourcesToDiscardCount);
+        discardResourcesLabel.setText("Discard Resources (" + totalDiscarded + "/" + resourcesToDiscardCount + ")");
         resourceComponents.forEach(DiscardResourceComponent::updateButtonsVisibility);
     }
 
@@ -171,7 +169,6 @@ public class DiscardComponent extends StackPane {
     public int getResourcesToDiscardCount() {
         return resourcesToDiscardCount;
     }
-
 
     /* __________ Destroy __________ */
     @OnDestroy

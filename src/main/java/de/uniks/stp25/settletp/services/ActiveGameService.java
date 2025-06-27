@@ -31,6 +31,15 @@ public class ActiveGameService {
     ActiveGameCache activeGameCache;
     @Inject
     TokenProvider tokenProvider;
+    private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
+        if (c.next() && c.wasAdded()) {
+            c.getAddedSubList().forEach(b -> {
+                if (b.owner().equals(tokenProvider.getCurrentUser()._id())) {
+                    updateBestTradeRatio(b);
+                }
+            });
+        }
+    };
     @Inject
     Subscriber subscriber;
     @Inject
@@ -39,6 +48,7 @@ public class ActiveGameService {
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
     private ExpectedMove lastHandledMove = null;
+    // _______ ObservableLists _____
 
     /**
      * Constructor for ActiveGameService. Injected by Dagger.
@@ -46,7 +56,6 @@ public class ActiveGameService {
     @Inject
     public ActiveGameService() {
     }
-    // _______ ObservableLists _____
 
     public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
         Set<String> result = new HashSet<>(2);
@@ -86,15 +95,19 @@ public class ActiveGameService {
         set.add(x + "," + y + "," + z + "|" + canonicalSide);
     }
 
-    private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
-        if (c.next() && c.wasAdded()) {
-            c.getAddedSubList().forEach(b -> {
-                if (b.owner().equals(tokenProvider.getCurrentUser()._id())) {
-                    updateBestTradeRatio(b);
-                }
-            });
+    /**
+     * Endpoints of a road as coordinate keys (no side).
+     */
+    private static Set<String> endpointCoordSet(int x, int z, int side) {
+        Set<String> s = new HashSet<>(2);
+        for (String k : getRoadEndpointKeys(x, z, side)) {
+            int idx = k.indexOf('|');
+            if (idx > 0) {
+                s.add(k.substring(0, idx));
+            }
         }
-    };
+        return s;
+    }
 
     /**
      * @param b updates the trade ratios if the passed Building is placed on a Harbor
@@ -115,20 +128,6 @@ public class ActiveGameService {
         } else {
             activeGameCache.getTradeRatios().put(h.type(), 2);
         }
-    }
-
-    /**
-     * Endpoints of a road as coordinate keys (no side).
-     */
-    private static Set<String> endpointCoordSet(int x, int z, int side) {
-        Set<String> s = new HashSet<>(2);
-        for (String k : getRoadEndpointKeys(x, z, side)) {
-            int idx = k.indexOf('|');
-            if (idx > 0) {
-                s.add(k.substring(0, idx));
-            }
-        }
-        return s;
     }
 
     /**
@@ -709,23 +708,29 @@ public class ActiveGameService {
         );
     }
 
-    //TODO: remove later, when not needed
-//    public void answerTradeFromOrigin(
-//        String partner,
-//        Map<Resources, Integer> resources
-//    ) {
-//        subscriber.subscribe(
-//            this.pioneersService.trade(
-//                this.activeGameCache.getGameId(),
-//                "offer",
-//                resources,
-//                partner
-//            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-//                move -> log.info("AGS", "Trade accepted successfully: {}", move),
-//                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
-//            )
-//        );
-//    }
+
+    /**
+     * Sends a move to the server to counter trade from the origin player with the specified partner
+     * and resources.
+     *
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void counterTradeFromOrigin(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "offer",
+                resources,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade accepted successfully: {}", move),
+                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
+            )
+        );
+    }
 
     /**
      * Declines a trade offer with "accept" (Trade Origin) and "offer" (Tradepartner) action based
