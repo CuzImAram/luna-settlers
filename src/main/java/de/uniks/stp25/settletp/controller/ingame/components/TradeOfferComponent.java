@@ -154,7 +154,11 @@ public class TradeOfferComponent extends AnchorPane {
      */
     private void initComponent(Resources resource) {
         TradeOfferResourceComponent component = tradeOfferResourceComponentProvider.get();
-        component = app.initAndRender(component, Map.of("resource", resource));
+        component = app.initAndRender(component,
+            Map.of(
+                "resource", resource,
+                "player", activeGameCache.getCurrentPlayerProperty().get()
+            ));
         resourceContainer.getChildren().add(component);
         tradeOfferResourceComponents.add(component);
     }
