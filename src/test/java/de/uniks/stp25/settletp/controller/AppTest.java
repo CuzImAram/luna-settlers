@@ -10,7 +10,6 @@ import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.util.*;
-import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
 import java.lang.reflect.*;
 import java.util.*;
@@ -120,7 +119,7 @@ public class AppTest extends InGameControllerTest {
 
         for (String action : actions) {
             Platform.runLater(() -> {
-                inGameController.activeGameCache.getExpectedMove().setAll(
+                inGameController.activeGameCache.getExpectedMoves().setAll(
                     new ExpectedMove(action, List.of(OWN_USER._id()))
                 );
 

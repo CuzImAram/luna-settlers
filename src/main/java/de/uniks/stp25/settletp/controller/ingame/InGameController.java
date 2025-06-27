@@ -74,6 +74,12 @@ public class InGameController extends SimpleController {
     public Button burgerMenuButton;
     @FXML
     public VBox fullScreenVbox;
+    @FXML
+    public HBox centerBox;
+    @FXML
+    public StackPane centerPane;
+    @FXML
+    public VBox topBarBox;
 
     // -------- Board rendering helpers --------
     @Inject
@@ -130,8 +136,10 @@ public class InGameController extends SimpleController {
 
     @OnInit
     public void init() {
-        app.stage().setMaximized(true);
-        app.stage().setFullScreen(true);
+        if (!Constants.DEV_MODE) {
+            app.stage().setMaximized(true);
+            app.stage().setFullScreen(true);
+        }
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(userChangeListener);
@@ -159,7 +167,7 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderTimeDice() {
         timeDiceComponent = timeDiceComponentProvider.get();
-        app.initAndRender(timeDiceComponent, Map.of("parent", gameOverlayBox));
+        app.initAndRender(timeDiceComponent, Map.of("parent", centerPane));
     }
 
 
@@ -207,7 +215,7 @@ public class InGameController extends SimpleController {
     public void renderHud() {
         hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
-            "parent", fullScreenVbox,
+            "parent", topBarBox,
             "parentOverlay", overlayPane,
             "inGameController", this
         ));

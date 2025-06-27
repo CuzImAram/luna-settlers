@@ -1,8 +1,8 @@
 package de.uniks.stp25.settletp.util;
 
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
-import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
-import static java.lang.Math.max;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.*;
+import static java.lang.Math.*;
 
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
@@ -110,6 +110,7 @@ public class BoardService {
     }
 
     private boolean boardRenderingSetupDone = false;
+    private boolean shouldRerenderTiles = true;
 
 
     private double scale = 1.0;
@@ -117,6 +118,12 @@ public class BoardService {
     private double translateX = 0, translateY = 0;
 
     private List<Tile> tiles;
+
+    public void renderHarborCorners() {
+        activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
+            this.activateCityPreview();
+        }));
+    }
 
 
     public void initialize(Game game, Pane boardPane) {
@@ -140,7 +147,10 @@ public class BoardService {
             // Tiles
 
             if (tileChangeListener == null) {
-                tileChangeListener = c -> updateTileComponents();
+                tileChangeListener = c -> {
+                    shouldRerenderTiles = true;
+                    updateTileComponents();
+                };
                 activeGameCache.getTiles().addListener(tileChangeListener);
             }
 
@@ -237,22 +247,30 @@ public class BoardService {
         });
 
         // Handle scroll for zoom with centering
+        final double MIN_SCALE = 0.5; // Adjust as needed
+        final double MAX_SCALE = 2.0; // Adjust as needed
+
         boardPane.setOnScroll((ScrollEvent e) -> {
             if (e.isControlDown()) { // Only zoom when Ctrl is pressed
                 double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
-                scale *= delta;
+                double newScale = scale * delta;
 
-                // Adjust translate to center on mouse pointer
-                double mouseXInCanvas = e.getX();
-                double mouseYInCanvas = e.getY();
+                // Ensure the scale is within the defined limits
+                if (newScale >= MIN_SCALE && newScale <= MAX_SCALE) {
+                    scale = newScale;
 
-                translateX -= (mouseXInCanvas - translateX) * (delta - 1);
-                translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+                    // Adjust translate to center on mouse pointer
+                    double mouseXInCanvas = e.getX();
+                    double mouseYInCanvas = e.getY();
 
-                scaleTransform.setX(scale);
-                scaleTransform.setY(scale);
-                translateTransform.setX(translateX);
-                translateTransform.setY(translateY);
+                    translateX -= (mouseXInCanvas - translateX) * (delta - 1);
+                    translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+
+                    scaleTransform.setX(scale);
+                    scaleTransform.setY(scale);
+                    translateTransform.setX(translateX);
+                    translateTransform.setY(translateY);
+                }
 
                 e.consume();
             }
@@ -304,6 +322,7 @@ public class BoardService {
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 tiles = newVal.tiles();
+                shouldRerenderTiles = true;
                 renderBoard();
             }
         });
@@ -320,7 +339,6 @@ public class BoardService {
             tiles = activeGameCache.getMap().get().tiles();
             renderBoard();
         }
-        System.out.println("finished init");
     }
     /* -------------------------------------------------------------------------
      *  Global component creation (no more FxFor)
@@ -775,7 +793,9 @@ public class BoardService {
         // ------------------------------------------------------------------
         // Canvas based tile rendering
         // ------------------------------------------------------------------
-        drawTilesOnCanvas(hexSize);
+        if (shouldRerenderTiles) {
+            drawTilesOnCanvas(hexSize);
+        }
 
         // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
         // es gibt daher keine Tile-Komponenten mehr zu positionieren.
@@ -963,15 +983,81 @@ public class BoardService {
     }
 
     public void drawTilesOnCanvas(double hexSize) {
-        if (boardCanvas == null) {
+        if (boardCanvas == null || tiles.isEmpty()) {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
+        gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
         activeGameCache.getTiles().forEach(t -> {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
-            // TODO: draw robber if set
         });
+        Image harborEdgeTexture = new Image(
+            Objects.requireNonNull(BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        activeGameCache.getHarbors().forEach(h -> {
+            h.getCorners().forEach(c -> {
+                Point2D center = c.getRenderPosition(hexSize,
+                    new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+                double imgW = harborEdgeTexture.getWidth();
+                double imgH = harborEdgeTexture.getHeight();
+                if (imgW > 0 && imgH > 0) {
+                    double box = hexSize / 2;
+                    double scale = max(box / imgW, box / imgH);
+                    double drawW = imgW * scale;
+                    double drawH = imgH * scale;
+                    double drawX = center.getX() - drawW / 2;
+                    double drawY = center.getY() - drawH / 2;
+                    gc.drawImage(harborEdgeTexture, drawX, drawY, drawW, drawH);
+                }
+            });
+        });
+        activeGameCache.getHarbors().forEach(h -> {
+            drawHarbor(h, gc, hexSize);
+        });
+    }
+
+    public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
+        Point2D center = harbor.getRenderPosition(hexSize,
+            new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(0);
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = getHarborTexture(harbor.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 1.5;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
+        shouldRerenderTiles = false;
     }
 
     public void simulateBruteForceClicks(MouseEvent mouseEvent) {
