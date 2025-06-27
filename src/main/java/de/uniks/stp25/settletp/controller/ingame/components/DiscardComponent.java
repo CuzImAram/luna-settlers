@@ -32,7 +32,6 @@ public class DiscardComponent extends StackPane {
 
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(DiscardComponent.class);
-    private final CompositeDisposable disposables = new CompositeDisposable();
 
 
     /* __________ FXML Elements __________ */
@@ -64,6 +63,7 @@ public class DiscardComponent extends StackPane {
     /* __________ Vars __________ */
     private final List<DiscardResourceComponent> resourceComponents = new ArrayList<>();
     private int resourcesToDiscardCount;
+    private final CompositeDisposable disposables = new CompositeDisposable();
 
     /* __________ Constructor __________ */
     @Inject
