@@ -9,7 +9,13 @@ import com.fasterxml.jackson.annotation.*;
 import com.google.gson.annotations.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
 import java.io.*;
+import java.util.EnumMap;
 import javafx.scene.image.*;
+import java.io.InputStream;
+import java.util.Collections;
+import java.util.Map;
+import java.util.stream.Collectors;
+import javafx.scene.image.Image;
 
 /**
  * Enumeration of all available resource types in the game.
@@ -51,8 +57,8 @@ public enum Resources {
      * Serialise the enum as a lower-case string so that the produced JSON matches the format
      * expected by the backend (e.g. "grain").
      */
-    @JsonValue
-    public String toJson() {
+    @Override
+    public String toString() {
         return name().toLowerCase();
     }
 
@@ -73,17 +79,6 @@ public enum Resources {
         }
     }
 
-    public static Image getHarborTexture(Resources resources) {
-        String path =
-            "/de/uniks/stp25/settletp/assets/map/harbors/trading_station_" + (resources != null
-                ? resources.name().toLowerCase() : "general") + ".png";
-        InputStream in = InGameController.class.getResourceAsStream(path);
-        if (in == null) {
-            return null;
-        }
-        return new Image(in);
-    }
-
     private static final java.util.Map<Resources, Image> RESOURCE_TEXTURES =
         new java.util.EnumMap<>(Resources.class);
 
@@ -96,5 +91,29 @@ public enum Resources {
             }
             return new Image(in);
         });
+    }
+
+    public static Image getHarborTexture(Resources resources) {
+        String path =
+            "/de/uniks/stp25/settletp/assets/map/harbors/trading_station_" + (resources != null
+                ? resources.name().toLowerCase() : "general") + ".png";
+        InputStream in = InGameController.class.getResourceAsStream(path);
+        if (in == null) {
+            return null;
+        }
+        return new Image(in);
+    }
+
+    public static Map<Resources, Integer> invert(Map<Resources, Integer> resources) {
+        if (resources == null) {
+            return Collections.emptyMap();
+        }
+        Map<Resources, Integer> invertedMap = new EnumMap<>(Resources.class);
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            if (entry.getValue() != null) {
+                invertedMap.put(entry.getKey(), -entry.getValue());
+            }
+        }
+        return invertedMap;
     }
 }

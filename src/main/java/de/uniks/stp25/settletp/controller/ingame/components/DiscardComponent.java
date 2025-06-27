@@ -1,0 +1,185 @@
+package de.uniks.stp25.settletp.controller.ingame.components;
+
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.SoundUtil;
+import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+
+@Component(view = "DiscardComponent.fxml")
+public class DiscardComponent extends StackPane {
+
+    /* __________ Logger __________ */
+    public static final AppLogger log = AppLogger.of(DiscardComponent.class);
+    private final CompositeDisposable disposables = new CompositeDisposable();
+
+
+    /* __________ FXML Elements __________ */
+    @FXML
+    public HBox discardPane;
+    @FXML
+    public HBox resourceContainer;
+    @FXML
+    public Button discardButton;
+    @FXML
+    public Button randomShuffleButton;
+
+    /* __________ Injects __________ */
+    @Inject
+    App app;
+    @Inject
+    public TokenProvider tokenProvider;
+    @Inject
+    public ActiveGameCache activeGameCache;
+    @Inject
+    public ActiveGameService activeGameService;
+    @Inject
+    public Provider<DiscardResourceComponent> discardResourceProvider;
+
+    /* __________ Params __________ */
+    @Param("parentOverlay")
+    StackPane overlayPane;
+
+    /* __________ Vars __________ */
+    private final List<DiscardResourceComponent> resourceComponents = new ArrayList<>();
+    private int resourcesToDiscardCount;
+
+    /* __________ Constructor __________ */
+    @Inject
+    public DiscardComponent() {
+    }
+
+    /* __________ Methods __________ */
+    @OnRender
+    public void render() {
+        log.info("DiscardResourcesController", "DiscardResourcesComponent rendered.");
+        resourceContainer.getChildren().clear();
+
+        Player player = activeGameCache.getCurrentPlayerProperty().get();
+        int totalResourceCount = player.resources().values().stream().mapToInt(Integer::intValue).sum();
+        resourcesToDiscardCount = totalResourceCount / 2;
+
+        for (Resources resource : Resources.values()) {
+            if (resource == Resources.UNKNOWN) continue;
+            addResourceComponent(resource, player.resources().getOrDefault(resource, 0));
+        }
+
+        updateDiscardButtonState();
+
+        discardButton.setOnAction(event -> onDiscard());
+        randomShuffleButton.setOnAction(event -> onRandomShuffle());
+
+
+        overlayPane.getChildren().add(this);
+    }
+
+    private void onRandomShuffle() {
+        // Reset current selection
+        for (DiscardResourceComponent component : resourceComponents) {
+            component.setCount(0);
+        }
+
+        Player player = activeGameCache.getCurrentPlayerProperty().get();
+        Map<Resources, Integer> playerResources = new HashMap<>();
+        for (Resources resource : Resources.values()) {
+            if (resource == Resources.UNKNOWN) continue;
+            playerResources.put(resource, player.resources().getOrDefault(resource, 0));
+        }
+
+        List<Resources> availableResources = new ArrayList<>();
+        playerResources.forEach((res, count) -> {
+            for (int i = 0; i < count; i++) {
+                availableResources.add(res);
+            }
+        });
+
+        Random random = new Random();
+        for (int i = 0; i < resourcesToDiscardCount; i++) {
+            if (availableResources.isEmpty()) break;
+            int randomIndex = random.nextInt(availableResources.size());
+            Resources randomResource = availableResources.remove(randomIndex);
+
+            for (DiscardResourceComponent component : resourceComponents) {
+                if (component.getResource() == randomResource) {
+                    component.setCount(component.getCount() + 1);
+                    break;
+                }
+            }
+        }
+        updateDiscardButtonState();
+    }
+
+    private void onDiscard() {
+        Map<Resources, Integer> discardedResources = new HashMap<>();
+        for (DiscardResourceComponent component : resourceComponents) {
+            if (component.getCount() > 0) {
+                discardedResources.put(component.getResource(), component.getCount());
+            }
+        }
+
+        activeGameService.dropResources(discardedResources);
+        log.info("DiscardController", "DiscardResourcesComponent discarded.");
+        destroy();
+    }
+
+    /* __________ Helper __________ */
+    private void addResourceComponent(Resources resource, int maxAmount) {
+        DiscardResourceComponent component = discardResourceProvider.get();
+        component = app.initAndRender(
+            component,
+            Map.of(
+                "resource", resource,
+                "maxAmount", maxAmount,
+                "parent", this
+            )
+        );
+        resourceContainer.getChildren().add(component);
+        resourceComponents.add(component);
+    }
+
+    public void updateDiscardButtonState() {
+        int totalDiscarded = getCurrentDiscardedCount();
+        discardButton.setDisable(totalDiscarded != resourcesToDiscardCount);
+        resourceComponents.forEach(DiscardResourceComponent::updateButtonsVisibility);
+    }
+
+    public int getCurrentDiscardedCount() {
+        return resourceComponents.stream().mapToInt(DiscardResourceComponent::getCount).sum();
+    }
+
+    public int getResourcesToDiscardCount() {
+        return resourcesToDiscardCount;
+    }
+
+
+    /* __________ Destroy __________ */
+    @OnDestroy
+    public void destroy() {
+        log.info("DiscardResourcesController", "DiscardResourcesComponent destroyed.");
+        if (!disposables.isDisposed()) {
+            disposables.dispose();
+        }
+        overlayPane.getChildren().remove(this);
+    }
+}
