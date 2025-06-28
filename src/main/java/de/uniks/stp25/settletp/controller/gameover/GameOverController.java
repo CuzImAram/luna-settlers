@@ -32,8 +32,6 @@ public class GameOverController {
     @Inject
     public Provider<PlayerListComponent> playerListComponentProvider;
 
-    private PlayerListComponent playerListComponent;
-
     @Inject
     App app;
 
@@ -52,7 +50,10 @@ public class GameOverController {
 
     @OnRender
     public void renderPlayerList(){
-        playerListComponent = playerListComponentProvider.get();
-        app.initAndRender(playerListComponent);
+        PlayerListComponent playerListComponent = playerListComponentProvider.get();
+
+        overlayPane.getChildren().clear();
+
+        overlayPane.getChildren().add(playerListComponent);
     }
 }
