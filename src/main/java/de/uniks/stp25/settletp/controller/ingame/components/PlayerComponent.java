@@ -12,6 +12,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
@@ -44,6 +45,9 @@ public class PlayerComponent extends StackPane {
     @Param("user")
     User user;
 
+    @Param("parentVBox")
+    VBox parentVBox;
+
     @Inject
     public PlayerComponent() {}
 
@@ -62,6 +66,13 @@ public class PlayerComponent extends StackPane {
         });
 
         listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+    }
+
+    @OnRender
+    public void render() {
+        if(parentVBox != null) {
+            parentVBox.getChildren().addFirst(this);
+        }
     }
 
     @OnRender
