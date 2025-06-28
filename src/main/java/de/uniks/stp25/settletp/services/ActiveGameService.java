@@ -31,6 +31,15 @@ public class ActiveGameService {
     ActiveGameCache activeGameCache;
     @Inject
     TokenProvider tokenProvider;
+    private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
+        if (c.next() && c.wasAdded()) {
+            c.getAddedSubList().forEach(b -> {
+                if (b.owner().equals(tokenProvider.getCurrentUser()._id())) {
+                    updateBestTradeRatio(b);
+                }
+            });
+        }
+    };
     @Inject
     Subscriber subscriber;
     @Inject
@@ -39,6 +48,7 @@ public class ActiveGameService {
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
     private ExpectedMove lastHandledMove = null;
+    // _______ ObservableLists _____
 
     /**
      * Constructor for ActiveGameService. Injected by Dagger.
@@ -46,7 +56,6 @@ public class ActiveGameService {
     @Inject
     public ActiveGameService() {
     }
-    // _______ ObservableLists _____
 
     public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
         Set<String> result = new HashSet<>(2);
@@ -86,15 +95,19 @@ public class ActiveGameService {
         set.add(x + "," + y + "," + z + "|" + canonicalSide);
     }
 
-    private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
-        if (c.next() && c.wasAdded()) {
-            c.getAddedSubList().forEach(b -> {
-                if (b.owner().equals(tokenProvider.getCurrentUser()._id())) {
-                    updateBestTradeRatio(b);
-                }
-            });
+    /**
+     * Endpoints of a road as coordinate keys (no side).
+     */
+    private static Set<String> endpointCoordSet(int x, int z, int side) {
+        Set<String> s = new HashSet<>(2);
+        for (String k : getRoadEndpointKeys(x, z, side)) {
+            int idx = k.indexOf('|');
+            if (idx > 0) {
+                s.add(k.substring(0, idx));
+            }
         }
-    };
+        return s;
+    }
 
     /**
      * @param b updates the trade ratios if the passed Building is placed on a Harbor
@@ -115,20 +128,6 @@ public class ActiveGameService {
         } else {
             activeGameCache.getTradeRatios().put(h.type(), 2);
         }
-    }
-
-    /**
-     * Endpoints of a road as coordinate keys (no side).
-     */
-    private static Set<String> endpointCoordSet(int x, int z, int side) {
-        Set<String> s = new HashSet<>(2);
-        for (String k : getRoadEndpointKeys(x, z, side)) {
-            int idx = k.indexOf('|');
-            if (idx > 0) {
-                s.add(k.substring(0, idx));
-            }
-        }
-        return s;
     }
 
     /**
@@ -231,6 +230,14 @@ public class ActiveGameService {
                 case "build" -> {
                     log.info("AGS", "Building expected, creating building...");
                     handleNextEvent("build");
+                }
+                case "drop" -> {
+                    log.info("AGS", "Dropping expected, dropping resources...");
+                    handleNextEvent("drop");
+                }
+                case "rob" -> {
+                    log.info("AGS", "Robbing expected, robbing...");
+                    handleNextEvent("rob");
                 }
             }
         }
@@ -686,7 +693,9 @@ public class ActiveGameService {
      *                  the amounts.
      */
     public void bankTrade(
-        Map<Resources, Integer> resources
+        Map<Resources, Integer> resources,
+        Runnable onSuccess,
+        Runnable onFailure
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
@@ -695,29 +704,45 @@ public class ActiveGameService {
                 resources,
                 "684072366f72202b72406465"
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Bank trade made successfully: {}", move),
-                throwable -> log.error("AGS", "Error making bank trade: {}", throwable)
+                move -> {
+                    log.info("AGS", "Bank trade made successfully: {}", move);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+                },
+                throwable -> {
+                    log.error("AGS", "Error making bank trade: {}", throwable);
+                    if (onFailure != null) {
+                        onFailure.run();
+                    }
+                }
             )
         );
     }
 
-    //TODO: remove later, when not needed
-//    public void answerTradeFromOrigin(
-//        String partner,
-//        Map<Resources, Integer> resources
-//    ) {
-//        subscriber.subscribe(
-//            this.pioneersService.trade(
-//                this.activeGameCache.getGameId(),
-//                "offer",
-//                resources,
-//                partner
-//            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-//                move -> log.info("AGS", "Trade accepted successfully: {}", move),
-//                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
-//            )
-//        );
-//    }
+
+    /**
+     * Sends a move to the server to counter trade from the origin player with the specified partner
+     * and resources.
+     *
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void counterTradeFromOrigin(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "offer",
+                resources,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade accepted successfully: {}", move),
+                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
+            )
+        );
+    }
 
     /**
      * Declines a trade offer with "accept" (Trade Origin) and "offer" (Tradepartner) action based
@@ -788,13 +813,57 @@ public class ActiveGameService {
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "offer",
-                activeGameCache.getCurrentTradeOffer().entrySet().stream()
-                    .collect(toMap(Entry::getKey,
-                        e -> -e.getValue())), //invert the offer
+                Resources.invert(activeGameCache.getCurrentTradeOffer()), //invert the offer
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Offer accepted successfully as Tradepartner: {}", move),
                 throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to drop resources.
+     *
+     * @param resources A map of resources being dropped, where keys are Resources and values are
+     *                  the amounts (non inverted).
+     */
+    public void dropResources(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.drop(
+                this.activeGameCache.getGameId(),
+                "drop",
+                Resources.invert(resources) // invert the values to indicate dropping
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Resources dropped successfully: {}", move),
+                throwable -> log.error("AGS", "Error dropping resources: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to rob a player at the specified coordinates.
+     *
+     * @param targetPlayerId The ID of the player being robbed.
+     * @param x              The cube X coordinate of the tile being robbed.
+     * @param y              The cube Y coordinate of the tile being robbed.
+     * @param z              The cube Z coordinate of the tile being robbed.
+     */
+    public void robPlayer(
+        String targetPlayerId,
+        int x,
+        int y,
+        int z
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.rob(
+                this.activeGameCache.getGameId(),
+                new RobDto(x, y, z, targetPlayerId)
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Robbed player successfully: {}", move),
+                throwable -> log.error("AGS", "Error robbing player: {}", throwable)
             )
         );
     }

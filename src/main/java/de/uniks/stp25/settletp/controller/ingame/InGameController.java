@@ -65,8 +65,19 @@ public class InGameController extends SimpleController {
     public Pane boardPane;
     @FXML
     public ListView<Move> eventLogListView;
+    private final ListChangeListener<Move> moveAddedListener = e -> {
+        if (e.next() && e.wasAdded()) {
+            scrollToBottom(eventLogListView);
+            log.info("IGC", "test scroll");
+        }
+    };
     @FXML
     public ListView<Player> playersList;
+    private final MapChangeListener<String, User> userChangeListener = change -> {
+        if (playersList != null) {
+            Platform.runLater(playersList::refresh);
+        }
+    };
     @FXML
     public Label username;
     @FXML
@@ -81,7 +92,6 @@ public class InGameController extends SimpleController {
     public StackPane centerPane;
     @FXML
     public VBox topBarBox;
-
     // -------- Board rendering helpers --------
     @Inject
     public Provider<HudComponent> hudComponentProvider;
@@ -91,49 +101,33 @@ public class InGameController extends SimpleController {
     public Provider<TimeDiceComponent> timeDiceComponentProvider;
     @Inject
     public Provider<EventMessageComponent> eventMessageComponentProvider;
-
-    private HudComponent hudComponent;
-    private PlayerComponent playerComponent;
-    private TimeDiceComponent timeDiceComponent;
-
     @Inject
-    Subscriber subscriber;
+    public Provider<DiscardComponent> discardMenuComponentProvider;
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
     @Inject
     public BoardService boardService;
-
-    /* -------------------- new geometry / binding service -------------------- */
-
     @Param("game")
     public Game game;
-
+    @Inject
+    Subscriber subscriber;
     ObservableList<Player> players = FXCollections.observableArrayList();
+
+    /* -------------------- new geometry / binding service -------------------- */
     ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
     Move move;
-
     @Inject
     App app;
-
+    private HudComponent hudComponent;
+    private PlayerComponent playerComponent;
+    private TimeDiceComponent timeDiceComponent;
+    private DiscardComponent discardMenuComponent;
 
     @Inject
     public InGameController() {
     }
-
-
-    private final MapChangeListener<String, User> userChangeListener = change -> {
-        if (playersList != null) {
-            Platform.runLater(playersList::refresh);
-        }
-    };
-    private final ListChangeListener<Move> moveAddedListener = e -> {
-        if (e.next() && e.wasAdded()) {
-            scrollToBottom(eventLogListView);
-            log.info("IGC", "test scroll");
-        }
-    };
 
     @OnInit
     public void init() {
@@ -219,6 +213,14 @@ public class InGameController extends SimpleController {
             "parent", topBarBox,
             "parentOverlay", overlayPane,
             "inGameController", this
+        ));
+    }
+
+    @OnEvent("drop")
+    public void renderDiscardMenu() {
+        discardMenuComponent = discardMenuComponentProvider.get();
+        app.initAndRender(discardMenuComponent, Map.of(
+            "parentOverlay", overlayPane
         ));
     }
 
@@ -383,6 +385,9 @@ public class InGameController extends SimpleController {
             playerComponent.destroy();
         }
         timeDiceComponent.destroy();
+        if (discardMenuComponent != null) {
+            discardMenuComponent.destroy();
+        }
 
         log.info("InGameController", "Destroyed");
     }
