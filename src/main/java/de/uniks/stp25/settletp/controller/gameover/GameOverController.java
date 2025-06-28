@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.controller.gameover;
 
-
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -10,9 +10,11 @@ import javafx.scene.layout.StackPane;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
 import javax.inject.Inject;
+import javax.inject.Provider;
 
 @Controller
 @Title("SettleTP - Game Over")
@@ -21,11 +23,16 @@ public class GameOverController {
     @FXML
     private StackPane overlayPane;
     @FXML
-    private Label winningPlayerLabel;
+    private Label gameLabel;
     @FXML
     private Button winningPlayerButton;
     @FXML
     private Button leaveGameButton;
+
+    @Inject
+    public Provider<PlayerListComponent> playerListComponentProvider;
+
+    private PlayerListComponent playerListComponent;
 
     @Inject
     App app;
@@ -41,5 +48,11 @@ public class GameOverController {
     public void init() {
         app.stage().setMaximized(true);
         app.stage().setFullScreen(true);
+    }
+
+    @OnRender
+    public void renderPlayerList(){
+        playerListComponent = playerListComponentProvider.get();
+        app.initAndRender(playerListComponent);
     }
 }

@@ -14,6 +14,7 @@ import java.util.*;
 import java.util.Map;
 import javafx.animation.*;
 import javafx.application.*;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.*;
 import javafx.fxml.*;
 import javafx.scene.control.*;
@@ -113,14 +114,19 @@ public class InGameController extends SimpleController {
             log.info("IGC", "test scroll");
         }
     };
+    private ChangeListener<State> currentStateListener;
 
     @OnInit
     public void init() {
+        currentStateListener = (observable, oldValue, newValue) -> {
+            handleFinishedGame();
+        };
         app.stage().setMaximized(true);
         app.stage().setFullScreen(true);
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(userChangeListener);
+        activeGameCache.getState().addListener(currentStateListener);
         // TODO: Add players to set
         players = activeGameCache.getPlayers();
     }
@@ -253,6 +259,12 @@ public class InGameController extends SimpleController {
         }
     }
 
+    private void handleFinishedGame() {
+        if (activeGameCache.getState().get().winner() != null) {
+            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
+        }
+    }
+
     private void pauseForDiceResult(Map<String, String> newState) {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
@@ -346,6 +358,7 @@ public class InGameController extends SimpleController {
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.getUsers().removeListener(userChangeListener);
+        activeGameCache.getState().removeListener(currentStateListener);
         boardService.clean();
 
         activeGameCache.clean();
