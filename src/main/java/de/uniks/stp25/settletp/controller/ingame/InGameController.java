@@ -6,6 +6,7 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.DiscardComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;

@@ -16,12 +16,14 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -279,8 +281,17 @@ public class BoardService {
         // add event handler for mouse clicks
         boardPane.addEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
 
-        // for debug purposes click on every 5. pixel :)
-//        boardPane.addEventHandler(MouseEvent.MOUSE_CLICKED, this::simulateBruteForceClicks);
+        // subscribe to the robbers position and render him
+        activeGameService.addDispatcher(this);
+
+        // manually draw intital robber position
+        RobDto rob = activeGameCache.getLastRobDto();
+        if (rob != null) {
+            this.robberPosX = rob.x();
+            this.robberPosY = rob.y();
+            this.robberPosZ = rob.z();
+            drawRobber();
+        }
     }
 
     public void setupBoardRendering() {
@@ -1030,6 +1041,22 @@ public class BoardService {
     }
 
     /**
+     * handle incoming events from the robber
+     */
+    @OnEvent("rob")
+    private void handleRobEvents() {
+        RobDto rob = activeGameCache.getLastRobDto();
+
+        if (rob != null) {
+            this.robberPosX = rob.x();
+            this.robberPosY = rob.y();
+            this.robberPosZ = rob.z();
+
+            drawRobber();
+        }
+    }
+
+    /**
      * updates the robber position if the player is curently allowed or forced
      *
      * @param x
@@ -1040,12 +1067,11 @@ public class BoardService {
 
         // TODO: check if robber is allowed to be moved
 
-        this.robberPosX = x;
-        this.robberPosY = y;
-        this.robberPosZ = z;
-
-        drawRobber();
-        System.err.println("Draw new robber at pos: " + x + " " + y + " " + " " + z);
+//        this.robberPosX = x;
+//        this.robberPosY = y;
+//        this.robberPosZ = z;
+//
+//        drawRobber();
 
     }
 
@@ -1055,18 +1081,28 @@ public class BoardService {
     private void drawRobber() {
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
 
+        // clear the canvas
+        gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
+
+        // redraw everything
+        // normally shouldRenderTiles is disabled for performance optimisations
+        boolean previousRedraw = this.shouldRerenderTiles;
+        this.shouldRerenderTiles = true;
+        this.updateAllPositions();
+        this.shouldRerenderTiles = previousRedraw;
+
         // get center of tile
         double hexSize = geometryService.hexSizeProperty().get();
         Point2D pos = HexGridUtil.axialToPixel(new HexGridUtil.Axial(robberPosX, robberPosZ),
             hexSize);
 
+        // center on screen
         double centerX = pos.getX() + boardPane.getWidth() / 2.0;
         double centerY = pos.getY() + boardPane.getHeight() / 2.0;
 
-        System.err.println("calculated position from robber is " + centerX + " " + centerY);
-
+        // debug drawing replace with robber
         gc.setFill(Color.RED);
-        gc.fillOval(centerX - 2, centerY - 2, 4, 4);
+        gc.fillOval(centerX - 4, centerY - 4, 8, 8);
     }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
@@ -1718,7 +1754,7 @@ public class BoardService {
      *                           the legacy founding action handling.
      */
     public void activateSettlementPreview(java.util.function.Predicate<int[]>
-        placementPredicate,
+            placementPredicate,
         String action) {
         if (settlementPreviewActive) {
             throw new IllegalStateException(
