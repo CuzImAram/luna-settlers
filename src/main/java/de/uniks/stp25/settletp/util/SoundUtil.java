@@ -23,15 +23,18 @@ public class SoundUtil {
             }
 
             Media media = new Media(soundUrl.toExternalForm());
-            if (mediaPlayer != null) {
-                mediaPlayer.dispose(); // clean up previous player
-            }
-
             mediaPlayer = new MediaPlayer(media);
             mediaPlayer.setVolume(1.0);
             mediaPlayer.setMute(false);
 
             mediaPlayer.setOnReady(() -> mediaPlayer.play());
+
+            // Auto-cleanup
+            mediaPlayer.setOnEndOfMedia(() -> mediaPlayer.dispose());
+            mediaPlayer.setOnError(() -> {
+                log.error("Sound", "Playback error: {}", mediaPlayer.getError());
+                mediaPlayer.dispose();
+            });
 
             mediaPlayer.statusProperty()
                 .addListener(

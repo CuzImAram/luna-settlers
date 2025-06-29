@@ -10,6 +10,7 @@ import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -86,6 +87,12 @@ public class App extends FulibFxApp {
 
             // set the first scene
             super.start(primaryStage);
+
+            primaryStage.getScene().addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+                if (event.getTarget() instanceof javafx.scene.control.Button) {
+                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                }
+            });
 
             // stage formatting
             primaryStage.setWidth(900);
