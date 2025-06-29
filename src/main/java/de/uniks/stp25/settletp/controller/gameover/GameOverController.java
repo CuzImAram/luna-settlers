@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.gameover;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -35,6 +36,9 @@ public class GameOverController {
     @Inject
     App app;
 
+    @Inject
+    ActiveGameCache activeGameCache;
+
     @Param("game")
     public Game game;
 
@@ -50,10 +54,10 @@ public class GameOverController {
 
     @OnRender
     public void renderPlayerList(){
+        System.out.println(activeGameCache.getPlayers() + "agc players");
         PlayerListComponent playerListComponent = playerListComponentProvider.get();
 
-        overlayPane.getChildren().clear();
-
         overlayPane.getChildren().add(playerListComponent);
+        app.initAndRender(playerListComponent);
     }
 }

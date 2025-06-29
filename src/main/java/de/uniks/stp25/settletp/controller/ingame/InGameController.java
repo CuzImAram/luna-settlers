@@ -10,8 +10,10 @@ import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.services.*;
 import de.uniks.stp25.settletp.services.annotation.*;
 import de.uniks.stp25.settletp.util.*;
+
 import java.util.*;
 import java.util.Map;
+
 import javafx.animation.*;
 import javafx.application.*;
 import javafx.beans.value.ChangeListener;
@@ -20,7 +22,9 @@ import javafx.fxml.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.util.*;
+
 import javax.inject.*;
+
 import org.fulib.fx.annotation.controller.*;
 import org.fulib.fx.annotation.event.*;
 import org.fulib.fx.annotation.param.*;
@@ -142,8 +146,8 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
-            move -> app.initAndRender(eventMessageComponentProvider.get(),
-                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+                move -> app.initAndRender(eventMessageComponentProvider.get(),
+                        Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
         );
         activeGameCache.getMoves().addListener(moveAddedListener);
     }
@@ -160,38 +164,38 @@ public class InGameController extends SimpleController {
         // Nur rendern, wenn alle User-Daten für die Spieler geladen sind
         if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
             log.info(
-                "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
-                activeGameCache.getUsers().size(), players.size()
+                    "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
+                    activeGameCache.getUsers().size(), players.size()
             );
             return;
         }
         configureListView(
-            app,
-            playersList,
-            players.filtered(
-                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
-            player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                if (user == null) {
-                    log.warn("InGameController", "User for player {} is null, skipping render.",
-                        player.userId());
-                    // fill with placeholder User until actual user is loaded
-                    user = new User(player.userId(), "", "online", "", "", null);
-                }
-                playerComponent = playerComponentProvider.get();
-                return app.initAndRender(
-                    playerComponent,
-                    Map.of(
-                        "player", player,
-                        "user", user
-                    )
-                );
-            },
-            Comparator.comparing(player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                String name = user != null ? user.name() : null;
-                return name != null ? name : "";
-            })
+                app,
+                playersList,
+                players.filtered(
+                        p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+                player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    if (user == null) {
+                        log.warn("InGameController", "User for player {} is null, skipping render.",
+                                player.userId());
+                        // fill with placeholder User until actual user is loaded
+                        user = new User(player.userId(), "", "online", "", "", null);
+                    }
+                    playerComponent = playerComponentProvider.get();
+                    return app.initAndRender(
+                            playerComponent,
+                            Map.of(
+                                    "player", player,
+                                    "user", user
+                            )
+                    );
+                },
+                Comparator.comparing(player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    String name = user != null ? user.name() : null;
+                    return name != null ? name : "";
+                })
         );
     }
 
@@ -199,9 +203,9 @@ public class InGameController extends SimpleController {
     public void renderHud() {
         hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
-            "parent", topBarBox,
-            "parentOverlay", overlayPane,
-            "inGameController", this
+                "parent", topBarBox,
+                "parentOverlay", overlayPane,
+                "inGameController", this
         ));
     }
 
@@ -260,9 +264,12 @@ public class InGameController extends SimpleController {
     }
 
     private void handleFinishedGame() {
-        if (activeGameCache.getState().get().winner() != null) {
+        if (move.action().equals("founding-road-1")) {
             app.show("/login/mainLobby/gameLobby/inGame/gameOver");
         }
+//        if (activeGameCache.getState().get().winner() != null) {
+//            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
+//        }
     }
 
     private void pauseForDiceResult(Map<String, String> newState) {
@@ -277,38 +284,38 @@ public class InGameController extends SimpleController {
 
     private void setFoundingSettlement1Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-            + "Founding First Outpost");
+                + "Founding First Outpost");
     }
 
     private void setFoundingRoad1Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-            + "Founding First Hyperlane");
+                + "Founding First Hyperlane");
     }
 
     private void setFoundingSettlement2Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-            + "Founding Second Outpost");
+                + "Founding Second Outpost");
     }
 
     private void setFoundingRoad2Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-            + "Founding Second Hyperlane");
+                + "Founding Second Hyperlane");
     }
 
     private void setRollText(String name) {
         turnLabel.setText(
-            name + "'s Turn: " + "Rolling...");
+                name + "'s Turn: " + "Rolling...");
     }
 
     private void setBuildText(String name) {
         turnLabel.setText(
-            name + "'s Turn: " + "Building...");
+                name + "'s Turn: " + "Building...");
     }
 
     @OnEvent("change-label")
     public void changeLabel(Map<String, Object> event) {
         Map<String, String> newState = (Map<String, String>) event.get(
-            "state"); // getFirst() alternative for Java 8+
+                "state"); // getFirst() alternative for Java 8+
         Platform.runLater(() -> {
             switch (newState.get("action")) {
                 case "founding-settlement-1" -> setFoundingSettlement1Text(newState.get("name"));
