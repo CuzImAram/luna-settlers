@@ -192,16 +192,11 @@ public class InGameController extends SimpleController {
         );
     }
 
-
     @OnRender(1)
     public void renderOwnPlayer() {
-        Platform.runLater(() -> {User user = tokenProvider.getCurrentUser();
+        Platform.runLater(() -> {
+            User user = tokenProvider.getCurrentUser();
             Player ownPlayer = activeGameCache.getCurrentPlayerProperty().get();
-//            for(Player player : activeGameCache.getPlayers()) {
-//                if(player.userId().equals(user._id())){
-//                    ownPlayer = player;
-//                }
-//            }
             playerComponent = playerComponentProvider.get();
             Parent render = app.initAndRender(
                 playerComponent,

@@ -7,6 +7,8 @@ import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -31,12 +33,17 @@ public class PlayerComponent extends StackPane {
     @FXML
     public Label resourceCountLabel;
     @FXML
+    public Label victoryPointCountLabel;
+    @FXML
+    public Label longestRoadCountLabel;
+    @FXML
     public ImageView backgroundImage;
 
     @Inject
     public ActiveGameCache activeGameCache;
 
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+    private ChangeListener<Player> currentPlayerListener;
 
 
     @Param("player")
@@ -72,6 +79,13 @@ public class PlayerComponent extends StackPane {
     public void render() {
         if(parentVBox != null) {
             parentVBox.getChildren().addFirst(this);
+            currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
+                Platform.runLater(() -> {
+                        victoryPointCountLabel.setText(player.victoryPoints() + "");
+                        longestRoadCountLabel.setText(player.longestRoad() + "");
+                });
+            };
+            activeGameCache.getCurrentPlayerProperty().addListener(currentPlayerListener);
         }
     }
 
@@ -81,6 +95,14 @@ public class PlayerComponent extends StackPane {
             resourceCountLabel.setText(player.resources().values().stream().mapToInt(Integer::intValue).sum() + "");
         else
             resourceCountLabel.setText("0");
+
+        victoryPointCountLabel.setText(player.victoryPoints() + "");
+        if(player.longestRoad() == 0){
+            longestRoadCountLabel.setText("< 6");
+        }
+        else{
+            longestRoadCountLabel.setText(player.longestRoad() + "");
+        }
 
         if (player.color() != null && player.color().startsWith("#")) {
             backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
