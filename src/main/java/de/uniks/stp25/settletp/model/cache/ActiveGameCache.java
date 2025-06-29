@@ -9,6 +9,7 @@ import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.Tile;
@@ -68,6 +69,13 @@ public class ActiveGameCache {
     private List<ResourceDetail> hyperlaneResourcesCache;
     private List<ResourceDetail> starbaseResourcesCache;
     private final java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
+
+    // rob information
+    private Point3D lastRob;
+
+    public Point3D getLastRob() {
+        return lastRob;
+    }
 
     // _______ ObservableLists _____
     private final ObservableList<Player> players = FXCollections.observableArrayList();
@@ -205,6 +213,15 @@ public class ActiveGameCache {
                     )
                 )
         );
+
+        // save robber position
+        state.addListener((obs, oldState, newState) -> {
+            if (newState != null && newState.robber() != null) {
+                lastRob = newState.robber();
+                logger.info("AGC", "Robber updated: {}", lastRob);
+            }
+        });
+
         setWebSocketConnection();
         populateUsersFromPlayers();
     }

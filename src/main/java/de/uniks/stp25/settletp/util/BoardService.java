@@ -13,10 +13,10 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.model.enums.TileType;
@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
@@ -102,6 +103,7 @@ public class BoardService {
     private ListChangeListener<Building> vertexChangeListener;
     private ListChangeListener<Tile> tileChangeListener;
     private ChangeListener<Boolean> boardReadyListener;
+    private boolean placeRobber;
 
 
     @Inject
@@ -285,8 +287,10 @@ public class BoardService {
         activeGameService.addDispatcher(this);
 
         // manually draw intital robber position
-        RobDto rob = activeGameCache.getLastRobDto();
+        System.err.println("try to set initial rob position");
+        Point3D rob = activeGameCache.getLastRob();
         if (rob != null) {
+            System.err.println("initial set rob position");
             this.robberPosX = rob.x();
             this.robberPosY = rob.y();
             this.robberPosZ = rob.z();
@@ -899,7 +903,8 @@ public class BoardService {
                 clicked.x(), clicked.y(), clicked.z(), clicked.type(), clicked.numberToken());
 
             // place robber if allowed
-            this.updateRobberPos(clicked.x(), clicked.y(), clicked.z());
+            this.updateRobberPos(clicked);
+
         } else {
             System.out.println("Klick außerhalb des Spielfelds");
         }
@@ -1045,9 +1050,15 @@ public class BoardService {
      */
     @OnEvent("rob")
     private void handleRobEvents() {
-        RobDto rob = activeGameCache.getLastRobDto();
+
+        this.placeRobber = true;
+
+        System.err.println("rob tried to be placed");
+        Point3D rob = activeGameCache.getLastRob();
 
         if (rob != null) {
+            System.err.println("rob at position: " + rob.x() + " " + rob.y() + " " + rob.z());
+
             this.robberPosX = rob.x();
             this.robberPosY = rob.y();
             this.robberPosZ = rob.z();
@@ -1057,22 +1068,53 @@ public class BoardService {
     }
 
     /**
-     * updates the robber position if the player is curently allowed or forced
+     * updates the robber position if the player is currently allowed or forced
      *
-     * @param x
-     * @param y
-     * @param z
+     * @param tile the position where the player shall be placed
      */
-    private void updateRobberPos(int x, int y, int z) {
+    private void updateRobberPos(Tile tile) {
 
-        // TODO: check if robber is allowed to be moved
+        // only do if a replacement of robber is requested
+        if (this.placeRobber) {
 
-//        this.robberPosX = x;
-//        this.robberPosY = y;
-//        this.robberPosZ = z;
-//
-//        drawRobber();
+            // get list of possible targets
+            List<Player> players = adjacentOwners(tile);
 
+            if (players == null || players.isEmpty()) {
+                log.info("BS", "Tile for new Robber position had no neighbouring player!");
+                return; // return and keep placeRobber flag to true so user can choose another tile
+            }
+
+            // remove the own player
+            String ownPlayerID = this.activeGameCache.getCurrentPlayerProperty().get().userId();
+            players.removeIf(p -> ownPlayerID.equals(p.userId()));
+
+            if (players.isEmpty()) {
+                log.info("BS",
+                    "Tile for new Robber position had only the user itself as a neighbour!");
+                return; // return and keep placeRobber flag to true so user can choose another tile
+            }
+
+            if (players.size() == 1) {
+                // there is only one other player available, choose them
+                log.info("BS", "Rob the only player " + players.getFirst().userId());
+                activeGameService.robPlayer(this.activeGameCache.getPlayers().getFirst().userId(),
+                    this.robberPosX, this.robberPosY, this.robberPosZ);
+                this.placeRobber = false;
+                return;
+            } else {
+                // there are multiple players to choose from
+
+                // currently choose the last one :)
+                // TODO: make popup for choosing target
+                log.info("BS", "There are multiple players to rob from: " + players);
+                activeGameService.robPlayer(this.activeGameCache.getPlayers().getLast().userId(),
+                    this.robberPosX, this.robberPosY, this.robberPosZ);
+
+                this.placeRobber = false;
+                return;
+            }
+        }
     }
 
     /**
@@ -1103,6 +1145,47 @@ public class BoardService {
         // debug drawing replace with robber
         gc.setFill(Color.RED);
         gc.fillOval(centerX - 4, centerY - 4, 8, 8);
+    }
+
+    public List<Player> adjacentOwners(Tile tile) {
+
+        int q = tile.x();
+        int r = tile.z();
+        // get all vertices
+        List<HexGridUtil.VertexKey> vertices =
+            HexGridUtil.enumerateAdjacentVertices(q, r);
+
+        // optimize comparison
+        Set<String> vertexKeyStrings = vertices.stream()
+            .map(v -> v.x() + "," + v.y() + "," + v.z() + "|" + v.side())
+            .collect(Collectors.toSet());
+
+        Set<String> ownerIds = new HashSet<>();
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.SETTLEMENT &&
+                b.type() != BuildingEnum.CITY) {
+                continue;
+            }
+
+            // check canonical key of building vertex
+            String buildingVertexKey = canonicalVertexKey(b);
+
+            if (vertexKeyStrings.contains(buildingVertexKey)) {
+                ownerIds.add(b.owner()); // add owner to list
+            }
+        }
+
+        if (ownerIds.isEmpty()) {
+            return null; // there was no settlement or city
+        }
+
+        // make list of players
+        List<Player> result = activeGameCache.getPlayers().stream()
+            .filter(p -> ownerIds.contains(p.userId()))
+            .collect(Collectors.toList());
+
+        return result;
     }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
