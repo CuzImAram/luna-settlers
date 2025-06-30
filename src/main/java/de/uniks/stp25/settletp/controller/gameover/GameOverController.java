@@ -35,6 +35,11 @@ public class GameOverController extends SimpleController {
     private Button winningPlayerButton;
     @FXML
     private Button leaveGameButton;
+    @FXML
+    private StackPane switchButtonPane;
+
+    public Button showStatistcsButton = new Button();
+    PlayerListComponent playerListComponent = new PlayerListComponent();
 
     @Inject
     public Provider<PlayerListComponent> playerListComponentProvider;
@@ -68,10 +73,29 @@ public class GameOverController extends SimpleController {
 
     @OnRender(1)
     public void renderPlayerList(){
-        PlayerListComponent playerListComponent = playerListComponentProvider.get();
+        playerListComponent = playerListComponentProvider.get();
 
         overlayPane.getChildren().add(playerListComponent);
         app.initAndRender(playerListComponent);
+    }
+
+    @OnRender(1)
+    public void renderSwitchButtonPane(){
+        showStatistcsButton.setText("Show statistcs");
+        showStatistcsButton.setMinWidth(250);
+        showStatistcsButton.getStyleClass().add("auth-button");
+        leaveGameButton.setMinWidth(250);
+
+        showStatistcsButton.setOnAction(event -> {
+            showStatistcsButton.setManaged(false);
+            showStatistcsButton.setVisible(false);
+
+            playerListComponent.setVisible(false);
+            playerListComponent.setManaged(false);
+        });
+
+        switchButtonPane.getChildren().clear();
+        switchButtonPane.getChildren().add(showStatistcsButton);
     }
 
     @FXML

@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.gameover.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
@@ -43,8 +44,11 @@ public class PlayerListComponent extends HBox {
 
     @OnRender
     public void renderPlayers() {
+        SortedList<Player> sortedList = new SortedList<>(gameOverCache.getPlayers(), Comparator.comparing(Player::victoryPoints));
+
+        playerListView.setItems(sortedList);
+
         configureListView(app, playerListView, gameOverCache.getPlayers(),
-                player -> app.initAndRender(playerStatComponentProvider.get(), Map.of("player", player)),
-                Comparator.comparing(Player::victoryPoints));
+                player -> app.initAndRender(playerStatComponentProvider.get(), Map.of("player", player, "place", sortedList.indexOf(player))));
     }
 }

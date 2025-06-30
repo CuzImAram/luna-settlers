@@ -39,6 +39,9 @@ public class PlayerStatComponent extends HBox {
     @Param("player")
     public Player player;
 
+    @Param("place")
+    public int place;
+
     @Inject
     public PlayerStatComponent() {
     }
@@ -53,5 +56,7 @@ public class PlayerStatComponent extends HBox {
 
         profileImageView.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
         victoryPointsLabel.setText(player.victoryPoints() + "");
+
+        placedLabel.setText((place + 1) + ".");
     }
 }
