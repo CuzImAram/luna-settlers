@@ -60,11 +60,17 @@ public class DiscardResourceComponent extends VBox {
 
 
     /* __________ Constructor __________ */
+    /**
+     * Constructs a new DiscardResourceComponent.
+     */
     @Inject
     public DiscardResourceComponent() {
     }
 
     /* __________ Methods __________ */
+    /**
+     * Renders the component, setting up the resource image, count label, and button actions.
+     */
     @OnRender
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
@@ -88,19 +94,37 @@ public class DiscardResourceComponent extends VBox {
         updateButtonsVisibility();
     }
 
+    /**
+     * Updates the visibility of the add and subtract buttons based on the current count and limits.
+     */
     public void updateButtonsVisibility() {
         subtractButton.setDisable(!(count.get() > 0));
         addButton.setDisable(!(count.get() < maxAmount && parent.getCurrentDiscardedCount() < parent.getResourcesToDiscardCount()));
     }
 
+    /**
+     * Returns the current count of the resource to be discarded.
+     *
+     * @return The current count.
+     */
     public int getCount() {
         return count.get();
     }
 
+    /**
+     * Sets the count of the resource to be discarded.
+     *
+     * @param value The new count value.
+     */
     public void setCount(int value) {
         count.set(value);
     }
 
+    /**
+     * Returns the resource type of this component.
+     *
+     * @return The resource type.
+     */
     public Resources getResource() {
         return resource;
     }

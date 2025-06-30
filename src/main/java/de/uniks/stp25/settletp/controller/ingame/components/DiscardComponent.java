@@ -66,6 +66,9 @@ public class DiscardComponent extends StackPane {
     private double mouseAnchorY;
 
     /* __________ Constructor __________ */
+    /**
+     * Constructs a new DiscardComponent.
+     */
     @Inject
     public DiscardComponent() {
     }
@@ -95,6 +98,9 @@ public class DiscardComponent extends StackPane {
         });
     }
 
+    /**
+     * Renders the component, initializing resource components and setting up event handlers.
+     */
     @OnRender
     public void render() {
         log.info("DiscardResourcesController", "DiscardResourcesComponent rendered.");
@@ -118,6 +124,9 @@ public class DiscardComponent extends StackPane {
         overlayPane.getChildren().add(this);
     }
 
+    /**
+     * Handles the random shuffle button click event. It randomly selects resources to be discarded.
+     */
     private void onRandomShuffle() {
         // Reset current selection
         for (DiscardResourceComponent component : resourceComponents) {
@@ -154,6 +163,9 @@ public class DiscardComponent extends StackPane {
         updateDiscardButtonState();
     }
 
+    /**
+     * Handles the discard button click event. It sends the selected resources to be discarded to the server.
+     */
     private void onDiscard() {
         Map<Resources, Integer> discardedResources = new HashMap<>();
         for (DiscardResourceComponent component : resourceComponents) {
@@ -168,6 +180,12 @@ public class DiscardComponent extends StackPane {
     }
 
     /* __________ Helper __________ */
+    /**
+     * Creates and adds a DiscardResourceComponent for a specific resource.
+     *
+     * @param resource  The resource to add.
+     * @param maxAmount The maximum amount of the resource that can be discarded.
+     */
     private void addResourceComponent(Resources resource, int maxAmount) {
         DiscardResourceComponent component = discardResourceProvider.get();
         component = app.initAndRender(
@@ -182,6 +200,9 @@ public class DiscardComponent extends StackPane {
         resourceComponents.add(component);
     }
 
+    /**
+     * Updates the state of the discard button and the discard resources label based on the current selection.
+     */
     public void updateDiscardButtonState() {
         int totalDiscarded = getCurrentDiscardedCount();
         discardButton.setDisable(totalDiscarded != resourcesToDiscardCount);
@@ -189,15 +210,28 @@ public class DiscardComponent extends StackPane {
         resourceComponents.forEach(DiscardResourceComponent::updateButtonsVisibility);
     }
 
+    /**
+     * Returns the total number of resources currently selected for discarding.
+     *
+     * @return The total number of discarded resources.
+     */
     public int getCurrentDiscardedCount() {
         return resourceComponents.stream().mapToInt(DiscardResourceComponent::getCount).sum();
     }
 
+    /**
+     * Returns the total number of resources that need to be discarded.
+     *
+     * @return The total number of resources to discard.
+     */
     public int getResourcesToDiscardCount() {
         return resourcesToDiscardCount;
     }
 
     /* __________ Destroy __________ */
+    /**
+     * Called when the component is destroyed. Cleans up resources and removes the component from the overlay.
+     */
     @OnDestroy
     public void destroy() {
         log.info("DiscardResourcesController", "DiscardResourcesComponent destroyed.");
