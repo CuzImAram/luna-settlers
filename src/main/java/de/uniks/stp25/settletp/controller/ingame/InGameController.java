@@ -278,7 +278,7 @@ public class InGameController extends SimpleController {
 //        if (move.action().equals("founding-road-1")) {
 //            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
 //        }
-        if (activeGameCache.getState().get().winner() != null) {
+        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
             app.show("/login/mainLobby/gameLobby/inGame/gameOver");
         }
     }
