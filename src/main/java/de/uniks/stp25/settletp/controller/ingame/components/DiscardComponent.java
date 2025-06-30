@@ -22,6 +22,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -61,6 +62,8 @@ public class DiscardComponent extends StackPane {
     private final List<DiscardResourceComponent> resourceComponents = new ArrayList<>();
     private int resourcesToDiscardCount;
     private final CompositeDisposable disposables = new CompositeDisposable();
+    private double mouseAnchorX;
+    private double mouseAnchorY;
 
     /* __________ Constructor __________ */
     @Inject
@@ -68,6 +71,30 @@ public class DiscardComponent extends StackPane {
     }
 
     /* __________ Methods __________ */
+
+    /**
+     * Called automatically on component initialization. Sets up the draggable behavior.
+     */
+    @OnInit
+    public void init() {
+        initDraggable();
+    }
+
+    /**
+     * Configures mouse press and drag handlers so the component can be moved freely.
+     */
+    private void initDraggable() {
+        this.setOnMousePressed(event -> {
+            mouseAnchorX = event.getSceneX() - this.getTranslateX();
+            mouseAnchorY = event.getSceneY() - this.getTranslateY();
+        });
+
+        this.setOnMouseDragged(event -> {
+            this.setTranslateX(event.getSceneX() - mouseAnchorX);
+            this.setTranslateY(event.getSceneY() - mouseAnchorY);
+        });
+    }
+
     @OnRender
     public void render() {
         log.info("DiscardResourcesController", "DiscardResourcesComponent rendered.");
