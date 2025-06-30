@@ -1,7 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.Constants.DEV_MODE;
-
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -18,8 +16,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.scene.Parent;
-import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -27,10 +23,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
-import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.param.Param;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -115,24 +109,6 @@ public class BuildingComponent extends BoardElementComponent {
      */
     private EventHandler<MouseEvent> interactHandler;
 
-    /* -------------------------------------------------- DEV support ---------------------- */
-    /**
-     * Optional developer label that shows the logical coordinates of this vertex directly on the
-     * component so it automatically follows any re-positioning on screen.  This replaces the
-     * previous approach where {@code InGameController} created standalone label nodes on the board
-     * pane that had to be updated manually.
-     */
-    private Label devLabel;
-
-    /**
-     * Text displayed inside the developer label. If {@code null} a default text is generated from
-     * the associated {@link #building} model instance when available.
-     */
-    private String devText;
-
-    /* -------------------------------- DEV tooltip support --------------------------- */
-    private Tooltip devTooltip;
-
     /* ------------------------------------------------ geometry helpers --------------------- */
 
     @Inject
@@ -149,17 +125,6 @@ public class BuildingComponent extends BoardElementComponent {
 
     private boolean listenersAttached = false;
 
-    /**
-     * Sets / overrides the text that should be shown in the developer coordinate label. Passing
-     * {@code null} disables the label for this component.
-     */
-    public void setDevText(String text) {
-        this.devText = text;
-        // Re-render so the new text becomes visible immediately (also for plain hitboxes)
-        if (DEV_MODE) {
-            render();
-        }
-    }
 
     @Inject
     public BuildingComponent() {
@@ -375,96 +340,10 @@ public class BuildingComponent extends BoardElementComponent {
         // empty hitbox to a placed settlement/city where the preferred size increases.
         Platform.runLater(this::updatePosition);
 
-        /* -------------------------- DEV coordinate label ------------------------------ */
-        if (DEV_MODE) {
-            // Determine text – use explicit override first, otherwise derive from model
-            String txt = getTxt();
-
-            if (txt != null) {
-                if (devLabel == null) {
-                    devLabel = new javafx.scene.control.Label();
-                    devLabel.setMouseTransparent(true);
-                    devLabel.setManaged(false);
-                    devLabel.setStyle(
-                        "-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
-                    // keep on top of child stack so it is visible
-                    getChildren().add(devLabel);
-                }
-                devLabel.setText(txt);
-
-                // Center the label on the component origin (0/0) after CSS was applied so width
-                // and height are known.
-                devLabel.applyCss();
-                double lw = devLabel.getWidth();
-                double lh = devLabel.getHeight();
-                devLabel.setTranslateX(-lw / 2);
-                devLabel.setTranslateY(-lh / 2);
-                devLabel.toFront();
-            } else {
-                // Explicitly no label requested – remove if present
-                if (devLabel != null) {
-                    getChildren().remove(devLabel);
-                    devLabel = null;
-                }
-            }
-
-            /* -------------------------- DEV hover tooltip ------------------------------ */
-            // Build coordinate string for tooltip (same as label text but full cube coords)
-            String tooltipText;
-            if (building != null) {
-                tooltipText = String.format("(%d,%d,%d) side %d", building.x(), building.y(),
-                    building.z(), building.side());
-            } else {
-                Object ud = getUserData();
-                if (ud instanceof int[] d && d.length >= 4) {
-                    tooltipText = String.format("(%d,%d,%d) side %d", d[0], d[1], d[2], d[3]);
-                } else {
-                    tooltipText = "Koordinaten nicht verfügbar";
-                }
-            }
-
-            if (devTooltip == null) {
-                devTooltip = new Tooltip(tooltipText);
-                devTooltip.setShowDelay(Duration.millis(50));
-                Tooltip.install(this, devTooltip);
-            } else {
-                devTooltip.setText(tooltipText);
-            }
-        } else {
-            // Dev mode disabled – ensure no leftover label
-            if (devLabel != null) {
-                getChildren().remove(devLabel);
-                devLabel = null;
-            }
-
-            if (devTooltip != null) {
-                Tooltip.uninstall(this, devTooltip);
-                devTooltip = null;
-            }
-
-        }
 
         // -------- auto-relayout based on pane/hexSize ----------------------------------
         updatePosition();
         attachListenersIfNeeded();
-    }
-
-    @Nullable
-    private String getTxt() {
-        String txt = devText;
-        if (txt == null) {
-            if (building != null) {
-                txt = String.format("V(%d,%d) s%d", building.x(), building.z(),
-                    building.side());
-            } else {
-                // Attempt to derive coordinates from userData (int[]{x,y,z,side}) if present
-                Object ud = getUserData();
-                if (ud instanceof int[] data && data.length >= 4) {
-                    txt = String.format("V(%d,%d) s%d", data[0], data[2], data[3]);
-                }
-            }
-        }
-        return txt;
     }
 
     /* ------------------------------------------------ preview API ------------------------- */

@@ -352,11 +352,6 @@ public class BoardService {
                 rc.setOrientationDeg(orientation);
                 rc.showEmptyHitbox();
 
-                // Re-render so DEV label picks up userData coordinates
-                if (Constants.DEV_MODE) {
-                    rc.setDevText(null); // triggers render()
-                }
-
                 roadComponentsByKey.put(canonKey, rc);
                 rc.disableInteraction(); // start inert until preview activation
                 boardPane.getChildren().add(rc);
@@ -453,10 +448,6 @@ public class BoardService {
             bc.setBaseSize(baseSize);
             bc.showEmptyHitbox();
             bc.disableInteraction();
-
-            if (Constants.DEV_MODE) {
-                bc.setDevText(null);
-            }
 
             vertexComponentsByKey.put(key, bc);
             boardPane.getChildren().add(bc);
@@ -921,6 +912,7 @@ public class BoardService {
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
         Point2D center = harbor.getRenderPosition(hexSize,
             new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+        center = new Point2D(center.getX(), center.getY() - hexSize/4);
         // Hex corners in screen space
         Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
 
