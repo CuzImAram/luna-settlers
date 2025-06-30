@@ -1,32 +1,54 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.*;
-import static java.lang.Thread.sleep;
+import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.controller.*;
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.Constants;
+import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.DiscardComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.services.annotation.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.BoardService;
+import java.util.Comparator;
 import java.util.Map;
-import javafx.animation.*;
-import javafx.application.*;
-import javafx.collections.*;
-import javafx.fxml.*;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.MapChangeListener;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
 import javafx.scene.Parent;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.util.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
-import org.fulib.fx.controller.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
 
 
 /**
@@ -99,6 +121,8 @@ public class InGameController extends SimpleController {
     public Game game;
     @Inject
     Subscriber subscriber;
+    @Inject
+    WebSocketBus webSocketBus;
     ObservableList<Player> players = FXCollections.observableArrayList();
 
     /* -------------------- new geometry / binding service -------------------- */

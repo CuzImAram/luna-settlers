@@ -38,6 +38,12 @@ public class PlayerComponent extends StackPane {
     public Label longestRoadCountLabel;
     @FXML
     public ImageView backgroundImage;
+    @FXML
+    public ImageView victoryPointImageView;
+    @FXML
+    public ImageView longestRoadImageView;
+    @FXML
+    public ImageView resourceImageView;
 
     @Inject
     public ActiveGameCache activeGameCache;
@@ -55,8 +61,11 @@ public class PlayerComponent extends StackPane {
     @Param("parentVBox")
     VBox parentVBox;
 
+    public String id;
+
     @Inject
-    public PlayerComponent() {}
+    public PlayerComponent() {
+    }
 
     @OnInit
     public void init() {
@@ -77,12 +86,34 @@ public class PlayerComponent extends StackPane {
 
     @OnRender
     public void render() {
-        if(parentVBox != null) {
+        if (parentVBox != null) {
             parentVBox.getChildren().addFirst(this);
+            resourceCountLabel.setVisible(false);
+            resourceImageView.setVisible(false);
+
             currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
                 Platform.runLater(() -> {
-                        victoryPointCountLabel.setText(player.victoryPoints() + "");
-                        longestRoadCountLabel.setText(player.longestRoad() + "");
+                    if(activeGameCache.getCurrentPlayerProperty().get() != null) {
+                        victoryPointCountLabel.setText(
+                            activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
+
+                        if (activeGameCache.getCurrentPlayerProperty().get().longestRoad() == 0) {
+                            longestRoadCountLabel.setText("<6");
+                        } else {
+                            longestRoadCountLabel.setText(
+                                activeGameCache.getCurrentPlayerProperty().get().longestRoad()
+                                    + "");
+                        }
+
+                        if (player.resources() != null) {
+                            resourceCountLabel.setText(
+                                activeGameCache.getCurrentPlayerProperty().get().resources()
+                                    .values()
+                                    .stream().mapToInt(Integer::intValue).sum() + "");
+                        } else {
+                            resourceCountLabel.setText("0");
+                        }
+                    }
                 });
             };
             activeGameCache.getCurrentPlayerProperty().addListener(currentPlayerListener);
@@ -91,16 +122,17 @@ public class PlayerComponent extends StackPane {
 
     @OnRender
     public void renderPlayer() {
-        if(player.resources() != null)
-            resourceCountLabel.setText(player.resources().values().stream().mapToInt(Integer::intValue).sum() + "");
-        else
+        if (player.resources() != null) {
+            resourceCountLabel.setText(
+                player.resources().values().stream().mapToInt(Integer::intValue).sum() + "");
+        } else {
             resourceCountLabel.setText("0");
+        }
 
         victoryPointCountLabel.setText(player.victoryPoints() + "");
-        if(player.longestRoad() == 0){
+        if (player.longestRoad() == 0) {
             longestRoadCountLabel.setText("< 6");
-        }
-        else{
+        } else {
             longestRoadCountLabel.setText(player.longestRoad() + "");
         }
 
@@ -119,9 +151,23 @@ public class PlayerComponent extends StackPane {
         playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
     }
 
+    public void highlightLongestRoad(boolean highlight) {
+        System.out.println("!!!!!");
+        if (highlight) {
+            longestRoadCountLabel.setText("longest road");
+            longestRoadImageView.setStyle(
+                "-fx-border-color: gold; -fx-border-width: 10; -fx-border-radius: 5;");
+        } else {
+            longestRoadImageView.setStyle("");
+        }
+    }
+
     @OnDestroy
     public void destroy() {
         listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
+        if (currentPlayerListener != null) {
+            activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
+        }
     }
 
 }
