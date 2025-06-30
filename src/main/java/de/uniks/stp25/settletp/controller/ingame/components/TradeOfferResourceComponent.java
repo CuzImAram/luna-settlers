@@ -15,6 +15,7 @@ import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
+import javafx.beans.value.ChangeListener;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -53,34 +54,52 @@ public class TradeOfferResourceComponent extends VBox {
     /* __________ Params __________ */
     @Param("resource")
     Resources resource;
+    @Param("player")
+    Player player;
 
     /* __________ Vars __________ */
-    // Tracks how many resources are offered (+) or requested (-)
+    // Tracks how many resources are offered (-) or requested (+)
     private int resourceCount = 0;
     // Listener reference for cleanup
     private MapChangeListener<Resources, Integer> tradeRatioListener;
+    // Listener for current-player changes to update button state
+    private ChangeListener<Player> currentPlayerListener;
 
     /* __________ Constructor __________ */
+
+    /**
+     * Constructor injected by Dagger.
+     */
     @Inject
     public TradeOfferResourceComponent() {
     }
 
     /* __________ Methods __________ */
+
+    /**
+     * Called automatically when the component is initialized. Currently empty but reserved for
+     * setup logic.
+     */
     @OnInit
     public void init() {
 
     }
 
+    /**
+     * Called every time this component is rendered. Updates the image, initializes the counter and
+     * ratio label, and registers the ratio listener.
+     */
     @OnRender(1)
     public void render() {
         resourceImage.setImage(Resources.textureFor(resource));
         initResourceCounter();
         initRatioLabel();
         setTradeRatioListener();
+        setPlayerListener();
     }
 
     /**
-     * Inits the resourceCounter text and style and attaches button handlers
+     * Initializes the resource counter display and sets up the add and subtract button actions.
      */
     private void initResourceCounter() {
         // initialize label
@@ -96,12 +115,18 @@ public class TradeOfferResourceComponent extends VBox {
         });
     }
 
+    /**
+     * Initializes the ratio label with the player's trade ratio for this resource.
+     */
     private void initRatioLabel() {
         ObservableMap<Resources, Integer> tradeRatios = activeGameCache.getTradeRatios();
         int ratio = tradeRatios.getOrDefault(resource, 0);
         ratioLabel.setText(ratio + ":1");
     }
 
+    /**
+     * Registers a listener to update the ratio label when trade ratios change.
+     */
     private void setTradeRatioListener() {
         // prepare and register listener for this resource
         tradeRatioListener = change -> {
@@ -113,8 +138,19 @@ public class TradeOfferResourceComponent extends VBox {
     }
 
     /**
-     * Updates the resourceCountLabel text and style based on current resourceCount. Displays the
-     * absolute count and applies the corresponding color class.
+     * Registers a listener to update subtract button based on the player resource map.
+     */
+    private void setPlayerListener() {
+        // Listen for current-player changes so we can update subtract button
+        currentPlayerListener = (obs, oldPlayer,
+            newPlayer) -> updateSubtractButtonState();
+        activeGameCache.getCurrentPlayerProperty().addListener(currentPlayerListener);
+        // Initialize button state
+        updateSubtractButtonState();
+    }
+
+    /**
+     * Updates the resource count label text and inline color based on current value.
      */
     private void updateResourceCountLabel() {
         // show absolute value
@@ -130,13 +166,42 @@ public class TradeOfferResourceComponent extends VBox {
         }
         // apply inline style with !important
         resourceCountLabel.setStyle("-fx-text-fill: " + color + " !important;");
+
+        updateSubtractButtonState();
     }
 
+    /**
+     * Updates the subtract button disabled state based on available resources and current offer.
+     */
+    private void updateSubtractButtonState() {
+        int available = activeGameCache.getCurrentPlayerProperty().get().resources()
+            .getOrDefault(resource, 0);
+        if (resourceCount > 0) {
+            subtractButton.setDisable(false);
+        } else {
+            subtractButton.setDisable(Math.abs(resourceCount) >= available);
+        }
+    }
+
+    /**
+     * Cleans up by removing the trade ratio listener to prevent leaks.
+     */
     @OnDestroy
     public void destroy() {
         // remove trade ratio listener to prevent memory leaks
         if (tradeRatioListener != null) {
             activeGameCache.getTradeRatios().removeListener(tradeRatioListener);
         }
+        if (currentPlayerListener != null) {
+            activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
+        }
+    }
+
+    public Resources getResource() {
+        return resource;
+    }
+
+    public int getResourceCount() {
+        return resourceCount;
     }
 }

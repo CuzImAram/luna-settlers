@@ -1347,11 +1347,13 @@ public class HudComponent extends HBox {
         isClickable = false;
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
+        tradeButton.setDisable(true);
     }
 
     @OnEvent("build")
     public void handleBuild() {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
+        tradeButton.setDisable(false);
     }
 }
