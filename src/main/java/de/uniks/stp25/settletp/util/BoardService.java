@@ -894,7 +894,7 @@ public class BoardService {
                 double imgW = harborEdgeTexture.getWidth();
                 double imgH = harborEdgeTexture.getHeight();
                 if (imgW > 0 && imgH > 0) {
-                    double box = hexSize / 2;
+                    double box = hexSize / 4;
                     double scale = max(box / imgW, box / imgH);
                     double drawW = imgW * scale;
                     double drawH = imgH * scale;
