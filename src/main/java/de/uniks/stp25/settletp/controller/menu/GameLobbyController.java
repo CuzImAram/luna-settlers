@@ -213,7 +213,7 @@ public class GameLobbyController extends SimpleController {
                 addEvt -> {
                     if (!playerList.contains(addEvt.data())) {
                         playerList.add(addEvt.data());
-                        SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                        SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
                     }
                 },
                 updateEvt -> {
@@ -237,7 +237,7 @@ public class GameLobbyController extends SimpleController {
                             .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
                         app.show("/login/mainLobby");
                     }
-                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
                 },
                 error -> {
                     log.error("GameLobby",

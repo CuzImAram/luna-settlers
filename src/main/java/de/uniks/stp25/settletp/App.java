@@ -90,7 +90,7 @@ public class App extends FulibFxApp {
 
             primaryStage.getScene().addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
                 if (event.getTarget() instanceof javafx.scene.control.Button) {
-                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/button_click_sound.wav");
                 }
             });
 
