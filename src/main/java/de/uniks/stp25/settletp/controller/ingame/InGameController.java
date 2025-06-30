@@ -9,6 +9,7 @@ import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.services.*;
 import de.uniks.stp25.settletp.services.annotation.*;
+import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.*;
 
 import java.util.*;
@@ -84,6 +85,8 @@ public class InGameController extends SimpleController {
     Subscriber subscriber;
     @Inject
     public ActiveGameCache activeGameCache;
+    @Inject
+    public GameOverCache gameOverCache;
     @Inject
     public ActiveGameService activeGameService;
     @Inject
@@ -169,6 +172,7 @@ public class InGameController extends SimpleController {
             );
             return;
         }
+
         configureListView(
                 app,
                 playersList,

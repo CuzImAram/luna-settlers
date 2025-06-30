@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp.controller.gameover.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import javafx.fxml.FXML;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
@@ -25,7 +25,7 @@ public class PlayerListComponent extends HBox {
     Provider<PlayerStatComponent> playerStatComponentProvider;
 
     @Inject
-    public ActiveGameCache activeGameCache;
+    public GameOverCache gameOverCache;
 
     @Inject
     App app;
@@ -40,9 +40,8 @@ public class PlayerListComponent extends HBox {
 
     @OnRender
     public void renderPlayers() {
-        System.out.println(playerListView.getItems() + "listview players");
-        System.out.println(activeGameCache.getPlayers() + "agc players");
-        configureListView(app, playerListView, activeGameCache.getPlayers(),
+        System.out.println(gameOverCache.getPlayers().size() + " in game.");
+        configureListView(app, playerListView, gameOverCache.getPlayers(),
                 player -> app.initAndRender(playerStatComponentProvider.get()));
     }
 }

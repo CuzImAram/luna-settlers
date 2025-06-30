@@ -18,6 +18,8 @@ import java.util.*;
 import java.util.Map;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
+
+import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import javafx.application.*;
 import javafx.beans.value.*;
 import javafx.collections.*;
@@ -43,6 +45,9 @@ public class BoardService {
 
     @Inject
     public ActiveGameCache activeGameCache;
+
+    @Inject
+    public GameOverCache gameOverCache;
 
     @Inject
     public ActiveGameService activeGameService;
@@ -275,6 +280,7 @@ public class BoardService {
             return;
         }
         activeGameCache.setGameIDandInit(game._id());
+        gameOverCache.setGameId(game._id());
 
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
