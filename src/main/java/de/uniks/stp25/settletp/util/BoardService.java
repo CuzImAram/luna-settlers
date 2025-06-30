@@ -124,9 +124,8 @@ public class BoardService {
     private List<Tile> tiles;
 
     public void renderHarborCorners() {
-        activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
-            this.activateCityPreview();
-        }));
+        activeGameCache.getHarbors()
+            .forEach(h -> h.getCorners().forEach(c -> this.activateCityPreview()));
     }
 
 
@@ -286,16 +285,8 @@ public class BoardService {
         // subscribe to the robbers position and render him
         activeGameService.addDispatcher(this);
 
-        // manually draw intital robber position
-        System.err.println("try to set initial rob position");
-        Point3D rob = activeGameCache.getLastRob();
-        if (rob != null) {
-            System.err.println("initial set rob position");
-            this.robberPosX = rob.x();
-            this.robberPosY = rob.y();
-            this.robberPosZ = rob.z();
-            drawRobber();
-        }
+        // manually draw initial robber position
+        this.handleRobEvents();
     }
 
     public void setupBoardRendering() {
@@ -317,14 +308,10 @@ public class BoardService {
         //
         // By explicitly fixing the preferred/min size to "0" (and keeping
         // maxSize unbounded) the Pane tells the layout algorithm that it is
-        // happy to take whatever space it is given, independent from its
-        // unmanaged children.  Consequently child bounds no longer influence
+        // happy to take whatever space it is given, independent of its
+        // unmanaged children.  Consequently, child bounds no longer influence
         // the surrounding layout and the canvas stays perfectly still.
         // ---------------------------------------------------------------------
-
-        // Trigger Re-Layout nur bei echten Größenänderungen (z.B. Fenster-Resize). Minimale
-        // Schwankungen, die durch das Hinzufügen von Kindern entstehen, werden ignoriert, damit
-        // das gesamte Board nach dem Platzieren einer Siedlung nicht jedes Mal neu zentriert wird.
 
         // initial compute
         updateHexSizeBinding();
@@ -346,7 +333,6 @@ public class BoardService {
         // sync with the authoritative game state.
         activeGameCache.getBuildings()
             .addListener((ListChangeListener<Building>) change -> {
-                // Direkt neu rendern, sobald die Gebäude-Liste sich ändert (z.B. neue Straße)
                 Platform.runLater(this::renderBoard);
             });
 
@@ -600,12 +586,6 @@ public class BoardService {
             }
         }
 
-        double hexSize = geometryService.hexSizeProperty().get();
-        if (hexSize <= 0) {
-            hexSize = 30;
-        }
-        double baseSize = hexSize * 0.28;
-
         for (java.util.Map.Entry<String, BuildingComponent> entry : vertexComponentsByKey.entrySet()) {
             String key = entry.getKey();
             BuildingComponent bc = entry.getValue();
@@ -624,8 +604,7 @@ public class BoardService {
 
                 boolean validForPreview = false;
                 if (settlementPreviewActive) {
-                    // Re-check the placement rules so vertices that became illegal (e.g. durch
-                    // neue Nachbar-Siedlung) verlieren ihr Hover-Preview automatisch.
+                    // Re-check the placement rules so vertices that became illegal
                     Object ud = bc.getUserData();
                     if (ud instanceof int[] data && data.length >= 4) {
                         try {
@@ -775,8 +754,6 @@ public class BoardService {
             return;
         }
 
-        // Alte externe Debug-Labels wurden vollständig entfernt; nichts mehr zu bereinigen.
-
         double hexSize = computeOptimalHexSize();
         geometryService.hexSizeProperty().set(hexSize);
 
@@ -811,9 +788,6 @@ public class BoardService {
         if (shouldRerenderTiles) {
             drawTilesOnCanvas(hexSize);
         }
-
-        // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
-        // es gibt daher keine Tile-Komponenten mehr zu positionieren.
 
         // position roads
         double roadWidth = BORDER_WIDTH_PX;
@@ -881,12 +855,11 @@ public class BoardService {
         // get coordinates from mouse click
         double localX = e.getX();
         double localY = e.getY();
-        System.err.println("Click received on position :" + localX + "," + localY);
+        log.debug("BS", "Click received on position :" + localX + "," + localY);
 
         // remove centering
         double boardX = localX - boardPane.getWidth() / 2.0;
         double boardY = localY - boardPane.getHeight() / 2.0;
-        System.err.println("boardX: " + boardX + ", boardY: " + boardY);
 
         // calc tile from pixel with help of axial coordinates
         double hexSize = geometryService.hexSizeProperty().get();
@@ -899,16 +872,11 @@ public class BoardService {
             .orElse(null);
 
         if (clicked != null) {
-            System.out.printf("Hex getroffen: (%d,%d,%d)  Typ=%s Nummer=%d%n",
+            log.debug("BS", "Hex hit: (%d,%d,%d)  type=%s number=%d%n",
                 clicked.x(), clicked.y(), clicked.z(), clicked.type(), clicked.numberToken());
-
             // place robber if allowed
             this.updateRobberPos(clicked);
-
-        } else {
-            System.out.println("Klick außerhalb des Spielfelds");
         }
-
     }
 
     public double computeOptimalHexSize() {
@@ -980,26 +948,22 @@ public class BoardService {
         Image harborEdgeTexture = new Image(
             Objects.requireNonNull(BoardService.class.getResourceAsStream(
                 "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
-        activeGameCache.getHarbors().forEach(h -> {
-            h.getCorners().forEach(c -> {
-                Point2D center = c.getRenderPosition(hexSize,
-                    new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
-                double imgW = harborEdgeTexture.getWidth();
-                double imgH = harborEdgeTexture.getHeight();
-                if (imgW > 0 && imgH > 0) {
-                    double box = hexSize / 2;
-                    double scale = max(box / imgW, box / imgH);
-                    double drawW = imgW * scale;
-                    double drawH = imgH * scale;
-                    double drawX = center.getX() - drawW / 2;
-                    double drawY = center.getY() - drawH / 2;
-                    gc.drawImage(harborEdgeTexture, drawX, drawY, drawW, drawH);
-                }
-            });
-        });
-        activeGameCache.getHarbors().forEach(h -> {
-            drawHarbor(h, gc, hexSize);
-        });
+        activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
+            Point2D center = c.getRenderPosition(hexSize,
+                new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+            double imgW = harborEdgeTexture.getWidth();
+            double imgH = harborEdgeTexture.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize / 2;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(harborEdgeTexture, drawX, drawY, drawW, drawH);
+            }
+        }));
+        activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
     }
 
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
@@ -1053,11 +1017,11 @@ public class BoardService {
 
         this.placeRobber = true;
 
-        System.err.println("rob tried to be placed");
+        log.debug("BS", "Try to place robber");
         Point3D rob = activeGameCache.getLastRob();
 
         if (rob != null) {
-            System.err.println("rob at position: " + rob.x() + " " + rob.y() + " " + rob.z());
+            log.debug("BS", "Robber moved to position: " + rob.x() + " " + rob.y() + " " + rob.z());
 
             this.robberPosX = rob.x();
             this.robberPosY = rob.y();
@@ -1101,7 +1065,6 @@ public class BoardService {
                 activeGameService.robPlayer(this.activeGameCache.getPlayers().getFirst().userId(),
                     this.robberPosX, this.robberPosY, this.robberPosZ);
                 this.placeRobber = false;
-                return;
             } else {
                 // there are multiple players to choose from
 
@@ -1112,7 +1075,6 @@ public class BoardService {
                     this.robberPosX, this.robberPosY, this.robberPosZ);
 
                 this.placeRobber = false;
-                return;
             }
         }
     }
@@ -1181,11 +1143,10 @@ public class BoardService {
         }
 
         // make list of players
-        List<Player> result = activeGameCache.getPlayers().stream()
+
+        return activeGameCache.getPlayers().stream()
             .filter(p -> ownerIds.contains(p.userId()))
             .collect(Collectors.toList());
-
-        return result;
     }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
@@ -1251,30 +1212,19 @@ public class BoardService {
             // rendered with the smallest font size.
 
             double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
-            // Verwende die stärkste im FontWeight-Enum verfügbare Gewichtung – BLACK – um die
-            // Ziffern noch dicker zu zeichnen.  Damit werden die Glyphen nochmals ein gutes
-            // Stück fetter als mit EXTRA_BOLD.
             gc.setFont(
                 javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setTextBaseline(VPos.CENTER);
 
-            /* -------------------------- Outline (gleichmäßig außen) --------------- */
-            // Wir zeichnen die Kontur als mehrfach versetzte schwarze Schrift. Dadurch liegt
-            // sie vollständig außerhalb der weißen Ziffer und besitzt rundherum die gleiche
-            // visuelle Stärke.
-
+            /* -------------------------- Outline --------------- */
             String numStr = String.valueOf(t.numberToken());
 
             double outlinePx = max(scale * 0.06,
-                0.8); // gewünschte Dicke der Outline in Pixeln
+                0.8); //
 
             gc.setFill(Color.BLACK);
             gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
-
-            // Uniformer Rand: Text in vielen Winkelrichtungen leicht versetzt zeichnen
-            // (radiale Sampling-Methode).  Dadurch entstehen keine ausgeprägten „Zacken“ wie
-            // bei der 8-Richtungs-Variante.
 
             for (int deg = 0; deg < 360; deg += 15) { // 24 Samples
                 double rad = Math.toRadians(deg);
@@ -1297,12 +1247,11 @@ public class BoardService {
             ds.setBlurType(BlurType.GAUSSIAN);
             gc.setEffect(ds);
 
-            /* -------------------------- Weißer Fülltext --------------------------- */
+            /* -------------------------- white text --------------------------- */
             gc.setFill(Color.WHITE);
             gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
             gc.fillText(numStr, center.getX(), center.getY());
 
-            // Effekt und Strichbreite zurücksetzen
             gc.setEffect(null);
             gc.setLineWidth(1.0);
         }
@@ -1337,11 +1286,7 @@ public class BoardService {
         if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
             return;
         }
-        // Renderer entfällt – Komponenten werden über ObservableLists erzeugt.
         updateTileComponents();
-
-        // Road-Komponenten werden bereits global erzeugt, benötigen nur Relayout in
-        // updateAllPositions (wird indirekt durch updateTileComponents aufgerufen).
 
         // Re-attach preview listeners for an active road preview without re-activating it.
         if (roadPreviewActive) {
@@ -1703,8 +1648,7 @@ public class BoardService {
 
     /**
      * Re-attaches hover handlers and preview colouring for all existing road hitboxes when a board
-     * re-render has recreated the Node instances.  Does nothing if der Previewmodus nicht aktiv
-     * ist.
+     * re-render has recreated the Node instances.  Does nothing if not in preview.
      */
     private void reapplyRoadPreview() {
         if (!roadPreviewActive) {
@@ -2093,12 +2037,11 @@ public class BoardService {
             // Enable preview that shows a city in player's colour
             // Predicate ensures settlement still exists and is owned by the player
             final String buildingId = b._id();
-            Predicate<Building> pred = ignored -> {
-                return activeGameCache.getBuildings().stream().anyMatch(bb ->
+            Predicate<Building> pred = ignored -> activeGameCache.getBuildings().stream()
+                .anyMatch(bb ->
                     bb._id().equals(buildingId) && bb.type() == BuildingEnum.SETTLEMENT
                         &&
                         myUserId.equals(bb.owner()));
-            };
 
             bc.enablePreview(playerColor, BuildingType.CITY, pred);
 
