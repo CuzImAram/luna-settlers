@@ -63,6 +63,8 @@ public class InGameController extends SimpleController {
             Platform.runLater(playersList::refresh);
         }
     };
+    private ChangeListener<State> currentStateListener;
+
     @FXML
     public Label username;
     @FXML
@@ -273,12 +275,12 @@ public class InGameController extends SimpleController {
     }
 
     private void handleFinishedGame() {
-        if (move.action().equals("founding-road-1")) {
-            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
-        }
-//        if (activeGameCache.getState().get().winner() != null) {
+//        if (move.action().equals("founding-road-1")) {
 //            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
 //        }
+        if (activeGameCache.getState().get().winner() != null) {
+            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
+        }
     }
 
     private void pauseForDiceResult(Map<String, String> newState) {
