@@ -1,9 +1,12 @@
 package de.uniks.stp25.settletp.controller.gameover;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
+import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -20,7 +23,9 @@ import javax.inject.Provider;
 
 @Controller
 @Title("SettleTP - Game Over")
-public class GameOverController {
+public class GameOverController extends SimpleController {
+
+    public static final AppLogger logger = AppLogger.of(GameOverController.class);
 
     @FXML
     private StackPane overlayPane;
@@ -40,6 +45,9 @@ public class GameOverController {
     @Inject
     GameOverCache gameOverCache;
 
+    @Inject
+    public GameManagementService gameManagementService;
+
     @Param("game")
     public Game game;
 
@@ -54,6 +62,11 @@ public class GameOverController {
     }
 
     @OnRender
+    public void render() {
+        gameLabel.setText("Game Over!");
+    }
+
+    @OnRender(1)
     public void renderPlayerList(){
         PlayerListComponent playerListComponent = playerListComponentProvider.get();
 
@@ -61,6 +74,28 @@ public class GameOverController {
         app.initAndRender(playerListComponent);
     }
 
+    @FXML
+    private void handleLeaveGameButton() {
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                    .blockingSubscribe(
+                            next -> {
+                            },
+                            err -> logger.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                    );
+            logger.info("Logout", "User left all games");
+        } catch (Exception e) {
+            logger.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
+        // goto main lobby
+        app.show("/login/mainLobby");
+    }
+
     @OnDestroy
-    public void destroy(){}
+    public void destroy(){
+        gameOverCache.clean();
+        dispose();
+
+        logger.info("GameOverController", "Destroyed");
+    }
 }

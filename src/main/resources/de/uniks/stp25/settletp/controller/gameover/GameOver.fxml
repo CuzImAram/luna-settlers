@@ -22,7 +22,7 @@
         </Label>
         <StackPane fx:id="overlayPane" prefHeight="750.0" prefWidth="800.0" />
         <HBox alignment="CENTER" maxWidth="600.0" prefWidth="600.0">
-            <Button fx:id="leaveGameButton" mnemonicParsing="false" styleClass="auth-button" text="Leave Game">
+            <Button fx:id="leaveGameButton" mnemonicParsing="false" styleClass="auth-button" text="Leave Game" onAction="#handleLeaveGameButton">
                 <HBox.margin>
                     <Insets top="10.0" />
                 </HBox.margin>
