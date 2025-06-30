@@ -38,10 +38,6 @@ public record Harbor(
         };
     }
 
-    public int getTradeRatio() {
-        return type == null ? 3 : 2;
-    }
-
     @NotNull
     @Override
     public String toString() {

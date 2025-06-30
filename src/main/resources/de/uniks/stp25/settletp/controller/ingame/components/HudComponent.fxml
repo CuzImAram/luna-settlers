@@ -121,7 +121,16 @@
                 </HBox>
             </children>
         </HBox>
-        <Region HBox.hgrow="ALWAYS" />
+      <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
+      <Button fx:id="tradeButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
+         <graphic>
+            <ImageView fitHeight="64.0" fitWidth="64.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@../../../assets/hud/trade.png" />
+               </image>
+            </ImageView>
+         </graphic></Button>
+        <Region prefWidth="80.0" HBox.hgrow="ALWAYS" />
         <HBox spacing="10.0">
             <children>
                 <HBox fx:id="structureHyperlaneHbox" alignment="CENTER">

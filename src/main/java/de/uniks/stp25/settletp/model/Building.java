@@ -14,4 +14,33 @@ public record Building(
 
 ) {
 
+    public HexCorner toIdentifiableHexCorner() {
+        int x = this.x();
+        int y = this.y();
+        int z = this.z();
+        int side = this.side();
+        switch (side) {
+            case 2 -> {
+                side = 6;
+                x = this.x + 1;
+                z = this.z - 1;
+            }
+            case 4 -> {
+                side = 0;
+                y = this.y - 1;
+                z = this.z + 1;
+            }
+            case 8 -> {
+                side = 0;
+                x = this.x - 1;
+                z = this.z + 1;
+            }
+            case 10 -> {
+                side = 6;
+                y = this.y + 1;
+                z = this.z - 1;
+            }
+        }
+        return new HexCorner(x, y, z, side);
+    }
 }

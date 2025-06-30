@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
 import static de.uniks.stp25.settletp.util.HexGridUtil.*;
 import static java.lang.Math.*;
 
@@ -88,6 +88,7 @@ public class BoardService {
     }
 
     private boolean boardRenderingSetupDone = false;
+    private boolean shouldRerenderTiles = true;
 
 
     private double scale = 1.0;
@@ -126,7 +127,10 @@ public class BoardService {
             // Tiles
 
             if (tileChangeListener == null) {
-                tileChangeListener = c -> updateTileComponents();
+                tileChangeListener = c -> {
+                    shouldRerenderTiles = true;
+                    updateTileComponents();
+                };
                 activeGameCache.getTiles().addListener(tileChangeListener);
             }
 
@@ -173,12 +177,12 @@ public class BoardService {
 
         boardPane.getTransforms().addAll(translateTransform, scaleTransform);
 
-// Get the screen dimensions
+        // Get the screen dimensions
         Rectangle2D screenBounds = Screen.getPrimary().getBounds();
         double screenWidth = screenBounds.getWidth();
         double screenHeight = screenBounds.getHeight();
 
-// Calculate offsets (10% of screen size)
+        // Calculate offsets (10% of screen size)
         double horizontalOffset = 0; //screenWidth * 0.1; // 10% of screen width
         double verticalOffset = -screenHeight * 0.1; // 10% of screen height
 
@@ -222,23 +226,31 @@ public class BoardService {
             mouseY = e.getSceneY();
         });
 
-// Handle scroll for zoom with centering
+        // Handle scroll for zoom with centering
+        final double MIN_SCALE = 0.5; // Adjust as needed
+        final double MAX_SCALE = 2.0; // Adjust as needed
+
         boardPane.setOnScroll((ScrollEvent e) -> {
             if (e.isControlDown()) { // Only zoom when Ctrl is pressed
                 double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
-                scale *= delta;
+                double newScale = scale * delta;
 
-                // Adjust translate to center on mouse pointer
-                double mouseXInCanvas = e.getX();
-                double mouseYInCanvas = e.getY();
+                // Ensure the scale is within the defined limits
+                if (newScale >= MIN_SCALE && newScale <= MAX_SCALE) {
+                    scale = newScale;
 
-                translateX -= (mouseXInCanvas - translateX) * (delta - 1);
-                translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+                    // Adjust translate to center on mouse pointer
+                    double mouseXInCanvas = e.getX();
+                    double mouseYInCanvas = e.getY();
 
-                scaleTransform.setX(scale);
-                scaleTransform.setY(scale);
-                translateTransform.setX(translateX);
-                translateTransform.setY(translateY);
+                    translateX -= (mouseXInCanvas - translateX) * (delta - 1);
+                    translateY -= (mouseYInCanvas - translateY) * (delta - 1);
+
+                    scaleTransform.setX(scale);
+                    scaleTransform.setY(scale);
+                    translateTransform.setX(translateX);
+                    translateTransform.setY(translateY);
+                }
 
                 e.consume();
             }
@@ -285,6 +297,7 @@ public class BoardService {
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 tiles = newVal.tiles();
+                shouldRerenderTiles = true;
                 renderBoard();
             }
         });
@@ -755,7 +768,9 @@ public class BoardService {
         // ------------------------------------------------------------------
         // Canvas based tile rendering
         // ------------------------------------------------------------------
-        drawTilesOnCanvas(hexSize);
+        if (shouldRerenderTiles) {
+            drawTilesOnCanvas(hexSize);
+        }
 
         // Die eigentlichen Hex-Knoten wurden vollständig durch Canvas-Rendering ersetzt –
         // es gibt daher keine Tile-Komponenten mehr zu positionieren.
@@ -875,10 +890,11 @@ public class BoardService {
     }
 
     public void drawTilesOnCanvas(double hexSize) {
-        if (boardCanvas == null) {
+        if (boardCanvas == null || tiles.isEmpty()) {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
+        gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
         activeGameCache.getTiles().forEach(t -> {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
@@ -948,6 +964,7 @@ public class BoardService {
         }
         gc.restore();
 
+        shouldRerenderTiles = false;
     }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {

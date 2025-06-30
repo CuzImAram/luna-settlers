@@ -4,6 +4,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.Region;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -49,6 +50,10 @@ public class ConfirmComponent extends StackPane {
     @Param("onCancel")
     public Runnable onCancel;
 
+    // Drag offset for moving the dialog
+    private double dragOffsetX;
+    private double dragOffsetY;
+
     @Inject
     public ConfirmComponent() {
         // required by Dagger / FulibFx
@@ -76,13 +81,27 @@ public class ConfirmComponent extends StackPane {
             this.prefWidthProperty().bind(parentPane.widthProperty());
             this.prefHeightProperty().bind(parentPane.heightProperty());
 
-            // Make the actual dialog only occupy a fraction of the available space.
+            // Constrain dialogBox to its preferred size
             if (dialogBox != null) {
-                // e.g. 30 % der Breite und max. 25 % der Höhe
-                dialogBox.maxWidthProperty().bind(parentPane.widthProperty().multiply(0.3));
-                dialogBox.maxHeightProperty().bind(parentPane.heightProperty().multiply(0.25));
-                // allow wrapping
-                dialogBox.prefWidthProperty().bind(dialogBox.maxWidthProperty());
+                dialogBox.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            }
+
+            // Enable dragging of the dialog box
+            if (dialogBox != null) {
+                dialogBox.setOnMousePressed(evt -> {
+                    // record cursor's offset inside the dialog using translateX/Y
+                    dragOffsetX = evt.getSceneX() - dialogBox.getTranslateX();
+                    dragOffsetY = evt.getSceneY() - dialogBox.getTranslateY();
+                    evt.consume();
+                });
+                dialogBox.setOnMouseDragged(evt -> {
+                    // move dialog to new location via translateX/Y
+                    double newX = evt.getSceneX() - dragOffsetX;
+                    double newY = evt.getSceneY() - dragOffsetY;
+                    dialogBox.setTranslateX(newX);
+                    dialogBox.setTranslateY(newY);
+                    evt.consume();
+                });
             }
         }
 

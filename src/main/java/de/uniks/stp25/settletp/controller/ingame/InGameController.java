@@ -50,8 +50,19 @@ public class InGameController extends SimpleController {
     public Pane boardPane;
     @FXML
     public ListView<Move> eventLogListView;
+    private final ListChangeListener<Move> moveAddedListener = e -> {
+        if (e.next() && e.wasAdded()) {
+            scrollToBottom(eventLogListView);
+            log.info("IGC", "test scroll");
+        }
+    };
     @FXML
     public ListView<Player> playersList;
+    private final MapChangeListener<String, User> userChangeListener = change -> {
+        if (playersList != null) {
+            Platform.runLater(playersList::refresh);
+        }
+    };
     @FXML
     public Label username;
     @FXML
@@ -76,13 +87,8 @@ public class InGameController extends SimpleController {
     public Provider<TimeDiceComponent> timeDiceComponentProvider;
     @Inject
     public Provider<EventMessageComponent> eventMessageComponentProvider;
-
-    private HudComponent hudComponent;
-    private PlayerComponent playerComponent;
-    private TimeDiceComponent timeDiceComponent;
-
     @Inject
-    Subscriber subscriber;
+    public Provider<DiscardComponent> discardMenuComponentProvider;
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
@@ -91,40 +97,32 @@ public class InGameController extends SimpleController {
     public ActiveGameService activeGameService;
     @Inject
     public BoardService boardService;
-
-    /* -------------------- new geometry / binding service -------------------- */
-
     @Param("game")
     public Game game;
-
+    @Inject
+    Subscriber subscriber;
     ObservableList<Player> players = FXCollections.observableArrayList();
+
+    /* -------------------- new geometry / binding service -------------------- */
     ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
     Move move;
-
     @Inject
     App app;
-
+    private HudComponent hudComponent;
+    private PlayerComponent playerComponent;
+    private TimeDiceComponent timeDiceComponent;
+    private DiscardComponent discardMenuComponent;
 
     @Inject
     public InGameController() {
     }
 
-
-    private final MapChangeListener<String, User> userChangeListener = change -> {
-        if (playersList != null) {
-            Platform.runLater(playersList::refresh);
-        }
-    };
-    private final ListChangeListener<Move> moveAddedListener = e -> {
-        if (e.next() && e.wasAdded()) {
-            scrollToBottom(eventLogListView);
-            log.info("IGC", "test scroll");
-        }
-    };
-    private ChangeListener<State> currentStateListener;
-
     @OnInit
     public void init() {
+        if (!Constants.DEV_MODE) {
+            app.stage().setMaximized(true);
+            app.stage().setFullScreen(true);
+        }
         currentStateListener = (observable, oldValue, newValue) -> {
             handleFinishedGame();
         };
@@ -172,7 +170,6 @@ public class InGameController extends SimpleController {
             );
             return;
         }
-
         configureListView(
                 app,
                 playersList,
@@ -210,6 +207,14 @@ public class InGameController extends SimpleController {
                 "parent", topBarBox,
                 "parentOverlay", overlayPane,
                 "inGameController", this
+        ));
+    }
+
+    @OnEvent("drop")
+    public void renderDiscardMenu() {
+        discardMenuComponent = discardMenuComponentProvider.get();
+        app.initAndRender(discardMenuComponent, Map.of(
+            "parentOverlay", overlayPane
         ));
     }
 
@@ -298,28 +303,28 @@ public class InGameController extends SimpleController {
 
     private void setFoundingSettlement2Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-                + "Founding Second Outpost");
+            + "Founding Second Outpost");
     }
 
     private void setFoundingRoad2Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-                + "Founding Second Hyperlane");
+            + "Founding Second Hyperlane");
     }
 
     private void setRollText(String name) {
         turnLabel.setText(
-                name + "'s Turn: " + "Rolling...");
+            name + "'s Turn: " + "Rolling...");
     }
 
     private void setBuildText(String name) {
         turnLabel.setText(
-                name + "'s Turn: " + "Building...");
+            name + "'s Turn: " + "Building...");
     }
 
     @OnEvent("change-label")
     public void changeLabel(Map<String, Object> event) {
         Map<String, String> newState = (Map<String, String>) event.get(
-                "state"); // getFirst() alternative for Java 8+
+            "state"); // getFirst() alternative for Java 8+
         Platform.runLater(() -> {
             switch (newState.get("action")) {
                 case "founding-settlement-1" -> setFoundingSettlement1Text(newState.get("name"));
@@ -384,6 +389,9 @@ public class InGameController extends SimpleController {
             playerComponent.destroy();
         }
         timeDiceComponent.destroy();
+        if (discardMenuComponent != null) {
+            discardMenuComponent.destroy();
+        }
 
         log.info("InGameController", "Destroyed");
     }
