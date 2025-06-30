@@ -27,7 +27,7 @@
             <ImageView fx:id="playerAvatarImage" fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true" />
             <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
                 <ImageView fx:id="resourceImageView" fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
-                    <Image url="@../../../assets/hud/resource-unknown.png" />
+                    <Image url="@../../../assets/playerlist/resource-unknown.png" />
                 </ImageView>
                 <Label fx:id="resourceCountLabel" styleClass="size-16">
                     <font>
@@ -45,12 +45,13 @@
                 </Label>
                 <HBox alignment="BOTTOM_CENTER" VBox.vgrow="ALWAYS">
                     <children>
-                        <VBox alignment="CENTER_RIGHT" HBox.hgrow="ALWAYS">
+                  <Region prefHeight="200.0" prefWidth="200.0" />
+                        <VBox alignment="BOTTOM_CENTER" HBox.hgrow="ALWAYS">
                             <children>
                                 <Region VBox.vgrow="ALWAYS" />
                                 <ImageView fx:id="victoryPointImageView" fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
                                     <image>
-                                        <Image url="@../../../assets/hud/trophy.png" />
+                                        <Image url="@../../../assets/playerlist/trophy.png" />
                                     </image>
                                 </ImageView>
                                 <Label fx:id="victoryPointCountLabel" styleClass="size-16">
@@ -60,12 +61,12 @@
                                 </Label>
                             </children>
                         </VBox>
-                        <VBox alignment="BOTTOM_LEFT" HBox.hgrow="ALWAYS">
+                        <VBox alignment="BOTTOM_CENTER" HBox.hgrow="ALWAYS">
                             <children>
                                 <Region />
                                 <ImageView fx:id="longestRoadImageView" fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
                                     <image>
-                                        <Image url="@../../../assets/hud/longest_road_boot.png" />
+                                        <Image url="@../../../assets/playerlist/longest_road_boot.png" />
                                     </image>
                                 </ImageView>
                                 <Label fx:id="longestRoadCountLabel" styleClass="size-16">
@@ -75,6 +76,7 @@
                                 </Label>
                             </children>
                         </VBox>
+                  <Region prefHeight="200.0" prefWidth="200.0" />
                     </children>
                 </HBox>
             </children>
