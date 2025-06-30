@@ -13,6 +13,9 @@ import org.fulib.fx.annotation.event.OnRender;
 import javax.inject.Inject;
 import javax.inject.Provider;
 
+import java.util.Comparator;
+import java.util.Map;
+
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 @Component(view = "PlayerListComponent.fxml")
@@ -40,8 +43,8 @@ public class PlayerListComponent extends HBox {
 
     @OnRender
     public void renderPlayers() {
-        System.out.println(gameOverCache.getPlayers().size() + " in game.");
         configureListView(app, playerListView, gameOverCache.getPlayers(),
-                player -> app.initAndRender(playerStatComponentProvider.get()));
+                player -> app.initAndRender(playerStatComponentProvider.get(), Map.of("player", player)),
+                Comparator.comparing(Player::victoryPoints));
     }
 }
