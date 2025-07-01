@@ -30,6 +30,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import de.uniks.stp25.settletp.services.rest.GameOverCache;
+
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -71,6 +73,9 @@ public class BoardService {
 
     @Inject
     public ActiveGameCache activeGameCache;
+
+    @Inject
+    public GameOverCache gameOverCache;
 
     @Inject
     public ActiveGameService activeGameService;
@@ -320,6 +325,7 @@ public class BoardService {
             return;
         }
         activeGameCache.setGameIDandInit(game._id());
+        gameOverCache.setGameId(game._id());
 
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
