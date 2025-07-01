@@ -7,11 +7,14 @@ import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
@@ -30,12 +33,23 @@ public class PlayerComponent extends StackPane {
     @FXML
     public Label resourceCountLabel;
     @FXML
+    public Label victoryPointCountLabel;
+    @FXML
+    public Label longestRoadCountLabel;
+    @FXML
     public ImageView backgroundImage;
+    @FXML
+    public ImageView victoryPointImageView;
+    @FXML
+    public ImageView longestRoadImageView;
+    @FXML
+    public ImageView resourceImageView;
 
     @Inject
     public ActiveGameCache activeGameCache;
 
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+    private ChangeListener<Player> currentPlayerListener;
 
 
     @Param("player")
@@ -44,8 +58,14 @@ public class PlayerComponent extends StackPane {
     @Param("user")
     User user;
 
+    @Param("parentVBox")
+    VBox parentVBox;
+
+    public String id;
+
     @Inject
-    public PlayerComponent() {}
+    public PlayerComponent() {
+    }
 
     @OnInit
     public void init() {
@@ -65,11 +85,56 @@ public class PlayerComponent extends StackPane {
     }
 
     @OnRender
+    public void render() {
+        if (parentVBox != null) {
+            parentVBox.getChildren().addFirst(this);
+            resourceCountLabel.setVisible(false);
+            resourceImageView.setVisible(false);
+
+            currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
+                Platform.runLater(() -> {
+                    if(activeGameCache.getCurrentPlayerProperty().get() != null) {
+                        victoryPointCountLabel.setText(
+                            activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
+
+                        if (activeGameCache.getCurrentPlayerProperty().get().longestRoad() == 0) {
+                            longestRoadCountLabel.setText("<6");
+                        } else {
+                            longestRoadCountLabel.setText(
+                                activeGameCache.getCurrentPlayerProperty().get().longestRoad()
+                                    + "");
+                        }
+
+                        if (player.resources() != null) {
+                            resourceCountLabel.setText(
+                                activeGameCache.getCurrentPlayerProperty().get().resources()
+                                    .values()
+                                    .stream().mapToInt(Integer::intValue).sum() + "");
+                        } else {
+                            resourceCountLabel.setText("0");
+                        }
+                    }
+                });
+            };
+            activeGameCache.getCurrentPlayerProperty().addListener(currentPlayerListener);
+        }
+    }
+
+    @OnRender
     public void renderPlayer() {
-        if(player.resources() != null)
-            resourceCountLabel.setText(player.resources().values().stream().mapToInt(Integer::intValue).sum() + "");
-        else
+        if (player.resources() != null) {
+            resourceCountLabel.setText(
+                player.resources().values().stream().mapToInt(Integer::intValue).sum() + "");
+        } else {
             resourceCountLabel.setText("0");
+        }
+
+        victoryPointCountLabel.setText(player.victoryPoints() + "");
+        if (player.longestRoad() == 0) {
+            longestRoadCountLabel.setText("< 6");
+        } else {
+            longestRoadCountLabel.setText(player.longestRoad() + "");
+        }
 
         if (player.color() != null && player.color().startsWith("#")) {
             backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
@@ -86,9 +151,23 @@ public class PlayerComponent extends StackPane {
         playerAvatarImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
     }
 
+    public void highlightLongestRoad(boolean highlight) {
+        System.out.println("!!!!!");
+        if (highlight) {
+            longestRoadCountLabel.setText("longest road");
+            longestRoadImageView.setStyle(
+                "-fx-border-color: gold; -fx-border-width: 10; -fx-border-radius: 5;");
+        } else {
+            longestRoadImageView.setStyle("");
+        }
+    }
+
     @OnDestroy
     public void destroy() {
         listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
+        if (currentPlayerListener != null) {
+            activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
+        }
     }
 
 }

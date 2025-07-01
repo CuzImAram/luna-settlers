@@ -19,6 +19,8 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -33,6 +35,7 @@ import javafx.collections.MapChangeListener;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -86,6 +89,8 @@ public class InGameController extends SimpleController {
     private ChangeListener<State> currentStateListener;
 
     @FXML
+    private VBox ownPlayerContainer;
+    @FXML
     public Label username;
     @FXML
     public Label turnLabel;
@@ -119,10 +124,14 @@ public class InGameController extends SimpleController {
     public ActiveGameService activeGameService;
     @Inject
     public BoardService boardService;
+    @Inject
+    public TokenProvider tokenProvider;
     @Param("game")
     public Game game;
     @Inject
     Subscriber subscriber;
+    @Inject
+    WebSocketBus webSocketBus;
     ObservableList<Player> players = FXCollections.observableArrayList();
 
     /* -------------------- new geometry / binding service -------------------- */
@@ -220,6 +229,23 @@ public class InGameController extends SimpleController {
                     return name != null ? name : "";
                 })
         );
+    }
+
+    @OnRender(1)
+    public void renderOwnPlayer() {
+        Platform.runLater(() -> {
+            User user = tokenProvider.getCurrentUser();
+            Player ownPlayer = activeGameCache.getCurrentPlayerProperty().get();
+            playerComponent = playerComponentProvider.get();
+            Parent render = app.initAndRender(
+                playerComponent,
+                Map.of(
+                    "player", ownPlayer,
+                    "user", user,
+                    "parentVBox", ownPlayerContainer
+                )
+            );
+        });
     }
 
     @OnRender(3)
