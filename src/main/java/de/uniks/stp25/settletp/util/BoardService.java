@@ -1039,6 +1039,12 @@ public class BoardService {
         // only do if a replacement of robber is requested
         if (this.placeRobber) {
 
+            if (tile.x() == this.robberPosX && tile.y() == this.robberPosY
+                && tile.z() == this.robberPosZ) {
+                log.info("BS", "Robber was placed on previous position!");
+                return; // return and keep placeRobber flag to true so user can choose another tile
+            }
+
             // get list of possible targets
             List<Player> players = adjacentOwners(tile);
 
