@@ -24,14 +24,13 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
-
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -966,7 +965,7 @@ public class BoardService {
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
         Point2D center = harbor.getRenderPosition(hexSize,
             new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
-        center = new Point2D(center.getX(), center.getY() - hexSize/4);
+        center = new Point2D(center.getX(), center.getY() - hexSize / 4);
         // Hex corners in screen space
         Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
 
@@ -1032,7 +1031,7 @@ public class BoardService {
     /**
      * updates the robber position if the player is currently allowed or forced
      *
-     * @param tile the position where the player shall be placed
+     * @param tile the position where the robber shall be placed
      */
     private void updateRobberPos(Tile tile) {
 
@@ -1147,7 +1146,6 @@ public class BoardService {
         }
 
         // make list of players
-
         return activeGameCache.getPlayers().stream()
             .filter(p -> ownerIds.contains(p.userId()))
             .collect(Collectors.toList());
@@ -1785,7 +1783,7 @@ public class BoardService {
      *                           the legacy founding action handling.
      */
     public void activateSettlementPreview(java.util.function.Predicate<int[]>
-            placementPredicate,
+        placementPredicate,
         String action) {
         if (settlementPreviewActive) {
             throw new IllegalStateException(
