@@ -18,6 +18,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.Constants;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -212,6 +213,7 @@ public class GameLobbyController extends SimpleController {
                 addEvt -> {
                     if (!playerList.contains(addEvt.data())) {
                         playerList.add(addEvt.data());
+                        SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
                     }
                 },
                 updateEvt -> {
@@ -235,6 +237,7 @@ public class GameLobbyController extends SimpleController {
                             .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
                         app.show("/login/mainLobby");
                     }
+                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
                 },
                 error -> {
                     log.error("GameLobby",
