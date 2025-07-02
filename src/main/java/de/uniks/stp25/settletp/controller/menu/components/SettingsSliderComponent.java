@@ -49,6 +49,8 @@ public class SettingsSliderComponent extends HBox {
 
     @OnRender
     public void render() {
+        this.settingNameLabel.setText(setting.name);
+
         this.settingSlider.setDisable(!isHost);
         this.settingSlider.setBlockIncrement(1);
         this.settingSlider.setMajorTickUnit(10);       // Distance between major tick marks
