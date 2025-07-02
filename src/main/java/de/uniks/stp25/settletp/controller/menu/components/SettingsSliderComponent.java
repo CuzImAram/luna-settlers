@@ -51,6 +51,10 @@ public class SettingsSliderComponent extends HBox {
     public void render() {
         this.settingSlider.setDisable(!isHost);
         this.settingSlider.setBlockIncrement(1);
+        this.settingSlider.setMajorTickUnit(10);       // Distance between major tick marks
+        this.settingSlider.setMinorTickCount(9);       // Number of minor ticks between majors
+        this.settingSlider.setBlockIncrement(1);       // How much the value increases per arrow key
+        this.settingSlider.setSnapToTicks(true);
 
         this.settingSlider.setMin(setting.min);
         this.settingSlider.setMax(setting.max);
