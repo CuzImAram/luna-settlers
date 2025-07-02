@@ -27,18 +27,29 @@ public class SettingsSliderComponent extends HBox {
     GameSetting setting;
     @Param("setValue")
     Consumer<Integer> setValue;
+    @Param("isHost")
+    boolean isHost;
 
     private final ChangeListener<Number> currentSliderValueListener;
 
     @Inject
     public SettingsSliderComponent() {
         this.currentSliderValueListener = (obs, oldVal, newVal) -> {
-            setValue.accept(settingSlider.valueProperty().intValue());
+            if (isHost) {
+                setValue.accept(settingSlider.valueProperty().intValue());
+            }
         };
+    }
+
+    public void setSliderValue(int value) {
+        if(!isHost) {
+            this.settingSlider.setValue(value);
+        }
     }
 
     @OnRender
     public void render() {
+        this.settingSlider.setDisable(!isHost);
         this.settingSlider.setBlockIncrement(1);
 
         this.settingSlider.setMin(setting.min);

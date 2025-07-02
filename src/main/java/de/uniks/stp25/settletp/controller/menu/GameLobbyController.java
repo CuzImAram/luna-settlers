@@ -116,6 +116,11 @@ public class GameLobbyController extends SimpleController {
     public GameCache gameCache;
     public Member ownMember;
 
+    private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
+        GameSetting.MAP_RADIUS, new SettingsSliderComponent(),
+        GameSetting.VICTORY_POINTS, new SettingsSliderComponent()
+    );
+
     private GameSettings gameSettings = new GameSettings(2, 10);
 
     // Regular expression pattern for valid CSS hex color code
@@ -199,32 +204,40 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void renderGameSettingsSlider() {
-        if (!game.owner().equals(tokenProvider.getCurrentUser()._id())) {
-            return;
-        }
+        final boolean isHost = game.owner().equals(tokenProvider.getCurrentUser()._id());
         this.settingsBox.getChildren()
-            .add(app.initAndRender(new SettingsSliderComponent(), Map.of("setting",
+            .add(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
                 GameSetting.MAP_RADIUS, "setValue",
                 (Consumer<Integer>) v -> {
                     this.gameSettings = new GameSettings(v, gameSettings.victoryPoints());
                     updateGameSettings();
-                }))
+                }, "isHost", isHost))
             );
         this.settingsBox.getChildren()
-            .add(app.initAndRender(new SettingsSliderComponent(), Map.of("setting",
-                GameSetting.VICTORY_POINTS, "setValue",
-                (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v);
-                    updateGameSettings();
-                }))
+            .add(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
+                Map.of("setting",
+                    GameSetting.VICTORY_POINTS, "setValue",
+                    (Consumer<Integer>) v -> {
+                        this.gameSettings = new GameSettings(gameSettings.mapRadius(), v);
+                        updateGameSettings();
+                    }, "isHost", isHost))
             );
     }
 
     private void updateGameSettings() {
-        subscriber.subscribe(this.gameService.updateGame(game._id(), null, null, null, false,
-            new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints()))
+        subscriber.subscribe(
+            this.gameService.updateGame(game._id(), null, null, null, false, gameSettings)
         );
         BoardGeometryService.BOARD_RADIUS = gameSettings.mapRadius();
+    }
+
+    private void updateGameSettingsSliders(GameSettings newSettings) {
+        if(newSettings != null) {
+            gameSettings = newSettings;
+            settingsController.get(GameSetting.MAP_RADIUS).setSliderValue(newSettings.mapRadius());
+            settingsController.get(GameSetting.VICTORY_POINTS)
+                .setSliderValue(newSettings.victoryPoints());
+        }
     }
 
     @OnInit
@@ -304,6 +317,7 @@ public class GameLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler)
                 .subscribe(
                     evt -> {
+                        updateGameSettingsSliders(evt.data().settings());
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
                             app.show("/login/mainLobby/gameLobby/inGame",
