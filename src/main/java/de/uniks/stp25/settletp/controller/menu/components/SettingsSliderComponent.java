@@ -60,7 +60,7 @@ public class SettingsSliderComponent extends HBox {
 
         this.settingSlider.setMin(setting.min);
         this.settingSlider.setMax(setting.max);
-        this.settingSlider.setValue(setting.min);
+        this.settingSlider.setValue(setting.defaultValue);
 
         this.settingValueLabel.textProperty().bind(settingSlider.valueProperty().asString("%.0f"));
         this.settingSlider.valueProperty().addListener(currentSliderValueListener);
