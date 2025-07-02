@@ -237,7 +237,7 @@ public class GameLobbyController extends SimpleController {
     }
 
     private void updateGameSettingsSliders(GameSettings newSettings) {
-        if(newSettings != null) {
+        if (newSettings != null) {
             gameSettings = newSettings;
             settingsController.get(GameSetting.MAP_RADIUS).setSliderValue(newSettings.mapRadius());
             settingsController.get(GameSetting.VICTORY_POINTS)
@@ -322,7 +322,13 @@ public class GameLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler)
                 .subscribe(
                     evt -> {
-                        updateGameSettingsSliders(evt.data().settings());
+                        GameSettings newSettings = evt.data().settings();
+                        if (newSettings != null && (
+                            newSettings.mapRadius() != gameSettings.mapRadius()
+                                || newSettings.victoryPoints() != gameSettings.victoryPoints())) {
+                            toggleReady(false);
+                        }
+                        updateGameSettingsSliders(newSettings);
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
                             app.show("/login/mainLobby/gameLobby/inGame",
@@ -685,6 +691,10 @@ public class GameLobbyController extends SimpleController {
     public void onReadyClicked() {
         boolean newReady = !ownMember.ready();
         // only send update if color is set correctly, because player can only be ready if color is set to
+        toggleReady(newReady);
+    }
+
+    private void toggleReady(boolean newReady) {
         if (this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(
