@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.GameSetting;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -28,21 +29,21 @@ public class SettingsSliderComponent extends HBox {
     @Param("setValue")
     Consumer<Integer> setValue;
     @Param("isHost")
-    boolean isHost;
+    Supplier<Boolean> isHost;
 
     private final ChangeListener<Number> currentSliderValueListener;
 
     @Inject
     public SettingsSliderComponent() {
         this.currentSliderValueListener = (obs, oldVal, newVal) -> {
-            if (isHost) {
+            if (isHost.get()) {
                 setValue.accept(settingSlider.valueProperty().intValue());
             }
         };
     }
 
     public void setSliderValue(int value) {
-        if(!isHost) {
+        if(!isHost.get()) {
             this.settingSlider.setValue(value);
         }
     }
@@ -51,7 +52,7 @@ public class SettingsSliderComponent extends HBox {
     public void render() {
         this.settingNameLabel.setText(setting.name);
 
-        this.settingSlider.setDisable(!isHost);
+        this.settingSlider.setDisable(!isHost.get());
         this.settingSlider.setBlockIncrement(1);
         this.settingSlider.setMajorTickUnit(10);       // Distance between major tick marks
         this.settingSlider.setMinorTickCount(9);       // Number of minor ticks between majors

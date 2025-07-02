@@ -26,6 +26,7 @@ import de.uniks.stp25.settletp.util.SoundUtil;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -126,6 +127,10 @@ public class GameLobbyController extends SimpleController {
     // Regular expression pattern for valid CSS hex color code
     private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
 
+    public Boolean isHost() {
+        return game.owner().equals(tokenProvider.getCurrentUser()._id());
+    }
+
     /**
      * Set color of own user and call update
      *
@@ -204,7 +209,7 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void renderGameSettingsSlider() {
-        final boolean isHost = game.owner().equals(tokenProvider.getCurrentUser()._id());
+        final Supplier<Boolean> isHost = this::isHost;
         this.settingsBox.getChildren()
             .add(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
                 GameSetting.MAP_RADIUS, "setValue",
