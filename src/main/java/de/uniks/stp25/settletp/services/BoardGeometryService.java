@@ -10,6 +10,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Point2D;
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
 /**
  * Central service that calculates and publishes all board geometry information (pixel positions,
@@ -21,12 +22,13 @@ import javax.inject.Inject;
  * coordinates.  Edge and vertex information can be added later without affecting existing
  * bindings.
  */
+@Singleton
 public final class BoardGeometryService {
 
     /**
      * Radius of the standard Settlers board (= number of hexes from centre to edge).
      */
-    public static final int BOARD_RADIUS = 2;
+    public static int BOARD_RADIUS = 2;
 
     /**
      * Global scale factor that is multiplied onto every automatically calculated hex size. A value
