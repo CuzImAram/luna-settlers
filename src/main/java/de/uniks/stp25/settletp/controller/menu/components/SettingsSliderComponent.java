@@ -1,0 +1,57 @@
+package de.uniks.stp25.settletp.controller.menu.components;
+
+import de.uniks.stp25.settletp.model.GameSetting;
+import java.util.function.Consumer;
+import javafx.beans.value.ChangeListener;
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
+import javafx.scene.layout.HBox;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+
+@Component(view = "SettingsSlider.fxml")
+public class SettingsSliderComponent extends HBox {
+
+    @FXML
+    public Label settingNameLabel;
+    @FXML
+    public Slider settingSlider;
+    @FXML
+    public Label settingValueLabel;
+
+    @Param("setting")
+    GameSetting setting;
+    @Param("setValue")
+    Consumer<Integer> setValue;
+
+    private final ChangeListener<Number> currentSliderValueListener;
+
+    @Inject
+    public SettingsSliderComponent() {
+        this.currentSliderValueListener = (obs, oldVal, newVal) -> {
+            setValue.accept(settingSlider.valueProperty().intValue());
+        };
+    }
+
+    @OnRender
+    public void render() {
+        this.settingSlider.setBlockIncrement(1);
+
+        this.settingSlider.setMin(setting.min);
+        this.settingSlider.setMax(setting.max);
+        this.settingSlider.setValue(setting.min);
+
+        this.settingValueLabel.textProperty().bind(settingSlider.valueProperty().asString("%.0f"));
+        this.settingSlider.valueProperty().addListener(currentSliderValueListener);
+    }
+
+    @OnDestroy
+    public void destroy() {
+        this.settingSlider.valueProperty().removeListener(currentSliderValueListener);
+        this.settingValueLabel.textProperty().unbind();
+    }
+}
