@@ -107,11 +107,18 @@ public class TimeDiceComponent extends VBox {
     public TimeDiceComponent() {
     }
 
+    /**
+     * Initializes the component by registering it with the ActiveGameService dispatcher.
+     */
     @OnInit
     public void init() {
         activeGameService.addDispatcher(this);
     }
 
+    /**
+     * Resets the component's state when it is rendered. This includes resetting flags for the
+     * countdown, dice animation, shuffling, hover state, and more.
+     */
     @OnRender
     public void onRender() {
         isCountdownRunning = false; // Reset countdown state on render
@@ -210,6 +217,10 @@ public class TimeDiceComponent extends VBox {
         initializeTimerAndStartCountdown(true); // It is this client's turn to build
     }
 
+    /**
+     * Handles the "offer" event. If a countdown is running, it pauses it and starts the offer
+     * countdown.
+     */
     @OnEvent("offer")
     public void onOffer() {
         if (countdownTimeline != null && countdownTimeline.getStatus() == Animation.Status.RUNNING) {
@@ -219,6 +230,10 @@ public class TimeDiceComponent extends VBox {
         }
     }
 
+    /**
+     * Starts the countdown for a trade offer. It displays the time remaining until the offer is
+     * automatically declined and resumes the main turn timer when finished.
+     */
     private void startOfferCountdown() {
         Duration offerDuration = TradeOfferFromOriginComponent.getAutoDeclineDelay();
         final Duration[] currentOfferTime = {offerDuration};
@@ -497,7 +512,7 @@ public class TimeDiceComponent extends VBox {
 
             // Calculate stopMultiplier for Nixie 3 to ensure Nixie 2 finishes before Nixie 3.
             // The time for a nixie i to finish its countdown, relative to the start of the stopTimeline, is:
-            // FinishTime_i = (stopMultiplier_i * DICE_STOP) + ((9 - target_i) * COUNTDOWN_STEP_INTERVAL)
+            // FinishTime_i = (stopMultiplier_i * DS) + ((9 - target_i) * CSI)
             // We need FinishTime_Nixie2 <= FinishTime_Nixie3.
             // (stopMultiplierNixie2 * DS) + ((9 - targetNixie2) * CSI) <=
             // (newStopMultiplierNixie3 * DS) + ((9 - targetNixie3) * CSI)
@@ -747,6 +762,10 @@ public class TimeDiceComponent extends VBox {
         TimeDiceComponent.clickedButton = clickedButton;
     }
 
+    /**
+     * Checks if the final dice result displayed on the nixie tubes matches the expected finalSum.
+     * If not, it corrects the display to show the correct values.
+     */
     private void checkNixieResult() {
         if (lastDiceVal2 != finalSum / 10 || lastDiceVal3 != finalSum % 10) {
             loadNixie(2, finalSum / 10);
@@ -757,6 +776,10 @@ public class TimeDiceComponent extends VBox {
         }
     }
 
+    /**
+     * Cleans up resources when the component is destroyed. It removes the dispatcher, stops any
+     * running timelines and pauses to prevent memory leaks.
+     */
     @OnDestroy
     public void destroy() {
         activeGameService.removeDispatcher(this);

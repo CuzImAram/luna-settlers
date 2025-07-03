@@ -72,15 +72,24 @@ public class TradeOfferFromOriginComponent extends StackPane {
     private PauseTransition autoDeclineTimer;
     private static final Duration AUTODECLINEDELAY = Duration.seconds(15);
 
+    /**
+     * Dagger-injected constructor.
+     */
     @Inject
     public TradeOfferFromOriginComponent() {
     }
 
+    /**
+     * Initializes the component, setting up its draggable functionality.
+     */
     @OnInit
     public void init() {
         initDraggable();
     }
 
+    /**
+     * Makes the trade offer component draggable by handling mouse press and drag events.
+     */
     private void initDraggable() {
         this.setOnMousePressed(event -> {
             mouseAnchorX = event.getSceneX() - this.getTranslateX();
@@ -93,6 +102,10 @@ public class TradeOfferFromOriginComponent extends StackPane {
         });
     }
 
+    /**
+     * Renders the component, populating it with user info, setting up tooltips, displaying the
+     * trade offer resources, and starting the auto-decline timer.
+     */
     @OnRender
     public void render() {
         // --- Populate User Info ---
@@ -153,12 +166,19 @@ public class TradeOfferFromOriginComponent extends StackPane {
         startAutoDeclineTimer();
     }
 
+    /**
+     * Starts a timer that automatically declines the trade offer when it finishes.
+     */
     private void startAutoDeclineTimer() {
         autoDeclineTimer = new PauseTransition(AUTODECLINEDELAY);
         autoDeclineTimer.setOnFinished(event -> onDecline());
         autoDeclineTimer.play();
     }
 
+    /**
+     * Handles the trade action. If the offer is unchanged, it accepts the trade. Otherwise, it
+     * sends a counter-offer.
+     */
     private void onTrade() {
         Map<Resources, Integer> currentOffer = getCurrentOffer();
         if (currentOffer.equals(originalOffer)) {
@@ -169,11 +189,17 @@ public class TradeOfferFromOriginComponent extends StackPane {
         destroy();
     }
 
+    /**
+     * Handles the decline action, declining the trade offer and closing the component.
+     */
     private void onDecline() {
         activeGameService.declineTrade();
         destroy();
     }
 
+    /**
+     * Resets the trade offer to its original state.
+     */
     private void onResetToOriginal() {
         for (TradeOfferResourceComponent component : resourceComponents) {
             component.setResourceCount(originalOffer.getOrDefault(component.getResource(), 0));
@@ -184,6 +210,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
         updateButtonStates();
     }
 
+    /**
+     * Temporarily shows the original offer when the user hovers over the reset button.
+     */
     private void onHoverShowOriginal() {
         offerBeforeHover = getCurrentOffer();
         for (TradeOfferResourceComponent component : resourceComponents) {
@@ -191,6 +220,10 @@ public class TradeOfferFromOriginComponent extends StackPane {
         }
     }
 
+    /**
+     * Restores the offer to its state before the hover when the user stops hovering over the reset
+     * button.
+     */
     private void onHoverExitShowOriginal() {
         if (offerBeforeHover != null) {
             for (TradeOfferResourceComponent component : resourceComponents) {
@@ -200,6 +233,12 @@ public class TradeOfferFromOriginComponent extends StackPane {
         updateButtonStates();
     }
 
+    /**
+     * Adds a resource component to the trade offer view.
+     *
+     * @param resource     The resource to add.
+     * @param initialCount The initial count of the resource.
+     */
     private void addResourceComponent(Resources resource, int initialCount) {
         TradeOfferResourceComponent component = tradeOfferResourceProvider.get();
         component = app.initAndRender(
@@ -224,6 +263,11 @@ public class TradeOfferFromOriginComponent extends StackPane {
         });
     }
 
+    /**
+     * Updates the avatar and name of the player who made the offer.
+     *
+     * @param player The player who made the offer.
+     */
     private void updateAvatarAndName(Player player) {
         User user = activeGameCache.getUsers().get(player.userId());
         if (user != null) {
@@ -239,6 +283,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
         }
     }
 
+    /**
+     * Updates the state of the buttons (e.g., trade, reset) based on the current offer.
+     */
     public void updateButtonStates() {
         boolean offerIsOriginal = getCurrentOffer().equals(originalOffer);
         if (offerIsOriginal) {
@@ -250,6 +297,11 @@ public class TradeOfferFromOriginComponent extends StackPane {
         reShowOriginButton.setDisable(offerIsOriginal);
     }
 
+    /**
+     * Checks if the current player has enough resources to make the offered trade.
+     *
+     * @return {@code true} if the player has enough resources, {@code false} otherwise.
+     */
     private boolean playerHasEnoughResources() {
         Player player = activeGameCache.getCurrentPlayerProperty().get();
         Map<Resources, Integer> playerResources = player.resources();
@@ -265,15 +317,29 @@ public class TradeOfferFromOriginComponent extends StackPane {
         return true;
     }
 
+    /**
+     * Gets the current state of the trade offer from the resource components.
+     *
+     * @return A map representing the current trade offer.
+     */
     private Map<Resources, Integer> getCurrentOffer() {
         return resourceComponents.stream()
             .collect(Collectors.toMap(TradeOfferResourceComponent::getResource, TradeOfferResourceComponent::getResourceCount));
     }
 
+    /**
+     * Returns the delay before a trade offer is automatically declined.
+     *
+     * @return The auto-decline delay duration.
+     */
     public static Duration getAutoDeclineDelay() {
         return AUTODECLINEDELAY;
     }
 
+    /**
+     * Cleans up resources when the component is destroyed, stopping timers and disposing of
+     * listeners.
+     */
     @OnDestroy
     public void destroy() {
         if (autoDeclineTimer != null) {
