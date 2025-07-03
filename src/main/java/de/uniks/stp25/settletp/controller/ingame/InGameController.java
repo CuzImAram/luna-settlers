@@ -272,7 +272,7 @@ public class InGameController extends SimpleController {
         ));
     }
 
-    @OnEvent("build")
+    @OnEvent("offer")
     public void renderOfferMenu() {
         tradeOfferFromOriginComponent = tradeOfferFromOriginComponentProvider.get();
         app.initAndRender(tradeOfferFromOriginComponent, Map.of(

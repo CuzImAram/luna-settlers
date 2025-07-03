@@ -17,11 +17,13 @@ import java.util.stream.Collectors;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
@@ -66,6 +68,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
     private double mouseAnchorY;
     private Map<Resources, Integer> originalOffer;
     private Map<Resources, Integer> offerBeforeHover;
+    private final Duration tooltipDelay = Duration.seconds(0.5);
+    private Tooltip tradeButtonTooltip;
 
     @Inject
     public TradeOfferFromOriginComponent() {
@@ -98,6 +102,22 @@ public class TradeOfferFromOriginComponent extends StackPane {
                 .findFirst()
                 .ifPresent(this::updateAvatarAndName);
         }
+
+        // Tooltips
+        tradeButtonTooltip = new Tooltip();
+        tradeButtonTooltip.getStyleClass().add("trade-pane");
+        tradeButtonTooltip.setShowDelay(tooltipDelay);
+        tradeButton.setTooltip(tradeButtonTooltip);
+
+        Tooltip resetTooltip = new Tooltip("Recreate the original offer");
+        resetTooltip.getStyleClass().add("trade-pane");
+        resetTooltip.setShowDelay(tooltipDelay);
+        reShowOriginButton.setTooltip(resetTooltip);
+
+        Tooltip declineTooltip = new Tooltip("Decline the trade");
+        declineTooltip.getStyleClass().add("trade-pane");
+        declineTooltip.setShowDelay(tooltipDelay);
+        declineTradeButton.setTooltip(declineTooltip);
 
         resourceContainer.getChildren().clear();
         resourceComponents.clear();
@@ -212,8 +232,14 @@ public class TradeOfferFromOriginComponent extends StackPane {
     }
 
     public void updateButtonStates() {
+        boolean offerIsOriginal = getCurrentOffer().equals(originalOffer);
+        if (offerIsOriginal) {
+            tradeButtonTooltip.setText("Accept the offer");
+        } else {
+            tradeButtonTooltip.setText("Make a counter offer");
+        }
         tradeButton.setDisable(!playerHasEnoughResources());
-        reShowOriginButton.setDisable(getCurrentOffer().equals(originalOffer));
+        reShowOriginButton.setDisable(offerIsOriginal);
     }
 
     private boolean playerHasEnoughResources() {
@@ -247,4 +273,3 @@ public class TradeOfferFromOriginComponent extends StackPane {
         overlayPane.getChildren().remove(this);
     }
 }
-
