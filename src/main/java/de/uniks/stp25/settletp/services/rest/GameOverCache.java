@@ -7,7 +7,6 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.property.ObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.ObservableMap;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 

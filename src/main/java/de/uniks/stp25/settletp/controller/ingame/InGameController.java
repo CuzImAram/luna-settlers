@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.model.GameSettings;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
-import de.uniks.stp25.settletp.util.*;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 

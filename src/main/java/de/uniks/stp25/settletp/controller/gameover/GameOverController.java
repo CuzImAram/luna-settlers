@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -47,9 +48,10 @@ public class GameOverController extends SimpleController {
 
     @Inject
     GameOverCache gameOverCache;
-
     @Inject
     public GameManagementService gameManagementService;
+    @Inject
+    TokenProvider tokenProvider;
 
     @Param("game")
     public Game game;
@@ -66,7 +68,11 @@ public class GameOverController extends SimpleController {
 
     @OnRender
     public void renderGameLabel() {
-        gameLabel.setText("Game Over!");
+        if (gameOverCache.getState().get().winner().equals(tokenProvider.getCurrentUser()._id())) {
+            gameLabel.setText("You won the game!");
+        } else {
+            gameLabel.setText("Game Over!");
+        }
     }
 
     @OnRender(1)
@@ -79,7 +85,7 @@ public class GameOverController extends SimpleController {
 
     @OnRender(1)
     public void renderSwitchButtonPane(){
-        showStatistcsButton.setText("Show statistcs");
+        showStatistcsButton.setText("Show statistics");
         showStatistcsButton.setMinWidth(250);
         showStatistcsButton.getStyleClass().add("auth-button");
         leaveGameButton.setMinWidth(250);
