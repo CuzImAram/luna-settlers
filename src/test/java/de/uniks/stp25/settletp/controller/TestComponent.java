@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller;
 import dagger.Component;
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
-import de.uniks.stp25.settletp.controller.gameover.GameOverController;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -102,8 +101,6 @@ public interface TestComponent extends MainComponent {
     Provider<DirectMessageComponent> directMessageComponent();
 
     Provider<InGameController> inGameController();
-
-    Provider<GameOverController> gameOverController();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------
