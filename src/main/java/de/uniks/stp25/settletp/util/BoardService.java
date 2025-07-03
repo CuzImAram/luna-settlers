@@ -325,8 +325,6 @@ public class BoardService {
             return;
         }
         activeGameCache.setGameIDandInit(game._id());
-        gameOverCache.setGameId(game._id());
-
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 tiles = newVal.tiles();

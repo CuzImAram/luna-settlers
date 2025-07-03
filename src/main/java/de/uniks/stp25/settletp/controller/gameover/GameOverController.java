@@ -32,8 +32,6 @@ public class GameOverController extends SimpleController {
     @FXML
     private Label gameLabel;
     @FXML
-    private Button winningPlayerButton;
-    @FXML
     private Button leaveGameButton;
     @FXML
     private StackPane switchButtonPane;
@@ -67,7 +65,7 @@ public class GameOverController extends SimpleController {
     }
 
     @OnRender
-    public void render() {
+    public void renderGameLabel() {
         gameLabel.setText("Game Over!");
     }
 

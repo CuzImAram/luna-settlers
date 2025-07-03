@@ -58,13 +58,12 @@ public class GameOverCache {
                             logger.info("GOC", "Initplayer in game over cache");
                         })
         );
-        populateUsersFromPlayers();
     }
 
     /**
      * Populates the users map with User objects for all players in the current game.
      */
-    private void populateUsersFromPlayers() {
+    public void populateUsersFromPlayers() {
         this.subscriber.subscribe(
                 this.userService.getUsers()
                         .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -87,7 +86,7 @@ public class GameOverCache {
                                                                             throwable))
                                             ));
 
-                                    logger.info("GOC", "Init Users in active game cache ({} / {} players)",
+                                    logger.info("GOC", "Init Users in game over cache ({} / {} players)",
                                             users.size(), players.size());
                                 }
                         )
@@ -100,6 +99,10 @@ public class GameOverCache {
 
     public ObservableList<Player> getPlayers() {
         return players;
+    }
+
+    public void getSortedPlayers() {
+
     }
 
     public ObjectProperty<State> getState() {

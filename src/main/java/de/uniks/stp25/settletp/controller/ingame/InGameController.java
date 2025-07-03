@@ -321,12 +321,12 @@ public class InGameController extends SimpleController {
     }
 
     private void handleFinishedGame() {
-//        if (move.action().equals("founding-road-1")) {
-//            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
-//        }
-        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
+        if (move.action().equals("founding-road-1")) {
             app.show("/login/mainLobby/gameLobby/inGame/gameOver");
         }
+//        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
+//            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
+//        }
     }
 
     private void pauseForDiceResult(Map<String, String> newState) {
@@ -419,6 +419,8 @@ public class InGameController extends SimpleController {
 
     @OnDestroy
     public void destroy() {
+        gameOverCache.setGameId(game._id());
+
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.getUsers().removeListener(userChangeListener);
