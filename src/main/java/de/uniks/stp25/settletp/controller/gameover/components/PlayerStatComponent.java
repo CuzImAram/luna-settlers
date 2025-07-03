@@ -10,7 +10,6 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
-import javafx.scene.text.Text;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -25,7 +24,7 @@ public class PlayerStatComponent extends HBox {
     @FXML
     public ImageView profileImageView;
     @FXML
-    public Text playerNameLabel;
+    public Label playerNameLabel;
     @FXML
     public Label victoryPointsLabel;
 
@@ -52,16 +51,16 @@ public class PlayerStatComponent extends HBox {
             Platform.runLater(() -> {
                 playerNameLabel.setText(user.name());
                 profileImageView.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
+                victoryPointsLabel.setText(player.victoryPoints() + "");
+                placedLabel.setText((place + 1) + ".");
+
+                // if the component of this player displays the winner, fill the text yellow
+                if (gameOverCache.getState().get().winner().equals(player.userId())) {
+                    playerNameLabel.setStyle("-fx-text-fill: #FFD700;");
+                    victoryPointsLabel.setStyle("-fx-text-fill: #FFD700;");
+                    placedLabel.setStyle("-fx-text-fill: #FFD700;");
+                }
             });
         });
-
-        victoryPointsLabel.setText(player.victoryPoints() + "");
-
-        placedLabel.setText((place + 1) + ".");
-        playerNameLabel.setStyle("-fx-text-fill: #FFD700;");
-
-        // if the component of this player displays the winner, fill the text yellow
-//        if (gameOverCache.getState().get().winner().equals(player.userId())) {
-//        }
     }
 }

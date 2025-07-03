@@ -58,40 +58,6 @@ public class GameOverCache {
                             logger.info("GOC", "Init player in game over cache");
                         })
         );
-        populateUsersFromPlayers();
-    }
-
-    /**
-     * Populates the users map with User objects for all players in the current game.
-     */
-    private void populateUsersFromPlayers() {
-        this.subscriber.subscribe(
-                this.userService.getUsers()
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                                userEvent -> {
-                                    userEvent.stream()
-                                            .filter(u -> players.stream()
-                                                    .anyMatch(p -> p.userId().equals(u._id())))
-                                            .forEach(u -> this.users.put(u._id(), u));
-
-                                    players.stream()
-                                            .map(Player::userId)
-                                            .filter(id -> !users.containsKey(id) || users.get(id) == null)
-                                            .forEach(missingId -> this.subscriber.subscribe(
-                                                    this.userService.getUserById(missingId)
-                                                            .observeOn(FulibFxApp.FX_SCHEDULER)
-                                                            .subscribe(single -> users.put(single._id(), single),
-                                                                    throwable -> logger.error(
-                                                                            "GOC", "Failed to fetch missing user {}", missingId,
-                                                                            throwable))
-                                            ));
-
-                                    logger.info("GOC", "Init Users in game over cache ({} / {} players)",
-                                            users.size(), players.size());
-                                }
-                        )
-        );
     }
 
     public ObservableList<Building> getBuildings() {
@@ -100,10 +66,6 @@ public class GameOverCache {
 
     public ObservableList<Player> getPlayers() {
         return players;
-    }
-
-    public void getSortedPlayers() {
-
     }
 
     public ObjectProperty<State> getState() {
