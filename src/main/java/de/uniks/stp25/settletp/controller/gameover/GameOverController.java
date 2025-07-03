@@ -9,8 +9,8 @@ import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -30,7 +30,7 @@ public class GameOverController extends SimpleController {
     @FXML
     private StackPane overlayPane;
     @FXML
-    private Label gameLabel;
+    private Text gameLabel;
     @FXML
     private Button leaveGameButton;
     @FXML

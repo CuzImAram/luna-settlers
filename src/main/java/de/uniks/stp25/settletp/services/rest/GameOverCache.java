@@ -55,15 +55,16 @@ public class GameOverCache {
                         .subscribe(playerEvent -> {
                             this.players.addAll(playerEvent);
 
-                            logger.info("GOC", "Initplayer in game over cache");
+                            logger.info("GOC", "Init player in game over cache");
                         })
         );
+        populateUsersFromPlayers();
     }
 
     /**
      * Populates the users map with User objects for all players in the current game.
      */
-    public void populateUsersFromPlayers() {
+    private void populateUsersFromPlayers() {
         this.subscriber.subscribe(
                 this.userService.getUsers()
                         .observeOn(FulibFxApp.FX_SCHEDULER)

@@ -27,7 +27,7 @@
       <HBox.margin>
          <Insets left="5.0" />
       </HBox.margin></ImageView>
-    <Text fx:id="playerNameLabel" text="Label">
+    <Text fx:id="playerNameLabel" style = "-fx-fill: white; -fx-stroke: black; -fx-stroke-width: 1;" text="Label">
       <HBox.margin>
          <Insets left="5.0" />
       </HBox.margin>

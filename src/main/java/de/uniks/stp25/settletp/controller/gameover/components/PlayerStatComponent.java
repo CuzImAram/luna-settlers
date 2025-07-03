@@ -48,15 +48,20 @@ public class PlayerStatComponent extends HBox {
 
     @OnRender
     public void render() {
-        Platform.runLater(() -> {
-            user = gameOverCache.getUsers().get(player.userId());
-
-            playerNameLabel.setText(user.name());
-
-            profileImageView.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
-            victoryPointsLabel.setText(player.victoryPoints() + "");
-
-            placedLabel.setText((place + 1) + ".");
+        userService.getUserById(player.userId()).subscribe(user -> {
+            Platform.runLater(() -> {
+                playerNameLabel.setText(user.name());
+                profileImageView.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
+            });
         });
+
+        victoryPointsLabel.setText(player.victoryPoints() + "");
+
+        placedLabel.setText((place + 1) + ".");
+        playerNameLabel.setStyle("-fx-text-fill: #FFD700;");
+
+        // if the component of this player displays the winner, fill the text yellow
+//        if (gameOverCache.getState().get().winner().equals(player.userId())) {
+//        }
     }
 }
