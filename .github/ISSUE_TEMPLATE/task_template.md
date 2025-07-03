@@ -1,3 +1,11 @@
+---
+name: Task
+about: Create a new development task or subtask
+title: "[Task] "
+labels: ["task"]
+assignees: []
+---
+
 ## Task Summary
 
 A short, clear description of what the task is about.
