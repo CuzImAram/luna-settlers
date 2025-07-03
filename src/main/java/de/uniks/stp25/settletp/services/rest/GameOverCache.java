@@ -34,10 +34,8 @@ public class GameOverCache {
     private ObjectProperty<State> state =  null;
     private final ObjectProperty<Move> move = null;
 
-    private ObservableList<Player> players = FXCollections.observableArrayList();
+    private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
-
-    private final ObservableMap<String, User> users = FXCollections.observableHashMap();
 
     @Inject
     public GameOverCache() {}
@@ -58,6 +56,22 @@ public class GameOverCache {
                             logger.info("GOC", "Init player in game over cache");
                         })
         );
+        subscriber.subscribe(
+                this.pioneersService.getState(this.gameId)
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                state -> {
+                                    logger.info("AGC", "Init state in active game cache: {}", state);
+                                    this.state.set(state);
+
+                                },
+                                throwable -> logger.error(
+                                        "AGC",
+                                        "Error fetching state for game {}" + this.gameId,
+                                        throwable
+                                )
+                        )
+        );
     }
 
     public ObservableList<Building> getBuildings() {
@@ -76,15 +90,10 @@ public class GameOverCache {
         return gameId;
     }
 
-    public ObservableMap<String, User> getUsers() {
-        return users;
-    }
-
     public void clean() {
         gameId = null;
         state = null;
         players.clear();
-        users.clear();
         buildings.clear();
         subscriber.dispose();
     }

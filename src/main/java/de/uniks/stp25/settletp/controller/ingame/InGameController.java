@@ -321,12 +321,9 @@ public class InGameController extends SimpleController {
     }
 
     private void handleFinishedGame() {
-        if (move.action().equals("founding-road-1")) {
+        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
             app.show("/login/mainLobby/gameLobby/inGame/gameOver");
         }
-//        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
-//            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
-//        }
     }
 
     private void pauseForDiceResult(Map<String, String> newState) {
