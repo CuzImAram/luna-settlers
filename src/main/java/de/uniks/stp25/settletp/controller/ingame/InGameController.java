@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
+import de.uniks.stp25.settletp.model.GameSettings;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.*;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
@@ -163,7 +164,7 @@ public class InGameController extends SimpleController {
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(userChangeListener);
         activeGameCache.getState().addListener(currentStateListener);
-        // TODO: Add players to set
+
         players = activeGameCache.getPlayers();
     }
 
