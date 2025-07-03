@@ -56,6 +56,10 @@ public class TradeOfferResourceComponent extends VBox {
     Resources resource;
     @Param("player")
     Player player;
+    @Param(value = "initialCount")
+    Integer initialCount;
+    @Param(value = "showRatio")
+    Boolean showRatio;
 
     /* __________ Vars __________ */
     // Tracks how many resources are offered (-) or requested (+)
@@ -91,6 +95,10 @@ public class TradeOfferResourceComponent extends VBox {
      */
     @OnRender(1)
     public void render() {
+        if (initialCount != null) {
+            this.resourceCount = initialCount;
+        }
+
         resourceImage.setImage(Resources.textureFor(resource));
         initResourceCounter();
         initRatioLabel();
@@ -119,6 +127,16 @@ public class TradeOfferResourceComponent extends VBox {
      * Initializes the ratio label with the player's trade ratio for this resource.
      */
     private void initRatioLabel() {
+        if (showRatio != null) {
+            ratioLabel.setVisible(showRatio);
+        } else {
+            ratioLabel.setVisible(true); // Default to true
+        }
+
+        if (!ratioLabel.isVisible()) {
+            return;
+        }
+
         ObservableMap<Resources, Integer> tradeRatios = activeGameCache.getTradeRatios();
         int ratio = tradeRatios.getOrDefault(resource, 0);
         ratioLabel.setText(ratio + ":1");
@@ -203,5 +221,18 @@ public class TradeOfferResourceComponent extends VBox {
 
     public int getResourceCount() {
         return resourceCount;
+    }
+
+    public void setResourceCount(int count) {
+        this.resourceCount = count;
+        updateResourceCountLabel();
+    }
+
+    public Button getAddButton() {
+        return addButton;
+    }
+
+    public Button getSubtractButton() {
+        return subtractButton;
     }
 }

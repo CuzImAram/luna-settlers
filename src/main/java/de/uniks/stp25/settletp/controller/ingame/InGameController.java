@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
+import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
 import de.uniks.stp25.settletp.model.GameSettings;
+import de.uniks.stp25.settletp.services.GenericValueCache;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.*;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
@@ -118,6 +120,8 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<DiscardComponent> discardMenuComponentProvider;
     @Inject
+    public Provider<TradeOfferFromOriginComponent> tradeOfferFromOriginComponentProvider;
+    @Inject
     public ActiveGameCache activeGameCache;
     @Inject
     public GameOverCache gameOverCache;
@@ -144,6 +148,7 @@ public class InGameController extends SimpleController {
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
     private DiscardComponent discardMenuComponent;
+    private TradeOfferFromOriginComponent tradeOfferFromOriginComponent;
 
     @Inject
     public InGameController() {
@@ -263,6 +268,14 @@ public class InGameController extends SimpleController {
     public void renderDiscardMenu() {
         discardMenuComponent = discardMenuComponentProvider.get();
         app.initAndRender(discardMenuComponent, Map.of(
+            "parentOverlay", overlayPane
+        ));
+    }
+
+    @OnEvent("build")
+    public void renderOfferMenu() {
+        tradeOfferFromOriginComponent = tradeOfferFromOriginComponentProvider.get();
+        app.initAndRender(tradeOfferFromOriginComponent, Map.of(
             "parentOverlay", overlayPane
         ));
     }
@@ -440,6 +453,9 @@ public class InGameController extends SimpleController {
         timeDiceComponent.destroy();
         if (discardMenuComponent != null) {
             discardMenuComponent.destroy();
+        }
+        if (tradeOfferFromOriginComponent != null) {
+            tradeOfferFromOriginComponent.destroy();
         }
 
         log.info("InGameController", "Destroyed");
