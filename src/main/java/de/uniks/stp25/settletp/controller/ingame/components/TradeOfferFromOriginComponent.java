@@ -12,15 +12,14 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
+import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -70,6 +69,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
     private Map<Resources, Integer> offerBeforeHover;
     private final Duration tooltipDelay = Duration.seconds(0.5);
     private Tooltip tradeButtonTooltip;
+    private PauseTransition autoDeclineTimer;
+    private final Duration AUTODECLINEDELAY = Duration.seconds(15);
 
     @Inject
     public TradeOfferFromOriginComponent() {
@@ -149,6 +150,13 @@ public class TradeOfferFromOriginComponent extends StackPane {
         reShowOriginButton.setOnMouseExited(event -> onHoverExitShowOriginal());
 
         overlayPane.getChildren().add(this);
+        startAutoDeclineTimer();
+    }
+
+    private void startAutoDeclineTimer() {
+        autoDeclineTimer = new PauseTransition(AUTODECLINEDELAY);
+        autoDeclineTimer.setOnFinished(event -> onDecline());
+        autoDeclineTimer.play();
     }
 
     private void onTrade() {
@@ -264,6 +272,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
 
     @OnDestroy
     public void destroy() {
+        if (autoDeclineTimer != null) {
+            autoDeclineTimer.stop();
+        }
         if (!disposables.isDisposed()) {
             disposables.dispose();
         }
