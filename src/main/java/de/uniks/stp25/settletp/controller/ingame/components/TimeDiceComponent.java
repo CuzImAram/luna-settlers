@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
 import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.services.*;
 import de.uniks.stp25.settletp.services.annotation.*;
@@ -43,8 +42,10 @@ public class TimeDiceComponent extends VBox {
     @Inject
     ActiveGameCache activeGameCache;
 
-    @Param("parent")
-    public StackPane parentBox;
+    @Param("parentPane")
+    public StackPane parentPane;
+    @Param("parentBoxOffer")
+    public HBox parentBox;
 
     private final Random random = new Random();
     // track which nixies have been stopped
@@ -69,7 +70,8 @@ public class TimeDiceComponent extends VBox {
     private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3)
         .add(DICE_ANIMATION_COMPLETE);
     private static final Duration TIME_TURN = Duration.seconds(
-        90); // Total turn time in sec
+        3); // Total turn time in sec
+
     // Countdown timer constants and variables
     private Duration currentTime;
     private Timeline countdownTimeline;
@@ -218,23 +220,12 @@ public class TimeDiceComponent extends VBox {
     }
 
     /**
-     * Handles the "offer" event. If a countdown is running, it pauses it and starts the offer
-     * countdown.
-     */
-    @OnEvent("offer")
-    public void onOffer() {
-        if (countdownTimeline != null && countdownTimeline.getStatus() == Animation.Status.RUNNING) {
-            countdownTimeline.pause();
-            log.info("TimeDiceComponent", "Countdown paused for trade offer.");
-            startOfferCountdown();
-        }
-    }
-
-    /**
      * Starts the countdown for a trade offer. It displays the time remaining until the offer is
      * automatically declined and resumes the main turn timer when finished.
      */
     private void startOfferCountdown() {
+        log.info("TimeDiceComponent", "Countdown Offer started");
+        clockDice.setDisable(true);
         Duration offerDuration = TradeOfferFromOriginComponent.getAutoDeclineDelay();
         final Duration[] currentOfferTime = {offerDuration};
 
@@ -248,8 +239,7 @@ public class TimeDiceComponent extends VBox {
         offerCountdownTimeline.setOnFinished(event -> {
             if (countdownTimeline != null) {
                 updateNixieTimeDisplay(currentTime);
-                countdownTimeline.play();
-                log.info("TimeDiceComponent", "Countdown resumed after trade offer.");
+                log.info("TimeDiceComponent", "Countdown Offer finished");
             }
         });
         offerCountdownTimeline.play();
@@ -262,7 +252,15 @@ public class TimeDiceComponent extends VBox {
      */
     @OnRender
     public void render() {
-        parentBox.getChildren().add(this);
+        if (parentPane != null) {
+            parentPane.getChildren().add(this);
+        }
+
+        // only for HBox offer
+        if (parentBox != null) {
+            parentBox.getChildren().add(this);
+            startOfferCountdown();
+        }
 
         underLine.setVisible(false); // Ensure line is initially invisible
         clockDice.setDisable(true);
@@ -744,20 +742,49 @@ public class TimeDiceComponent extends VBox {
         }
     }
 
-    // Returns the duration in milliseconds for which the dice result is displayed
+    /**
+     * Returns the duration in milliseconds for the initial shuffle interval.
+     *
+     * @return The initial shuffle interval in milliseconds.
+     */
     public static double getDiceResultViewDurationMilli() {
         return DICE_RESULT_VIEW_DURATION.toMillis();
     }
 
-    // Returns the duration in milliseconds for the dice animation to complete
+    /**
+     * Returns the duration in milliseconds for the entire dice animation, including stopping
+     * intervals.
+     *
+     * @return The total animation duration in milliseconds.
+     */
     public static double getDiceAnimationCompleteMilli() {
         return DICE_ANIMATION_COMPLETE.toMillis();
     }
 
+    /**
+     * Returns the total time in milliseconds for the entire game turn, including countdown and
+     * dice result view.
+     *
+     * @return The total time in milliseconds.
+     */
+    public Duration getTimeLeftDuration() {
+        return currentTime;
+    }
+
+    /**
+     * Returns whether the clock dice button was clicked.
+     *
+     * @return true if the button was clicked, false otherwise.
+     */
     public static boolean getClickedButton() {
         return clickedButton;
     }
 
+    /**
+     * Sets the clickedButton flag to indicate whether the clock dice button was clicked.
+     *
+     * @param clickedButton true if the button was clicked, false otherwise.
+     */
     public static void setClickedButton(boolean clickedButton) {
         TimeDiceComponent.clickedButton = clickedButton;
     }

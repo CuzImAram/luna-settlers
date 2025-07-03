@@ -35,7 +35,10 @@ import org.fulib.fx.annotation.param.Param;
 public class TradeOfferFromOriginComponent extends StackPane {
 
     public static final AppLogger log = AppLogger.of(TradeOfferFromOriginComponent.class);
-
+    private static final Duration AUTODECLINEDELAY = Duration.seconds(15);
+    private final List<TradeOfferResourceComponent> resourceComponents = new ArrayList<>();
+    private final CompositeDisposable disposables = new CompositeDisposable();
+    private final Duration tooltipDelay = Duration.seconds(0.5);
     @FXML
     public HBox resourceContainer;
     @FXML
@@ -48,35 +51,44 @@ public class TradeOfferFromOriginComponent extends StackPane {
     public ImageView avatarImage;
     @FXML
     public Label avatarName;
-
-    @Inject
-    App app;
+    @FXML
+    public HBox avatarAndClockBox;
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
     @Inject
     public Provider<TradeOfferResourceComponent> tradeOfferResourceProvider;
-
+    @Inject
+    public Provider<TimeDiceComponent> timeDiceComponentProvider;
+    @Inject
+    App app;
     @Param("parentOverlay")
     StackPane overlayPane;
-
-    private final List<TradeOfferResourceComponent> resourceComponents = new ArrayList<>();
-    private final CompositeDisposable disposables = new CompositeDisposable();
+    @Param("TimeDiceComponent")
+    TimeDiceComponent timeDiceComponentOrigin;
     private double mouseAnchorX;
     private double mouseAnchorY;
     private Map<Resources, Integer> originalOffer;
     private Map<Resources, Integer> offerBeforeHover;
-    private final Duration tooltipDelay = Duration.seconds(0.5);
     private Tooltip tradeButtonTooltip;
     private PauseTransition autoDeclineTimer;
-    private static final Duration AUTODECLINEDELAY = Duration.seconds(15);
+    private TimeDiceComponent timeDiceComponent;
 
     /**
      * Dagger-injected constructor.
      */
     @Inject
     public TradeOfferFromOriginComponent() {
+    }
+
+    /**
+     * Returns the delay before a trade offer is automatically declined.
+     *
+     * @return The auto-decline delay duration.
+     */
+    public static Duration getAutoDeclineDelay() {
+        return AUTODECLINEDELAY;
     }
 
     /**
@@ -150,9 +162,16 @@ public class TradeOfferFromOriginComponent extends StackPane {
         }
 
         for (Resources resource : Resources.values()) {
-            if (resource == Resources.UNKNOWN) continue;
+            if (resource == Resources.UNKNOWN) {
+                continue;
+            }
             addResourceComponent(resource, originalOffer.getOrDefault(resource, 0));
         }
+
+        timeDiceComponent = timeDiceComponentProvider.get();
+        timeDiceComponent.setScaleX(0.7);
+        timeDiceComponent.setScaleY(0.7);
+        app.initAndRender(timeDiceComponent, Map.of("parentBoxOffer", avatarAndClockBox));
 
         updateButtonStates();
 
@@ -170,7 +189,11 @@ public class TradeOfferFromOriginComponent extends StackPane {
      * Starts a timer that automatically declines the trade offer when it finishes.
      */
     private void startAutoDeclineTimer() {
-        autoDeclineTimer = new PauseTransition(AUTODECLINEDELAY);
+        Duration durationLeft =
+            timeDiceComponentOrigin.getTimeLeftDuration().lessThan(AUTODECLINEDELAY)
+                ? timeDiceComponentOrigin.getTimeLeftDuration()
+                : AUTODECLINEDELAY;
+        autoDeclineTimer = new PauseTransition(durationLeft);
         autoDeclineTimer.setOnFinished(event -> onDecline());
         autoDeclineTimer.play();
     }
@@ -227,7 +250,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
     private void onHoverExitShowOriginal() {
         if (offerBeforeHover != null) {
             for (TradeOfferResourceComponent component : resourceComponents) {
-                component.setResourceCount(offerBeforeHover.getOrDefault(component.getResource(), 0));
+                component.setResourceCount(
+                    offerBeforeHover.getOrDefault(component.getResource(), 0));
             }
         }
         updateButtonStates();
@@ -274,9 +298,11 @@ public class TradeOfferFromOriginComponent extends StackPane {
             avatarName.setText(user.name());
             if (user.avatar() != null && !user.avatar().isEmpty()) {
                 try {
-                    avatarImage.setImage(new Image(user.avatar(), true)); // true for background loading
+                    avatarImage.setImage(
+                        new Image(user.avatar(), true)); // true for background loading
                 } catch (Exception e) {
-                    log.error("TradeOfferFromOriginComponent","Failed to load avatar image from URL: " + user.avatar());
+                    log.error("TradeOfferFromOriginComponent",
+                        "Failed to load avatar image from URL: " + user.avatar());
                     // Keep default avatar
                 }
             }
@@ -324,16 +350,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
      */
     private Map<Resources, Integer> getCurrentOffer() {
         return resourceComponents.stream()
-            .collect(Collectors.toMap(TradeOfferResourceComponent::getResource, TradeOfferResourceComponent::getResourceCount));
-    }
-
-    /**
-     * Returns the delay before a trade offer is automatically declined.
-     *
-     * @return The auto-decline delay duration.
-     */
-    public static Duration getAutoDeclineDelay() {
-        return AUTODECLINEDELAY;
+            .collect(Collectors.toMap(TradeOfferResourceComponent::getResource,
+                TradeOfferResourceComponent::getResourceCount));
     }
 
     /**
@@ -350,6 +368,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
         }
         for (TradeOfferResourceComponent comp : resourceComponents) {
             comp.destroy();
+        }
+        if (timeDiceComponent != null) {
+            timeDiceComponent.destroy();
         }
         overlayPane.getChildren().remove(this);
     }

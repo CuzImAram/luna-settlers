@@ -16,7 +16,7 @@
          <children>
             <VBox alignment="CENTER_LEFT">
                <children>
-                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                  <HBox fx:id="avatarAndClockBox" alignment="CENTER_LEFT" spacing="10.0">
                      <children>
                         <ImageView fx:id="avatarImage" fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true">
                            <image>

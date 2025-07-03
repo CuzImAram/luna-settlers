@@ -193,7 +193,7 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderTimeDice() {
         timeDiceComponent = timeDiceComponentProvider.get();
-        app.initAndRender(timeDiceComponent, Map.of("parent", centerPane));
+        app.initAndRender(timeDiceComponent, Map.of("parentPane", centerPane));
     }
 
 
@@ -276,7 +276,8 @@ public class InGameController extends SimpleController {
     public void renderOfferMenu() {
         tradeOfferFromOriginComponent = tradeOfferFromOriginComponentProvider.get();
         app.initAndRender(tradeOfferFromOriginComponent, Map.of(
-            "parentOverlay", overlayPane
+            "parentOverlay", overlayPane,
+            "TimeDiceComponent", timeDiceComponent
         ));
     }
 
