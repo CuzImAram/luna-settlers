@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
 import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.services.*;
 import de.uniks.stp25.settletp.services.annotation.*;
@@ -72,6 +73,7 @@ public class TimeDiceComponent extends VBox {
     // Countdown timer constants and variables
     private Duration currentTime;
     private Timeline countdownTimeline;
+    private Timeline offerCountdownTimeline;
     private boolean isCountdownRunning = false;
     private boolean diceAnimationCompleted = false;
 
@@ -206,6 +208,36 @@ public class TimeDiceComponent extends VBox {
     public void handleBuild() {
         log.info("TimeDiceComponent", "Build event received.");
         initializeTimerAndStartCountdown(true); // It is this client's turn to build
+    }
+
+    @OnEvent("offer")
+    public void onOffer() {
+        if (countdownTimeline != null && countdownTimeline.getStatus() == Animation.Status.RUNNING) {
+            countdownTimeline.pause();
+            log.info("TimeDiceComponent", "Countdown paused for trade offer.");
+            startOfferCountdown();
+        }
+    }
+
+    private void startOfferCountdown() {
+        Duration offerDuration = TradeOfferFromOriginComponent.getAutoDeclineDelay();
+        final Duration[] currentOfferTime = {offerDuration};
+
+        updateNixieTimeDisplay(currentOfferTime[0]);
+
+        offerCountdownTimeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+            currentOfferTime[0] = currentOfferTime[0].subtract(Duration.seconds(1));
+            updateNixieTimeDisplay(currentOfferTime[0]);
+        }));
+        offerCountdownTimeline.setCycleCount((int) offerDuration.toSeconds());
+        offerCountdownTimeline.setOnFinished(event -> {
+            if (countdownTimeline != null) {
+                updateNixieTimeDisplay(currentTime);
+                countdownTimeline.play();
+                log.info("TimeDiceComponent", "Countdown resumed after trade offer.");
+            }
+        });
+        offerCountdownTimeline.play();
     }
 
     /**
@@ -730,6 +762,9 @@ public class TimeDiceComponent extends VBox {
         activeGameService.removeDispatcher(this);
         if (countdownTimeline != null) {
             countdownTimeline.stop();
+        }
+        if (offerCountdownTimeline != null) {
+            offerCountdownTimeline.stop();
         }
         if (diceResultDisplayPause != null) {
             diceResultDisplayPause.stop();

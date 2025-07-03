@@ -70,7 +70,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
     private final Duration tooltipDelay = Duration.seconds(0.5);
     private Tooltip tradeButtonTooltip;
     private PauseTransition autoDeclineTimer;
-    private final Duration AUTODECLINEDELAY = Duration.seconds(15);
+    private static final Duration AUTODECLINEDELAY = Duration.seconds(15);
 
     @Inject
     public TradeOfferFromOriginComponent() {
@@ -268,6 +268,10 @@ public class TradeOfferFromOriginComponent extends StackPane {
     private Map<Resources, Integer> getCurrentOffer() {
         return resourceComponents.stream()
             .collect(Collectors.toMap(TradeOfferResourceComponent::getResource, TradeOfferResourceComponent::getResourceCount));
+    }
+
+    public static Duration getAutoDeclineDelay() {
+        return AUTODECLINEDELAY;
     }
 
     @OnDestroy
