@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
 import static java.util.Collections.*;
-import static java.util.stream.Collectors.*;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
@@ -12,7 +11,6 @@ import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import java.util.*;
 import java.util.Map;
-import java.util.Map.*;
 import javafx.collections.*;
 import javax.inject.*;
 import org.fulib.fx.*;
@@ -636,7 +634,10 @@ public class ActiveGameService {
                 null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Dice rolled successfully: {}", move),
+                move -> {
+                    log.info("AGS", "Dice rolled successfully: {}", move);
+                    ActiveGameCache.rounds++;
+                },
                 throwable -> log.error("AGS", "Error rolling dice: {}", throwable)
             )
         );
@@ -862,7 +863,10 @@ public class ActiveGameService {
                 this.activeGameCache.getGameId(),
                 new RobDto(x, y, z, targetPlayerId)
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Robbed player successfully: {}", move),
+                move -> {
+                    log.info("AGS", "Robbed player successfully: {}", move);
+                    ActiveGameCache.robbersMoved++;
+                },
                 throwable -> log.error("AGS", "Error robbing player: {}", throwable)
             )
         );

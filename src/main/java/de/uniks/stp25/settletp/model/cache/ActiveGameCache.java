@@ -1,42 +1,23 @@
 package de.uniks.stp25.settletp.model.cache;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.textureFor;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Point3D;
-import de.uniks.stp25.settletp.model.ResourceDetail;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import javafx.collections.ObservableMap;
-import javafx.scene.image.Image;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.util.HexGridUtil.*;
+import java.util.*;
+import javafx.beans.property.*;
+import javafx.collections.*;
+import javafx.scene.image.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.controller.*;
 
 @Singleton
 public class ActiveGameCache {
@@ -86,6 +67,13 @@ public class ActiveGameCache {
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
     private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
+
+    // ----------------------------------------Statistics--------------------------------------
+    public static final java.util.Map<Resources, Integer> resourcesReceived = new HashMap<>();
+    public static final java.util.Map<Resources, Integer> resourcesSpent = new HashMap<>();
+    public static final java.util.Map<Integer, Integer> diceValuesRolled = new HashMap<>();
+    public static int robbersMoved;
+    public static int rounds;
 
     // -----------------------------------------------------------------------------------------
     // Board readiness flag – see field declaration below.
@@ -150,7 +138,30 @@ public class ActiveGameCache {
         setupCurrentPlayerUpdater();
         initializeResourceData();
         initializeTradeRatios();
+        initStats();
     }
+
+    private void initStats() {
+        Arrays.stream(values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
+            resourcesSpent.put(r, 0);
+            resourcesReceived.put(r, 0);
+        });
+    }
+
+    private void updateResourceStatistics(Player oldP, Player newP) {
+        resourcesReceived.replaceAll((key, originalValue) -> originalValue + Math.max(
+            newP.resources().getOrDefault(key, 0) - oldP.resources().getOrDefault(key, 0), 0)
+        );
+
+        // drop does not affect spent resources stats
+        if (!moves.isEmpty() && !"roll".equals(moves.getLast().action())
+            && moves.getLast().roll() == 7) {
+            resourcesSpent.replaceAll((key, originalValue) -> originalValue + Math.max(
+                oldP.resources().getOrDefault(key, 0) - newP.resources().getOrDefault(key, 0), 0)
+            );
+        }
+    }
+
 
     /**
      * Initializes the cache by subscribing to player, map, and state updates for the current game.
@@ -301,6 +312,7 @@ public class ActiveGameCache {
                 },
                 updateEvt -> {
                     Player p = updateEvt.data();
+                    updateResourceStatistics(currentPlayer.get(), p);
                     players.removeIf(existing -> existing.userId().equals(p.userId()));
                     players.add(p);
                     updateCurrentPlayer();
@@ -463,6 +475,12 @@ public class ActiveGameCache {
                     this.currentMove.set(addEvt.data());
                     if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty())) {
                         this.moves.add(addEvt.data());
+                    }
+
+                    // add rolled value to stats
+                    if (addEvt.data().action().equals("roll")) {
+                        diceValuesRolled.compute(addEvt.data().roll(),
+                            (k, v) -> v == null ? 1 : v + 1);
                     }
 
                     if (addEvt.data().action().equals("build")
