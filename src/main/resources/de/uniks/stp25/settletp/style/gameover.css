@@ -3,3 +3,43 @@
     -fx-background-position: top left;
     -fx-background-size: cover;
 }
+
+.chart {
+    -fx-background-color: transparent;
+}
+
+.chart-plot-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.default-color0.chart-bar {
+    -fx-bar-fill: #04C9FF;
+}
+
+.chart-title,
+.axis-label,
+.axis .tick-label {
+    -fx-font-family: 'Orbitron';
+    -fx-font-size: 12px;
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(one-pass-box, black, 5, 1, 0, 0);
+}
+
+.axis-bottom {
+    -fx-tick-label-fill: #1E3446;
+}
+
+.axis-bottom .axis-line,
+.axis-bottom .tick-mark {
+    -fx-stroke: rgba(30, 52, 70, 0.6);
+}
+
+.axis-left .axis-line,
+.axis-left .tick-mark {
+    -fx-stroke: transparent;
+}
+
+.axis-left {
+    -fx-tick-label-fill: transparent;
+}
