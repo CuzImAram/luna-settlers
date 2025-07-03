@@ -167,18 +167,33 @@ public class TradeOfferResourceComponent extends VBox {
         // apply inline style with !important
         resourceCountLabel.setStyle("-fx-text-fill: " + color + " !important;");
 
+        updateAddButtonState();
         updateSubtractButtonState();
+    }
+
+    /**
+     * Updates the add button disabled state based on available resources and current offer.
+     */
+    private void updateAddButtonState() {
+        if (resourceCount < 0) {
+            addButton.setDisable(false);
+        } else {
+            // Player is requesting resources, so they can always add more to their request.
+            addButton.setDisable(false);
+        }
     }
 
     /**
      * Updates the subtract button disabled state based on available resources and current offer.
      */
     private void updateSubtractButtonState() {
-        int available = activeGameCache.getCurrentPlayerProperty().get().resources()
-            .getOrDefault(resource, 0);
         if (resourceCount > 0) {
+            // Player is requesting resources, so they can always subtract from their request.
             subtractButton.setDisable(false);
         } else {
+            int available = activeGameCache.getCurrentPlayerProperty().get().resources()
+                .getOrDefault(resource, 0);
+            // Player is offering resources, so they cannot offer more than they have.
             subtractButton.setDisable(Math.abs(resourceCount) >= available);
         }
     }
