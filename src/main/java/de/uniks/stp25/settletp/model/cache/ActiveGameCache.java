@@ -154,8 +154,7 @@ public class ActiveGameCache {
         );
 
         // drop does not affect spent resources stats
-        if (!moves.isEmpty() && !"roll".equals(moves.getLast().action())
-            && moves.getLast().roll() == 7) {
+        if (!moves.isEmpty() && moves.getLast().roll() != 7) {
             resourcesSpent.replaceAll((key, originalValue) -> originalValue + Math.max(
                 oldP.resources().getOrDefault(key, 0) - newP.resources().getOrDefault(key, 0), 0)
             );
