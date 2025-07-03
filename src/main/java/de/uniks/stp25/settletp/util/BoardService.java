@@ -22,6 +22,7 @@ import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -1543,7 +1544,7 @@ public class BoardService {
      *                           the legacy founding action handling.
      */
     public void activateSettlementPreview(java.util.function.Predicate<int[]>
-            placementPredicate,
+        placementPredicate,
         String action) {
         if (settlementPreviewActive) {
             throw new IllegalStateException(
@@ -1889,12 +1890,6 @@ public class BoardService {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
-        }
-
-        if (this.robberService != null) {
-            boardPane.removeEventHandler(MouseEvent.MOUSE_CLICKED,
-                this.robberService::onBoardClick);
-            this.robberService.clean();
         }
 
         // Ensure all dynamically instantiated board elements release their listeners
