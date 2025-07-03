@@ -70,7 +70,7 @@ public class TimeDiceComponent extends VBox {
     private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3)
         .add(DICE_ANIMATION_COMPLETE);
     private static final Duration TIME_TURN = Duration.seconds(
-        3); // Total turn time in sec
+        90); // Total turn time in sec
 
     // Countdown timer constants and variables
     private Duration currentTime;
