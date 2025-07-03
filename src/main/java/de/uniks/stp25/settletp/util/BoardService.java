@@ -13,7 +13,6 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
@@ -24,20 +23,17 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
-
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.IntFunction;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
@@ -88,6 +84,9 @@ public class BoardService {
     @Inject
     public Provider<BuildingComponent> buildingProvider;
 
+    @Inject
+    public RobberService robberService;
+
     // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
     private final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
     private final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
@@ -108,7 +107,6 @@ public class BoardService {
     private ListChangeListener<Building> vertexChangeListener;
     private ListChangeListener<Tile> tileChangeListener;
     private ChangeListener<Boolean> boardReadyListener;
-    private boolean placeRobber;
 
 
     @Inject
@@ -124,8 +122,6 @@ public class BoardService {
     private double mouseX, mouseY;
     private double translateX = 0, translateY = 0;
 
-    private int robberPosX = 0, robberPosY = 0, robberPosZ = 0;
-
     private List<Tile> tiles;
 
     public void renderHarborCorners() {
@@ -137,6 +133,7 @@ public class BoardService {
     public void initialize(Game game, Pane boardPane) {
         this.game = game;
         this.boardPane = boardPane;
+        robberService.init_Robber(boardPane);
         // ----------------------------------------------------------------------
         // Static board canvas (hex tiles + number chips)
         // ----------------------------------------------------------------------
@@ -285,13 +282,8 @@ public class BoardService {
         });
 
         // add event handler for mouse clicks
-        boardPane.addEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
+        boardPane.addEventHandler(MouseEvent.MOUSE_CLICKED, this.robberService::onBoardClick);
 
-        // subscribe to the robbers position and render him
-        activeGameService.addDispatcher(this);
-
-        // manually draw initial robber position
-        this.handleRobEvents();
     }
 
     public void setupBoardRendering() {
@@ -565,7 +557,7 @@ public class BoardService {
                 continue; // roads handled separately
             }
 
-            String key = canonicalVertexKey(b);
+            String key = HexGridUtil.canonicalVertexKey(b);
             placed.put(key, b);
         }
 
@@ -683,61 +675,6 @@ public class BoardService {
                 rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
     }
 
-    /**
-     * Returns the canonical key for a vertex (building) so it matches the representation used in
-     * {@link HexGridUtil.VertexKey}. A single physical vertex can be referenced by six different
-     * API side values (0,2,4,6,8,10).  The board topology list uses only sides 0 and 6 to describe
-     * vertices uniquely.  This helper therefore remaps the incoming coordinate (x,y,z,side) to the
-     * equivalent canonical tuple where {@code side ∈ {0,6}} and the {@code (x,y,z)} cube coordinate
-     * refers to the hex that owns that canonical side.
-     */
-    private static String canonicalVertexKey(Building b) {
-        if (b == null) {
-            return "";
-        }
-
-        int x = b.x();
-        int z = b.z();
-        int y = b.y();
-        int side = b.side();
-
-        // Helper to build key string
-        IntFunction<String> keyWithSide = canonSide ->
-            String.format("%d,%d,%d|%d", x, y, z, canonSide);
-
-        switch (Math.floorMod(side, 12)) {
-            case 0:
-                return keyWithSide.apply(0);
-            case 6:
-                return keyWithSide.apply(6);
-
-            case 2: { // upper-right corner → neighbour (q+1,r-1), side 6
-                int nx = x + 1;
-                int nz = z - 1;
-                int ny = -nx - nz;
-                return String.format("%d,%d,%d|6", nx, ny, nz);
-            }
-            case 4: { // lower-right corner → neighbour (q,r+1), side 0
-                int nz = z + 1;
-                int ny = -x - nz;
-                return String.format("%d,%d,%d|0", x, ny, nz);
-            }
-            case 8: { // lower-left corner → neighbour (q-1,r+1), side 0
-                int nx = x - 1;
-                int nz = z + 1;
-                int ny = -nx - nz;
-                return String.format("%d,%d,%d|0", nx, ny, nz);
-            }
-            case 10: { // upper-left corner → neighbour (q,r-1), side 6
-                int nz = z - 1;
-                int ny = -x - nz;
-                return String.format("%d,%d,%d|6", x, ny, nz);
-            }
-            default:
-                // Fallback – should not occur but keeps behaviour stable if server sends odd side
-                return String.format("%d,%d,%d|%d", x, y, z, side);
-        }
-    }
 
     /* ----------------------------- Tiles -------------------------------------- */
     private void updateTileComponents() {
@@ -842,40 +779,6 @@ public class BoardService {
     }
 
 
-    /**
-     * Handle mouse click events for calculating the clicking of tiles
-     *
-     * @param e MouseEvent
-     */
-    private void onBoardClick(MouseEvent e) {
-
-        // get coordinates from mouse click
-        double localX = e.getX();
-        double localY = e.getY();
-        log.debug("BS", "Click received on position :" + localX + "," + localY);
-
-        // remove centering
-        double boardX = localX - boardPane.getWidth() / 2.0;
-        double boardY = localY - boardPane.getHeight() / 2.0;
-
-        // calc tile from pixel with help of axial coordinates
-        double hexSize = geometryService.hexSizeProperty().get();
-        HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(
-            new javafx.geometry.Point2D(boardX, boardY), hexSize);
-
-        Tile clicked = activeGameCache.getTiles().stream()
-            .filter(t -> t.x() == axial.q() && t.z() == axial.r())
-            .findFirst()
-            .orElse(null);
-
-        if (clicked != null) {
-            log.debug("BS", "Hex hit: (%d,%d,%d)  type=%s number=%d%n",
-                clicked.x(), clicked.y(), clicked.z(), clicked.type(), clicked.numberToken());
-            // place robber if allowed
-            this.updateRobberPos(clicked);
-        }
-    }
-
     public double computeOptimalHexSize() {
         if (activeGameCache.getTiles().isEmpty()) {
             return geometryService.hexSizeProperty().get();
@@ -961,12 +864,13 @@ public class BoardService {
             }
         }));
         activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
+        this.robberService.drawRobber();
     }
 
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
         Point2D center = harbor.getRenderPosition(hexSize,
             new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
-        center = new Point2D(center.getX(), center.getY() - hexSize/4);
+        center = new Point2D(center.getX(), center.getY() - hexSize / 4);
         // Hex corners in screen space
         Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
 
@@ -1007,145 +911,6 @@ public class BoardService {
         shouldRerenderTiles = false;
     }
 
-    /**
-     * handle incoming events from the robber
-     */
-    @OnEvent("rob")
-    private void handleRobEvents() {
-
-        this.placeRobber = true;
-
-        log.debug("BS", "Try to place robber");
-        Point3D rob = activeGameCache.getLastRob();
-
-        if (rob != null) {
-            log.debug("BS", "Robber moved to position: " + rob.x() + " " + rob.y() + " " + rob.z());
-
-            this.robberPosX = rob.x();
-            this.robberPosY = rob.y();
-            this.robberPosZ = rob.z();
-
-            drawRobber();
-        }
-    }
-
-    /**
-     * updates the robber position if the player is currently allowed or forced
-     *
-     * @param tile the position where the player shall be placed
-     */
-    private void updateRobberPos(Tile tile) {
-
-        // only do if a replacement of robber is requested
-        if (this.placeRobber) {
-
-            // get list of possible targets
-            List<Player> players = adjacentOwners(tile);
-
-            if (players == null || players.isEmpty()) {
-                log.info("BS", "Tile for new Robber position had no neighbouring player!");
-                return; // return and keep placeRobber flag to true so user can choose another tile
-            }
-
-            // remove the own player
-            String ownPlayerID = this.activeGameCache.getCurrentPlayerProperty().get().userId();
-            players.removeIf(p -> ownPlayerID.equals(p.userId()));
-
-            if (players.isEmpty()) {
-                log.info("BS",
-                    "Tile for new Robber position had only the user itself as a neighbour!");
-                return; // return and keep placeRobber flag to true so user can choose another tile
-            }
-
-            if (players.size() == 1) {
-                // there is only one other player available, choose them
-                log.info("BS", "Rob the only player " + players.getFirst().userId());
-                activeGameService.robPlayer(this.activeGameCache.getPlayers().getFirst().userId(),
-                    this.robberPosX, this.robberPosY, this.robberPosZ);
-                this.placeRobber = false;
-            } else {
-                // there are multiple players to choose from
-
-                // currently choose the last one :)
-                // TODO: make popup for choosing target
-                log.info("BS", "There are multiple players to rob from: " + players);
-                activeGameService.robPlayer(this.activeGameCache.getPlayers().getLast().userId(),
-                    this.robberPosX, this.robberPosY, this.robberPosZ);
-
-                this.placeRobber = false;
-            }
-        }
-    }
-
-    /**
-     * redraw the position of the robber this function will completely re-render the map
-     */
-    private void drawRobber() {
-        GraphicsContext gc = boardCanvas.getGraphicsContext2D();
-
-        // clear the canvas
-        gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
-
-        // redraw everything
-        // normally shouldRenderTiles is disabled for performance optimisations
-        boolean previousRedraw = this.shouldRerenderTiles;
-        this.shouldRerenderTiles = true;
-        this.updateAllPositions();
-        this.shouldRerenderTiles = previousRedraw;
-
-        // get center of tile
-        double hexSize = geometryService.hexSizeProperty().get();
-        Point2D pos = HexGridUtil.axialToPixel(new HexGridUtil.Axial(robberPosX, robberPosZ),
-            hexSize);
-
-        // center on screen
-        double centerX = pos.getX() + boardPane.getWidth() / 2.0;
-        double centerY = pos.getY() + boardPane.getHeight() / 2.0;
-
-        // debug drawing replace with robber
-        gc.setFill(Color.RED);
-        gc.fillOval(centerX - 4, centerY - 4, 8, 8);
-    }
-
-    public List<Player> adjacentOwners(Tile tile) {
-
-        int q = tile.x();
-        int r = tile.z();
-        // get all vertices
-        List<HexGridUtil.VertexKey> vertices =
-            HexGridUtil.enumerateAdjacentVertices(q, r);
-
-        // optimize comparison
-        Set<String> vertexKeyStrings = vertices.stream()
-            .map(v -> v.x() + "," + v.y() + "," + v.z() + "|" + v.side())
-            .collect(Collectors.toSet());
-
-        Set<String> ownerIds = new HashSet<>();
-
-        for (Building b : activeGameCache.getBuildings()) {
-            if (b.type() != BuildingEnum.SETTLEMENT &&
-                b.type() != BuildingEnum.CITY) {
-                continue;
-            }
-
-            // check canonical key of building vertex
-            String buildingVertexKey = canonicalVertexKey(b);
-
-            if (vertexKeyStrings.contains(buildingVertexKey)) {
-                ownerIds.add(b.owner()); // add owner to list
-            }
-        }
-
-        if (ownerIds.isEmpty()) {
-            return null; // there was no settlement or city
-        }
-
-        // make list of players
-
-        return activeGameCache.getPlayers().stream()
-            .filter(p -> ownerIds.contains(p.userId()))
-            .collect(Collectors.toList());
-    }
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexGridUtil.axialToPixel(
@@ -1779,7 +1544,7 @@ public class BoardService {
      *                           the legacy founding action handling.
      */
     public void activateSettlementPreview(java.util.function.Predicate<int[]>
-            placementPredicate,
+        placementPredicate,
         String action) {
         if (settlementPreviewActive) {
             throw new IllegalStateException(
