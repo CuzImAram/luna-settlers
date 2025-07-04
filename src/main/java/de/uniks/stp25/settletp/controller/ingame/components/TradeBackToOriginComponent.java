@@ -11,7 +11,9 @@ import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -94,11 +96,29 @@ public class TradeBackToOriginComponent extends StackPane {
 
     @OnRender
     public void render() {
-        // show this trade pane centered
         log.debug("TBTOC", "Rendering...");
-        ingamePane.getChildren().add(this);
+        // Insert this component just below the nixieClock VBox in the centerPane
+        StackPane centerPane = (StackPane) ingamePane.lookup("#centerPane");
+        if (centerPane != null) {
+            Node nixieClock = centerPane.lookup("#nixieClock");
+            if (nixieClock != null) {
+                log.debug("TBTOC", "Found nixie clock...");
+                // compute bounds
+                nixieClock.applyCss();
+                double offset = nixieClock.getLayoutBounds().getHeight() + 10;
+                centerPane.getChildren().add(this);
+                StackPane.setAlignment(this, Pos.TOP_RIGHT);
+                StackPane.setMargin(this, new Insets(offset, 10, 0, 0));
+            } else {
+                centerPane.getChildren().add(this);
+                StackPane.setAlignment(this, Pos.CENTER);
+            }
+        } else {
+            log.debug("TBTOC", "Found nothing, adding to ingamePane...");
+            ingamePane.getChildren().add(this);
+            StackPane.setAlignment(this, Pos.CENTER);
+        }
         this.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        StackPane.setAlignment(this, Pos.CENTER);
     }
 
 
