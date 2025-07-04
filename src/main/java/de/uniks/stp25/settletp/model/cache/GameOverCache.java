@@ -1,8 +1,9 @@
-package de.uniks.stp25.settletp.services.rest;
+package de.uniks.stp25.settletp.model.cache;
 
 import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -20,15 +21,9 @@ public class GameOverCache {
     private static final AppLogger logger = AppLogger.of(GameOverCache.class);
 
     @Inject
-    WebSocketBus webSocketBus;
-    @Inject
     PioneersService pioneersService;
     @Inject
-    UserService userService;
-    @Inject
     Subscriber subscriber;
-    @Inject
-    ActiveGameCache activeGameCache;
 
     private String gameId = null;
     private ObjectProperty<State> state;

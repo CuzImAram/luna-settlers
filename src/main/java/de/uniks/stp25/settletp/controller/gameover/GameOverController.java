@@ -7,7 +7,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
@@ -37,9 +37,10 @@ public class GameOverController extends SimpleController {
     @FXML
     private Button leaveGameButton;
     @FXML
+    private Button showStatisticsButton;
+    @FXML
     private StackPane switchButtonPane;
 
-    public Button showStatistcsButton = new Button();
     PlayerListComponent playerListComponent = new PlayerListComponent();
 
     @Inject
@@ -74,6 +75,11 @@ public class GameOverController extends SimpleController {
     }
 
     @OnRender
+    public void render() {
+
+    }
+
+    @OnRender
     public void renderGameLabel() {
         if (gameOverCache.getState().get().winner().equals(tokenProvider.getCurrentUser()._id())) {
             gameLabel.setText("You won the game!");
@@ -88,25 +94,6 @@ public class GameOverController extends SimpleController {
 
         overlayPane.getChildren().add(playerListComponent);
         app.initAndRender(playerListComponent);
-    }
-
-    @OnRender(1)
-    public void renderSwitchButtonPane(){
-        showStatistcsButton.setText("Show statistics");
-        showStatistcsButton.setMinWidth(250);
-        showStatistcsButton.getStyleClass().add("auth-button");
-        leaveGameButton.setMinWidth(250);
-
-        showStatistcsButton.setOnAction(event -> {
-            showStatistcsButton.setManaged(false);
-            showStatistcsButton.setVisible(false);
-
-            playerListComponent.setVisible(false);
-            playerListComponent.setManaged(false);
-        });
-
-        switchButtonPane.getChildren().clear();
-        switchButtonPane.getChildren().add(showStatistcsButton);
     }
 
     @FXML

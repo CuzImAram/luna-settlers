@@ -2,7 +2,7 @@ package de.uniks.stp25.settletp.controller.gameover.components;
 
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import javafx.application.Platform;
