@@ -847,14 +847,14 @@ public class ActiveGameService {
      * @param partner The ID of the partner player whose offer is being accepted. the amounts.
      */
     public void acceptOfferAsOrigin(
-        String partner
+        Player partner
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "accept",
                 null,
-                partner
+                partner.userId()
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Offer accepted successfully as Origin: {}", move),
                 throwable -> log.error("AGS", "Error accepting offer: {}", throwable)

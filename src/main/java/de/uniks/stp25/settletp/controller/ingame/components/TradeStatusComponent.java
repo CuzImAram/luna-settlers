@@ -15,6 +15,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -23,7 +24,7 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
 @Component(view = "TradeStatusComponent.fxml")
-public class TradeStatusComponent extends HBox {
+public class TradeStatusComponent extends StackPane {
 
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(TradeOfferComponent.class);
@@ -35,6 +36,8 @@ public class TradeStatusComponent extends HBox {
     public Label playerNameLabel;
     @FXML
     public ImageView counterOffer;
+    @FXML
+    public HBox playerBox;
 
     /* __________ Injects __________ */
     @Inject
@@ -94,6 +97,7 @@ public class TradeStatusComponent extends HBox {
         if (user == null) {
             return; // nothing to render yet
         }
+        log.debug("TSC", "Rendering...");
         playerNameLabel.setText(user.name() != null ? user.name() : "");
         playerImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 32, 32));
     }

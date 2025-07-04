@@ -68,3 +68,13 @@
 .default-button:hover {
     -fx-border-color: rgba(255, 255, 255, 0.9);
 }
+
+.player-box {
+    -fx-border-width: 0;
+    -fx-border-radius: 5px;
+    -fx-border-color: rgba(255, 255, 255, 0.5);
+}
+
+.player-box:hover {
+    -fx-border-width: 2;
+}

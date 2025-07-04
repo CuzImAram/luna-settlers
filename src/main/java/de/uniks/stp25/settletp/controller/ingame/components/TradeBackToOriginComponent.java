@@ -10,6 +10,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -19,6 +20,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.beans.binding.Bindings;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import java.util.Comparator;
@@ -72,7 +74,8 @@ public class TradeBackToOriginComponent extends StackPane {
     StackPane ingamePane;
 
     /* __________ Vars __________ */
-    ObservableList<Player> players = FXCollections.observableArrayList();
+    private ObservableList<Player> players = FXCollections.observableArrayList();
+    private Player selectedPartner;
 
     /* __________ Constructor __________ */
 
@@ -92,6 +95,8 @@ public class TradeBackToOriginComponent extends StackPane {
     public void init() {
         players = activeGameCache.getPlayers();
         activeGameService.addDispatcher(this);
+        revokeTradeButton.setOnAction(this::handleRevokeTradeButton);
+        acceptTradeButton.setOnAction(this::handleAcceptTradeButton);
     }
 
     @OnRender
@@ -175,5 +180,20 @@ public class TradeBackToOriginComponent extends StackPane {
                 return name != null ? name : "";
             })
         );
+        // Adjust ListView height to fit all items and disable scrolling
+        tradeStatusList.setFixedCellSize(42);
+        tradeStatusList.prefHeightProperty().bind(
+            Bindings.size(tradeStatusList.getItems())
+                .multiply(tradeStatusList.getFixedCellSize())
+                .add(2)
+        );
+    }
+
+    private void handleRevokeTradeButton(ActionEvent event) {
+        activeGameService.declineTrade();
+    }
+
+    private void handleAcceptTradeButton(ActionEvent event) {
+        activeGameService.acceptOfferAsOrigin(selectedPartner);
     }
 }
