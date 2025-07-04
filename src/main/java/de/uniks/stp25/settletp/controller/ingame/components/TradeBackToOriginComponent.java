@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
@@ -95,6 +96,10 @@ public class TradeBackToOriginComponent extends StackPane {
     public void init() {
         players = activeGameCache.getPlayers();
         activeGameService.addDispatcher(this);
+    }
+
+    @OnRender
+    public void prepareButtons() {
         revokeTradeButton.setOnAction(this::handleRevokeTradeButton);
         acceptTradeButton.setOnAction(this::handleAcceptTradeButton);
     }
@@ -137,6 +142,9 @@ public class TradeBackToOriginComponent extends StackPane {
         // Remove this component from the ingame stack
         if (ingamePane != null) {
             ingamePane.getChildren().remove(this);
+            // Clean up button handlers
+            revokeTradeButton.setOnAction(null);
+            acceptTradeButton.setOnAction(null);
         }
     }
 
@@ -160,19 +168,48 @@ public class TradeBackToOriginComponent extends StackPane {
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
-                    log.warn("TBTOC", "User for player {} is null, skipping render.",
-                        player.userId());
-                    // fill with placeholder User until actual user is loaded
                     user = new User(player.userId(), "", "online", "", "", null);
                 }
                 TradeStatusComponent tradeStatusComponent = tradeStatusComponentProvider.get();
-                return app.initAndRender(
+                Node node = app.initAndRender(
                     tradeStatusComponent,
                     Map.of(
                         "player", player,
                         "user", user
                     )
                 );
+                // Update selectedPartner when this entry is clicked
+                tradeStatusComponent.playerBox.setOnMouseClicked(event -> {
+                    // clear previous selection styles
+                    tradeStatusList.lookupAll(".player-box-selected").forEach(n -> {
+                        var styles = n.getStyleClass();
+                        styles.remove("player-box-selected");
+                        if (!styles.contains("player-box")) {
+                            styles.add("player-box");
+                        }
+                    });
+                    // update selected partner
+                    selectedPartner = player;
+                    // swap style class on this box
+                    var styles = tradeStatusComponent.playerBox.getStyleClass();
+                    styles.remove("player-box");
+                    if (!styles.contains("player-box-selected")) {
+                        styles.add("player-box-selected");
+                    }
+                    // Update resource count labels based on selected player's previous trade offer
+                    var offer = player.previousTradeOffer();
+                    updateResourceCountLabel(resourceCountFood,
+                        offer.getOrDefault(Resources.GRAIN, 0));
+                    updateResourceCountLabel(resourceCountBiofiber,
+                        offer.getOrDefault(Resources.WOOL, 0));
+                    updateResourceCountLabel(resourceCountCarbonfiber,
+                        offer.getOrDefault(Resources.LUMBER, 0));
+                    updateResourceCountLabel(resourceCountAlloys,
+                        offer.getOrDefault(Resources.BRICK, 0));
+                    updateResourceCountLabel(resourceCountHelium,
+                        offer.getOrDefault(Resources.ORE, 0));
+                });
+                return node;
             },
             Comparator.comparing(player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
@@ -191,9 +228,31 @@ public class TradeBackToOriginComponent extends StackPane {
 
     private void handleRevokeTradeButton(ActionEvent event) {
         activeGameService.declineTrade();
+        this.destroy();
     }
 
     private void handleAcceptTradeButton(ActionEvent event) {
+        log.debug("TBTOC", "Accepted trade with partner: {}", selectedPartner);
         activeGameService.acceptOfferAsOrigin(selectedPartner);
+        this.destroy();
+    }
+
+    /**
+     * Updates a resource count label's text and inline color based on the given count.
+     */
+    private void updateResourceCountLabel(Label label, int count) {
+        // show absolute value
+        label.setText(String.valueOf(Math.abs(count)));
+        // choose inline color
+        String color;
+        if (count > 0) {
+            color = "rgba(0, 255, 30, 1)"; // green
+        } else if (count < 0) {
+            color = "rgba(202, 16, 16, 1)"; // red
+        } else {
+            color = "white";
+        }
+        // apply inline style
+        label.setStyle("-fx-text-fill: " + color + " !important;");
     }
 }

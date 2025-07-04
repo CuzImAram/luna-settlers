@@ -10,9 +10,9 @@
 
 <fx:root stylesheets="@../../../style/inGame.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.TradeStatusComponent">
    <children>
-      <HBox fx:id="playerBox" spacing="5.0">
+      <HBox spacing="5.0">
           <children>
-              <HBox alignment="CENTER" styleClass="player-box">
+              <HBox fx:id="playerBox" alignment="CENTER" styleClass="player-box">
                   <children>
                       <ImageView fx:id="playerImage" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true" />
                       <Label fx:id="playerNameLabel" text="player">
