@@ -154,11 +154,19 @@ public class PlayerComponent extends StackPane {
     public void highlightLongestRoad(boolean highlight) {
         System.out.println("!!!!!");
         if (highlight) {
-            longestRoadCountLabel.setText("longest road");
-            longestRoadImageView.setStyle(
-                "-fx-border-color: gold; -fx-border-width: 10; -fx-border-radius: 5;");
+            longestRoadCountLabel.setStyle("-fx-text-fill: gold;");
+
         } else {
-            longestRoadImageView.setStyle("");
+            longestRoadCountLabel.setStyle("");
+        }
+    }
+
+    public void highlightVictoryPoints(boolean highlight) {
+        if (highlight) {
+            victoryPointCountLabel.setStyle("-fx-text-fill: gold;");
+        }
+        else {
+            victoryPointCountLabel.setStyle("");
         }
     }
 
