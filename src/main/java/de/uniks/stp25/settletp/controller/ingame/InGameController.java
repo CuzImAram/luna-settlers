@@ -1,10 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
-import de.uniks.stp25.settletp.model.GameSettings;
-import de.uniks.stp25.settletp.services.GenericValueCache;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
-import de.uniks.stp25.settletp.util.*;
 import de.uniks.stp25.settletp.model.cache.GameOverCache;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
