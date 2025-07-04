@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import org.fulib.fx.FulibFxApp;
@@ -30,17 +31,19 @@ public class GameOverCache {
     ActiveGameCache activeGameCache;
 
     private String gameId = null;
-    private ObjectProperty<State> state =  null;
+    private ObjectProperty<State> state;
     private final ObjectProperty<Move> move = null;
 
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
 
     @Inject
-    public GameOverCache() {}
+    public GameOverCache() {
+    }
 
     public void setGameId(String gameId) {
         clean();
+        this.state = new SimpleObjectProperty<>(new State("0", null, null, null, "winnerID"));
         this.gameId = gameId;
         init();
     }
@@ -55,22 +58,23 @@ public class GameOverCache {
                             logger.info("GOC", "Init player in game over cache");
                         })
         );
-        subscriber.subscribe(
+        this.subscriber.subscribe(
                 this.pioneersService.getState(this.gameId)
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
                                 state -> {
-                                    logger.info("AGC", "Init state in active game cache: {}", state);
+                                    logger.info("GOC", "Init state in game over cache: {}", state);
                                     this.state.set(state);
 
                                 },
                                 throwable -> logger.error(
-                                        "AGC",
+                                        "GOC",
                                         "Error fetching state for game {}" + this.gameId,
                                         throwable
                                 )
                         )
         );
+
     }
 
     public ObservableList<Building> getBuildings() {

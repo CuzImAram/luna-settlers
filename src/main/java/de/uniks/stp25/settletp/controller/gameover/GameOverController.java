@@ -4,10 +4,12 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.layout.StackPane;
@@ -56,12 +58,17 @@ public class GameOverController extends SimpleController {
     @Param("game")
     public Game game;
 
+    ChangeListener<State> currentStateListener  = (observable, oldValue, newValue) -> {
+        renderGameLabel();
+    };
+
     @Inject
     public GameOverController() {
     }
 
     @OnInit
     public void init() {
+        gameOverCache.getState().addListener(currentStateListener);
         app.stage().setMaximized(true);
         app.stage().setFullScreen(true);
     }
@@ -121,6 +128,7 @@ public class GameOverController extends SimpleController {
 
     @OnDestroy
     public void destroy(){
+        gameOverCache.getState().removeListener(currentStateListener);
         gameOverCache.clean();
         dispose();
 
