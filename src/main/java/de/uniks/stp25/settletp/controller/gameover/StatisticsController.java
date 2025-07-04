@@ -52,13 +52,13 @@ public class StatisticsController extends SimpleController {
         robberStatisticsBox.getChildren()
             .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image", new Image(
                     Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
-                        "/de/uniks/stp25/settletp/assets/icons/logo_luna_lindworms.png"))),
+                        "/de/uniks/stp25/settletp/assets/map/robber/robber.png"))),
                 "count",
                 ActiveGameCache.robbersMoved)));
         roundsStatisticsBox.getChildren()
             .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image", new Image(
                     Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
-                        "/de/uniks/stp25/settletp/assets/trade/player.png"))), "count",
+                        "/de/uniks/stp25/settletp/assets/general/rounds.png"))), "count",
                 ActiveGameCache.rounds)));
 
         this.backButton.setOnAction(this::handleBackButton);

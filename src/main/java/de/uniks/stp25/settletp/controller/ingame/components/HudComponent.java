@@ -238,13 +238,9 @@ public class HudComponent extends HBox {
      * @param event The action event from the sound toggle button.
      */
     private void handleSoundButton(ActionEvent event) {
-        app.show("/login/mainLobby/gameLobby/inGame/gameOver/statistics");
-        /*
         boolean muted = toggleSoundButton.isSelected();
         tokenProvider.setMuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
-
-         */
     }
 
     // _____ Resource and Building Display Logic _____
