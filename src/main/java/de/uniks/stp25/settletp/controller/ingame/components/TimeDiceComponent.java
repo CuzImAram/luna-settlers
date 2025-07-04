@@ -41,6 +41,8 @@ public class TimeDiceComponent extends VBox {
     ActiveGameService activeGameService;
     @Inject
     ActiveGameCache activeGameCache;
+    @Inject
+    public EventDispatcher eventDispatcher;
 
     @Param("parentPane")
     public StackPane parentPane;
@@ -70,7 +72,8 @@ public class TimeDiceComponent extends VBox {
     private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3)
         .add(DICE_ANIMATION_COMPLETE);
     private static final Duration TIME_TURN = Duration.seconds(
-        90); // Total turn time in sec
+        3); // Total turn time in sec
+    private static final Duration COMPLETE_TIME = TIME_TURN.add(DICE_RESULT_VIEW_DURATION);
 
     // Countdown timer constants and variables
     private Duration currentTime;
@@ -471,6 +474,7 @@ public class TimeDiceComponent extends VBox {
      */
     private void startAnimation() {
         log.info("TimeDiceComponent: Dice Animation", "StartAnimation requested");
+        startEvent();
         Arrays.fill(stopped, false);
         log.info("TimeDiceComponent: Dice Animation", "Starting.");
         clockDice.setDisable(true); // Disable button during animation AND dice result view
@@ -489,6 +493,21 @@ public class TimeDiceComponent extends VBox {
 
         PauseTransition pause = getPauseTransition();
         pause.play();
+    }
+
+    private void startEvent() {
+        PauseTransition pause = new PauseTransition(COMPLETE_TIME);
+        pause.setOnFinished(evt -> {
+            log.info("TimeDiceComponent", "Event Pause finished. Starting event time-up.");
+            EventUtil eventUtil = new EventUtil("time-up");
+            eventDispatcher.emit(eventUtil.getEvent());
+        });
+        PauseTransition pause2 = new PauseTransition(DICE_ANIMATION_COMPLETE);
+        pause2.setOnFinished(evt -> {
+            log.info("TimeDiceComponent", "Dice Animation completely  finished. Starting event dice-animation-complete.");
+            EventUtil eventUtil = new EventUtil("dice-animation-complete");
+            eventDispatcher.emit(eventUtil.getEvent());
+        });
     }
 
     /**
