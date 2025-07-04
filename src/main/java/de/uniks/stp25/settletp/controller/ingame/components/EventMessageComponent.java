@@ -1,9 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.services.ActiveGameService;
@@ -84,20 +81,27 @@ public class EventMessageComponent extends VBox {
             }
             case "drop" -> {
                 System.out.println("Drop was called.");
-                StringBuilder playersDrop = new StringBuilder();
-
-                ObservableList<Player> players = activeGameCache.getPlayers();
-                for (Player player : players) {
-                    int discard = activeGameCache.getSizeRessources(player);
-                    playersDrop.append(activeGameCache.getUsers().get(player.userId()));
-                }
-
-                eventLabel.setText("The following players need to discard half of their cards:\n"
-                + playersDrop.toString());
+                eventLabel.setText("drop");
+//                StringBuilder playersDrop = new StringBuilder();
+//
+//                ObservableList<Player> players = activeGameCache.getPlayers();
+//                for (Player player : players) {
+//                    int discard = activeGameCache.getSizeRessources(player);
+//                    playersDrop.append(activeGameCache.getUsers().get(player.userId()));
+//                }
+//
+//                eventLabel.setText("The following players need to discard half of their cards:\n"
+//                + playersDrop.toString());
             }
             case "rob" -> {
+                ObservableList<Tile> tiles = activeGameCache.getTiles();
+
+                for (Tile tile : tiles) {
+                    //TODO: tile-type
+                }
+
                 System.out.println("Rob was called.");
-                eventLabel.setText("rob");
+                eventLabel.setText("The robber was placed on " + activeGameCache.getLastRob());
             }
             case "offer" -> {
                 System.out.println("Offer was called.");
