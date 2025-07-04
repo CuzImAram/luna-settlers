@@ -1,9 +1,9 @@
 package de.uniks.stp25.settletp.controller.gameover.components;
 
 import javafx.fxml.*;
-import javafx.scene.control.*;
 import javafx.scene.image.*;
 import javafx.scene.layout.*;
+import javafx.scene.text.*;
 import javax.inject.*;
 import org.fulib.fx.annotation.controller.*;
 import org.fulib.fx.annotation.event.*;
@@ -15,7 +15,7 @@ public class StatisticsCountComponent extends VBox {
     @FXML
     public ImageView imageView;
     @FXML
-    public Label countLabel;
+    public Text countLabel;
 
     @Param("image")
     Image image;

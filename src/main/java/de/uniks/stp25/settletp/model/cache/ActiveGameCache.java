@@ -146,6 +146,9 @@ public class ActiveGameCache {
             resourcesSpent.put(r, 0);
             resourcesReceived.put(r, 0);
         });
+        for (int i = 2; i <= 12; i++) {
+            diceValuesRolled.put(i, 0);
+        }
     }
 
     private void updateResourceStatistics(Player oldP, Player newP) {

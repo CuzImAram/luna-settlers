@@ -150,6 +150,7 @@
     src: url("../assets/fonts/Orbitron-VariableFont_wght.ttf");
 }
 
+.text,
 .label {
     -fx-font-family: 'Orbitron';
     -fx-text-fill: white;

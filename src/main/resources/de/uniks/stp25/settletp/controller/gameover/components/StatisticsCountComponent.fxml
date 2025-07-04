@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.*?>
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
 <fx:root type="VBox" alignment="TOP_CENTER" stylesheets="@../../../style/general.css"
     fx:controller="de.uniks.stp25.settletp.controller.gameover.components.StatisticsCountComponent"
     xmlns:fx="http://javafx.com/fxml/1">
     <ImageView fx:id="imageView" fitHeight="80.0" fitWidth="80.0" pickOnBounds="true"
         preserveRatio="true"/>
-    <Label fx:id="countLabel" text="Label"/>
+    <Text strokeType="OUTSIDE" strokeWidth="0.0"
+        style="-fx-font-size: 20; -fx-stroke: black; -fx-stroke-width: 2;" fx:id="countLabel"/>
 </fx:root>
