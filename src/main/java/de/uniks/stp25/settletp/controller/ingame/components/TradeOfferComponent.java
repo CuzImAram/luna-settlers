@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -60,6 +61,8 @@ public class TradeOfferComponent extends AnchorPane {
     public ActiveGameService activeGameService;
     @Inject
     public Provider<TradeOfferResourceComponent> tradeOfferResourceComponentProvider;
+    @Inject
+    public Provider<TradeBackToOriginComponent> tradeBackToOriginComponentProvider;
     @Inject
     public Provider<ConfirmComponent> confirmComponentProvider;
 
@@ -129,7 +132,7 @@ public class TradeOfferComponent extends AnchorPane {
         updateBankButtonState();
         // perform bank trade on click
         tradeBankButton.setOnAction(this::handleTradeBankButton);
-
+        tradePlayersButton.setOnAction(this::handleTradePlayersButton);
         // Add listener for resource changes
         activeGameCache.getCurrentPlayerProperty()
             .addListener((obs, oldVal, newVal) -> updateBankButtonState());
@@ -249,6 +252,40 @@ public class TradeOfferComponent extends AnchorPane {
             app.initAndRender(confirmComponentProvider.get(), params);
         };
         activeGameService.bankTrade(map, success, failure);
+    }
+
+    /**
+     * Handles the trade player button click: sends the resource map to the AGS to start a trade.
+     *
+     * @param event The action event.
+     */
+    private void handleTradePlayersButton(ActionEvent event) {
+        Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
+            .collect(Collectors.toMap(
+                TradeOfferResourceComponent::getResource,
+                TradeOfferResourceComponent::getResourceCount
+            ));
+
+        Runnable success = () -> {
+            Platform.runLater(this::destroy);
+            Map<String, Object> params = Map.of(
+                "ingamePane", ingamePane
+            );
+            app.initAndRender(tradeBackToOriginComponentProvider.get(), params);
+        };
+        Runnable failure = () -> {
+            Map<String, Object> params = Map.of(
+                "parent", ingamePane,
+                "message", "Not a valid player trade.",
+                "confirmText", "Adjust",
+                "cancelText", "Cancel",
+                "onConfirm", (Runnable) () -> {
+                },
+                "onCancel", (Runnable) this::destroy
+            );
+            app.initAndRender(confirmComponentProvider.get(), params);
+        };
+        activeGameService.startTrade(map, success, failure);
     }
 
     /**
