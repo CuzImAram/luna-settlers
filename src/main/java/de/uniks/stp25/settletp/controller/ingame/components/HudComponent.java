@@ -126,6 +126,8 @@ public class HudComponent extends HBox {
     @FXML
     public Label structureStarbaseLabel;
     @FXML
+    public Button tradeButton;
+    @FXML
     public Button burgerMenuButton;
     @FXML
     public HBox structureOutpostHbox;
@@ -147,6 +149,8 @@ public class HudComponent extends HBox {
     // _______ Injects _____________
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
+    @Inject
+    public Provider<TradeOfferComponent> tradeOfferComponentProvider;
     @Inject
     public Provider<ChatComponent> chatComponentProvider;
     @Inject
@@ -230,6 +234,18 @@ public class HudComponent extends HBox {
             "button", burgerMenuButton
         ));
         burgerMenuComponent.prepare(true);
+    }
+
+    /**
+     * Renders the trade menu. Initializes the trade menu in the HUD.
+     */
+    @OnRender(1)
+    public void renderTradeOfferComponent() {
+        TradeOfferComponent tradeOfferComponent = tradeOfferComponentProvider.get();
+        app.initAndRender(tradeOfferComponent, Map.of(
+            "ingamePane", parentStackPane,
+            "tradeButton", tradeButton
+        ));
     }
 
     /**
@@ -781,7 +797,7 @@ public class HudComponent extends HBox {
             chatPopup.show(app.stage(), x, y);
         });
 
-        // add key interupt for key 'c'
+        // add key interrupt for key 'c'
         keyPressHandler = e -> {
             if (e.getCode() == KeyCode.C) {
                 e.consume();
@@ -1206,7 +1222,8 @@ public class HudComponent extends HBox {
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getOutpostResourcesCache(),
                 BuildingEnum.SETTLEMENT)) {
-                inGameController.boardService.activateSettlementPreview(settlementPredicate, "build");
+                inGameController.boardService.activateSettlementPreview(settlementPredicate,
+                    "build");
             }
         } else if (selectedStructureImage == structureStarbaseImage) {
             if (hasEnoughResourcesAndBuildings(activeGameCache.getStarbaseResourcesCache(),
@@ -1330,11 +1347,13 @@ public class HudComponent extends HBox {
         isClickable = false;
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
+        tradeButton.setDisable(true);
     }
 
     @OnEvent("build")
     public void handleBuild() {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
+        tradeButton.setDisable(false);
     }
 }

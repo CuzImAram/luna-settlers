@@ -1,8 +1,17 @@
 package de.uniks.stp25.settletp.util;
 
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 import javafx.geometry.Point2D;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,6 +28,7 @@ public class HexGridUtil {
     public static final AppLogger log = AppLogger.of(HexGridUtil.class);
 
     public static final double BORDER_WIDTH_PX = 4.0;
+
 
     /**
      * Represents a pair (q, r) of axial coordinates.
@@ -217,6 +227,102 @@ public class HexGridUtil {
             corners[i] = new Point2D(x, y);
         }
         return corners;
+    }
+
+    public static List<Player> adjacentOwners(Tile tile, ActiveGameCache activeGameCache) {
+
+        int q = tile.x();
+        int r = tile.z();
+        // get all vertices
+        List<HexGridUtil.VertexKey> vertices =
+            HexGridUtil.enumerateAdjacentVertices(q, r);
+
+        // optimize comparison
+        Set<String> vertexKeyStrings = vertices.stream()
+            .map(v -> v.x() + "," + v.y() + "," + v.z() + "|" + v.side())
+            .collect(Collectors.toSet());
+
+        Set<String> ownerIds = new HashSet<>();
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.SETTLEMENT &&
+                b.type() != BuildingEnum.CITY) {
+                continue;
+            }
+
+            // check canonical key of building vertex
+            String buildingVertexKey = canonicalVertexKey(b);
+
+            if (vertexKeyStrings.contains(buildingVertexKey)) {
+                ownerIds.add(b.owner()); // add owner to list
+            }
+        }
+
+        if (ownerIds.isEmpty()) {
+            return null; // there was no settlement or city
+        }
+
+        // make list of players
+
+        return activeGameCache.getPlayers().stream()
+            .filter(p -> ownerIds.contains(p.userId()))
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns the canonical key for a vertex (building) so it matches the representation used in
+     * {@link HexGridUtil.VertexKey}. A single physical vertex can be referenced by six different
+     * API side values (0,2,4,6,8,10).  The board topology list uses only sides 0 and 6 to describe
+     * vertices uniquely.  This helper therefore remaps the incoming coordinate (x,y,z,side) to the
+     * equivalent canonical tuple where {@code side ∈ {0,6}} and the {@code (x,y,z)} cube coordinate
+     * refers to the hex that owns that canonical side.
+     */
+    public static String canonicalVertexKey(Building b) {
+        if (b == null) {
+            return "";
+        }
+
+        int x = b.x();
+        int z = b.z();
+        int y = b.y();
+        int side = b.side();
+
+        // Helper to build key string
+        IntFunction<String> keyWithSide = canonSide ->
+            String.format("%d,%d,%d|%d", x, y, z, canonSide);
+
+        switch (Math.floorMod(side, 12)) {
+            case 0:
+                return keyWithSide.apply(0);
+            case 6:
+                return keyWithSide.apply(6);
+
+            case 2: { // upper-right corner → neighbour (q+1,r-1), side 6
+                int nx = x + 1;
+                int nz = z - 1;
+                int ny = -nx - nz;
+                return String.format("%d,%d,%d|6", nx, ny, nz);
+            }
+            case 4: { // lower-right corner → neighbour (q,r+1), side 0
+                int nz = z + 1;
+                int ny = -x - nz;
+                return String.format("%d,%d,%d|0", x, ny, nz);
+            }
+            case 8: { // lower-left corner → neighbour (q-1,r+1), side 0
+                int nx = x - 1;
+                int nz = z + 1;
+                int ny = -nx - nz;
+                return String.format("%d,%d,%d|0", nx, ny, nz);
+            }
+            case 10: { // upper-left corner → neighbour (q,r-1), side 6
+                int nz = z - 1;
+                int ny = -x - nz;
+                return String.format("%d,%d,%d|6", x, ny, nz);
+            }
+            default:
+                // Fallback – should not occur but keeps behaviour stable if server sends odd side
+                return String.format("%d,%d,%d|%d", x, y, z, side);
+        }
     }
 
     /**

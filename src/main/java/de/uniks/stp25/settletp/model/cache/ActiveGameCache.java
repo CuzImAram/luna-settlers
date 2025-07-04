@@ -1,22 +1,42 @@
 package de.uniks.stp25.settletp.model.cache;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.*;
+import static de.uniks.stp25.settletp.model.enums.Resources.textureFor;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.network.websocket.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexGridUtil.*;
-import java.util.*;
-import javafx.beans.property.*;
-import javafx.collections.*;
-import javafx.scene.image.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.controller.*;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Point3D;
+import de.uniks.stp25.settletp.model.ResourceDetail;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.services.rest.UserService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.collections.ObservableMap;
+import javafx.scene.image.Image;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameCache {
@@ -50,6 +70,13 @@ public class ActiveGameCache {
     private List<ResourceDetail> starbaseResourcesCache;
     private final java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
 
+    // rob information
+    private Point3D lastRob;
+
+    public Point3D getLastRob() {
+        return lastRob;
+    }
+
     // _______ ObservableLists _____
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
@@ -57,6 +84,7 @@ public class ActiveGameCache {
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
+    private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
     // -----------------------------------------------------------------------------------------
@@ -102,7 +130,7 @@ public class ActiveGameCache {
     // Expose tiles as observable list so UI can fxFor-bind to it
     private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
 
-    // Trade Fileds
+    // Trade Fields
     private java.util.Map<Resources, Integer> currentTradeOffer;
 
 
@@ -121,6 +149,7 @@ public class ActiveGameCache {
         init();
         setupCurrentPlayerUpdater();
         initializeResourceData();
+        initializeTradeRatios();
     }
 
     /**
@@ -184,6 +213,15 @@ public class ActiveGameCache {
                     )
                 )
         );
+
+        // save robber position
+        state.addListener((obs, oldState, newState) -> {
+            if (newState != null && newState.robber() != null) {
+                lastRob = newState.robber();
+                logger.info("AGC", "Robber updated: {}", lastRob);
+            }
+        });
+
         setWebSocketConnection();
         populateUsersFromPlayers();
     }
@@ -427,9 +465,10 @@ public class ActiveGameCache {
                         this.moves.add(addEvt.data());
                     }
 
-                    if( addEvt.data().action().equals("build") && addEvt.data().resources() != null) {
+                    if (addEvt.data().action().equals("build")
+                        && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
-                    } else if(!addEvt.data().action().equals("offer")) {
+                    } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                     }
 
@@ -456,26 +495,28 @@ public class ActiveGameCache {
     }
 
     /**
+     * Initializes the trade ratio map with 4:1 for each resource.
+     */
+    private void initializeTradeRatios() {
+        tradeRatios.clear();
+        tradeRatios.put(Resources.GRAIN, 4);
+        tradeRatios.put(Resources.WOOL, 4);
+        tradeRatios.put(Resources.LUMBER, 4);
+        tradeRatios.put(Resources.BRICK, 4);
+        tradeRatios.put(Resources.ORE, 4);
+    }
+
+
+    /**
      * Initializes resource data like images and required resources for structures. This should be
      * called after the cache is constructed and services are available if needed.
      */
     public void initializeResourceData() {
-        String basePath = "/de/uniks/stp25/settletp/assets/hud/";
-        Image foodImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png"))
-                .toExternalForm());
-        Image bioFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png"))
-                .toExternalForm());
-        Image carbonFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png"))
-                .toExternalForm());
-        Image alloysImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png"))
-                .toExternalForm());
-        Image heliumImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png"))
-                .toExternalForm());
+        Image foodImage = textureFor(Resources.GRAIN);
+        Image bioFiberImage = textureFor(Resources.WOOL);
+        Image carbonFiberImage = textureFor(Resources.LUMBER);
+        Image alloysImage = textureFor(Resources.BRICK);
+        Image heliumImage = textureFor(Resources.ORE);
 
         // Populate the map
         imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization
@@ -717,6 +758,7 @@ public class ActiveGameCache {
      */
     public void clean() {
         gameId = null;
+        lastRob = null;
         // Reset property values but keep property instances intact
         map.set(null);
         currentMove.set(null);
@@ -935,5 +977,9 @@ public class ActiveGameCache {
 
     public java.util.Map<Resources, Integer> getCurrentTradeOffer() {
         return currentTradeOffer;
+    }
+
+    public ObservableMap<Resources, Integer> getTradeRatios() {
+        return tradeRatios;
     }
 }

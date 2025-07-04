@@ -32,3 +32,29 @@
   -fx-border-width: 2;
   -fx-border-style: solid;
 }
+
+.slider {
+    -fx-padding: 0;
+}
+
+.slider .track {
+    -fx-background-image: url("../assets/general/slider.png");
+    -fx-background-size: 100% 100%;        /* Fully cover width and height */
+    -fx-background-repeat: no-repeat;      /* Prevent tiling */
+    -fx-background-position: center;       /* Optional: center the image */
+
+    -fx-background-insets: 0;              /* No padding */
+    -fx-padding: 0;                        /* Prevent internal spacing */
+    -fx-background-radius: 0;              /* Optional: sharp edges */
+    -fx-border-insets: 0;                  /* Extra precaution */
+    -fx-border-width: 0;
+    -fx-pref-height: 8;              /* Optional: removes rounding */
+}
+
+.slider .thumb {
+    -fx-background-image: url("../assets/general/slider_stick.png");
+    -fx-background-size: contain;
+    -fx-background-radius: 10;
+    -fx-pref-width: 4;
+    -fx-pref-height: 16;
+}

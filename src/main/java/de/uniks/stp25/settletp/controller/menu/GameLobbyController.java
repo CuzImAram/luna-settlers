@@ -6,18 +6,27 @@ import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
+import de.uniks.stp25.settletp.controller.menu.components.SettingsSliderComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.GameSetting;
+import de.uniks.stp25.settletp.model.GameSettings;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
+import de.uniks.stp25.settletp.Constants;
+import de.uniks.stp25.settletp.util.SoundUtil;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -71,6 +80,8 @@ public class GameLobbyController extends SimpleController {
     public Subscriber subscriber;
 
     @FXML
+    public VBox settingsBox;
+    @FXML
     private CheckBox toggleSoundButton;
     @FXML
     private Label gameNameLabel;
@@ -106,8 +117,19 @@ public class GameLobbyController extends SimpleController {
     public GameCache gameCache;
     public Member ownMember;
 
+    private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
+        GameSetting.MAP_RADIUS, new SettingsSliderComponent(),
+        GameSetting.VICTORY_POINTS, new SettingsSliderComponent()
+    );
+
+    private GameSettings gameSettings = new GameSettings(2, 10);
+
     // Regular expression pattern for valid CSS hex color code
     private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
+
+    public Boolean isHost() {
+        return game.owner().equals(tokenProvider.getCurrentUser()._id());
+    }
 
     /**
      * Set color of own user and call update
@@ -164,22 +186,62 @@ public class GameLobbyController extends SimpleController {
                     javafx.application.Platform.runLater(() -> {
                         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
                             if (window instanceof javafx.stage.PopupWindow popup) {
-                                if (popup.getScene() != null && popup.getScene().getRoot() != null &&
+                                if (popup.getScene() != null && popup.getScene().getRoot() != null
+                                    &&
                                     popup.getScene().getRoot().lookup(".color-palette") != null) {
 
-                                    popup.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
-                                        if (node instanceof javafx.scene.control.Hyperlink hl) {
-                                            hl.setOpacity(0);
-                                            hl.setFocusTraversable(false);
-                                            hl.setOnAction(Event::consume);
-                                        }
-                                    });
+                                    popup.getScene().getRoot().lookupAll(".hyperlink")
+                                        .forEach(node -> {
+                                            if (node instanceof javafx.scene.control.Hyperlink hl) {
+                                                hl.setOpacity(0);
+                                                hl.setFocusTraversable(false);
+                                                hl.setOnAction(Event::consume);
+                                            }
+                                        });
                                 }
                             }
                         }
                     });
                 }
             });
+        }
+    }
+
+    @OnRender
+    public void renderGameSettingsSlider() {
+        final Supplier<Boolean> isHost = this::isHost;
+        this.settingsBox.getChildren()
+            .add(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
+                GameSetting.MAP_RADIUS, "setValue",
+                (Consumer<Integer>) v -> {
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints());
+                    updateGameSettings();
+                }, "isHost", isHost))
+            );
+        this.settingsBox.getChildren()
+            .add(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
+                Map.of("setting",
+                    GameSetting.VICTORY_POINTS, "setValue",
+                    (Consumer<Integer>) v -> {
+                        this.gameSettings = new GameSettings(gameSettings.mapRadius(), v);
+                        updateGameSettings();
+                    }, "isHost", isHost))
+            );
+    }
+
+    private void updateGameSettings() {
+        subscriber.subscribe(
+            this.gameService.updateGame(game._id(), null, null, null, false, gameSettings)
+        );
+        BoardGeometryService.BOARD_RADIUS = gameSettings.mapRadius();
+    }
+
+    private void updateGameSettingsSliders(GameSettings newSettings) {
+        if (newSettings != null) {
+            gameSettings = newSettings;
+            settingsController.get(GameSetting.MAP_RADIUS).setSliderValue(newSettings.mapRadius());
+            settingsController.get(GameSetting.VICTORY_POINTS)
+                .setSliderValue(newSettings.victoryPoints());
         }
     }
 
@@ -209,6 +271,8 @@ public class GameLobbyController extends SimpleController {
                 addEvt -> {
                     if (!playerList.contains(addEvt.data())) {
                         playerList.add(addEvt.data());
+                        SoundUtil.playMp3(
+                            "/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
                     }
                 },
                 updateEvt -> {
@@ -232,6 +296,8 @@ public class GameLobbyController extends SimpleController {
                             .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
                         app.show("/login/mainLobby");
                     }
+                    SoundUtil.playMp3(
+                        "/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
                 },
                 error -> {
                     log.error("GameLobby",
@@ -256,6 +322,13 @@ public class GameLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler)
                 .subscribe(
                     evt -> {
+                        GameSettings newSettings = evt.data().settings();
+                        if (newSettings != null && (
+                            newSettings.mapRadius() != gameSettings.mapRadius()
+                                || newSettings.victoryPoints() != gameSettings.victoryPoints())) {
+                            toggleReady(false);
+                        }
+                        updateGameSettingsSliders(newSettings);
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
                             app.show("/login/mainLobby/gameLobby/inGame",
@@ -414,9 +487,9 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
-//            } else if(playerList.size() < 2) {
-//                readyErrorLabel.setText("Cannot start with less than 2 players.");
-//                readyErrorLabel.setVisible(true);
+            } else if (playerList.size() < 2 && !Constants.DEV_MODE) {
+                readyErrorLabel.setText("Cannot start with less than 2 players.");
+                readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
@@ -618,6 +691,10 @@ public class GameLobbyController extends SimpleController {
     public void onReadyClicked() {
         boolean newReady = !ownMember.ready();
         // only send update if color is set correctly, because player can only be ready if color is set to
+        toggleReady(newReady);
+    }
+
+    private void toggleReady(boolean newReady) {
         if (this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(
