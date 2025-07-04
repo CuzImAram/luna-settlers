@@ -78,6 +78,9 @@ public class TradeOfferComponent extends AnchorPane {
     private final Image tradeImage = new Image(Objects.requireNonNull(
         getClass().getResourceAsStream(
             "/de/uniks/stp25/settletp/assets/hud/trade.png")));
+    private final Image tradeImageHover = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/trade-hover.png")));
 
     /* __________ Constructor __________ */
 
@@ -122,9 +125,13 @@ public class TradeOfferComponent extends AnchorPane {
         tradeButton.setOnAction(this::handleTradeButton);
         cancelButton.setOnAction(this::handleCancelButton);
         // initialize bank button state
-        //updateBankButtonState();
+        updateBankButtonState();
         // perform bank trade on click
         tradeBankButton.setOnAction(this::handleTradeBankButton);
+
+        // Add listener for resource changes
+        activeGameCache.getCurrentPlayerProperty()
+            .addListener((obs, oldVal, newVal) -> updateBankButtonState());
 
         tradeButton.setOnMouseEntered(this::handleTradeButtonHover);
         tradeButton.setOnMouseExited(this::handleTradeButtonHoverExit);
@@ -142,6 +149,7 @@ public class TradeOfferComponent extends AnchorPane {
             }
             initComponent(resource);
         }
+        updateBankButtonState();
     }
 
     /**
@@ -157,6 +165,10 @@ public class TradeOfferComponent extends AnchorPane {
                 "player", activeGameCache.getCurrentPlayerProperty().get()
             ));
         resourceContainer.getChildren().add(component);
+        // Add listener to update bank button state on resource count change
+        component.resourceCountProperty()
+            .addListener((obs, oldVal, newVal) ->
+                updateBankButtonState());
         tradeOfferResourceComponents.add(component);
     }
 
@@ -234,15 +246,12 @@ public class TradeOfferComponent extends AnchorPane {
     }
 
     /**
-     * Handles the trade button hover: colors the icon in the player color on hover.
+     * Handles the trade button hover: shows the hover image.
      *
      * @param event The mouse event.
      */
     private void handleTradeButtonHover(MouseEvent event) {
-        var hexColor = activeGameCache.getCurrentPlayerProperty().get().color();
-        Color tintColor = Color.web(hexColor);
-        var tintedImage = ControllerUtil.tintImage(tradeImage, tintColor);
-        ImageView view = new ImageView(tintedImage);
+        ImageView view = new ImageView(tradeImageHover);
         view.setFitWidth(64);
         view.setFitHeight(64);
         tradeButton.setGraphic(view);
@@ -258,5 +267,18 @@ public class TradeOfferComponent extends AnchorPane {
         view.setFitWidth(64);
         view.setFitHeight(64);
         tradeButton.setGraphic(view);
+    }
+
+    /**
+     * Updates the bank trade button state depending on whether the trade is valid.
+     */
+    private void updateBankButtonState() {
+        Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
+            .collect(Collectors.toMap(
+                TradeOfferResourceComponent::getResource,
+                TradeOfferResourceComponent::getResourceCount
+            ));
+        boolean valid = activeGameService.evaluateBankTradeValid(map);
+        tradeBankButton.setDisable(!valid);
     }
 }

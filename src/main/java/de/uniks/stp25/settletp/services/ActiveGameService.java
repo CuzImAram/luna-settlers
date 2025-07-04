@@ -720,6 +720,57 @@ public class ActiveGameService {
         );
     }
 
+    /**
+     * A bank trade is valid if one resource is selected according to its trade ratio. Incoming
+     * resources are positive, outgoing resources negative integers. Only one incoming resource is
+     * allowed, and 2, 3 or 4 outgoing.
+     */
+    public boolean evaluateBankTradeValid(Map<Resources, Integer> resources) {
+        log.info("AGS", "Evaluating bank trade validity: {}", resources);
+        Resources negativeResource = null;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            int value = entry.getValue();
+            if (value < 0) {
+                if (negativeResource != null) {
+                    log.info("AGS", "Invalid: More than one negative resource found");
+                    return false; // More than one negative resource
+                }
+                negativeResource = entry.getKey();
+                log.info("AGS", "Found negative resource: {}", negativeResource);
+            }
+        }
+
+        if (negativeResource == null) {
+            log.info("AGS", "Invalid: No negative resource found");
+            return false; // No negative resource at all
+        }
+
+        int ratio = activeGameCache.getTradeRatios().getOrDefault(negativeResource, 4);
+        log.info("AGS", "Trade ratio for {} is {}", negativeResource, ratio);
+
+        if (Math.abs(resources.get(negativeResource)) != ratio) {
+            log.info("AGS", "Invalid: Negative value does not match ratio");
+            return false; // Does not match trade ratio
+        }
+
+        int positives = 0;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            if (entry.getValue() > 0) {
+                log.info("AGS", "Found positive resource: {} with amount {}", entry.getKey(),
+                    entry.getValue());
+                if (entry.getValue() != 1) {
+                    log.info("AGS", "Invalid: Incoming amount is not exactly 1");
+                    return false; // Incoming amount must be exactly 1
+                }
+                positives++;
+            }
+        }
+
+        boolean result = positives == 1;
+        log.info("AGS", "Bank trade valid: {}", result);
+        return result;
+    }
+
 
     /**
      * Sends a move to the server to counter trade from the origin player with the specified partner
