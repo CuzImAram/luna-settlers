@@ -48,7 +48,7 @@
                      <graphic>
                         <ImageView fitHeight="48" fitWidth="48" styleClass="default-button">
                            <image>
-                              <Image url="@../../../assets/trade/reShow.png" />
+                              <Image url="@../../../assets/trade/reset.png" />
                            </image>
                         </ImageView>
                      </graphic>
