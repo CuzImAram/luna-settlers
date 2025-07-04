@@ -109,6 +109,23 @@ public class ActiveGameService {
         return s;
     }
 
+    public int calculateLongestRoad(String userId) {
+        ArrayList<Set<String>> roads = new ArrayList<>();
+        ArrayList<String> allEndpoints = new ArrayList<>();
+
+        for(Building building: activeGameCache.getBuildings()) {
+            if(building.owner().equals(userId) && building.type().equals(BuildingEnum.ROAD)) {
+                Set<String> endPoints = getRoadEndpointKeys(building.x(), building.z(), building.side());
+                roads.add(endPoints);
+                allEndpoints.addAll(endPoints);
+            }
+        }
+
+
+
+        return 0;
+    }
+
     /**
      * @param b updates the trade ratios if the passed Building is placed on a Harbor
      */

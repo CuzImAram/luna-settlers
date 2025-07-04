@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
@@ -49,6 +50,9 @@ public class PlayerComponent extends StackPane {
     @Inject
     public ActiveGameCache activeGameCache;
 
+    @Inject
+    public ActiveGameService activeGameService;
+
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
     private ChangeListener<Player> currentPlayerListener;
 
@@ -72,6 +76,7 @@ public class PlayerComponent extends StackPane {
             .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
 
         highlightLongestRoad(player.longestRoad() > 0);
+        activeGameService.calculateLongestRoad(player.userId());
     };
 
     public String id;
@@ -171,10 +176,8 @@ public class PlayerComponent extends StackPane {
     }
 
     public void highlightLongestRoad(boolean highlight) {
-        System.out.println("!!!!!");
         if (highlight) {
             longestRoadCountLabel.setStyle("-fx-text-fill: gold;");
-
         } else {
             longestRoadCountLabel.setStyle("");
         }
