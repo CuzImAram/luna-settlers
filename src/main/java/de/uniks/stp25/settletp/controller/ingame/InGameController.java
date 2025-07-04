@@ -250,25 +250,6 @@ public class InGameController extends SimpleController {
         });
     }
 
-    public void maxVictoryPoints() {
-        disposables.subscribe(
-            webSocketBus.playerEvents(evt -> evt.event().contains("updated"))
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                    evt -> {
-                        //if(evt.data().victoryPoints() > maxVictoryPoints) {
-                            System.out.println("!!!! " + evt.data().victoryPoints() + "victorypoints");
-                            maxVictoryPoints = evt.data().victoryPoints();
-                       // }
-                    },
-                    throwable -> {
-                        log.error("InGame", "Error subscribing to player updated events",
-                            throwable);
-                    }
-                )
-        );
-    }
-
     @OnRender(3)
     public void renderHud() {
         hudComponent = hudComponentProvider.get();

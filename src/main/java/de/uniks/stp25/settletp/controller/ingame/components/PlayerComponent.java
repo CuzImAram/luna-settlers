@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -61,6 +62,13 @@ public class PlayerComponent extends StackPane {
     @Param("parentVBox")
     VBox parentVBox;
 
+    private final ListChangeListener<Player> playerAddedListener = e -> {
+        if (e.next() && e.wasAdded()) {
+            highlightVictoryPoints(
+                activeGameCache.getPlayers().stream().noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
+        }
+    };
+
     public String id;
 
     @Inject
@@ -82,6 +90,7 @@ public class PlayerComponent extends StackPane {
         });
 
         listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+        activeGameCache.getPlayers().addListener(playerAddedListener);
     }
 
     @OnRender
@@ -176,6 +185,7 @@ public class PlayerComponent extends StackPane {
         if (currentPlayerListener != null) {
             activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
         }
+        activeGameCache.getPlayers().removeListener(playerAddedListener);
     }
 
 }
