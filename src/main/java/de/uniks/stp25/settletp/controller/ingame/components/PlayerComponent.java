@@ -63,10 +63,15 @@ public class PlayerComponent extends StackPane {
     VBox parentVBox;
 
     private final ListChangeListener<Player> playerAddedListener = e -> {
-        if (e.next() && e.wasAdded()) {
-            highlightVictoryPoints(
-                activeGameCache.getPlayers().stream().noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p.userId().equals(player.userId())) {
+                player = p;
+            }
         }
+        highlightVictoryPoints(activeGameCache.getPlayers().stream()
+            .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
+
+        highlightLongestRoad(player.longestRoad() > 0);
     };
 
     public String id;
@@ -102,7 +107,7 @@ public class PlayerComponent extends StackPane {
 
             currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
                 Platform.runLater(() -> {
-                    if(activeGameCache.getCurrentPlayerProperty().get() != null) {
+                    if (activeGameCache.getCurrentPlayerProperty().get() != null) {
                         victoryPointCountLabel.setText(
                             activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
 
@@ -149,6 +154,11 @@ public class PlayerComponent extends StackPane {
             backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
                 Color.web(player.color())));
         }
+
+        highlightVictoryPoints(activeGameCache.getPlayers().stream()
+            .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
+
+        highlightLongestRoad(player.longestRoad() > 0);
     }
 
     @OnRender
@@ -173,8 +183,7 @@ public class PlayerComponent extends StackPane {
     public void highlightVictoryPoints(boolean highlight) {
         if (highlight) {
             victoryPointCountLabel.setStyle("-fx-text-fill: gold;");
-        }
-        else {
+        } else {
             victoryPointCountLabel.setStyle("");
         }
     }

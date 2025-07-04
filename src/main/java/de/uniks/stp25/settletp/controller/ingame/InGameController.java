@@ -134,7 +134,6 @@ public class InGameController extends SimpleController {
     @Inject
     WebSocketBus webSocketBus;
     ObservableList<Player> players = FXCollections.observableArrayList();
-    public int maxVictoryPoints;
 
     /* -------------------- new geometry / binding service -------------------- */
     ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
