@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.updateResourceCountLabel;
+
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 
@@ -117,28 +119,28 @@ public class TradeOfferResourceComponent extends VBox {
      */
     private void initResourceCounter() {
         // initialize label
-        updateResourceCountLabel();
+        updateResourceCountLabel(this.resourceCountLabel, resourceCount);
         // configure button actions
         addButton.setOnAction(e -> {
             resourceCount++;
             resourceCountProperty.set(resourceCount);
-            updateResourceCountLabel();
+            updateResourceCountLabel(this.resourceCountLabel, resourceCount);
         });
         subtractButton.setOnAction(e -> {
             resourceCount--;
             resourceCountProperty.set(resourceCount);
-            updateResourceCountLabel();
+            updateResourceCountLabel(this.resourceCountLabel, resourceCount);
         });
         resourcePane.setOnScroll(e -> {
             if (e.getDeltaY() > 0) {
                 if (!addButton.isDisable()) {
                     resourceCount++;
-                    updateResourceCountLabel();
+                    updateResourceCountLabel(this.resourceCountLabel, resourceCount);
                 }
             } else if (e.getDeltaY() < 0) {
                 if (!subtractButton.isDisable()) {
                     resourceCount--;
-                    updateResourceCountLabel();
+                    updateResourceCountLabel(this.resourceCountLabel, resourceCount);
                 }
             }
             e.consume();
@@ -190,27 +192,6 @@ public class TradeOfferResourceComponent extends VBox {
     }
 
     /**
-     * Updates the resource count label text and inline color based on current value.
-     */
-    private void updateResourceCountLabel() {
-        // show absolute value
-        resourceCountLabel.setText(String.valueOf(Math.abs(resourceCount)));
-        // choose a direct color value for inline style
-        String color;
-        if (resourceCount > 0) {
-            color = "rgba(0, 255, 30, 1)"; // green
-        } else if (resourceCount < 0) {
-            color = "rgba(202, 16, 16, 1)"; // red
-        } else {
-            color = "white";
-        }
-        // apply inline style with !important
-        resourceCountLabel.setStyle("-fx-text-fill: " + color + " !important;");
-
-        updateSubtractButtonState();
-    }
-
-    /**
      * Updates the subtract button disabled state based on available resources and current offer.
      */
     private void updateSubtractButtonState() {
@@ -255,7 +236,7 @@ public class TradeOfferResourceComponent extends VBox {
 
     public void setResourceCount(int count) {
         this.resourceCount = count;
-        updateResourceCountLabel();
+        updateResourceCountLabel(this.resourceCountLabel, resourceCount);
     }
 
     public Button getAddButton() {

@@ -237,22 +237,5 @@ public class TradeBackToOriginComponent extends StackPane {
         this.destroy();
     }
 
-    /**
-     * Updates a resource count label's text and inline color based on the given count.
-     */
-    private void updateResourceCountLabel(Label label, int count) {
-        // show absolute value
-        label.setText(String.valueOf(Math.abs(count)));
-        // choose inline color
-        String color;
-        if (count > 0) {
-            color = "rgba(0, 255, 30, 1)"; // green
-        } else if (count < 0) {
-            color = "rgba(202, 16, 16, 1)"; // red
-        } else {
-            color = "white";
-        }
-        // apply inline style
-        label.setStyle("-fx-text-fill: " + color + " !important;");
-    }
+
 }
