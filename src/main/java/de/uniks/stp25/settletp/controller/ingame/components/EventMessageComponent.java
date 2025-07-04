@@ -111,6 +111,8 @@ public class EventMessageComponent extends VBox {
                 System.out.println("Accept was called.");
                 eventLabel.setText("accept");
             }
+            case "dropping" -> eventLabel.setText("All players need to drop");
+            default -> eventLabel.setText(move.action());
         }
     }
 }

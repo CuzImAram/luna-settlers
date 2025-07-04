@@ -234,6 +234,11 @@ public class ActiveGameService {
                 case "drop" -> {
                     log.info("AGS", "Dropping expected, dropping resources...");
                     handleNextEvent("drop");
+                    activeGameCache.getMoves().add(
+                            new Move("0", "0", activeGameCache.getGameId(),
+                                    tokenProvider.getCurrentUser()._id(), "dropping", 0, null,
+                                    null, null,
+                                    null));
                 }
                 case "rob" -> {
                     log.info("AGS", "Robbing expected, robbing...");
