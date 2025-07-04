@@ -13,14 +13,12 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -55,6 +53,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
     public Label avatarName;
     @FXML
     public HBox avatarAndClockBox;
+    @FXML
+    public Label errorLabel;
+
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
@@ -146,6 +147,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
         declineTooltip.getStyleClass().add("trade-pane");
         declineTooltip.setShowDelay(tooltipDelay);
         declineTradeButton.setTooltip(declineTooltip);
+
+        errorLabel.setStyle("-fx-font-size: 10px;");
 
         resourceContainer.getChildren().clear();
         resourceComponents.clear();
@@ -309,14 +312,53 @@ public class TradeOfferFromOriginComponent extends StackPane {
      * Updates the state of the buttons (e.g., trade, reset) based on the current offer.
      */
     public void updateButtonStates() {
-        boolean offerIsOriginal = getCurrentOffer().equals(originalOffer);
+        Map<Resources, Integer> currentOffer = getCurrentOffer();
+        boolean offerIsOriginal = currentOffer.equals(originalOffer);
+
         if (offerIsOriginal) {
             tradeButtonTooltip.setText("Accept the offer");
         } else {
             tradeButtonTooltip.setText("Make a counter offer");
         }
-        tradeButton.setDisable(!playerHasEnoughResources());
+
         reShowOriginButton.setDisable(offerIsOriginal);
+
+        if (!playerHasEnoughResources()) {
+            tradeButton.setDisable(true);
+            errorLabel.setText("You don't have enough resources for this offer.");
+            errorLabel.setVisible(true);
+            return;
+        }
+
+        if (!offerIsOriginal) {
+            boolean allZero = currentOffer.values().stream().allMatch(v -> v == 0);
+            if (allZero) {
+                tradeButton.setDisable(true);
+                errorLabel.setText("You can't send an empty counter offer.");
+                errorLabel.setVisible(true);
+                return;
+            }
+
+            boolean hasPositive = currentOffer.values().stream().anyMatch(v -> v > 0);
+            boolean hasNegative = currentOffer.values().stream().anyMatch(v -> v < 0);
+
+            if ((hasNegative && !hasPositive)) {
+                tradeButton.setDisable(true);
+                errorLabel.setText("You can't gift resources.");
+                errorLabel.setVisible(true);
+                return;
+            }
+
+            if ((hasPositive && !hasNegative)) {
+                tradeButton.setDisable(true);
+                errorLabel.setText("You can't request a gift.");
+                errorLabel.setVisible(true);
+                return;
+            }
+        }
+
+        tradeButton.setDisable(false);
+        errorLabel.setVisible(false);
     }
 
     /**

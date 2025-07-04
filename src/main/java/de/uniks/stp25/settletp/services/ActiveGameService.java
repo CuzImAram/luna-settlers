@@ -241,7 +241,9 @@ public class ActiveGameService {
                 }
                 case "offer" -> {
                     log.info("AGS", "Trade offer expected, handling...");
-                    handleNextEvent("offer");
+                    if(activeGameCache.getCurrentMove().get().userId().equals(activeGameCache.getTradeOriginUserId().get())) {
+                        handleNextEvent("offer");
+                    }
                 }
                 case "accept" -> {
                     log.info("AGS", "Trade acceptance expected, handling...");

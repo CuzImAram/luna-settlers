@@ -62,6 +62,7 @@ public class ActiveGameCache {
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
     private final ObjectProperty<Move> currentMove = new SimpleObjectProperty<>();
+    private final ObjectProperty<String> tradeOriginUserId = new SimpleObjectProperty<>(null);
     private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null);
 
     // Resource data fields
@@ -470,6 +471,7 @@ public class ActiveGameCache {
                         currentTradeOffer = addEvt.data().resources();
                     } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
+                        tradeOriginUserId.set(addEvt.data().userId());
                     }
 
                 },
@@ -629,6 +631,10 @@ public class ActiveGameCache {
      */
     public ObjectProperty<Move> getCurrentMove() {
         return currentMove;
+    }
+
+    public ObjectProperty<String> getTradeOriginUserId() {
+        return tradeOriginUserId;
     }
 
     /**
