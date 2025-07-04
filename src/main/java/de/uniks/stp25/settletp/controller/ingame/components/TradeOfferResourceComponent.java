@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -66,6 +69,7 @@ public class TradeOfferResourceComponent extends VBox {
     /* __________ Vars __________ */
     // Tracks how many resources are offered (-) or requested (+)
     private int resourceCount = 0;
+    private final IntegerProperty resourceCountProperty = new SimpleIntegerProperty(0);
     // Listener reference for cleanup
     private MapChangeListener<Resources, Integer> tradeRatioListener;
     // Listener for current-player changes to update button state
@@ -117,10 +121,12 @@ public class TradeOfferResourceComponent extends VBox {
         // configure button actions
         addButton.setOnAction(e -> {
             resourceCount++;
+            resourceCountProperty.set(resourceCount);
             updateResourceCountLabel();
         });
         subtractButton.setOnAction(e -> {
             resourceCount--;
+            resourceCountProperty.set(resourceCount);
             updateResourceCountLabel();
         });
         resourcePane.setOnScroll(e -> {
@@ -208,8 +214,16 @@ public class TradeOfferResourceComponent extends VBox {
      * Updates the subtract button disabled state based on available resources and current offer.
      */
     private void updateSubtractButtonState() {
-        int available = activeGameCache.getCurrentPlayerProperty().get().resources()
-            .getOrDefault(resource, 0);
+        if (subtractButton == null) {
+            return;
+        }
+        // Guard for null current player
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer == null) {
+            subtractButton.setDisable(true);
+            return;
+        }
+        int available = currentPlayer.resources().getOrDefault(resource, 0);
         if (resourceCount > 0) {
             subtractButton.setDisable(false);
         } else {
@@ -250,5 +264,9 @@ public class TradeOfferResourceComponent extends VBox {
 
     public Button getSubtractButton() {
         return subtractButton;
+    }
+
+    public IntegerProperty resourceCountProperty() {
+        return resourceCountProperty;
     }
 }

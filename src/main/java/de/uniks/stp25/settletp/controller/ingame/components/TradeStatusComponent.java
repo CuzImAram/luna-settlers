@@ -1,0 +1,110 @@
+package de.uniks.stp25.settletp.controller.ingame.components;
+
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.AvatarUtil;
+import java.util.ArrayList;
+import java.util.List;
+import javafx.collections.MapChangeListener;
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+
+@Component(view = "TradeStatusComponent.fxml")
+public class TradeStatusComponent extends HBox {
+
+    /* __________ Logger __________ */
+    public static final AppLogger log = AppLogger.of(TradeOfferComponent.class);
+
+    /* __________ FXML Elements __________ */
+    @FXML
+    public ImageView playerImage;
+    @FXML
+    public Label playerNameLabel;
+    @FXML
+    public ImageView counterOffer;
+
+    /* __________ Injects __________ */
+    @Inject
+    App app;
+    @Inject
+    public TokenProvider tokenProvider;
+    @Inject
+    public ActiveGameCache activeGameCache;
+    @Inject
+    public ActiveGameService activeGameService;
+
+    /* __________ Params __________ */
+    @Param("player")
+    Player player;
+    @Param("user")
+    User user;
+
+    /* __________ Vars __________ */
+    private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
+
+    /* __________ Constructor __________ */
+
+    /**
+     * Constructor injected by Dagger.
+     */
+    @Inject
+    public TradeStatusComponent() {
+    }
+
+    /* __________ Methods __________ */
+
+    /**
+     * Called automatically on component initialization. Sets up the FXML field listeners.
+     */
+    @OnInit
+    public void init() {
+        listeners.add(change -> {
+            if (user == null || user._id() == null) {
+                return;
+            }
+            if (change.getKey().equals(user._id())) {
+                if (change.wasAdded()) {
+                    user = change.getValueAdded();
+                }
+                renderUserInfo();
+            }
+        });
+
+        listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+    }
+
+    /**
+     * Renders the player avatar and name label.
+     */
+    @OnRender
+    public void renderUserInfo() {
+        if (user == null) {
+            return; // nothing to render yet
+        }
+        playerNameLabel.setText(user.name() != null ? user.name() : "");
+        playerImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 32, 32));
+    }
+
+
+    /**
+     * Cleans up this component: removes it from the ingame stack and destroys all child
+     * components.
+     */
+    @OnDestroy
+    public void destroy() {
+        listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
+    }
+}

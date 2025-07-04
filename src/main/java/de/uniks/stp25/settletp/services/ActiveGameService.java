@@ -676,7 +676,9 @@ public class ActiveGameService {
      *                  the amounts.
      */
     public void startTrade(
-        Map<Resources, Integer> resources
+        Map<Resources, Integer> resources,
+        Runnable onSuccess,
+        Runnable onFailure
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
@@ -687,8 +689,16 @@ public class ActiveGameService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Global offer made successfully as Origin: {}", move);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
                 },
-                throwable -> log.error("AGS", "Error making offer: {}", throwable)
+                throwable -> {
+                    log.error("AGS", "Error making offer: {}", throwable);
+                    if (onFailure != null) {
+                        onFailure.run();
+                    }
+                }
             )
         );
     }
@@ -726,6 +736,46 @@ public class ActiveGameService {
                 }
             )
         );
+    }
+
+    /**
+     * A bank trade is valid if one resource is selected according to its trade ratio. Incoming
+     * resources are positive, outgoing resources negative integers. Only one incoming resource is
+     * allowed, and 2, 3 or 4 outgoing.
+     */
+    public boolean evaluateBankTradeValid(Map<Resources, Integer> resources) {
+        Resources negativeResource = null;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            int value = entry.getValue();
+            if (value < 0) {
+                if (negativeResource != null) {
+                    return false; // More than one negative resource
+                }
+                negativeResource = entry.getKey();
+            }
+        }
+
+        if (negativeResource == null) {
+            return false; // No negative resource at all
+        }
+
+        int ratio = activeGameCache.getTradeRatios().getOrDefault(negativeResource, 4);
+
+        if (Math.abs(resources.get(negativeResource)) != ratio) {
+            return false; // Does not match trade ratio
+        }
+
+        int positives = 0;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            if (entry.getValue() > 0) {
+                if (entry.getValue() != 1) {
+                    return false; // Incoming amount must be exactly 1
+                }
+                positives++;
+            }
+        }
+
+        return positives == 1;
     }
 
 
