@@ -3,14 +3,15 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 
 import javafx.animation.PauseTransition;
-import javafx.beans.Observable;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.effect.Light;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 
@@ -80,6 +81,7 @@ public class EventMessageComponent extends VBox {
                 }
             }
             case "drop" -> {
+                // For each player that dropped a resource eventLog displays how many resources they dropped
                 Player movePlayer = activeGameCache.getPlayers().stream()
                         .filter(player -> player.userId().equals(move.userId()))
                         .findFirst()
@@ -91,8 +93,25 @@ public class EventMessageComponent extends VBox {
                 eventLabel.setText(playerName + " dropped " + resourcesToDiscardCount + " resources.");
             }
             case "rob" -> {
-                System.out.println("Rob was called.");
-                eventLabel.setText("rob");
+                // TODO: find out which tile the robber was placed on
+                Point3D lastRob = activeGameCache.getLastRob();
+                ObservableList<Tile> tiles = activeGameCache.getTiles();
+                String resource = "";
+
+                for (Tile tile : tiles) {
+                    if (lastRob.x() == tile.x() && lastRob.y() == tile.y() && lastRob.z() == tile.z()) {
+                        switch (tile.type()) {
+                            case HILLS -> resource = "the Asteroid Field.";
+                            case DESERT -> resource = "the Black Hole.";
+                            case FIELDS -> resource = "the Gaia Planet.";
+                            case FOREST -> resource = "the Carbon Nebula.";
+                            case PASTURE -> resource = "the Space Whales.";
+                            case MOUNTAINS -> resource = "the Moon.";
+                        }
+                    }
+                }
+
+                eventLabel.setText(playerName + " placed the robber on \n" + resource);
             }
             case "offer" -> {
                 System.out.println("Offer was called.");
@@ -103,6 +122,7 @@ public class EventMessageComponent extends VBox {
                 eventLabel.setText("accept");
             }
             case "dropping" -> {
+                // In case players need to discard their
                 eventLabel.setText("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
             }
             default -> eventLabel.setText(move.action());
