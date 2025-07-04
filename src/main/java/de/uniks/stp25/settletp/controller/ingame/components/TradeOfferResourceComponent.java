@@ -12,8 +12,8 @@ import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.beans.value.ChangeListener;
 import javax.inject.Inject;
@@ -40,6 +40,8 @@ public class TradeOfferResourceComponent extends VBox {
     public ImageView resourceImage;
     @FXML
     public Label resourceCountLabel;
+    @FXML
+    public StackPane resourcePane;
 
     /* __________ Injects __________ */
     @Inject
@@ -120,6 +122,20 @@ public class TradeOfferResourceComponent extends VBox {
         subtractButton.setOnAction(e -> {
             resourceCount--;
             updateResourceCountLabel();
+        });
+        resourcePane.setOnScroll(e -> {
+            if (e.getDeltaY() > 0) {
+                if (!addButton.isDisable()) {
+                    resourceCount++;
+                    updateResourceCountLabel();
+                }
+            } else if (e.getDeltaY() < 0) {
+                if (!subtractButton.isDisable()) {
+                    resourceCount--;
+                    updateResourceCountLabel();
+                }
+            }
+            e.consume();
         });
     }
 
