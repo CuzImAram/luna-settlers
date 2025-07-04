@@ -796,7 +796,7 @@ public class ActiveGameService {
                 resources,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Trade accepted successfully: {}", move),
+                move -> log.info("AGS", "Trade send successfully: {}", move),
                 throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
             )
         );

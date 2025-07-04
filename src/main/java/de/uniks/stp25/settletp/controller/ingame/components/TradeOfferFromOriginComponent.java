@@ -8,10 +8,12 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
@@ -122,7 +124,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
     public void render() {
         // --- Populate User Info ---
         Move lastMove = activeGameCache.getCurrentMove().get();
-        if (lastMove != null && "offer".equals(lastMove.action())) {
+        if (lastMove != null && "build".equals(lastMove.action())) {
             activeGameCache.getPlayers().stream()
                 .filter(p -> p.userId().equals(lastMove.userId()))
                 .findFirst()
@@ -148,17 +150,11 @@ public class TradeOfferFromOriginComponent extends StackPane {
         resourceContainer.getChildren().clear();
         resourceComponents.clear();
 
-        originalOffer = activeGameCache.getCurrentTradeOffer();
-        if (originalOffer == null) {
-//            log.error("TradeOfferFromOriginComponent","TradeOfferFromOriginComponent initialized without an active trade offer.");
-//            destroy();
-//            return;
-            // TODO  For test: if originalOffer is null, treat all resources as 0 rm later
-            originalOffer = Resources.values().length == 0
-                ? Map.of()
-                : java.util.Arrays.stream(Resources.values())
-                    .filter(r -> r != Resources.UNKNOWN)
-                    .collect(Collectors.toMap(r -> r, r -> 0));
+        originalOffer = Resources.invert(activeGameCache.getCurrentTradeOffer());
+        if (originalOffer.isEmpty()) {
+            log.error("TradeOfferFromOriginComponent","TradeOfferFromOriginComponent initialized without an active trade offer.");
+            destroy();
+            return;
         }
 
         for (Resources resource : Resources.values()) {
@@ -168,6 +164,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
             addResourceComponent(resource, originalOffer.getOrDefault(resource, 0));
         }
 
+        //TimeDiceComponent
         timeDiceComponent = timeDiceComponentProvider.get();
         timeDiceComponent.setScaleX(0.7);
         timeDiceComponent.setScaleY(0.7);
@@ -296,10 +293,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
         User user = activeGameCache.getUsers().get(player.userId());
         if (user != null) {
             avatarName.setText(user.name());
-            if (user.avatar() != null && !user.avatar().isEmpty()) {
+            if (user.avatar() != null) {
                 try {
-                    avatarImage.setImage(
-                        new Image(user.avatar(), true)); // true for background loading
+                    avatarImage.setImage(AvatarCache.get(user.avatar(), 64, 64)); // true for background loading
                 } catch (Exception e) {
                     log.error("TradeOfferFromOriginComponent",
                         "Failed to load avatar image from URL: " + user.avatar());
