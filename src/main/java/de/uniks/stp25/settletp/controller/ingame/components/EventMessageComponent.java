@@ -80,28 +80,19 @@ public class EventMessageComponent extends VBox {
                 }
             }
             case "drop" -> {
-                System.out.println("Drop was called.");
-                eventLabel.setText("drop");
-//                StringBuilder playersDrop = new StringBuilder();
-//
-//                ObservableList<Player> players = activeGameCache.getPlayers();
-//                for (Player player : players) {
-//                    int discard = activeGameCache.getSizeRessources(player);
-//                    playersDrop.append(activeGameCache.getUsers().get(player.userId()));
-//                }
-//
-//                eventLabel.setText("The following players need to discard half of their cards:\n"
-//                + playersDrop.toString());
+                Player movePlayer = activeGameCache.getPlayers().stream()
+                        .filter(player -> player.userId().equals(move.userId()))
+                        .findFirst()
+                        .orElse(null);
+
+                int totalResourceCount = movePlayer.resources().values().stream().mapToInt(Integer::intValue).sum();
+                int resourcesToDiscardCount = totalResourceCount / 2;
+
+                eventLabel.setText(playerName + " dropped " + resourcesToDiscardCount + " resources.");
             }
             case "rob" -> {
-                ObservableList<Tile> tiles = activeGameCache.getTiles();
-
-                for (Tile tile : tiles) {
-                    //TODO: tile-type
-                }
-
                 System.out.println("Rob was called.");
-                eventLabel.setText("The robber was placed on " + activeGameCache.getLastRob());
+                eventLabel.setText("rob");
             }
             case "offer" -> {
                 System.out.println("Offer was called.");
@@ -111,7 +102,9 @@ public class EventMessageComponent extends VBox {
                 System.out.println("Accept was called.");
                 eventLabel.setText("accept");
             }
-            case "dropping" -> eventLabel.setText("All players need to drop");
+            case "dropping" -> {
+                eventLabel.setText("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
+            }
             default -> eventLabel.setText(move.action());
         }
     }
