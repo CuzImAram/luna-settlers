@@ -7,6 +7,8 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.EventDispatcher;
+import de.uniks.stp25.settletp.util.EventUtil;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,6 +57,8 @@ public class DiscardComponent extends StackPane {
     public ActiveGameService activeGameService;
     @Inject
     public Provider<DiscardResourceComponent> discardResourceProvider;
+    @Inject
+    public EventDispatcher eventDispatcher;
 
     /* __________ Params __________ */
     @Param("parentOverlay")
@@ -189,6 +193,9 @@ public class DiscardComponent extends StackPane {
 
         activeGameService.dropResources(discardedResources);
         log.info("DiscardController", "DiscardResourcesComponent discarded.");
+        EventUtil eventUtil = new EventUtil("discard");
+        eventDispatcher.emit(eventUtil.getEvent());
+
         destroy();
     }
 

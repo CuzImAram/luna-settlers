@@ -167,6 +167,18 @@ public class TimeDiceComponent extends VBox {
         }
     }
 
+    @OnEvent("drop")
+    public void handleDrop() {
+        log.info("TimeDiceComponent", "Drop event received. Resetting states.");
+        clockDice.setDisable(true);
+    }
+
+    @OnEvent("discard")
+    public void handleDiscard() {
+        log.info("TimeDiceComponent", "Discard event received. Resetting states.");
+        clockDice.setDisable(false);
+    }
+
     /**
      * Handles the event when a roll is triggered in the game. Starts the dice animation sequence.
      */
