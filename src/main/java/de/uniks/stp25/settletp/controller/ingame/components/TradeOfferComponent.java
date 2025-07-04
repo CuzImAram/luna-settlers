@@ -5,8 +5,8 @@ import de.uniks.stp25.settletp.controller.menu.components.ConfirmComponent;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -98,6 +98,7 @@ public class TradeOfferComponent extends AnchorPane {
      */
     @OnInit
     public void init() {
+        activeGameService.addDispatcher(this);
         initDraggable();
     }
 
@@ -179,13 +180,18 @@ public class TradeOfferComponent extends AnchorPane {
     @OnDestroy
     public void destroy() {
         // Remove this component from the ingame stack
-        ingamePane.getChildren().remove(this);
+        if (ingamePane != null) {
+            ingamePane.getChildren().remove(this);
+        }
+
         // Destroy each child resource component
         for (TradeOfferResourceComponent comp : tradeOfferResourceComponents) {
             comp.destroy();
         }
         // Clear UI and internal lists
-        resourceContainer.getChildren().clear();
+        if (resourceContainer != null) {
+            resourceContainer.getChildren().clear();
+        }
         tradeOfferResourceComponents.clear();
     }
 
@@ -280,5 +286,14 @@ public class TradeOfferComponent extends AnchorPane {
             ));
         boolean valid = activeGameService.evaluateBankTradeValid(map);
         tradeBankButton.setDisable(!valid);
+    }
+
+    /**
+     * Handles the "not-my-turn" event. Closes the trade window.
+     */
+    @OnEvent("not-my-turn")
+    public void handleNotMyTurn() {
+        log.info("TOC", "Not my turn event received.");
+        this.destroy(); // close menu
     }
 }
