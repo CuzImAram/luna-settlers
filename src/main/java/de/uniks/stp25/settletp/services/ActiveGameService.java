@@ -676,7 +676,9 @@ public class ActiveGameService {
      *                  the amounts.
      */
     public void startTrade(
-        Map<Resources, Integer> resources
+        Map<Resources, Integer> resources,
+        Runnable onSuccess,
+        Runnable onFailure
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
@@ -687,8 +689,16 @@ public class ActiveGameService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Global offer made successfully as Origin: {}", move);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
                 },
-                throwable -> log.error("AGS", "Error making offer: {}", throwable)
+                throwable -> {
+                    log.error("AGS", "Error making offer: {}", throwable);
+                    if (onFailure != null) {
+                        onFailure.run();
+                    }
+                }
             )
         );
     }
