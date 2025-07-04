@@ -13,11 +13,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
@@ -103,6 +105,18 @@ public class DiscardComponent extends StackPane {
      */
     @OnRender
     public void render() {
+        if (TimeDiceComponent.getClickedButton()) {
+            PauseTransition pause = new PauseTransition(Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
+            pause.setOnFinished(event -> renderDiscard());
+            pause.play();
+        }
+        log.info("DiscardResourcesController", "DiscardResourcesComponent not rendered TimeDiceComponent.getClickedButton(): {}.", TimeDiceComponent.getClickedButton());
+    }
+
+    /**
+     * Renders the discard resources component, initializing the resource components and setting up the discard button.
+     */
+    private void renderDiscard() {
         log.info("DiscardResourcesController", "DiscardResourcesComponent rendered.");
         resourceContainer.getChildren().clear();
 
@@ -119,7 +133,6 @@ public class DiscardComponent extends StackPane {
 
         discardButton.setOnAction(event -> onDiscard());
         randomShuffleButton.setOnAction(event -> onRandomShuffle());
-
 
         overlayPane.getChildren().add(this);
     }
