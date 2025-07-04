@@ -766,6 +766,7 @@ public class ActiveGameCache {
      */
     public void clean() {
         gameId = null;
+        lastRob = null;
         // Reset property values but keep property instances intact
         map.set(null);
         currentMove.set(null);
