@@ -216,7 +216,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
      * Handles the decline action, declining the trade offer and closing the component.
      */
     private void onDecline() {
-        activeGameService.declineTrade();
+        activeGameService.declineTradeAsPartner();
         destroy();
     }
 

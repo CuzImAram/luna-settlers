@@ -85,6 +85,7 @@ public class ActiveGameCache {
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
     private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
+    private final ObservableMap<Player, Integer> tradeStatus = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
     // -----------------------------------------------------------------------------------------
@@ -969,5 +970,9 @@ public class ActiveGameCache {
 
     public ObservableMap<Resources, Integer> getTradeRatios() {
         return tradeRatios;
+    }
+
+    public ObservableMap<Player, Integer> getTradeStatus() {
+        return tradeStatus;
     }
 }

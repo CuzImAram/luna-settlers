@@ -119,14 +119,7 @@ public class TradeBackToOriginComponent extends StackPane {
                 centerPane.getChildren().add(this);
                 StackPane.setAlignment(this, Pos.TOP_RIGHT);
                 StackPane.setMargin(this, new Insets(offset, 10, 0, 0));
-            } else {
-                centerPane.getChildren().add(this);
-                StackPane.setAlignment(this, Pos.CENTER);
             }
-        } else {
-            log.debug("TBTOC", "Found nothing, adding to ingamePane...");
-            ingamePane.getChildren().add(this);
-            StackPane.setAlignment(this, Pos.CENTER);
         }
         this.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
     }
@@ -141,7 +134,8 @@ public class TradeBackToOriginComponent extends StackPane {
         activeGameService.removeDispatcher(this);
         // Remove this component from the ingame stack
         if (ingamePane != null) {
-            ingamePane.getChildren().remove(this);
+            StackPane centerPane = (StackPane) ingamePane.lookup("#centerPane");
+            centerPane.getChildren().remove(this);
             // Clean up button handlers
             revokeTradeButton.setOnAction(null);
             acceptTradeButton.setOnAction(null);
@@ -227,7 +221,7 @@ public class TradeBackToOriginComponent extends StackPane {
     }
 
     private void handleRevokeTradeButton(ActionEvent event) {
-        activeGameService.declineTrade();
+        activeGameService.cancelTradeAsOrigin();
         this.destroy();
     }
 

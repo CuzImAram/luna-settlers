@@ -122,9 +122,9 @@
             </children>
         </HBox>
       <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
-      <Button fx:id="tradeButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
+      <Button fx:id="tradeButton" disable="true" mnemonicParsing="false" style="-fx-background-color: transparent;">
          <graphic>
-            <ImageView disable="true" fitHeight="64.0" fitWidth="64.0" pickOnBounds="true" preserveRatio="true">
+            <ImageView fitHeight="64.0" fitWidth="64.0" pickOnBounds="true" preserveRatio="true">
                <image>
                   <Image url="@../../../assets/hud/trade.png" />
                </image>

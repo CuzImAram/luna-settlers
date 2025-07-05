@@ -125,22 +125,26 @@ public class TradeOfferResourceComponent extends VBox {
             resourceCount++;
             resourceCountProperty.set(resourceCount);
             updateResourceCountLabel(this.resourceCountLabel, resourceCount);
+            updateSubtractButtonState();
         });
         subtractButton.setOnAction(e -> {
             resourceCount--;
             resourceCountProperty.set(resourceCount);
             updateResourceCountLabel(this.resourceCountLabel, resourceCount);
+            updateSubtractButtonState();
         });
         resourcePane.setOnScroll(e -> {
             if (e.getDeltaY() > 0) {
                 if (!addButton.isDisable()) {
                     resourceCount++;
                     updateResourceCountLabel(this.resourceCountLabel, resourceCount);
+                    updateSubtractButtonState();
                 }
             } else if (e.getDeltaY() < 0) {
                 if (!subtractButton.isDisable()) {
                     resourceCount--;
                     updateResourceCountLabel(this.resourceCountLabel, resourceCount);
+                    updateSubtractButtonState();
                 }
             }
             e.consume();

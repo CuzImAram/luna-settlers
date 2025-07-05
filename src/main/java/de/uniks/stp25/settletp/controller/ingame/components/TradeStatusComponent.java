@@ -16,6 +16,7 @@ import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.application.Platform;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -87,6 +88,14 @@ public class TradeStatusComponent extends StackPane {
         });
 
         listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+        // Listen for changes in tradeStatus to update UI status
+        this.activeGameCache.getTradeStatus()
+            .addListener((MapChangeListener<Player, Integer>) change ->
+                Platform.runLater(this::updateStatusStyle)
+            );
+
+        // Initialize status style on startup on the JavaFX thread
+        Platform.runLater(this::updateStatusStyle);
     }
 
     /**
@@ -110,5 +119,36 @@ public class TradeStatusComponent extends StackPane {
     @OnDestroy
     public void destroy() {
         listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
+    }
+
+    /**
+     * Updates the playerBox enablement, name label color, and counterOffer visibility based on the
+     * current trade status for this player.
+     */
+    private void updateStatusStyle() {
+        int status = this.activeGameCache.getTradeStatus().getOrDefault(player, -1);
+        log.debug("TSC", "Update label case {}", status);
+        switch (status) {
+            case 0:
+                playerBox.setDisable(true);
+                playerNameLabel.setStyle("-fx-text-fill: white;");
+                counterOffer.setVisible(false);
+                break;
+            case 1:
+                playerBox.setDisable(true);
+                playerNameLabel.setStyle("-fx-text-fill: red;");
+                counterOffer.setVisible(false);
+                break;
+            case 2:
+                playerBox.setDisable(false);
+                playerNameLabel.setStyle("-fx-text-fill: green;");
+                counterOffer.setVisible(false);
+                break;
+            case 3:
+                playerBox.setDisable(false);
+                playerNameLabel.setStyle("-fx-text-fill: white;");
+                counterOffer.setVisible(true);
+                break;
+        }
     }
 }
