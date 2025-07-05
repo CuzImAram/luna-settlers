@@ -3,7 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -12,8 +12,8 @@ import javafx.animation.PauseTransition;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
-import javafx.scene.effect.Light;
 import javafx.scene.layout.VBox;
+import java.util.Map;
 
 import javax.inject.Inject;
 
@@ -21,6 +21,9 @@ import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
@@ -80,6 +83,8 @@ public class EventMessageComponent extends VBox {
                             }
                         }
                     }
+                } else if (move.resources() != null) {
+                    buildTradeString();
                 } else {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
@@ -97,7 +102,6 @@ public class EventMessageComponent extends VBox {
                 eventLabel.setText(playerName + " dropped " + resourcesToDiscardCount + " resources.");
             }
             case "rob" -> {
-                // TODO: also  display which player robbed whom
                 Point3D lastRob = activeGameCache.getLastRob();
                 ObservableList<Tile> tiles = activeGameCache.getTiles();
                 String resource = "";
@@ -132,8 +136,7 @@ public class EventMessageComponent extends VBox {
                 eventLabel.setText(playerName + " wants to trade with other players.");
             }
             case "accept" -> {
-                System.out.println("Accept was called.");
-                eventLabel.setText("accept");
+                eventLabel.setText(playerName + " accepted the trade.");
             }
             case "dropping" -> {
                 // In case players need to discard their cards this notifier is also shown
@@ -141,5 +144,40 @@ public class EventMessageComponent extends VBox {
             }
             default -> eventLabel.setText(move.action());
         }
+    }
+
+    private void buildTradeString() {
+        Map<Resources, Integer> resources = move.resources();
+        List<String> given = new ArrayList<>();
+        List<String> received = new ArrayList<>();
+
+        String tradePartnerID = move.partner();
+        String tradePartnerName = "the bank";
+
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            String resource = "";
+            switch (entry.getKey()) {
+                case ORE ->  resource = "Helium";
+                case WOOL ->  resource = "Biofiber";
+                case BRICK ->   resource = "Alloy";
+                case GRAIN ->   resource = "Food";
+                case LUMBER ->    resource = "Carbonfiber";
+            }
+            if (entry.getValue() > 0) {
+                received.add(entry.getValue() + " " + resource + "\n");
+            } else if (entry.getValue() < 0) {
+                given.add(Math.abs(entry.getValue()) + " " + resource);
+            }
+        }
+
+        for (Player player : activeGameCache.getPlayers()) {
+            if (player.userId().equals(tradePartnerID)) {
+                tradePartnerName = activeGameCache.getUsers().get(tradePartnerID).name();
+                break;
+            }
+        }
+
+        eventLabel.setText(playerName + " traded\n" + String.join(",", given)
+                + " for\n"  + String.join(",", received) + "with " + tradePartnerName + ".");
     }
 }
