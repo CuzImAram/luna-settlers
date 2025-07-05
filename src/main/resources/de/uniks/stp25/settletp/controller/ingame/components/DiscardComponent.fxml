@@ -28,7 +28,7 @@
                            <graphic>
                               <ImageView fitHeight="48" fitWidth="48" styleClass="default-button">
                                  <image>
-                                    <Image url="@../../../assets/drop/drop_arrow.png" />
+                                    <Image url="@../../../assets/drop/card_discard.png" />
                                  </image>
                               </ImageView>
                            </graphic>
