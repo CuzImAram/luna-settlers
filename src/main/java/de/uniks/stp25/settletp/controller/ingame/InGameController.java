@@ -1,10 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
-import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
-import de.uniks.stp25.settletp.model.cache.GameOverCache;
-import de.uniks.stp25.settletp.model.GameSettings;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
-import de.uniks.stp25.settletp.util.*;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 
@@ -16,17 +11,18 @@ import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponen
 import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.BoardService;
 import java.util.Comparator;
@@ -347,7 +343,8 @@ public class InGameController extends SimpleController {
     }
 
     private void handleFinishedGame() {
-        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
+        if (activeGameCache.getState().get() != null
+            && activeGameCache.getState().get().winner() != null) {
             app.show("/login/mainLobby/gameLobby/inGame/gameOver");
         }
     }
