@@ -129,15 +129,14 @@ public class EventMessageComponent extends VBox {
                         });
             }
             case "offer" -> {
-                System.out.println("Offer was called.");
-                eventLabel.setText("offer");
+                eventLabel.setText(playerName + " wants to trade with other players.");
             }
             case "accept" -> {
                 System.out.println("Accept was called.");
                 eventLabel.setText("accept");
             }
             case "dropping" -> {
-                // In case players need to discard their
+                // In case players need to discard their cards this notifier is also shown
                 eventLabel.setText("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
             }
             default -> eventLabel.setText(move.action());

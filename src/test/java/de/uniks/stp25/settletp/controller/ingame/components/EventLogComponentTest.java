@@ -32,4 +32,16 @@ public class EventLogComponentTest extends InGameControllerTest {
         });
         pause.play();
     }
+
+    @Test
+    public void updateEventLogOfferTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "offer", 6, null, null, null, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+
+        assertEquals(OWN_USER.name() + " wants to trade with other players.", emc.eventLabel.getText());
+        assertEquals("offer", emc.move.action());
+    }
 }
