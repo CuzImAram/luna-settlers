@@ -1,5 +1,29 @@
 package de.uniks.stp25.settletp.services;
 
+import static java.util.Collections.*;
+import static java.util.stream.Collectors.*;
+
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
+import java.util.Map;
+import java.util.Map.*;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.HashMap;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import javafx.collections.*;
+import javafx.collections.ListChangeListener;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.controller.*;
 import static java.util.Collections.emptyMap;
 
 import de.uniks.stp25.settletp.model.Building;
@@ -63,6 +87,12 @@ public class ActiveGameService {
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
     private ExpectedMove lastHandledMove = null;
+    // Snapshot of players allowed to react in current trade offer
+    private final Set<String> reactingPlayerIdsSnapshot = new HashSet<>();
+    // Snapshot of the initial trade offer resources
+    private final Map<Resources, Integer> initialTradeOfferSnapshot = new HashMap<>();
+    // Listener for reacting players list changes
+    private ListChangeListener<String> reactingPlayersListListener;
     // _______ ObservableLists _____
 
     /**
@@ -225,6 +255,32 @@ public class ActiveGameService {
                 }
             }
         });
+        // Listen for changes in the expectedMoves list to detect when the "offer" move’s player list shrinks
+        this.activeGameCache.getExpectedMoves()
+            .addListener((ListChangeListener<ExpectedMove>) change -> {
+                while (change.next()) {
+                    // when the offer move itself is removed or replaced…
+                    if (change.wasRemoved() || change.wasReplaced()) {
+                        // find the old “offer” move
+                        ExpectedMove oldOffer = change.getRemoved().stream()
+                            .filter(em -> "offer".equals(em.action()))
+                            .findFirst().orElse(null);
+                        // and the new one (if it was replaced)
+                        ExpectedMove newOffer = this.activeGameCache.getExpectedMoves().stream()
+                            .filter(em -> "offer".equals(em.action()))
+                            .findFirst().orElse(null);
+
+                        if (oldOffer != null && newOffer != null) {
+                            // diff their player lists
+                            Set<String> oldPlayers = new HashSet<>(oldOffer.players());
+                            Set<String> newPlayers = new HashSet<>(newOffer.players());
+                            oldPlayers.removeAll(newPlayers);
+                            // any IDs left in oldPlayers have just reacted
+                            oldPlayers.forEach(this::handleTradeReaction);
+                        }
+                    }
+                }
+            });
         activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
 
             while (c.next()) {
@@ -411,7 +467,7 @@ public class ActiveGameService {
      * label is not yet available an empty map is returned.  Whenever a non-empty label is produced
      * it is also stored in the ActiveGameCache so listeners can access it reactively.
      */
-    public java.util.Map<String, String> getGameStateLabel() {
+    public Map<String, String> getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
 
         if (currentGameState == null
@@ -743,7 +799,9 @@ public class ActiveGameService {
      *                  the amounts.
      */
     public void startTrade(
-        Map<Resources, Integer> resources
+        Map<Resources, Integer> resources,
+        Runnable onSuccess,
+        Runnable onFailure
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
@@ -754,10 +812,63 @@ public class ActiveGameService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Global offer made successfully as Origin: {}", move);
+                    // Initialize trade status for all players to 0 (not yet reacted)
+                    for (Player p : activeGameCache.getPlayers()) {
+                        activeGameCache.getTradeStatus().put(p, 0);
+                        log.debug("AGS", "Set Trade Status 0 for player: {}", p);
+                    }
+                    // Capture initial reacting players and snapshot of offer
+                    activeGameCache.getExpectedMoves().stream()
+                        .filter(em -> "offer".equals(em.action()))
+                        .findFirst()
+                        .ifPresent(em -> {
+                            // snapshot player IDs
+                            reactingPlayerIdsSnapshot.clear();
+                            reactingPlayerIdsSnapshot.addAll(em.players());
+                            // snapshot resources
+                            initialTradeOfferSnapshot.clear();
+                            initialTradeOfferSnapshot.putAll(resources);
+                        });
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
                 },
-                throwable -> log.error("AGS", "Error making offer: {}", throwable)
+                throwable -> {
+                    log.error("AGS", "Error making offer: {}", throwable);
+                    if (onFailure != null) {
+                        onFailure.run();
+                    }
+                }
             )
         );
+    }
+
+    /**
+     * Handles a single player's reaction by comparing their previousTradeOffer against the initial
+     * snapshot and updates the tradeStatus map.
+     */
+    private void handleTradeReaction(String userId) {
+        // find the player object by userId
+        Player player = activeGameCache.getPlayers().stream()
+            .filter(p -> userId.equals(p.userId()))
+            .findFirst().orElse(null);
+        if (player == null) {
+            return;
+        }
+        // determine status based on previousTradeOffer
+        Map<Resources, Integer> prevOffer = player.previousTradeOffer();
+        int status;
+        if (prevOffer == null) {
+            status = 1; // declined
+            log.debug("AGS", "Set Trade Status 1 for player: {}", player);
+        } else if (prevOffer.equals(initialTradeOfferSnapshot)) {
+            status = 2; // accepted
+            log.debug("AGS", "Set Trade Status 2 for player: {}", player);
+        } else {
+            status = 3; // counter-offer
+            log.debug("AGS", "Set Trade Status 3 for player: {}", player);
+        }
+        activeGameCache.getTradeStatus().put(player, status);
     }
 
     /**
@@ -795,6 +906,46 @@ public class ActiveGameService {
         );
     }
 
+    /**
+     * A bank trade is valid if one resource is selected according to its trade ratio. Incoming
+     * resources are positive, outgoing resources negative integers. Only one incoming resource is
+     * allowed, and 2, 3 or 4 outgoing.
+     */
+    public boolean evaluateBankTradeValid(Map<Resources, Integer> resources) {
+        Resources negativeResource = null;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            int value = entry.getValue();
+            if (value < 0) {
+                if (negativeResource != null) {
+                    return false; // More than one negative resource
+                }
+                negativeResource = entry.getKey();
+            }
+        }
+
+        if (negativeResource == null) {
+            return false; // No negative resource at all
+        }
+
+        int ratio = activeGameCache.getTradeRatios().getOrDefault(negativeResource, 4);
+
+        if (Math.abs(resources.get(negativeResource)) != ratio) {
+            return false; // Does not match trade ratio
+        }
+
+        int positives = 0;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            if (entry.getValue() > 0) {
+                if (entry.getValue() != 1) {
+                    return false; // Incoming amount must be exactly 1
+                }
+                positives++;
+            }
+        }
+
+        return positives == 1;
+    }
+
 
     /**
      * Sends a move to the server to counter trade from the origin player with the specified partner
@@ -819,41 +970,40 @@ public class ActiveGameService {
         );
     }
 
-    /**
-     * Declines a trade offer with "accept" (Trade Origin) and "offer" (Tradepartner) action based
-     * on the current expected moves.
-     */
-    public void declineTrade() {
-        String action;
-        if (activeGameCache.getExpectedMoves().stream().anyMatch(
-            m -> m.action().equals("offer") && m.players() // Trade Partner
-                .contains(tokenProvider.getCurrentUser()._id()))
-        ) {
-            log.info("AGS", "Declining trade offer");
-            action = "offer";
-        } else if (activeGameCache.getExpectedMoves().stream().anyMatch(
-            m -> m.action().equals("accept") && !m.players() //Origin Player
-                .contains(tokenProvider.getCurrentUser()._id()))
-            && activeGameCache.getExpectedMoves().stream()
-            .noneMatch(t -> t.action().equals("offer"))
-        ) {
-            log.info("AGS", "Canceling trade offer");
-            action = "accept";
-        } else {
-            log.info("AGS", "Trade cannot be declined, no offer or accept action found");
-            return;
-        }
 
+    /**
+     * Declines a trade offer as the trade partner.
+     */
+    public void declineTradeAsPartner() {
+        log.info("AGS", "Declining trade offer as Trade Partner");
         subscriber.subscribe(
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
-                action,
+                "offer",
                 null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Trade declined successfully as {}: {}",
-                    action.equals("offer") ? "Trade Partner" : "Origin", action),
-                throwable -> log.error("AGS", "Error declining trade: {}", throwable)
+                move -> log.info("AGS", "Trade declined successfully as Trade Partner: {}", move),
+                throwable -> log.error("AGS", "Error declining trade as Trade Partner: {}",
+                    throwable)
+            )
+        );
+    }
+
+    /**
+     * Cancels a trade offer as the origin player.
+     */
+    public void cancelTradeAsOrigin() {
+        log.info("AGS", "Canceling trade offer as Origin");
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "accept",
+                null,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade canceled successfully as Origin: {}", move),
+                throwable -> log.error("AGS", "Error canceling trade as Origin: {}", throwable)
             )
         );
     }
@@ -864,14 +1014,14 @@ public class ActiveGameService {
      * @param partner The ID of the partner player whose offer is being accepted. the amounts.
      */
     public void acceptOfferAsOrigin(
-        String partner
+        Player partner
     ) {
         subscriber.subscribe(
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "accept",
                 null,
-                partner
+                partner.userId()
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Offer accepted successfully as Origin: {}", move),
                 throwable -> log.error("AGS", "Error accepting offer: {}", throwable)

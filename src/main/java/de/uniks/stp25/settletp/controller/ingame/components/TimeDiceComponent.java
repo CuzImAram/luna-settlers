@@ -72,7 +72,7 @@ public class TimeDiceComponent extends VBox {
     private static final Duration DICE_RESULT_VIEW_DURATION = Duration.seconds(3)
         .add(DICE_ANIMATION_COMPLETE);
     private static final Duration TIME_TURN = Duration.seconds(
-        90); // Total turn time in sec
+        1000); // Total turn time in sec
     private static final Duration COMPLETE_TIME = TIME_TURN.add(DICE_RESULT_VIEW_DURATION);
 
     // Countdown timer constants and variables
@@ -504,7 +504,8 @@ public class TimeDiceComponent extends VBox {
         });
         PauseTransition pause2 = new PauseTransition(DICE_ANIMATION_COMPLETE);
         pause2.setOnFinished(evt -> {
-            log.info("TimeDiceComponent", "Dice Animation completely  finished. Starting event dice-animation-complete.");
+            log.info("TimeDiceComponent",
+                "Dice Animation completely  finished. Starting event dice-animation-complete.");
             EventUtil eventUtil = new EventUtil("dice-animation-complete");
             eventDispatcher.emit(eventUtil.getEvent());
         });
@@ -793,8 +794,8 @@ public class TimeDiceComponent extends VBox {
     }
 
     /**
-     * Returns the total time in milliseconds for the entire game turn, including countdown and
-     * dice result view.
+     * Returns the total time in milliseconds for the entire game turn, including countdown and dice
+     * result view.
      *
      * @return The total time in milliseconds.
      */

@@ -160,8 +160,7 @@ public class InGameController extends SimpleController {
         currentStateListener = (observable, oldValue, newValue) -> {
             handleFinishedGame();
         };
-        app.stage().setMaximized(true);
-        app.stage().setFullScreen(true);
+
         activeGameService.addDispatcher(this);
         // Refresh playersList, wenn User-Daten nachgeladen werden
         activeGameCache.getUsers().addListener(userChangeListener);
