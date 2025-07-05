@@ -938,7 +938,10 @@ public class ActiveGameService {
                 new RobDto(x, y, z, targetPlayerId)
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Robbed player successfully: {}", move),
-                throwable -> log.error("AGS", "Error robbing player: {}", throwable)
+                throwable -> log.error("AGS",
+                    "Error robbing player: {}" + " x:" + x + " y:" + y + " z:" + z + " target: "
+                        + targetPlayerId + " calling player: "
+                        + activeGameCache.getCurrentPlayerProperty().get().userId(), throwable)
             )
         );
     }

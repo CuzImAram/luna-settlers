@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -73,8 +74,26 @@ public class ActiveGameCache {
     // rob information
     private Point3D lastRob;
 
+    // calback for robber position updates
+    private Runnable robberDrawCallback;
+
+    /**
+     * Setter, über den das Runnable hereinkommt
+     */
+    public void setRobberDrawCallback(Runnable callback) {
+        this.robberDrawCallback = callback;
+    }
+
     public Point3D getLastRob() {
         return lastRob;
+    }
+
+    public void setLastRob(Point3D lastRob) {
+        logger.debug("AGC", "Robber moved to: {}", lastRob);
+        this.lastRob = lastRob;
+        if (robberDrawCallback != null) {
+            Platform.runLater(robberDrawCallback);
+        }
     }
 
     // _______ ObservableLists _____
@@ -217,8 +236,7 @@ public class ActiveGameCache {
         // save robber position
         state.addListener((obs, oldState, newState) -> {
             if (newState != null && newState.robber() != null) {
-                lastRob = newState.robber();
-                logger.info("AGC", "Robber updated: {}", lastRob);
+                this.setLastRob(newState.robber());
             }
         });
 
@@ -745,8 +763,11 @@ public class ActiveGameCache {
      * active subscriptions.
      */
     public void clean() {
+        logger.debug("AGS", "Cleaning up");
+
         gameId = null;
         lastRob = null;
+        robberDrawCallback = null;
         // Reset property values but keep property instances intact
         map.set(null);
         currentMove.set(null);
