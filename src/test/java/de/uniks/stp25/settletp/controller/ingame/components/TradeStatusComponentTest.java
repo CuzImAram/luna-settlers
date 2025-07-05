@@ -63,6 +63,9 @@ public class TradeStatusComponentTest extends InGameControllerTest {
         when(activeGameCache.getTradeStatus()).thenReturn(tradeStatusMap);
     }
 
+    /**
+     * Renders user info: sets name label text and avatar image based on provided User.
+     */
     @Test
     public void testRenderUserInfo_setsNameAndImage() {
         Platform.runLater(component::renderUserInfo);
@@ -72,6 +75,10 @@ public class TradeStatusComponentTest extends InGameControllerTest {
         assertNotNull(component.playerImage.getImage());
     }
 
+    /**
+     * When status is 0, the player box should be disabled, name text white, and no counter offer
+     * visible.
+     */
     @Test
     public void testUpdateStatusStyle_case0() throws Exception {
         // status 0 → disabled, white text, no counterOffer
@@ -94,6 +101,10 @@ public class TradeStatusComponentTest extends InGameControllerTest {
         assertFalse(component.counterOffer.isVisible());
     }
 
+    /**
+     * When status is 3, the player box should be enabled, name text white, and counter offer
+     * visible.
+     */
     @Test
     public void testUpdateStatusStyle_case3() throws Exception {
         // status 3 → enabled, white text, counterOffer visible

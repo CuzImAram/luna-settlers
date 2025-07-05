@@ -52,6 +52,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         component.cancelButton = new Button();
     }
 
+    /**
+     * Renders resource controls for all resources and checks component creation.
+     */
     @Test
     public void testRenderResourceControls() throws Exception {
         Platform.runLater(() -> component.renderResourceControls());
@@ -62,6 +65,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
             .get(0) instanceof TradeOfferResourceComponent);
     }
 
+    /**
+     * Toggles bank trade button enabled state based on service evaluation.
+     */
     @Test
     public void testUpdateBankButtonState() throws Exception {
         when(activeGameService.evaluateBankTradeValid(anyMap())).thenReturn(true);
@@ -75,6 +81,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         assertTrue(component.tradeBankButton.isDisabled());
     }
 
+    /**
+     * Cancelling trade removes the component from the in-game pane.
+     */
     @Test
     public void testHandleCancelButtonCloses() throws Exception {
         Platform.runLater(() -> {
@@ -85,6 +94,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         assertFalse(component.ingamePane.getChildren().contains(component));
     }
 
+    /**
+     * Calling handleNotMyTurn closes the component when it's not the player's turn.
+     */
     @Test
     public void testHandleNotMyTurnCloses() throws Exception {
         Platform.runLater(() -> {
@@ -95,6 +107,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         assertFalse(component.ingamePane.getChildren().contains(component));
     }
 
+    /**
+     * Firing the bank trade button invokes bankTrade() on the activeGameService.
+     */
     @Test
     public void testHandleTradeBankButtonCallsService() throws Exception {
         when(activeGameService.evaluateBankTradeValid(anyMap())).thenReturn(true);
@@ -107,6 +122,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         verify(activeGameService).bankTrade(anyMap(), any(), any());
     }
 
+    /**
+     * Firing the players trade button invokes startTrade() on the activeGameService.
+     */
     @Test
     public void testHandleTradePlayersButtonCallsService() throws Exception {
         Platform.runLater(() -> {
@@ -118,6 +136,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         verify(activeGameService).startTrade(anyMap(), any(), any());
     }
 
+    /**
+     * After trading with players, component resets its position and re-renders controls.
+     */
     @Test
     public void testHandleTradeButtonRepositionsAndRerenders() throws Exception {
         Platform.runLater(() -> {
@@ -136,6 +157,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
             component.resourceContainer.getChildren().size());
     }
 
+    /**
+     * Hovering on trade button updates its graphic to the correct size.
+     */
     @Test
     public void testHoverGraphics() throws Exception {
         Method hover = TradeOfferComponent.class.getDeclaredMethod("handleTradeButtonHover",

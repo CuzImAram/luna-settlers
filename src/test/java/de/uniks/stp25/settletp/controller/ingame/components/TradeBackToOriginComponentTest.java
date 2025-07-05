@@ -76,6 +76,9 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
             .thenReturn(new javafx.beans.property.SimpleObjectProperty<>());
     }
 
+    /**
+     * Wires action handlers for revoke and accept trade buttons on render.
+     */
     @Test
     public void testPrepareButtons_wiresHandlers() {
         component.prepareButtons();
@@ -83,6 +86,9 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
         assertNotNull(component.acceptTradeButton.getOnAction());
     }
 
+    /**
+     * Ensures render() adds component beneath nixieClock and applies correct alignment/margins.
+     */
     @Test
     public void testRender_addsToCenterPane_and_positions() {
         Platform.runLater(component::render);
@@ -96,6 +102,9 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
         assertEquals(Region.USE_PREF_SIZE, component.getMaxHeight());
     }
 
+    /**
+     * Cancelling trade removes component from pane and calls cancelTradeAsOrigin().
+     */
     @Test
     public void testHandleRevoke_callsCancelAndDestroys() {
         // render so it's in the pane
@@ -113,6 +122,9 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
         assertNull(component.revokeTradeButton.getOnAction());
     }
 
+    /**
+     * Accepting trade invokes acceptOfferAsOrigin() and removes component from pane.
+     */
     @Test
     public void testHandleAccept_callsAcceptAndDestroys() {
         // set a dummy partner
