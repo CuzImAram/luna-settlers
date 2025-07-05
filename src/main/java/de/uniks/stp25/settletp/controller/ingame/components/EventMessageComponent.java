@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 
 import javafx.animation.PauseTransition;
@@ -13,6 +14,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.effect.Light;
 import javafx.scene.layout.VBox;
+
 import javax.inject.Inject;
 
 import javafx.util.Duration;
@@ -42,6 +44,8 @@ public class EventMessageComponent extends VBox {
 
     @Inject
     ActiveGameService activeGameService;
+    @Inject
+    UserService userService;
 
     @Inject
     public EventMessageComponent() {
@@ -93,7 +97,7 @@ public class EventMessageComponent extends VBox {
                 eventLabel.setText(playerName + " dropped " + resourcesToDiscardCount + " resources.");
             }
             case "rob" -> {
-                // TODO: find out which tile the robber was placed on
+                // TODO: also  display which player robbed whom
                 Point3D lastRob = activeGameCache.getLastRob();
                 ObservableList<Tile> tiles = activeGameCache.getTiles();
                 String resource = "";
@@ -111,7 +115,18 @@ public class EventMessageComponent extends VBox {
                     }
                 }
 
-                eventLabel.setText(playerName + " placed the robber on \n" + resource);
+                // In case there was a targeted robbery the message should also show which player was robbed
+                String finalResource = resource;
+
+                if (move.rob().target() == null) {
+                    eventLabel.setText(playerName + " placed the robber on \n" + finalResource + ".");
+                    return;
+                }
+                userService.getUserById(move.rob().target())
+                        .subscribe(user -> {
+                            eventLabel.setText(playerName + " placed the robber on \n" + finalResource +
+                                    "\n" + playerName + " robbed " + user.name());
+                        });
             }
             case "offer" -> {
                 System.out.println("Offer was called.");
