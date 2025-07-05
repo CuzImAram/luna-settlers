@@ -254,6 +254,14 @@ public class ActiveGameService {
                     log.info("AGS", "Robbing expected, robbing...");
                     handleNextEvent("rob");
                 }
+                case "offer" -> {
+                    log.info("AGS", "Trade offer expected, handling...");
+                    handleNextEvent("offer");
+                }
+                case "accept" -> {
+                    log.info("AGS", "Trade acceptance expected, handling...");
+                    handleNextEvent("accept");
+                }
             }
         }
 
