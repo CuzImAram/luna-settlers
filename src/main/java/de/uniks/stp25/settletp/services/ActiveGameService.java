@@ -1,22 +1,37 @@
 package de.uniks.stp25.settletp.services;
 
-import static java.util.Collections.*;
-import static java.util.stream.Collectors.*;
+import static java.util.Collections.emptyMap;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.HexCorner;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.dto.RobDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.Dialog;
+import de.uniks.stp25.settletp.util.EventDispatcher;
+import de.uniks.stp25.settletp.util.EventUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Map.*;
-import javafx.collections.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.controller.*;
+import java.util.Set;
+import javafx.collections.ListChangeListener;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameService {
@@ -64,18 +79,18 @@ public class ActiveGameService {
         switch (s) {
             case 3 -> {
                 // "NE–SW" road: verbindet die NW- und NE-Ecken dieses Tiles
-                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/0);
+                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/6);
+                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
             }
             case 7 -> {
                 // "NW–SE" road: verbindet die SE-Ecke dieses Tiles mit der NW-Ecke des südlichen Nachbarn
                 addEndpoint(result, x, z,     /*canonicalSide=*/6);
-                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
+                addEndpoint(result, x - 1, z + 1, /*canonicalSide=*/0);
             }
             case 11 -> {
                 // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
-                addEndpoint(result, x, z, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z, /*canonicalSide=*/0);
+                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
+                addEndpoint(result, x, z, /*canonicalSide=*/0);
             }
             default -> {
                 // alle anderen Seiten sind in diesem Schema ungültig für Roads
@@ -109,22 +124,57 @@ public class ActiveGameService {
         return s;
     }
 
+    /**
+     * calculate, how many connecting roads a player has
+     */
     public int calculateLongestRoad(String userId) {
-        ArrayList<Set<String>> roads = new ArrayList<>();
-        ArrayList<String> allEndpoints = new ArrayList<>();
+        HashSet<Set<String>> roads = new HashSet<>();
+        HashSet<String> allEndpoints = new HashSet<String>();
 
-        for(Building building: activeGameCache.getBuildings()) {
-            if(building.owner().equals(userId) && building.type().equals(BuildingEnum.ROAD)) {
-                Set<String> endPoints = getRoadEndpointKeys(building.x(), building.z(), building.side());
+        for (Building building : activeGameCache.getBuildings()) {
+            if (building.owner().equals(userId) && building.type().equals(BuildingEnum.ROAD)) {
+                Set<String> endPoints = getRoadEndpointKeys(building.x(), building.z(),
+                    building.side());
                 roads.add(endPoints);
                 allEndpoints.addAll(endPoints);
             }
         }
 
+        System.out.println("!!!\n" + allEndpoints + "\n" + roads + "\n" + userId);
 
+        int longestRoadLength = 0;
+        for (String endPoint : allEndpoints) {
+            int length = longestRoadFromNode(endPoint, allEndpoints, roads, new HashSet<>());
+            longestRoadLength = Math.max(length, longestRoadLength);
+        }
 
-        return 0;
+        return longestRoadLength;
     }
+
+    /**
+     * calculate the longest path in a graph starting at a certain node.
+     * uses backtracking (dfs)
+     */
+    private int longestRoadFromNode(String start, HashSet<String> nodes, HashSet<Set<String>> edges,
+        HashSet<Set<String>> visitedEdges) {
+        int maxLength = 0;
+        for (Set<String> edge : edges) {
+            if (edge.stream().anyMatch(n -> n.equals(start)) && !visitedEdges.contains(edge)) {
+                String secondNode = "";
+                for (String node : edge) {
+                    if (!node.equals(start)) {
+                        secondNode = node;
+                    }
+                }
+                visitedEdges.add(edge);
+                int length = longestRoadFromNode(secondNode, nodes, edges, visitedEdges) + 1;
+                maxLength = Math.max(maxLength, length);
+                visitedEdges.remove(edge);
+            }
+        }
+        return maxLength;
+    }
+
 
     /**
      * @param b updates the trade ratios if the passed Building is placed on a Harbor
