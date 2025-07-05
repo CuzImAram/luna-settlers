@@ -123,7 +123,7 @@ public class ActiveGameService {
     /**
      * Endpoints of a road as coordinate keys (no side).
      */
-    private static Set<String> endpointCoordSet(int x, int z, int side) {
+    static Set<String> endpointCoordSet(int x, int z, int side) {
         Set<String> s = new HashSet<>(2);
         for (String k : getRoadEndpointKeys(x, z, side)) {
             int idx = k.indexOf('|');
