@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
@@ -43,5 +42,71 @@ public class EventLogComponentTest extends InGameControllerTest {
 
         assertEquals(OWN_USER.name() + " wants to trade with other players.", emc.eventLabel.getText());
         assertEquals("offer", emc.move.action());
+
+        assertEquals(OWN_USER.name() + " wants to trade with other players.", emc.eventLabel.getText());
+        assertEquals("offer", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogTradeTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "build", 6, null, null, RESOURCES, BANK)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+
+
+        assertEquals(OWN_USER.name() + " traded\n4 Alloy for\n1 Carbonfiber\nwith the bank.", emc.eventLabel.getText());
+        assertEquals("build", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogDropTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "drop", 6, null, null, null, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+
+        assertEquals(OWN_USER.name() + " dropped 1 resources.", emc.eventLabel.getText());
+        assertEquals("drop", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogRobTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "rob", 6, null, ROB, null, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+
+        assertEquals(OWN_USER.name() + " placed the robber on \n" +
+                "the Black Hole.\n" +
+                "own user robbed own user.", emc.eventLabel.getText());
+        assertEquals("rob", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogAcceptTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "accept", 6, null, null, null, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+
+        assertEquals(OWN_USER.name() + " accepted the trade.", emc.eventLabel.getText());
+        assertEquals("accept", emc.move.action());
+    }
+
+    @Test
+    public void updateEventLogDroppingTest() {
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "dropping", 6, null, null, null, null)));
+        waitForFxEvents();
+
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+
+        assertEquals("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n", emc.eventLabel.getText());
+        assertEquals("dropping", emc.move.action());
     }
 }

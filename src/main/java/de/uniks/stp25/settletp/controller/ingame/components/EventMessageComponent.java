@@ -129,7 +129,7 @@ public class EventMessageComponent extends VBox {
                 userService.getUserById(move.rob().target())
                         .subscribe(user -> {
                             eventLabel.setText(playerName + " placed the robber on \n" + finalResource +
-                                    "\n" + playerName + " robbed " + user.name());
+                                    "\n" + playerName + " robbed " + user.name() + ".");
                         });
             }
             case "offer" -> {
