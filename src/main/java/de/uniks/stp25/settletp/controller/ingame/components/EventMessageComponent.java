@@ -91,15 +91,13 @@ public class EventMessageComponent extends VBox {
             }
             case "drop" -> {
                 // For each player that dropped a resource eventLog displays how many resources they dropped
-                Player movePlayer = activeGameCache.getPlayers().stream()
-                        .filter(player -> player.userId().equals(move.userId()))
-                        .findFirst()
-                        .orElse(null);
+                int totalLost = 0;
 
-                int totalResourceCount = movePlayer.resources().values().stream().mapToInt(Integer::intValue).sum();
-                int resourcesToDiscardCount = totalResourceCount / 2;
-
-                eventLabel.setText(playerName + " dropped " + resourcesToDiscardCount + " resources.");
+                Map<Resources, Integer> resources = move.resources();
+                for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+                    totalLost += Math.abs(entry.getValue());
+                }
+                eventLabel.setText(playerName + " dropped " + totalLost + " resources.");
             }
             case "rob" -> {
                 Point3D lastRob = activeGameCache.getLastRob();
@@ -109,12 +107,12 @@ public class EventMessageComponent extends VBox {
                 for (Tile tile : tiles) {
                     if (lastRob.x() == tile.x() && lastRob.y() == tile.y() && lastRob.z() == tile.z()) {
                         switch (tile.type()) {
-                            case HILLS -> resource = "the Asteroid Field.";
-                            case DESERT -> resource = "the Black Hole.";
-                            case FIELDS -> resource = "the Gaia Planet.";
-                            case FOREST -> resource = "the Carbon Nebula.";
-                            case PASTURE -> resource = "the Space Whales.";
-                            case MOUNTAINS -> resource = "the Moon.";
+                            case HILLS -> resource = "the Asteroid Field";
+                            case DESERT -> resource = "the Black Hole";
+                            case FIELDS -> resource = "the Gaia Planet";
+                            case FOREST -> resource = "the Carbon Nebula";
+                            case PASTURE -> resource = "the Space Whales";
+                            case MOUNTAINS -> resource = "the Moon";
                         }
                     }
                 }
@@ -140,7 +138,13 @@ public class EventMessageComponent extends VBox {
             }
             case "dropping" -> {
                 // In case players need to discard their cards this notifier is also shown
-                eventLabel.setText("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
+                double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+                PauseTransition pause = new PauseTransition(Duration.millis(delay));
+                pause.setOnFinished(event -> {
+                    eventLabel.setText("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
+                });
+
+                pause.play();
             }
             default -> eventLabel.setText(move.action());
         }

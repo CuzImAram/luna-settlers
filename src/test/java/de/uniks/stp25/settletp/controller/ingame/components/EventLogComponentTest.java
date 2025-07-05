@@ -62,13 +62,13 @@ public class EventLogComponentTest extends InGameControllerTest {
 
     @Test
     public void updateEventLogDropTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "drop", 6, null, null, null, null)));
+        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "drop", 6, null, null, RESOURCES, null)));
         waitForFxEvents();
 
         assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
-        assertEquals(OWN_USER.name() + " dropped 1 resources.", emc.eventLabel.getText());
+        assertEquals(OWN_USER.name() + " dropped 5 resources.", emc.eventLabel.getText());
         assertEquals("drop", emc.move.action());
     }
 
@@ -81,7 +81,7 @@ public class EventLogComponentTest extends InGameControllerTest {
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
         assertEquals(OWN_USER.name() + " placed the robber on \n" +
-                "the Black Hole.\n" +
+                "the Black Hole\n" +
                 "own user robbed own user.", emc.eventLabel.getText());
         assertEquals("rob", emc.move.action());
     }
@@ -106,7 +106,13 @@ public class EventLogComponentTest extends InGameControllerTest {
         assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
-        assertEquals("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n", emc.eventLabel.getText());
-        assertEquals("dropping", emc.move.action());
+        double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+
+        pause.setOnFinished(event -> {
+            assertEquals("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n", emc.eventLabel.getText());
+            assertEquals("dropping", emc.move.action());
+        });
+        pause.play();
     }
 }
