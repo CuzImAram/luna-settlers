@@ -1,8 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
-import de.uniks.stp25.settletp.model.GameSettings;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
-import de.uniks.stp25.settletp.util.*;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 
@@ -17,23 +14,24 @@ import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.BoardService;
 import java.util.Comparator;
 import java.util.Map;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.MapChangeListener;
-import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
@@ -179,8 +177,8 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
-                move -> app.initAndRender(eventMessageComponentProvider.get(),
-                        Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+            move -> app.initAndRender(eventMessageComponentProvider.get(),
+                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
         );
         activeGameCache.getMoves().addListener(moveAddedListener);
     }
@@ -197,38 +195,38 @@ public class InGameController extends SimpleController {
         // Nur rendern, wenn alle User-Daten für die Spieler geladen sind
         if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
             log.info(
-                    "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
-                    activeGameCache.getUsers().size(), players.size()
+                "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
+                activeGameCache.getUsers().size(), players.size()
             );
             return;
         }
         configureListView(
-                app,
-                playersList,
-                players.filtered(
-                        p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
-                player -> {
-                    var user = activeGameCache.getUsers().get(player.userId());
-                    if (user == null) {
-                        log.warn("InGameController", "User for player {} is null, skipping render.",
-                                player.userId());
-                        // fill with placeholder User until actual user is loaded
-                        user = new User(player.userId(), "", "online", "", "", null);
-                    }
-                    playerComponent = playerComponentProvider.get();
-                    return app.initAndRender(
-                            playerComponent,
-                            Map.of(
-                                    "player", player,
-                                    "user", user
-                            )
-                    );
-                },
-                Comparator.comparing(player -> {
-                    var user = activeGameCache.getUsers().get(player.userId());
-                    String name = user != null ? user.name() : null;
-                    return name != null ? name : "";
-                })
+            app,
+            playersList,
+            players.filtered(
+                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+            player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                if (user == null) {
+                    log.warn("InGameController", "User for player {} is null, skipping render.",
+                        player.userId());
+                    // fill with placeholder User until actual user is loaded
+                    user = new User(player.userId(), "", "online", "", "", null);
+                }
+                playerComponent = playerComponentProvider.get();
+                return app.initAndRender(
+                    playerComponent,
+                    Map.of(
+                        "player", player,
+                        "user", user
+                    )
+                );
+            },
+            Comparator.comparing(player -> {
+                var user = activeGameCache.getUsers().get(player.userId());
+                String name = user != null ? user.name() : null;
+                return name != null ? name : "";
+            })
         );
     }
 
@@ -253,9 +251,9 @@ public class InGameController extends SimpleController {
     public void renderHud() {
         hudComponent = hudComponentProvider.get();
         app.initAndRender(hudComponent, Map.of(
-                "parent", topBarBox,
-                "parentOverlay", overlayPane,
-                "inGameController", this
+            "parent", topBarBox,
+            "parentOverlay", overlayPane,
+            "inGameController", this
         ));
     }
 
@@ -321,11 +319,22 @@ public class InGameController extends SimpleController {
         }
     }
 
+    @OnEvent("rob")
+    private void handleRobMessage() {
+        if (this.activeGameCache.getLastRob() != null) {
+            java.util.Map<String, String> state = activeGameService.getGameStateLabel();
+            if (state != null && !state.isEmpty()) {
+                setRobberText(state.getOrDefault("name", ""));
+            }
+        }
+    }
+
     private void handleFinishedGame() {
 //        if (move.action().equals("founding-road-1")) {
 //            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
 //        }
-        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
+        if (activeGameCache.getState().get() != null
+            && activeGameCache.getState().get().winner() != null) {
             app.show("/login/mainLobby/gameLobby/inGame/gameOver");
         }
     }
@@ -342,12 +351,12 @@ public class InGameController extends SimpleController {
 
     private void setFoundingSettlement1Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-                + "Founding First Outpost");
+            + "Founding First Outpost");
     }
 
     private void setFoundingRoad1Text(String name) {
         turnLabel.setText(name + "'s Turn: "
-                + "Founding First Hyperlane");
+            + "Founding First Hyperlane");
     }
 
     private void setFoundingSettlement2Text(String name) {
@@ -368,6 +377,11 @@ public class InGameController extends SimpleController {
     private void setBuildText(String name) {
         turnLabel.setText(
             name + "'s Turn: " + "Building...");
+    }
+
+    private void setRobberText(String name) {
+        turnLabel.setText(
+            name + "'s Turn: " + "Placing Robber...");
     }
 
     @OnEvent("change-label")

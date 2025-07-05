@@ -22,7 +22,6 @@ import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.services.rest.GameOverCache;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -133,7 +132,6 @@ public class BoardService {
     public void initialize(Game game, Pane boardPane) {
         this.game = game;
         this.boardPane = boardPane;
-        robberService.init_Robber(boardPane);
         // ----------------------------------------------------------------------
         // Static board canvas (hex tiles + number chips)
         // ----------------------------------------------------------------------
@@ -281,8 +279,6 @@ public class BoardService {
             }
         });
 
-        // add event handler for mouse clicks
-        boardPane.addEventHandler(MouseEvent.MOUSE_CLICKED, this.robberService::onBoardClick);
 
     }
 
@@ -318,6 +314,7 @@ public class BoardService {
         }
         activeGameCache.setGameIDandInit(game._id());
         gameOverCache.setGameId(game._id());
+        robberService.init_Robber(boardPane);
 
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
@@ -1544,7 +1541,7 @@ public class BoardService {
      *                           the legacy founding action handling.
      */
     public void activateSettlementPreview(java.util.function.Predicate<int[]>
-        placementPredicate,
+            placementPredicate,
         String action) {
         if (settlementPreviewActive) {
             throw new IllegalStateException(
@@ -1890,6 +1887,10 @@ public class BoardService {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
+        }
+        if (robberService != null) {
+            robberService.clean();
+            robberService = null;
         }
 
         // Ensure all dynamically instantiated board elements release their listeners

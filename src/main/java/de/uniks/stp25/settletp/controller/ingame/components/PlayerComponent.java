@@ -93,7 +93,7 @@ public class PlayerComponent extends StackPane {
 
             currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
                 Platform.runLater(() -> {
-                    if(activeGameCache.getCurrentPlayerProperty().get() != null) {
+                    if (activeGameCache.getCurrentPlayerProperty().get() != null) {
                         victoryPointCountLabel.setText(
                             activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
 
@@ -152,7 +152,6 @@ public class PlayerComponent extends StackPane {
     }
 
     public void highlightLongestRoad(boolean highlight) {
-        System.out.println("!!!!!");
         if (highlight) {
             longestRoadCountLabel.setText("longest road");
             longestRoadImageView.setStyle(
