@@ -1,11 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
 import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
-import de.uniks.stp25.settletp.model.GameSettings;
-import de.uniks.stp25.settletp.services.GenericValueCache;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
-import de.uniks.stp25.settletp.util.*;
-
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 
@@ -336,11 +332,8 @@ public class InGameController extends SimpleController {
     }
 
     private void handleFinishedGame() {
-//        if (move.action().equals("founding-road-1")) {
-//            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
-//        }
-        if (activeGameCache.getState().get() != null
-            && activeGameCache.getState().get().winner() != null) {
+
+        if (activeGameCache.getState().get() != null && activeGameCache.getState().get().winner() != null) {
             app.show("/login/mainLobby/gameLobby/inGame/gameOver");
         }
     }
@@ -435,6 +428,8 @@ public class InGameController extends SimpleController {
 
     @OnDestroy
     public void destroy() {
+        gameOverCache.setGameId(game._id());
+
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.getUsers().removeListener(userChangeListener);

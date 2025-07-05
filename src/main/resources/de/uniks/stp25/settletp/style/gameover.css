@@ -3,3 +3,8 @@
     -fx-background-position: top left;
     -fx-background-size: cover;
 }
+
+.borderLabel {
+    -fx-text-fill: white; /* text color */
+    -fx-effect: dropshadow( one-pass-box , black , 1 , 0.0 , 0 , 0 );
+}

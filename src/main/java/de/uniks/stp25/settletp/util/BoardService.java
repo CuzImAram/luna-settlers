@@ -22,8 +22,7 @@ import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -317,8 +316,6 @@ public class BoardService {
             return;
         }
         activeGameCache.setGameIDandInit(game._id());
-        gameOverCache.setGameId(game._id());
-
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 tiles = newVal.tiles();
