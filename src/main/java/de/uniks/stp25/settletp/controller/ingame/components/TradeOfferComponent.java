@@ -161,7 +161,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param resource The resource to initialize the component with.
      */
-    private void initComponent(Resources resource) {
+    public void initComponent(Resources resource) {
         TradeOfferResourceComponent component = tradeOfferResourceComponentProvider.get();
         component = app.initAndRender(component,
             Map.of(
@@ -203,7 +203,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleCancelButton(ActionEvent event) {
+    public void handleCancelButton(ActionEvent event) {
         this.destroy();
     }
 
@@ -213,7 +213,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleTradeButton(ActionEvent event) {
+    public void handleTradeButton(ActionEvent event) {
         // Fully clean up first
         this.destroy();
         // Reset drag position to center
@@ -232,7 +232,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleTradeBankButton(ActionEvent event) {
+    public void handleTradeBankButton(ActionEvent event) {
         Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
             .collect(Collectors.toMap(
                 TradeOfferResourceComponent::getResource,
@@ -259,7 +259,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleTradePlayersButton(ActionEvent event) {
+    public void handleTradePlayersButton(ActionEvent event) {
         Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
             .collect(Collectors.toMap(
                 TradeOfferResourceComponent::getResource,
@@ -293,7 +293,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The mouse event.
      */
-    private void handleTradeButtonHover(MouseEvent event) {
+    public void handleTradeButtonHover(MouseEvent event) {
         ImageView view = new ImageView(tradeImageHover);
         view.setFitWidth(64);
         view.setFitHeight(64);
@@ -305,7 +305,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The mouse event.
      */
-    private void handleTradeButtonHoverExit(MouseEvent event) {
+    public void handleTradeButtonHoverExit(MouseEvent event) {
         ImageView view = new ImageView(tradeImage);
         view.setFitWidth(64);
         view.setFitHeight(64);
@@ -315,7 +315,7 @@ public class TradeOfferComponent extends AnchorPane {
     /**
      * Updates the bank trade button state depending on whether the trade is valid.
      */
-    private void updateBankButtonState() {
+    public void updateBankButtonState() {
         Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
             .collect(Collectors.toMap(
                 TradeOfferResourceComponent::getResource,

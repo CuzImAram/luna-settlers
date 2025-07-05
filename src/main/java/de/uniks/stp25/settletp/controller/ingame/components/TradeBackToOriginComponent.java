@@ -76,7 +76,7 @@ public class TradeBackToOriginComponent extends StackPane {
 
     /* __________ Vars __________ */
     private ObservableList<Player> players = FXCollections.observableArrayList();
-    private Player selectedPartner;
+    public Player selectedPartner;
 
     /* __________ Constructor __________ */
 
