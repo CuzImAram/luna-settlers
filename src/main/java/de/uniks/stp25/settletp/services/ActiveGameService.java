@@ -155,8 +155,6 @@ public class ActiveGameService {
             }
         }
 
-        System.out.println("!!!\n" + allEndpoints + "\n" + roads + "\n" + userId);
-
         int longestRoadLength = 0;
         for (String endPoint : allEndpoints) {
             int length = longestRoadFromNode(endPoint, allEndpoints, roads, new HashSet<>());

@@ -79,6 +79,8 @@ public class DirectMessageComponent extends AnchorPane {
     Button sendButton;
     @FXML
     private Button burgerMenuButton;
+    @FXML
+    private Button newMessagesButton;
     @Inject
     WebSocketBus webSocketBus;
 
@@ -181,8 +183,18 @@ public class DirectMessageComponent extends AnchorPane {
         burgerMenuButton.setOnAction(this::handleCloseChat);
         closeButton.setOnAction(this::handleCloseChat);
         scrollPane.setVvalue(1.0);
-        scrollPane.setOnScroll(event -> atBottom = scrollPane.getVvalue() != 0);
+        scrollPane.vvalueProperty().addListener((obs, oldVal, newVal) -> {
+            atBottom = newVal.doubleValue() == 1.0;
+            if (atBottom) {
+                newMessagesButton.setVisible(false);
+                newMessagesButton.setManaged(false);
+            }
+        });
         updateSendFriendRequestVisibility(); // 👈 use the new method
+
+        newMessagesButton.setVisible(false);
+        newMessagesButton.setManaged(false);
+        newMessagesButton.setOnAction(event -> scrollPane.setVvalue(1.0));
 
         if (chatPartner.status().equals("offline")) {
             statusIcon.setImage(OFFLINE_STATUS_ICON);
@@ -278,12 +290,21 @@ public class DirectMessageComponent extends AnchorPane {
                     if (messages.stream().noneMatch(m -> m._id().equals(addEvt.data()._id()))) {
                         Platform.runLater(() -> {
                             try {
+                                boolean shouldScroll = atBottom;
                                 messages.add(addEvt.data());
-                                Platform.runLater(() -> {
-                                    scrollPane.applyCss();
-                                    scrollPane.layout();
-                                    scrollPane.setVvalue(1.0);
-                                });
+                                String currentUserId = tokenProvider.getCurrentUser()._id();
+                                boolean isOwnMessage = addEvt.data().sender().equals(currentUserId);
+
+                                if (shouldScroll || isOwnMessage) {
+                                    Platform.runLater(() -> {
+                                        scrollPane.applyCss();
+                                        scrollPane.layout();
+                                        scrollPane.setVvalue(1.0);
+                                    });
+                                } else { // Only show for other's messages
+                                    newMessagesButton.setVisible(true);
+                                    newMessagesButton.setManaged(true);
+                                }
 
                             } catch (IllegalArgumentException e) {
                                 logger.error("Tried to add duplicate message: {}",
@@ -454,4 +475,3 @@ public class DirectMessageComponent extends AnchorPane {
         subscriber.dispose();
     }
 }
-
