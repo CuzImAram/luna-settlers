@@ -440,7 +440,6 @@ public class InGameController extends SimpleController {
         move = (Move) event.get("move");
     }
 
-
     @OnDestroy
     public void destroy() {
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
@@ -463,6 +462,9 @@ public class InGameController extends SimpleController {
         timeDiceComponent.destroy();
         if (discardMenuComponent != null) {
             discardMenuComponent.destroy();
+        }
+        if (tradeOfferFromOriginComponent != null) {
+            tradeOfferFromOriginComponent.destroy();
         }
 
         log.info("InGameController", "Destroyed");
