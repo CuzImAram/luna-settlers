@@ -4,13 +4,16 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
 import de.uniks.stp25.settletp.util.AppLogger;
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -30,15 +33,14 @@ public class GameOverController extends SimpleController {
     @FXML
     private StackPane overlayPane;
     @FXML
-    private Label gameLabel;
-    @FXML
-    private Button winningPlayerButton;
+    private Text gameLabel;
     @FXML
     private Button leaveGameButton;
     @FXML
+    private Button showStatisticsButton;
+    @FXML
     private StackPane switchButtonPane;
 
-    public Button showStatistcsButton = new Button();
     PlayerListComponent playerListComponent = new PlayerListComponent();
 
     @Inject
@@ -49,12 +51,17 @@ public class GameOverController extends SimpleController {
 
     @Inject
     GameOverCache gameOverCache;
-
     @Inject
     public GameManagementService gameManagementService;
+    @Inject
+    TokenProvider tokenProvider;
 
     @Param("game")
     public Game game;
+
+    ChangeListener<State> currentStateListener  = (observable, oldValue, newValue) -> {
+        renderGameLabel();
+    };
 
     @Inject
     public GameOverController() {
@@ -62,13 +69,23 @@ public class GameOverController extends SimpleController {
 
     @OnInit
     public void init() {
+        gameOverCache.getState().addListener(currentStateListener);
         app.stage().setMaximized(true);
         app.stage().setFullScreen(true);
     }
 
     @OnRender
     public void render() {
-        gameLabel.setText("Game Over!");
+
+    }
+
+    @OnRender
+    public void renderGameLabel() {
+        if (gameOverCache.getState().get().winner().equals(tokenProvider.getCurrentUser()._id())) {
+            gameLabel.setText("You won the game!");
+        } else {
+            gameLabel.setText("Game Over!");
+        }
     }
 
     @OnRender(1)
@@ -77,25 +94,6 @@ public class GameOverController extends SimpleController {
 
         overlayPane.getChildren().add(playerListComponent);
         app.initAndRender(playerListComponent);
-    }
-
-    @OnRender(1)
-    public void renderSwitchButtonPane(){
-        showStatistcsButton.setText("Show statistcs");
-        showStatistcsButton.setMinWidth(250);
-        showStatistcsButton.getStyleClass().add("auth-button");
-        leaveGameButton.setMinWidth(250);
-
-        showStatistcsButton.setOnAction(event -> {
-            showStatistcsButton.setManaged(false);
-            showStatistcsButton.setVisible(false);
-
-            playerListComponent.setVisible(false);
-            playerListComponent.setManaged(false);
-        });
-
-        switchButtonPane.getChildren().clear();
-        switchButtonPane.getChildren().add(showStatistcsButton);
     }
 
     @FXML
@@ -117,6 +115,7 @@ public class GameOverController extends SimpleController {
 
     @OnDestroy
     public void destroy(){
+        gameOverCache.getState().removeListener(currentStateListener);
         gameOverCache.clean();
         dispose();
 

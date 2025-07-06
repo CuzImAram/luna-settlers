@@ -1,21 +1,19 @@
 package de.uniks.stp25.settletp.controller.gameover.components;
 
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.services.rest.GameOverCache;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AvatarUtil;
-import javafx.fxml.FXML;
-import javafx.scene.control.Label;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-
-import javax.inject.Inject;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import javafx.application.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.controller.*;
 
 @Component(view = "PlayerStatComponent.fxml")
 public class PlayerStatComponent extends HBox {
@@ -29,7 +27,8 @@ public class PlayerStatComponent extends HBox {
     @FXML
     public Label victoryPointsLabel;
 
-    User user = null;
+    @Inject
+    Subscriber subscriber;
 
     @Inject
     UserService userService;
@@ -48,15 +47,26 @@ public class PlayerStatComponent extends HBox {
 
     @OnRender
     public void render() {
-        user = gameOverCache.getUsers().get(player.userId());
+        subscriber.subscribe(
+            userService.getUserById(player.userId()).subscribe(user -> {
+                Platform.runLater(() -> {
+                    playerNameLabel.setText(user.name());
+                    profileImageView.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
+                    victoryPointsLabel.setText(player.victoryPoints() + "");
+                    placedLabel.setText((place + 1) + ".");
 
-        playerNameLabel.setText(user.name());
-        playerNameLabel.setTextFill(Color.WHITE);
-        playerNameLabel.setFont(Font.font(25));
+                    // if the component of this player displays the winner, fill the text yellow
+                    if (gameOverCache.getState().get().winner().equals(player.userId())) {
+                        playerNameLabel.setStyle("-fx-text-fill: #FFD700;");
+                        victoryPointsLabel.setStyle("-fx-text-fill: #FFD700;");
+                        placedLabel.setStyle("-fx-text-fill: #FFD700;");
+                    }
+                });
+            }));
+    }
 
-        profileImageView.setImage(AvatarUtil.loadAvatar(user.avatar(), 100, 100));
-        victoryPointsLabel.setText(player.victoryPoints() + "");
-
-        placedLabel.setText((place + 1) + ".");
+    @OnDestroy
+    public void destroy() {
+        subscriber.dispose();
     }
 }

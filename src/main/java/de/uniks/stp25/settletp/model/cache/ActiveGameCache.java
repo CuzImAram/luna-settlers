@@ -43,6 +43,7 @@ public class ActiveGameCache {
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
     private final ObjectProperty<Move> currentMove = new SimpleObjectProperty<>();
+    private final ObjectProperty<String> tradeOriginUserId = new SimpleObjectProperty<>(null);
     private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null);
 
     // Resource data fields
@@ -54,8 +55,26 @@ public class ActiveGameCache {
     // rob information
     private Point3D lastRob;
 
+    // calback for robber position updates
+    private Runnable robberDrawCallback;
+
+    /**
+     * Setter, über den das Runnable hereinkommt
+     */
+    public void setRobberDrawCallback(Runnable callback) {
+        this.robberDrawCallback = callback;
+    }
+
     public Point3D getLastRob() {
         return lastRob;
+    }
+
+    public void setLastRob(Point3D lastRob) {
+        logger.debug("AGC", "Robber moved to: {}", lastRob);
+        this.lastRob = lastRob;
+        if (robberDrawCallback != null) {
+            Platform.runLater(robberDrawCallback);
+        }
     }
 
     // _______ ObservableLists _____
@@ -66,6 +85,7 @@ public class ActiveGameCache {
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
     private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
+    private final ObservableMap<Player, Integer> tradeStatus = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
     // ----------------------------------------Statistics--------------------------------------
@@ -230,8 +250,7 @@ public class ActiveGameCache {
         // save robber position
         state.addListener((obs, oldState, newState) -> {
             if (newState != null && newState.robber() != null) {
-                lastRob = newState.robber();
-                logger.info("AGC", "Robber updated: {}", lastRob);
+                this.setLastRob(newState.robber());
             }
         });
 
@@ -490,6 +509,7 @@ public class ActiveGameCache {
                         currentTradeOffer = addEvt.data().resources();
                     } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
+                        tradeOriginUserId.set(addEvt.data().userId());
                     }
 
                 },
@@ -616,6 +636,18 @@ public class ActiveGameCache {
     public ObservableList<Harbor> getHarbors() {
         return harbors;
     }
+
+    /**
+     *
+     * returns the total amount of the players resources, disregarding the type
+     *
+     * @param player object of the current game
+     * @return primitive int value
+     */
+    public int getSizeRessources(Player player) {
+        return 0;
+    }
+
     // ---------------------------------------------------------------------
     //  Board topology accessors
     // ---------------------------------------------------------------------
@@ -649,6 +681,10 @@ public class ActiveGameCache {
      */
     public ObjectProperty<Move> getCurrentMove() {
         return currentMove;
+    }
+
+    public ObjectProperty<String> getTradeOriginUserId() {
+        return tradeOriginUserId;
     }
 
     /**
@@ -765,8 +801,11 @@ public class ActiveGameCache {
      * active subscriptions.
      */
     public void clean() {
+        logger.debug("AGS", "Cleaning up");
+
         gameId = null;
         lastRob = null;
+        robberDrawCallback = null;
         // Reset property values but keep property instances intact
         map.set(null);
         currentMove.set(null);
@@ -989,5 +1028,9 @@ public class ActiveGameCache {
 
     public ObservableMap<Resources, Integer> getTradeRatios() {
         return tradeRatios;
+    }
+
+    public ObservableMap<Player, Integer> getTradeStatus() {
+        return tradeStatus;
     }
 }

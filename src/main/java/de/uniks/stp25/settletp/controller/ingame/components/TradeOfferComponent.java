@@ -5,13 +5,14 @@ import de.uniks.stp25.settletp.controller.menu.components.ConfirmComponent;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -61,6 +62,8 @@ public class TradeOfferComponent extends AnchorPane {
     @Inject
     public Provider<TradeOfferResourceComponent> tradeOfferResourceComponentProvider;
     @Inject
+    public Provider<TradeBackToOriginComponent> tradeBackToOriginComponentProvider;
+    @Inject
     public Provider<ConfirmComponent> confirmComponentProvider;
 
     /* __________ Params __________ */
@@ -78,6 +81,9 @@ public class TradeOfferComponent extends AnchorPane {
     private final Image tradeImage = new Image(Objects.requireNonNull(
         getClass().getResourceAsStream(
             "/de/uniks/stp25/settletp/assets/hud/trade.png")));
+    private final Image tradeImageHover = new Image(Objects.requireNonNull(
+        getClass().getResourceAsStream(
+            "/de/uniks/stp25/settletp/assets/hud/trade-hover.png")));
 
     /* __________ Constructor __________ */
 
@@ -95,6 +101,7 @@ public class TradeOfferComponent extends AnchorPane {
      */
     @OnInit
     public void init() {
+        activeGameService.addDispatcher(this);
         initDraggable();
     }
 
@@ -122,9 +129,13 @@ public class TradeOfferComponent extends AnchorPane {
         tradeButton.setOnAction(this::handleTradeButton);
         cancelButton.setOnAction(this::handleCancelButton);
         // initialize bank button state
-        //updateBankButtonState();
+        updateBankButtonState();
         // perform bank trade on click
         tradeBankButton.setOnAction(this::handleTradeBankButton);
+        tradePlayersButton.setOnAction(this::handleTradePlayersButton);
+        // Add listener for resource changes
+        activeGameCache.getCurrentPlayerProperty()
+            .addListener((obs, oldVal, newVal) -> updateBankButtonState());
 
         tradeButton.setOnMouseEntered(this::handleTradeButtonHover);
         tradeButton.setOnMouseExited(this::handleTradeButtonHoverExit);
@@ -142,6 +153,7 @@ public class TradeOfferComponent extends AnchorPane {
             }
             initComponent(resource);
         }
+        updateBankButtonState();
     }
 
     /**
@@ -149,7 +161,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param resource The resource to initialize the component with.
      */
-    private void initComponent(Resources resource) {
+    public void initComponent(Resources resource) {
         TradeOfferResourceComponent component = tradeOfferResourceComponentProvider.get();
         component = app.initAndRender(component,
             Map.of(
@@ -157,6 +169,10 @@ public class TradeOfferComponent extends AnchorPane {
                 "player", activeGameCache.getCurrentPlayerProperty().get()
             ));
         resourceContainer.getChildren().add(component);
+        // Add listener to update bank button state on resource count change
+        component.resourceCountProperty()
+            .addListener((obs, oldVal, newVal) ->
+                updateBankButtonState());
         tradeOfferResourceComponents.add(component);
     }
 
@@ -167,13 +183,18 @@ public class TradeOfferComponent extends AnchorPane {
     @OnDestroy
     public void destroy() {
         // Remove this component from the ingame stack
-        ingamePane.getChildren().remove(this);
+        if (ingamePane != null) {
+            ingamePane.getChildren().remove(this);
+        }
+
         // Destroy each child resource component
         for (TradeOfferResourceComponent comp : tradeOfferResourceComponents) {
             comp.destroy();
         }
         // Clear UI and internal lists
-        resourceContainer.getChildren().clear();
+        if (resourceContainer != null) {
+            resourceContainer.getChildren().clear();
+        }
         tradeOfferResourceComponents.clear();
     }
 
@@ -182,7 +203,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleCancelButton(ActionEvent event) {
+    public void handleCancelButton(ActionEvent event) {
         this.destroy();
     }
 
@@ -192,7 +213,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleTradeButton(ActionEvent event) {
+    public void handleTradeButton(ActionEvent event) {
         // Fully clean up first
         this.destroy();
         // Reset drag position to center
@@ -211,7 +232,7 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The action event.
      */
-    private void handleTradeBankButton(ActionEvent event) {
+    public void handleTradeBankButton(ActionEvent event) {
         Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
             .collect(Collectors.toMap(
                 TradeOfferResourceComponent::getResource,
@@ -234,15 +255,46 @@ public class TradeOfferComponent extends AnchorPane {
     }
 
     /**
-     * Handles the trade button hover: colors the icon in the player color on hover.
+     * Handles the trade player button click: sends the resource map to the AGS to start a trade.
+     *
+     * @param event The action event.
+     */
+    public void handleTradePlayersButton(ActionEvent event) {
+        Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
+            .collect(Collectors.toMap(
+                TradeOfferResourceComponent::getResource,
+                TradeOfferResourceComponent::getResourceCount
+            ));
+
+        Runnable success = () -> {
+            Platform.runLater(this::destroy);
+            Map<String, Object> params = Map.of(
+                "ingamePane", ingamePane
+            );
+            app.initAndRender(tradeBackToOriginComponentProvider.get(), params);
+        };
+        Runnable failure = () -> {
+            Map<String, Object> params = Map.of(
+                "parent", ingamePane,
+                "message", "Not a valid player trade.",
+                "confirmText", "Adjust",
+                "cancelText", "Cancel",
+                "onConfirm", (Runnable) () -> {
+                },
+                "onCancel", (Runnable) this::destroy
+            );
+            app.initAndRender(confirmComponentProvider.get(), params);
+        };
+        activeGameService.startTrade(map, success, failure);
+    }
+
+    /**
+     * Handles the trade button hover: shows the hover image.
      *
      * @param event The mouse event.
      */
-    private void handleTradeButtonHover(MouseEvent event) {
-        var hexColor = activeGameCache.getCurrentPlayerProperty().get().color();
-        Color tintColor = Color.web(hexColor);
-        var tintedImage = ControllerUtil.tintImage(tradeImage, tintColor);
-        ImageView view = new ImageView(tintedImage);
+    public void handleTradeButtonHover(MouseEvent event) {
+        ImageView view = new ImageView(tradeImageHover);
         view.setFitWidth(64);
         view.setFitHeight(64);
         tradeButton.setGraphic(view);
@@ -253,10 +305,32 @@ public class TradeOfferComponent extends AnchorPane {
      *
      * @param event The mouse event.
      */
-    private void handleTradeButtonHoverExit(MouseEvent event) {
+    public void handleTradeButtonHoverExit(MouseEvent event) {
         ImageView view = new ImageView(tradeImage);
         view.setFitWidth(64);
         view.setFitHeight(64);
         tradeButton.setGraphic(view);
+    }
+
+    /**
+     * Updates the bank trade button state depending on whether the trade is valid.
+     */
+    public void updateBankButtonState() {
+        Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
+            .collect(Collectors.toMap(
+                TradeOfferResourceComponent::getResource,
+                TradeOfferResourceComponent::getResourceCount
+            ));
+        boolean valid = activeGameService.evaluateBankTradeValid(map);
+        tradeBankButton.setDisable(!valid);
+    }
+
+    /**
+     * Handles the "not-my-turn" event. Closes the trade window.
+     */
+    @OnEvent("not-my-turn")
+    public void handleNotMyTurn() {
+        log.info("TOC", "Not my turn event received.");
+        this.destroy(); // close menu
     }
 }

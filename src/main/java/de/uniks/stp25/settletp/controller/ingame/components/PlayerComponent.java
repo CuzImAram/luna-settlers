@@ -3,12 +3,14 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -48,6 +50,9 @@ public class PlayerComponent extends StackPane {
     @Inject
     public ActiveGameCache activeGameCache;
 
+    @Inject
+    public ActiveGameService activeGameService;
+
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
     private ChangeListener<Player> currentPlayerListener;
 
@@ -60,6 +65,18 @@ public class PlayerComponent extends StackPane {
 
     @Param("parentVBox")
     VBox parentVBox;
+
+    private final ListChangeListener<Player> playerAddedListener = e -> {
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p.userId().equals(player.userId())) {
+                player = p;
+            }
+        }
+        highlightVictoryPoints(activeGameCache.getPlayers().stream()
+            .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
+
+        highlightLongestRoad(player.longestRoad() > 0);
+    };
 
     public String id;
 
@@ -82,6 +99,7 @@ public class PlayerComponent extends StackPane {
         });
 
         listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
+        activeGameCache.getPlayers().addListener(playerAddedListener);
     }
 
     @OnRender
@@ -93,17 +111,11 @@ public class PlayerComponent extends StackPane {
 
             currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
                 Platform.runLater(() -> {
-                    if(activeGameCache.getCurrentPlayerProperty().get() != null) {
+                    if (activeGameCache.getCurrentPlayerProperty().get() != null) {
                         victoryPointCountLabel.setText(
                             activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
 
-                        if (activeGameCache.getCurrentPlayerProperty().get().longestRoad() == 0) {
-                            longestRoadCountLabel.setText("<6");
-                        } else {
-                            longestRoadCountLabel.setText(
-                                activeGameCache.getCurrentPlayerProperty().get().longestRoad()
-                                    + "");
-                        }
+                        longestRoadCountLabel.setText(activeGameService.calculateLongestRoad(player.userId()) + "");
 
                         if (player.resources() != null) {
                             resourceCountLabel.setText(
@@ -130,16 +142,19 @@ public class PlayerComponent extends StackPane {
         }
 
         victoryPointCountLabel.setText(player.victoryPoints() + "");
-        if (player.longestRoad() == 0) {
-            longestRoadCountLabel.setText("< 6");
-        } else {
-            longestRoadCountLabel.setText(player.longestRoad() + "");
-        }
-
+        Platform.runLater(() -> {
+            longestRoadCountLabel.setText(
+                activeGameService.calculateLongestRoad(player.userId()) + "");
+        });
         if (player.color() != null && player.color().startsWith("#")) {
             backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
                 Color.web(player.color())));
         }
+
+        highlightVictoryPoints(activeGameCache.getPlayers().stream()
+            .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
+
+        highlightLongestRoad(player.longestRoad() > 0);
     }
 
     @OnRender
@@ -152,13 +167,18 @@ public class PlayerComponent extends StackPane {
     }
 
     public void highlightLongestRoad(boolean highlight) {
-        System.out.println("!!!!!");
         if (highlight) {
-            longestRoadCountLabel.setText("longest road");
-            longestRoadImageView.setStyle(
-                "-fx-border-color: gold; -fx-border-width: 10; -fx-border-radius: 5;");
+            longestRoadCountLabel.setStyle("-fx-text-fill: gold;");
         } else {
-            longestRoadImageView.setStyle("");
+            longestRoadCountLabel.setStyle("");
+        }
+    }
+
+    public void highlightVictoryPoints(boolean highlight) {
+        if (highlight) {
+            victoryPointCountLabel.setStyle("-fx-text-fill: gold;");
+        } else {
+            victoryPointCountLabel.setStyle("");
         }
     }
 
@@ -168,6 +188,7 @@ public class PlayerComponent extends StackPane {
         if (currentPlayerListener != null) {
             activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
         }
+        activeGameCache.getPlayers().removeListener(playerAddedListener);
     }
 
 }
