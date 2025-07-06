@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.services.rest;
 
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.SoundUtil;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 
@@ -20,8 +19,6 @@ public class SoundService {
     public static boolean muted;
 
     private MediaPlayer soundPlayer;
-
-    private double soundVolume = 0.2;
 
     @Inject
     public SoundService() {
@@ -45,6 +42,7 @@ public class SoundService {
         Media sound = new Media(getClass().getResource(soundsPath + effect.getFileName()).toExternalForm());
         soundPlayer = new MediaPlayer(sound);
         soundPlayer.setOnEndOfMedia(soundPlayer::dispose);
+        double soundVolume = 0.2;
         soundPlayer.setVolume(soundVolume);
         soundPlayer.play();
     }

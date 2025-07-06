@@ -16,9 +16,11 @@ import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.services.rest.SoundService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
@@ -51,6 +53,8 @@ public class ActiveGameCache {
     PioneersService pioneersService;
     @Inject
     UserService userService;
+    @Inject
+    SoundService soundService;
     @Inject
     Subscriber subscriber;
     @Inject
@@ -487,6 +491,13 @@ public class ActiveGameCache {
                     if (addEvt.data().action().equals("build")
                         && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
+                    } else if ((addEvt.data().action().equals("build")
+                            || addEvt.data().action().equals("founding-settlement-1")
+                            || addEvt.data().action().equals("founding-settlement-2")
+                            || addEvt.data().action().equals("founding-road-1")
+                            || addEvt.data().action().equals("founding-road-2"))
+                        && addEvt.data().building() != null) {
+                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND2);
                     } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                     }
