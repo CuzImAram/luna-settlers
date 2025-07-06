@@ -291,11 +291,11 @@ public class ActiveGameService {
                 if (player.victoryPoints() > victoryPointsSnapshot.get(player.userId())) {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
                     //TODO put in a message in the Eventlog
-                    System.out.println(player.userId() + "gained a victory point !!!");
+                    //System.out.println(player.userId() + "gained a victory point !!!");
                 } else if (player.victoryPoints() < victoryPointsSnapshot.get(player.userId())) {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
                     //TODO put in a message in the Eventlog
-                    System.out.println(player.userId() + "lost a victory point !!!");
+                    //System.out.println(player.userId() + "lost a victory point !!!");
                 }
             }
         }
@@ -310,7 +310,7 @@ public class ActiveGameService {
             if(player.userId().equals(longestRoad) && player.longestRoad() == 0) {
                 longestRoad = null;
                 //TODO put in a message in the Eventlog
-                System.out.println(player.userId() + "loses the longest Hyperlane !!!");
+                //System.out.println(player.userId() + "loses the longest Hyperlane !!!");
             }
         }
 
@@ -318,7 +318,7 @@ public class ActiveGameService {
             if(player.longestRoad() > 0 && !player.userId().equals(longestRoad)) {
                 longestRoad = player.userId();
                 //TODO put in a message in the Eventlog
-                System.out.println(player.userId() + "have got the longest Hyperlane !!!");
+                //System.out.println(player.userId() + "have got the longest Hyperlane !!!");
             }
         }
     }
