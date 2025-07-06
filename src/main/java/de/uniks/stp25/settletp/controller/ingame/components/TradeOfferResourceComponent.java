@@ -22,6 +22,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.beans.value.ChangeListener;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
@@ -67,6 +68,8 @@ public class TradeOfferResourceComponent extends VBox {
     Integer initialCount;
     @Param(value = "showRatio")
     Boolean showRatio;
+    @Param("parentComponent")
+    TradeOfferFromOriginComponent tradeOfferFromOriginComponent;
 
     /* __________ Vars __________ */
     // Tracks how many resources are offered (-) or requested (+)
@@ -126,12 +129,14 @@ public class TradeOfferResourceComponent extends VBox {
             resourceCountProperty.set(resourceCount);
             updateResourceCountLabel(this.resourceCountLabel, resourceCount);
             updateSubtractButtonState();
+            tradeOfferFromOriginComponent.updateButtonStates();
         });
         subtractButton.setOnAction(e -> {
             resourceCount--;
             resourceCountProperty.set(resourceCount);
             updateResourceCountLabel(this.resourceCountLabel, resourceCount);
             updateSubtractButtonState();
+            tradeOfferFromOriginComponent.updateButtonStates();
         });
         resourcePane.setOnScroll(e -> {
             if (e.getDeltaY() > 0) {
@@ -139,12 +144,14 @@ public class TradeOfferResourceComponent extends VBox {
                     resourceCount++;
                     updateResourceCountLabel(this.resourceCountLabel, resourceCount);
                     updateSubtractButtonState();
+                    tradeOfferFromOriginComponent.updateButtonStates();
                 }
             } else if (e.getDeltaY() < 0) {
                 if (!subtractButton.isDisable()) {
                     resourceCount--;
                     updateResourceCountLabel(this.resourceCountLabel, resourceCount);
                     updateSubtractButtonState();
+                    tradeOfferFromOriginComponent.updateButtonStates();
                 }
             }
             e.consume();
