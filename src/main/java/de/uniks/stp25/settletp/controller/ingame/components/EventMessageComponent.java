@@ -1,23 +1,29 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 
 import javafx.animation.PauseTransition;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import java.util.Map;
+
 import javax.inject.Inject;
 
 import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
@@ -41,6 +47,8 @@ public class EventMessageComponent extends VBox {
 
     @Inject
     ActiveGameService activeGameService;
+    @Inject
+    UserService userService;
 
     @Inject
     public EventMessageComponent() {
@@ -62,7 +70,7 @@ public class EventMessageComponent extends VBox {
             case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
             case "founding-settlement-2" -> eventLabel.setText(playerName + " placed their second Outpost.");
             case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
-            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second \n Hyperlane.");
+            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second \nHyperlane.");
             case "build" -> {
 
                 if (move.building() != null) {
@@ -75,10 +83,105 @@ public class EventMessageComponent extends VBox {
                             }
                         }
                     }
+                } else if (move.resources() != null) {
+                    buildTradeString();
                 } else {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
             }
+            case "drop" -> {
+                // For each player that dropped a resource eventLog displays how many resources they dropped
+                int totalLost = 0;
+
+                Map<Resources, Integer> resources = move.resources();
+                for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+                    totalLost += Math.abs(entry.getValue());
+                }
+                eventLabel.setText(playerName + " dropped " + totalLost + " resources.");
+            }
+            case "rob" -> {
+                Point3D lastRob = activeGameCache.getLastRob();
+                ObservableList<Tile> tiles = activeGameCache.getTiles();
+                String resource = "";
+
+                for (Tile tile : tiles) {
+                    if (lastRob.x() == tile.x() && lastRob.y() == tile.y() && lastRob.z() == tile.z()) {
+                        switch (tile.type()) {
+                            case HILLS -> resource = "the Asteroid Field";
+                            case DESERT -> resource = "the Black Hole";
+                            case FIELDS -> resource = "the Gaia Planet";
+                            case FOREST -> resource = "the Carbon Nebula";
+                            case PASTURE -> resource = "the Space Whales";
+                            case MOUNTAINS -> resource = "the Moon";
+                        }
+                    }
+                }
+
+                // In case there was a targeted robbery the message should also show which player was robbed
+                String finalResource = resource;
+
+                if (move.rob().target() == null) {
+                    eventLabel.setText(playerName + " placed the robber on \n" + finalResource + ".");
+                    return;
+                }
+                userService.getUserById(move.rob().target())
+                        .subscribe(user -> {
+                            eventLabel.setText(playerName + " placed the robber on \n" + finalResource +
+                                    "\n" + playerName + " robbed " + user.name() + ".");
+                        });
+            }
+            case "offer" -> {
+                eventLabel.setText(playerName + " wants to trade with other players.");
+            }
+            case "accept" -> {
+                eventLabel.setText(playerName + " accepted the trade.");
+            }
+            case "dropping" -> {
+                // In case players need to discard their cards this notifier is also shown
+                double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+                PauseTransition pause = new PauseTransition(Duration.millis(delay));
+                pause.setOnFinished(event -> {
+                    eventLabel.setText("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
+                });
+
+                pause.play();
+            }
+            default -> eventLabel.setText(move.action());
         }
+    }
+
+    private void buildTradeString() {
+        Map<Resources, Integer> resources = move.resources();
+        List<String> given = new ArrayList<>();
+        List<String> received = new ArrayList<>();
+
+        String tradePartnerID = move.partner();
+        String tradePartnerName = "the bank";
+
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            String resource = "";
+            switch (entry.getKey()) {
+                case ORE ->  resource = "Helium";
+                case WOOL ->  resource = "Biofiber";
+                case BRICK ->   resource = "Alloy";
+                case GRAIN ->   resource = "Food";
+                case LUMBER ->    resource = "Carbonfiber";
+            }
+            if (entry.getValue() > 0) {
+                received.add(entry.getValue() + " " + resource + "\n");
+            } else if (entry.getValue() < 0) {
+                given.add(Math.abs(entry.getValue()) + " " + resource);
+            }
+        }
+
+        for (Player player : activeGameCache.getPlayers()) {
+            if (player.userId().equals(tradePartnerID)) {
+                tradePartnerName = activeGameCache.getUsers().get(tradePartnerID).name();
+                break;
+            }
+        }
+
+        eventLabel.setText(playerName + " traded\n" + String.join(",", given)
+                + " for\n"  + String.join(",", received) + "with " + tradePartnerName + ".");
     }
 }
