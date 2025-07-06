@@ -9,8 +9,10 @@ import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
+
 import java.util.List;
 import java.util.Map;
 
@@ -144,4 +146,15 @@ public class TestConstants {
     public static final Building STREET = new Building(0, 0, 0, "2", 3, BuildingEnum.SETTLEMENT,
         GAME_2._id(), PLAYER.userId());
 
+    public static final Map<Resources, Integer> RESOURCES = Map.of(
+            Resources.ORE, 0,
+            Resources.GRAIN, 0,
+            Resources.WOOL, 0,
+            Resources.BRICK, -4,
+            Resources.LUMBER, 1
+    );
+
+    public static final String BANK = "42";
+
+    public static final RobDto ROB = new RobDto(1, 2, 3, OWN_USER._id());
 }

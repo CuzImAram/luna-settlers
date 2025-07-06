@@ -139,7 +139,7 @@
                         </StackPane>
                     </children>
                 </HBox>
-                <ListView fx:id="tradeStatusList" prefHeight="20.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS" />
+                <ListView fx:id="tradeStatusList" prefHeight="0.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS" />
             </children>
         </VBox>
     </children>

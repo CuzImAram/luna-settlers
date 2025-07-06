@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
@@ -10,6 +11,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -19,6 +21,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.beans.binding.Bindings;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import java.util.Comparator;
@@ -72,7 +75,8 @@ public class TradeBackToOriginComponent extends StackPane {
     StackPane ingamePane;
 
     /* __________ Vars __________ */
-    ObservableList<Player> players = FXCollections.observableArrayList();
+    private ObservableList<Player> players = FXCollections.observableArrayList();
+    public Player selectedPartner;
 
     /* __________ Constructor __________ */
 
@@ -95,6 +99,12 @@ public class TradeBackToOriginComponent extends StackPane {
     }
 
     @OnRender
+    public void prepareButtons() {
+        revokeTradeButton.setOnAction(this::handleRevokeTradeButton);
+        acceptTradeButton.setOnAction(this::handleAcceptTradeButton);
+    }
+
+    @OnRender
     public void render() {
         log.debug("TBTOC", "Rendering...");
         // Insert this component just below the nixieClock VBox in the centerPane
@@ -109,14 +119,7 @@ public class TradeBackToOriginComponent extends StackPane {
                 centerPane.getChildren().add(this);
                 StackPane.setAlignment(this, Pos.TOP_RIGHT);
                 StackPane.setMargin(this, new Insets(offset, 10, 0, 0));
-            } else {
-                centerPane.getChildren().add(this);
-                StackPane.setAlignment(this, Pos.CENTER);
             }
-        } else {
-            log.debug("TBTOC", "Found nothing, adding to ingamePane...");
-            ingamePane.getChildren().add(this);
-            StackPane.setAlignment(this, Pos.CENTER);
         }
         this.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
     }
@@ -131,7 +134,11 @@ public class TradeBackToOriginComponent extends StackPane {
         activeGameService.removeDispatcher(this);
         // Remove this component from the ingame stack
         if (ingamePane != null) {
-            ingamePane.getChildren().remove(this);
+            StackPane centerPane = (StackPane) ingamePane.lookup("#centerPane");
+            centerPane.getChildren().remove(this);
+            // Clean up button handlers
+            revokeTradeButton.setOnAction(null);
+            acceptTradeButton.setOnAction(null);
         }
     }
 
@@ -155,19 +162,48 @@ public class TradeBackToOriginComponent extends StackPane {
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
-                    log.warn("TBTOC", "User for player {} is null, skipping render.",
-                        player.userId());
-                    // fill with placeholder User until actual user is loaded
                     user = new User(player.userId(), "", "online", "", "", null);
                 }
                 TradeStatusComponent tradeStatusComponent = tradeStatusComponentProvider.get();
-                return app.initAndRender(
+                Node node = app.initAndRender(
                     tradeStatusComponent,
                     Map.of(
                         "player", player,
                         "user", user
                     )
                 );
+                // Update selectedPartner when this entry is clicked
+                tradeStatusComponent.playerBox.setOnMouseClicked(event -> {
+                    // clear previous selection styles
+                    tradeStatusList.lookupAll(".player-box-selected").forEach(n -> {
+                        var styles = n.getStyleClass();
+                        styles.remove("player-box-selected");
+                        if (!styles.contains("player-box")) {
+                            styles.add("player-box");
+                        }
+                    });
+                    // update selected partner
+                    selectedPartner = player;
+                    // swap style class on this box
+                    var styles = tradeStatusComponent.playerBox.getStyleClass();
+                    styles.remove("player-box");
+                    if (!styles.contains("player-box-selected")) {
+                        styles.add("player-box-selected");
+                    }
+                    // Update resource count labels based on selected player's previous trade offer
+                    var offer = player.previousTradeOffer();
+                    updateResourceCountLabel(resourceCountFood,
+                        offer.getOrDefault(Resources.GRAIN, 0));
+                    updateResourceCountLabel(resourceCountBiofiber,
+                        offer.getOrDefault(Resources.WOOL, 0));
+                    updateResourceCountLabel(resourceCountCarbonfiber,
+                        offer.getOrDefault(Resources.LUMBER, 0));
+                    updateResourceCountLabel(resourceCountAlloys,
+                        offer.getOrDefault(Resources.BRICK, 0));
+                    updateResourceCountLabel(resourceCountHelium,
+                        offer.getOrDefault(Resources.ORE, 0));
+                });
+                return node;
             },
             Comparator.comparing(player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
@@ -175,5 +211,25 @@ public class TradeBackToOriginComponent extends StackPane {
                 return name != null ? name : "";
             })
         );
+        // Adjust ListView height to fit all items and disable scrolling
+        tradeStatusList.setFixedCellSize(42);
+        tradeStatusList.prefHeightProperty().bind(
+            Bindings.size(tradeStatusList.getItems())
+                .multiply(tradeStatusList.getFixedCellSize())
+                .add(2)
+        );
     }
+
+    private void handleRevokeTradeButton(ActionEvent event) {
+        activeGameService.cancelTradeAsOrigin();
+        this.destroy();
+    }
+
+    private void handleAcceptTradeButton(ActionEvent event) {
+        log.debug("TBTOC", "Accepted trade with partner: {}", selectedPartner);
+        activeGameService.acceptOfferAsOrigin(selectedPartner);
+        this.destroy();
+    }
+
+
 }

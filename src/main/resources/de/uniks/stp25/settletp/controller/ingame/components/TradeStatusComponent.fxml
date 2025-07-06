@@ -1,33 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.text.Font?>
 
-
-<fx:root type="HBox"
-    spacing="5.0"
-    xmlns="http://javafx.com/javafx/21"
-    xmlns:fx="http://javafx.com/fxml/1">
-    <children>
-        <HBox alignment="CENTER">
-            <children>
-                <ImageView fx:id="playerImage" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-                    preserveRatio="true"/>
-                <Label fx:id="playerNameLabel" text="player">
-                    <font>
-                        <Font size="20.0"/>
-                    </font>
-                </Label>
-            </children>
-        </HBox>
-        <ImageView fx:id="counterOffer" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
-            preserveRatio="true">
-            <image>
-                <Image url="@../../../assets/trade/counter.png"/>
-            </image>
-        </ImageView>
-    </children>
+<fx:root stylesheets="@../../../style/inGame.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.TradeStatusComponent">
+   <children>
+      <HBox spacing="5.0">
+          <children>
+              <HBox fx:id="playerBox" alignment="CENTER" styleClass="player-box">
+                  <children>
+                      <ImageView fx:id="playerImage" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true" />
+                      <Label fx:id="playerNameLabel" text="player">
+                          <font>
+                              <Font size="20.0" />
+                          </font>
+                      </Label>
+                  </children>
+              </HBox>
+              <ImageView fx:id="counterOffer" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true" visible="false">
+                  <image>
+                      <Image url="@../../../assets/trade/counter.png" />
+                  </image>
+              </ImageView>
+          </children>
+      </HBox>
+   </children>
+   <padding>
+      <Insets bottom="5.0" top="5.0" />
+   </padding>
 </fx:root>
