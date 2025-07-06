@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import de.uniks.stp25.settletp.util.HexGridUtil.*;
 import java.util.*;
+import javafx.application.*;
 import javafx.beans.property.*;
 import javafx.collections.*;
 import javafx.scene.image.*;
@@ -151,7 +152,7 @@ public class ActiveGameCache {
      *
      * @param gameId the Id as a string
      */
-    public void setGameIDandInit(String gameId) {
+    public void setGameIdAndInit(String gameId) {
         clean();
         this.gameId = gameId;
         init();
@@ -162,6 +163,8 @@ public class ActiveGameCache {
     }
 
     private void initStats() {
+        rounds = 0;
+        robbersMoved = 0;
         Arrays.stream(values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
             resourcesSpent.put(r, 0);
             resourcesReceived.put(r, 0);
@@ -638,7 +641,6 @@ public class ActiveGameCache {
     }
 
     /**
-     *
      * returns the total amount of the players resources, disregarding the type
      *
      * @param player object of the current game
