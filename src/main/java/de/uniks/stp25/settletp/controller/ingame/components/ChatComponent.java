@@ -10,7 +10,6 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.services.rest.SoundService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
@@ -127,6 +126,9 @@ public class ChatComponent extends VBox {
             if (m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
                 soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND2);
             }
+
+            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND3);
+
             // notify so new message is received
             this.notifyForNewMessages.run();
         } else if (evtName.endsWith(".updated")) {
@@ -156,7 +158,6 @@ public class ChatComponent extends VBox {
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(
                 sent -> {
-                    soundService.playSoundEffect(SoundEnum.MESSAGE_SEND_SOUND);
                 },
                 err -> log.error("CC", "Error sending message: " + err)
             );

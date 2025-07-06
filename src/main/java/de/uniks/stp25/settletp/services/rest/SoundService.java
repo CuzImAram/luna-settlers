@@ -9,6 +9,7 @@ import javafx.scene.media.MediaPlayer;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import java.awt.*;
 
 @Singleton
 public class SoundService {
@@ -16,6 +17,7 @@ public class SoundService {
     public static final AppLogger log = AppLogger.of(SoundService.class);
 
     private static final String soundsPath = "/de/uniks/stp25/settletp/assets/sounds/";
+    public static boolean muted;
 
     private MediaPlayer soundPlayer;
 
@@ -26,8 +28,12 @@ public class SoundService {
     }
 
     public void playSoundEffect(SoundEnum effect) {
+        if (muted || GraphicsEnvironment.isHeadless()) {
+            log.debug("SoundService", "Muted.");
+            return;
+        }
 
-        log.debug("SoundService", "sound plays!");
+        log.debug("SoundService", "Sound played.");
 
         // stop playing sounds
         if (soundPlayer != null) {
