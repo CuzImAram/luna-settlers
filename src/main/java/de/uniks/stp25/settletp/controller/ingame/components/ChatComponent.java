@@ -1,35 +1,29 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.enums.SoundEnum;
-import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.rest.MessageService;
-import de.uniks.stp25.settletp.services.rest.SoundService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import io.reactivex.rxjava3.disposables.Disposable;
-import java.util.Comparator;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.network.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import io.reactivex.rxjava3.disposables.*;
+import java.util.*;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.constructs.forloop.FxFor;
-import org.fulib.fx.controller.Subscriber;
+import java.util.function.*;
+import javafx.collections.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.constructs.forloop.*;
+import org.fulib.fx.controller.*;
 
 @Component(view = "ChatComponent.fxml")
 public class ChatComponent extends VBox {
@@ -67,6 +61,7 @@ public class ChatComponent extends VBox {
     private final ObservableList<Message> messages = FXCollections.observableArrayList();
     private boolean transparentBackground;
     private boolean renderWithoutChatBar = false;
+    private Message editingMessage = null;
 
     @Inject
     public ChatComponent() {
@@ -104,10 +99,16 @@ public class ChatComponent extends VBox {
             messages,
             message -> app.initAndRender(messageComponentProvider.get(),
                 Map.of("item", message, "gameID", gameID, "layout",
-                    (BooleanSupplier) this::getTransparentBackground)),
+                    (BooleanSupplier) this::getTransparentBackground, "editAction",
+                    (Consumer<Message>) this::editMessage)),
             Comparator.comparing(Message::createdAt),
             true
         );
+    }
+
+    public void editMessage(Message message) {
+        editingMessage = message;
+        messageField.setText(message.body());
     }
 
     @OnDestroy
@@ -154,14 +155,26 @@ public class ChatComponent extends VBox {
         if (content.isEmpty()) {
             return;
         }
-        Disposable d = messageService.createMessage("games", gameID, content)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(
-                sent -> {
-                },
-                err -> log.error("CC", "Error sending message: " + err)
+        if (editingMessage != null) {
+            subscriber.subscribe(
+                messageService.updateMessage("games", gameID, editingMessage._id(),
+                    content).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                    sent -> {
+                    },
+                    err -> log.error("CC", "Error updating message: " + err)
+                )
             );
-        subscriber.subscribe(d);
+            editingMessage = null;
+        } else {
+            Disposable d = messageService.createMessage("games", gameID, content)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    sent -> {
+                    },
+                    err -> log.error("CC", "Error sending message: " + err)
+                );
+            subscriber.subscribe(d);
+        }
         messageField.clear();
     }
 
