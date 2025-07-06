@@ -5,6 +5,8 @@ import de.uniks.stp25.settletp.controller.*;
 import de.uniks.stp25.settletp.controller.gameover.components.*;
 import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
 import java.util.*;
 import javafx.event.*;
 import javafx.fxml.*;
@@ -19,6 +21,8 @@ import org.fulib.fx.annotation.event.*;
 @Controller
 @Title("SettleTP - Statistics")
 public class StatisticsController extends SimpleController {
+
+    public static final AppLogger logger = AppLogger.of(StatisticsController.class);
 
     @FXML
     public HBox receivedStatisticsBox;
@@ -36,7 +40,12 @@ public class StatisticsController extends SimpleController {
     public Button backButton;
 
     @Inject
+    public GameManagementService gameManagementService;
+
+    @Inject
     App app;
+    @Inject
+    GameOverCache gameOverCache;
 
     @Inject
     public StatisticsController() {
@@ -66,11 +75,24 @@ public class StatisticsController extends SimpleController {
     }
 
     private void handleBackButton(ActionEvent event) {
-
+        app.show("/login/mainLobby/gameLobby/inGame/gameOver");
     }
 
     private void handleLeaveButton(ActionEvent event) {
-
+        try {
+            gameManagementService.leaveAllCurrentUserGames()
+                .blockingSubscribe(
+                    next -> {
+                    },
+                    err -> logger.warn("Logout", "Error while leaving games: {}", err.getMessage())
+                );
+            logger.info("Logout", "User left all games");
+            gameOverCache.clean();
+        } catch (Exception e) {
+            logger.warn("Logout", "Could not leave games: {}", e.getMessage());
+        }
+        // goto main lobby
+        app.show("/login/mainLobby");
     }
 
     @OnRender(1)
@@ -103,5 +125,11 @@ public class StatisticsController extends SimpleController {
                 Resources.textureFor(k), "count", v))));
     }
 
+
+    @OnDestroy
+    public void destroy() {
+        dispose();
+        logger.info("StatisticsController", "Destroyed");
+    }
 
 }
