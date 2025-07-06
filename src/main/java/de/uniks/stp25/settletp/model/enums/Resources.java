@@ -28,14 +28,14 @@ public enum Resources {
 
     @SerializedName("grain")
     GRAIN("food"),
+    @SerializedName("wool")
+    WOOL("biofiber"),
+    @SerializedName("lumber")
+    LUMBER("carbonfiber"),
     @SerializedName("brick")
     BRICK("alloys"),
     @SerializedName("ore")
     ORE("helium"),
-    @SerializedName("lumber")
-    LUMBER("carbonfiber"),
-    @SerializedName("wool")
-    WOOL("biofiber"),
 
     // keep last so regular resources are preferred during valueOf look-ups
     UNKNOWN("");

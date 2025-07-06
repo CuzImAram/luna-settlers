@@ -272,20 +272,12 @@ public class TradeOfferFromOriginComponent extends StackPane {
                 "resource", resource,
                 "player", activeGameCache.getCurrentPlayerProperty().get(),
                 "initialCount", initialCount,
-                "showRatio", false
+                "showRatio", false,
+                "parentComponent", this
             )
         );
         resourceContainer.getChildren().add(component);
         resourceComponents.add(component);
-        TradeOfferResourceComponent finalComponent = component;
-        component.getAddButton().setOnAction(e -> {
-            finalComponent.setResourceCount(finalComponent.getResourceCount() + 1);
-            updateButtonStates();
-        });
-        component.getSubtractButton().setOnAction(e -> {
-            finalComponent.setResourceCount(finalComponent.getResourceCount() - 1);
-            updateButtonStates();
-        });
     }
 
     /**
