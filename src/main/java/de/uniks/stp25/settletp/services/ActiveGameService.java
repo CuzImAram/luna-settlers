@@ -1,33 +1,18 @@
 package de.uniks.stp25.settletp.services;
 
-import static java.util.Collections.*;
-import static java.util.stream.Collectors.*;
-
-import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
+
 import java.util.Map;
-import java.util.Map.*;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.HashMap;
 import de.uniks.stp25.settletp.model.ExpectedMove;
-import javafx.collections.*;
 import javafx.collections.ListChangeListener;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.controller.*;
+
 import static java.util.Collections.emptyMap;
 
 import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.HexCorner;
 import de.uniks.stp25.settletp.model.Move;
@@ -37,7 +22,6 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -47,11 +31,7 @@ import de.uniks.stp25.settletp.util.EventUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
@@ -143,7 +123,7 @@ public class ActiveGameService {
     /**
      * Endpoints of a road as coordinate keys (no side).
      */
-    private static Set<String> endpointCoordSet(int x, int z, int side) {
+    static Set<String> endpointCoordSet(int x, int z, int side) {
         Set<String> s = new HashSet<>(2);
         for (String k : getRoadEndpointKeys(x, z, side)) {
             int idx = k.indexOf('|');
@@ -182,8 +162,7 @@ public class ActiveGameService {
     }
 
     /**
-     * calculate the longest path in a graph starting at a certain node.
-     * uses backtracking (dfs)
+     * calculate the longest path in a graph starting at a certain node. uses backtracking (dfs)
      */
     private int longestRoadFromNode(String start, HashSet<String> nodes, HashSet<Set<String>> edges,
         HashSet<Set<String>> visitedEdges) {
