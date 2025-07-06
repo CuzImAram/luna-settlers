@@ -348,7 +348,9 @@ public class ActiveGameService {
                 }
                 case "offer" -> {
                     log.info("AGS", "Trade offer expected, handling...");
-                    handleNextEvent("offer");
+                    if(activeGameCache.getCurrentMove().get().userId().equals(activeGameCache.getTradeOriginUserId().get())) {
+                        handleNextEvent("offer");
+                    }
                 }
                 case "accept" -> {
                     log.info("AGS", "Trade acceptance expected, handling...");
@@ -948,7 +950,7 @@ public class ActiveGameService {
                 resources,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Trade accepted successfully: {}", move),
+                move -> log.info("AGS", "Trade send successfully: {}", move),
                 throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
             )
         );

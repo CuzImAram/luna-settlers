@@ -8,17 +8,18 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -53,6 +54,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
     public Label avatarName;
     @FXML
     public HBox avatarAndClockBox;
+    @FXML
+    public Label errorLabel;
+
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
@@ -122,7 +126,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
     public void render() {
         // --- Populate User Info ---
         Move lastMove = activeGameCache.getCurrentMove().get();
-        if (lastMove != null && "offer".equals(lastMove.action())) {
+        if (lastMove != null && "build".equals(lastMove.action())) {
             activeGameCache.getPlayers().stream()
                 .filter(p -> p.userId().equals(lastMove.userId()))
                 .findFirst()
@@ -145,20 +149,16 @@ public class TradeOfferFromOriginComponent extends StackPane {
         declineTooltip.setShowDelay(tooltipDelay);
         declineTradeButton.setTooltip(declineTooltip);
 
+        errorLabel.setStyle("-fx-font-size: 10px;");
+
         resourceContainer.getChildren().clear();
         resourceComponents.clear();
 
-        originalOffer = activeGameCache.getCurrentTradeOffer();
-        if (originalOffer == null) {
-//            log.error("TradeOfferFromOriginComponent","TradeOfferFromOriginComponent initialized without an active trade offer.");
-//            destroy();
-//            return;
-            // TODO  For test: if originalOffer is null, treat all resources as 0 rm later
-            originalOffer = Resources.values().length == 0
-                ? Map.of()
-                : java.util.Arrays.stream(Resources.values())
-                    .filter(r -> r != Resources.UNKNOWN)
-                    .collect(Collectors.toMap(r -> r, r -> 0));
+        originalOffer = Resources.invert(activeGameCache.getCurrentTradeOffer());
+        if (originalOffer.isEmpty()) {
+            log.error("TradeOfferFromOriginComponent","TradeOfferFromOriginComponent initialized without an active trade offer.");
+            destroy();
+            return;
         }
 
         for (Resources resource : Resources.values()) {
@@ -168,6 +168,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
             addResourceComponent(resource, originalOffer.getOrDefault(resource, 0));
         }
 
+        //TimeDiceComponent
         timeDiceComponent = timeDiceComponentProvider.get();
         timeDiceComponent.setScaleX(0.7);
         timeDiceComponent.setScaleY(0.7);
@@ -296,10 +297,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
         User user = activeGameCache.getUsers().get(player.userId());
         if (user != null) {
             avatarName.setText(user.name());
-            if (user.avatar() != null && !user.avatar().isEmpty()) {
+            if (user.avatar() != null) {
                 try {
-                    avatarImage.setImage(
-                        new Image(user.avatar(), true)); // true for background loading
+                    avatarImage.setImage(AvatarCache.get(user.avatar(), 64, 64)); // true for background loading
                 } catch (Exception e) {
                     log.error("TradeOfferFromOriginComponent",
                         "Failed to load avatar image from URL: " + user.avatar());
@@ -313,14 +313,53 @@ public class TradeOfferFromOriginComponent extends StackPane {
      * Updates the state of the buttons (e.g., trade, reset) based on the current offer.
      */
     public void updateButtonStates() {
-        boolean offerIsOriginal = getCurrentOffer().equals(originalOffer);
+        Map<Resources, Integer> currentOffer = getCurrentOffer();
+        boolean offerIsOriginal = currentOffer.equals(originalOffer);
+
         if (offerIsOriginal) {
             tradeButtonTooltip.setText("Accept the offer");
         } else {
             tradeButtonTooltip.setText("Make a counter offer");
         }
-        tradeButton.setDisable(!playerHasEnoughResources());
+
         reShowOriginButton.setDisable(offerIsOriginal);
+
+        if (!playerHasEnoughResources()) {
+            tradeButton.setDisable(true);
+            errorLabel.setText("You don't have enough resources for this offer.");
+            errorLabel.setVisible(true);
+            return;
+        }
+
+        if (!offerIsOriginal) {
+            boolean allZero = currentOffer.values().stream().allMatch(v -> v == 0);
+            if (allZero) {
+                tradeButton.setDisable(true);
+                errorLabel.setText("You can't send an empty counter offer.");
+                errorLabel.setVisible(true);
+                return;
+            }
+
+            boolean hasPositive = currentOffer.values().stream().anyMatch(v -> v > 0);
+            boolean hasNegative = currentOffer.values().stream().anyMatch(v -> v < 0);
+
+            if ((hasNegative && !hasPositive)) {
+                tradeButton.setDisable(true);
+                errorLabel.setText("You can't gift resources.");
+                errorLabel.setVisible(true);
+                return;
+            }
+
+            if ((hasPositive && !hasNegative)) {
+                tradeButton.setDisable(true);
+                errorLabel.setText("You can't request a gift.");
+                errorLabel.setVisible(true);
+                return;
+            }
+        }
+
+        tradeButton.setDisable(false);
+        errorLabel.setVisible(false);
     }
 
     /**
