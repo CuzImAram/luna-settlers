@@ -4,11 +4,12 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.MessageService;
+import de.uniks.stp25.settletp.services.rest.SoundService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.SoundUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
@@ -48,6 +49,8 @@ public class ChatComponent extends VBox {
     public MessageService messageService;
     @Inject
     WebSocketBus webSocketBus;
+    @Inject
+    SoundService soundService;
 
     @FXML
     private ListView<Message> messageListView;
@@ -121,8 +124,11 @@ public class ChatComponent extends VBox {
         if (evtName.endsWith(".created")) {
             messages.add(m);
             if (m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
-                SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound2.mp3");
+                soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND2);
             }
+
+            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND3);
+
             // notify so new message is received
             this.notifyForNewMessages.run();
         } else if (evtName.endsWith(".updated")) {

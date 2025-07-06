@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.model.token;
 
 import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.services.rest.SoundService;
 import de.uniks.stp25.settletp.util.SoundUtil;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -41,6 +42,7 @@ public class TokenProvider {
     public void setMuted(boolean muted) {
         this.muted = muted;
         SoundUtil.muted = muted;
+        SoundService.muted = muted;
     }
 
     public void setCurrentUser(User user) {
