@@ -1,11 +1,9 @@
 package de.uniks.stp25.settletp.model.cache;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.textureFor;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
@@ -112,6 +110,13 @@ public class ActiveGameCache {
     private final ObservableMap<Player, Integer> tradeStatus = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
+    // ----------------------------------------Statistics--------------------------------------
+    public static final java.util.Map<Resources, Integer> resourcesReceived = new HashMap<>();
+    public static final java.util.Map<Resources, Integer> resourcesSpent = new HashMap<>();
+    public static final java.util.Map<Integer, Integer> diceValuesRolled = new HashMap<>();
+    public static int robbersMoved;
+    public static int rounds;
+
     // -----------------------------------------------------------------------------------------
     // Board readiness flag – see field declaration below.
 
@@ -168,14 +173,41 @@ public class ActiveGameCache {
      *
      * @param gameId the Id as a string
      */
-    public void setGameIDandInit(String gameId) {
+    public void setGameIdAndInit(String gameId) {
         clean();
         this.gameId = gameId;
         init();
         setupCurrentPlayerUpdater();
         initializeResourceData();
         initializeTradeRatios();
+        initStats();
     }
+
+    private void initStats() {
+        rounds = 0;
+        robbersMoved = 0;
+        Arrays.stream(values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
+            resourcesSpent.put(r, 0);
+            resourcesReceived.put(r, 0);
+        });
+        for (int i = 2; i <= 12; i++) {
+            diceValuesRolled.put(i, 0);
+        }
+    }
+
+    private void updateResourceStatistics(Player oldP, Player newP) {
+        resourcesReceived.replaceAll((key, originalValue) -> originalValue + Math.max(
+            newP.resources().getOrDefault(key, 0) - oldP.resources().getOrDefault(key, 0), 0)
+        );
+
+        // drop does not affect spent resources stats
+        if (!moves.isEmpty() && moves.getLast().roll() != 7) {
+            resourcesSpent.replaceAll((key, originalValue) -> originalValue + Math.max(
+                oldP.resources().getOrDefault(key, 0) - newP.resources().getOrDefault(key, 0), 0)
+            );
+        }
+    }
+
 
     /**
      * Initializes the cache by subscribing to player, map, and state updates for the current game.
@@ -325,6 +357,7 @@ public class ActiveGameCache {
                 },
                 updateEvt -> {
                     Player p = updateEvt.data();
+                    updateResourceStatistics(currentPlayer.get(), p);
                     players.removeIf(existing -> existing.userId().equals(p.userId()));
                     players.add(p);
                     updateCurrentPlayer();
@@ -489,6 +522,12 @@ public class ActiveGameCache {
                         this.moves.add(addEvt.data());
                     }
 
+                    // add rolled value to stats
+                    if (addEvt.data().action().equals("roll")) {
+                        diceValuesRolled.compute(addEvt.data().roll(),
+                            (k, v) -> v == null ? 1 : v + 1);
+                    }
+
                     if (addEvt.data().action().equals("build")
                         && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
@@ -630,7 +669,6 @@ public class ActiveGameCache {
     }
 
     /**
-     *
      * returns the total amount of the players resources, disregarding the type
      *
      * @param player object of the current game
