@@ -92,6 +92,7 @@ public class StatisticsController extends SimpleController {
             logger.warn("Logout", "Could not leave games: {}", e.getMessage());
         }
         // goto main lobby
+        app.stage().setFullScreen(false);
         app.show("/login/mainLobby");
     }
 
