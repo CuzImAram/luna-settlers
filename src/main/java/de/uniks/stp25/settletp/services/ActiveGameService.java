@@ -288,15 +288,14 @@ public class ActiveGameService {
             }
         } else {
             for (Player player : players) {
-                int difference = player.victoryPoints() - victoryPointsSnapshot.get(player.userId());
-                if (difference > 0) {
+                int difference =
+                    player.victoryPoints() - victoryPointsSnapshot.get(player.userId());
+                if (difference != 0) {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
-                    //TODO put in a message in the Eventlog
-                    //System.out.println(player.userId() + "gained " + difference + " victory point(s) !!!");
-                } else if (difference < 0) {
-                    victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
-                    //TODO put in a message in the Eventlog
-                    //System.out.println(player.userId() + "lost " + difference + " victory point(s) !!!");
+                    ObservableList<Move> moves = activeGameCache.getMoves();
+                    moves.add(new Move((difference + ""), "42", activeGameCache.getGameId(),
+                        tokenProvider.getCurrentUser()._id(), "victory-point", 0, null, null, null,
+                        null));
                 }
             }
         }
@@ -308,22 +307,25 @@ public class ActiveGameService {
     private void checkNewLongestRoad() {
         ObservableList<Player> players = activeGameCache.getPlayers();
         for (Player player : players) {
-            if(player.userId().equals(longestRoad) && player.longestRoad() == 0) {
+            if (player.userId().equals(longestRoad) && player.longestRoad() == 0) {
                 longestRoad = null;
-                //TODO put in a message in the Eventlog
-                //System.out.println(player.userId() + "loses the longest Hyperlane !!!");
+                ObservableList<Move> moves = activeGameCache.getMoves();
+                moves.add(new Move("0", "42", activeGameCache.getGameId(),
+                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    null));
             }
         }
 
         for (Player player : players) {
-            if(player.longestRoad() > 0 && !player.userId().equals(longestRoad)) {
+            if (player.longestRoad() > 0 && !player.userId().equals(longestRoad)) {
                 longestRoad = player.userId();
-                //TODO put in a message in the Eventlog
-                //System.out.println(player.userId() + "have got the longest Hyperlane !!!");
+                ObservableList<Move> moves = activeGameCache.getMoves();
+                moves.add(new Move("1", "42", activeGameCache.getGameId(),
+                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    null));
             }
         }
     }
-
 
     /**
      * @param b updates the trade ratios if the passed Building is placed on a Harbor
