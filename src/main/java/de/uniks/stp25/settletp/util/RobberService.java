@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.util;
 
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.ingame.components.RobberPopupComponent;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.Tile;
@@ -9,13 +11,16 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import javafx.geometry.Point2D;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import javafx.stage.Popup;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 @Singleton
@@ -29,6 +34,10 @@ public class RobberService {
     public ActiveGameService activeGameService;
     @Inject
     public BoardGeometryService geometryService;
+    @Inject
+    public Provider<RobberPopupComponent> robberPopupComponentProvider;
+    @Inject
+    App app;
 
     private Pane boardPane;
     private boolean placeRobber = false;
@@ -37,11 +46,15 @@ public class RobberService {
     private ImageView highlightView;
     private boolean hoverActive;
 
+    // robbing popup
+    private final Popup robberPopup = new Popup();
+    private RobberPopupComponent robberPopupComponent;
+
     @Inject
     public RobberService() {
     }
 
-    public void init_Robber(Pane boardPane) {
+    public void initRobber(Pane boardPane) {
         this.boardPane = boardPane;
 
         if (boardPane == null) {
@@ -211,6 +224,27 @@ public class RobberService {
             .ifPresentOrElse(desert -> activeGameCache.setLastRob(
                     new Point3D(desert.x(), desert.y(), desert.z())),
                 () -> activeGameCache.setLastRob(new Point3D(0, 0, 0)));
+
+        List<Player> players = activeGameCache.getPlayers();
+        initRobberPopup(players);
+    }
+
+    private void initRobberPopup(List<Player> candidates) {
+        log.debug("RS", "Init RobberPopup mit {}", candidates);
+
+        robberPopupComponent = app.initAndRender(
+            robberPopupComponentProvider.get(),
+            Map.of("players", candidates));
+
+        robberPopup.getContent().setAll(robberPopupComponent);
+
+        double x = app.stage().getX()
+            + (app.stage().getWidth() - robberPopupComponent.getWidth()) / 2.0;
+        double y = app.stage().getY()
+            + (app.stage().getHeight() - robberPopupComponent.getHeight()) / 2.0;
+
+        robberPopup.setAutoHide(false);
+        robberPopup.show(app.stage(), x, y);
     }
 
     private void updateRobberPos() {
@@ -242,6 +276,10 @@ public class RobberService {
 
             // get list of possible targets
             List<Player> players = HexGridUtil.adjacentOwners(tile, activeGameCache);
+
+            if (players != null && players.size() > 0) {
+                initRobberPopup(players);
+            }
 
             if (players == null || players.isEmpty()) {
                 log.info("RS",
