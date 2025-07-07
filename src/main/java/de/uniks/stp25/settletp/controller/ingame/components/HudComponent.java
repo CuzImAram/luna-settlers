@@ -1334,7 +1334,6 @@ public class HudComponent extends HBox {
     @OnEvent("accept")
     public void onAcceptButtonClicked() {
         log.info("HUD", "Accept button clicked, closing chat popup if open.");
-        updatePreview();
         isClickable = true;
     }
 }
