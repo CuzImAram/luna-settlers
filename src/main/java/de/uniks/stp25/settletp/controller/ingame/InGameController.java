@@ -339,17 +339,6 @@ public class InGameController extends SimpleController {
 
     @OnEvent("rob")
     private void handleRobMessage() {
-        if (this.activeGameCache.getLastRob() != null) {
-            double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
-            PauseTransition pause = new PauseTransition(Duration.millis(delay));
-            pause.setOnFinished(event -> {
-                java.util.Map<String, String> state = activeGameService.getGameStateLabel();
-                if (state != null && !state.isEmpty()) {
-                    setRobberText(state.getOrDefault("name", ""));
-                }
-            });
-            pause.play();
-        }
         overlayPane.getChildren().remove(overlayPaneDim);
     }
 
@@ -360,12 +349,22 @@ public class InGameController extends SimpleController {
         }
     }
 
-    private void pauseForDiceResult(Map<String, String> newState) {
+    private void pauseForDiceResultBuild(Map<String, String> newState) {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
         pause.setOnFinished(event -> {
             log.info("Ingame", "Pause done, setting build text");
             setBuildText(newState.get("name"));
+        });
+        pause.play();
+    }
+
+    private void pauseForDiceResultRob(Map<String, String> newState) {
+        double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+        pause.setOnFinished(event -> {
+            log.info("Ingame", "Pause done, setting robber text");
+            setRobberText(newState.get("name"));
         });
         pause.play();
     }
@@ -416,7 +415,8 @@ public class InGameController extends SimpleController {
                 case "founding-road-1" -> setFoundingRoad1Text(newState.get("name"));
                 case "founding-road-2" -> setFoundingRoad2Text(newState.get("name"));
                 case "roll" -> setRollText(newState.get("name"));
-                case "build" -> pauseForDiceResult(newState);
+                case "build" -> pauseForDiceResultBuild(newState);
+                case "rob" -> pauseForDiceResultRob(newState);
             }
         });
         if (newState != null) {
@@ -441,7 +441,8 @@ public class InGameController extends SimpleController {
                 case "founding-road-1" -> setFoundingRoad1Text(state.get("name"));
                 case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
                 case "roll" -> setRollText(state.get("name"));
-                case "build" -> setBuildText(state.get("name"));
+                case "build" -> pauseForDiceResultBuild(state);
+                case "rob" -> pauseForDiceResultRob(state);
             }
         }
         overlayPane.getChildren().remove(overlayPaneDim);
