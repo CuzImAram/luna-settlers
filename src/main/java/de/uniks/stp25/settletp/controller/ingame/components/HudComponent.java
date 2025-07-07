@@ -355,6 +355,7 @@ public class HudComponent extends HBox {
                 previousBuildings = new HashMap<>(newBuildings);
 
             }
+            updatePreview();
         });
     }
 
