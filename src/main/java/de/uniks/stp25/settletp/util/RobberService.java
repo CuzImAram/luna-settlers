@@ -48,7 +48,6 @@ public class RobberService {
 
     // robbing popup
     private final Popup robberPopup = new Popup();
-    private RobberPopupComponent robberPopupComponent;
 
     @Inject
     public RobberService() {
@@ -229,7 +228,7 @@ public class RobberService {
     private void initRobberPopup(List<Player> candidates) {
         log.debug("RS", "Init RobberPopup mit {}", candidates);
 
-        robberPopupComponent = app.initAndRender(
+        RobberPopupComponent robberPopupComponent = app.initAndRender(
             robberPopupComponentProvider.get(),
             Map.of("players", candidates));
 

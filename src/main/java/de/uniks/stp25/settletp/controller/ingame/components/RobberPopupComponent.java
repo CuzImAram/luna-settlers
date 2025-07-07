@@ -11,8 +11,6 @@ import de.uniks.stp25.settletp.util.AvatarCache;
 import java.io.IOException;
 import java.util.List;
 import java.util.Random;
-import javafx.application.Platform;
-import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
@@ -25,7 +23,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.stage.Popup;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -38,7 +35,7 @@ public class RobberPopupComponent extends VBox {
 
     public static final AppLogger log = AppLogger.of(RobberPopupComponent.class);
 
-    /* FXML-Felder */
+    /* FXML-fields */
     @FXML
     private HBox playerBox;
     @FXML
@@ -54,22 +51,22 @@ public class RobberPopupComponent extends VBox {
     @Inject
     App app;
 
-    /* Param: Liste der potenziellen Opfer */
+    /* Param: list op potential targets */
     @Param("players")
     public List<Player> players;
 
     @Inject
     public RobberPopupComponent() {
 
-        /* ---------- FXMLLoader manuell ---------- */
+        /* ---------- manual FXMLLoader ---------- */
         FXMLLoader loader = new FXMLLoader(
-            getClass().getResource("RobberPopupComponent.fxml")); // relativer Pfad!
+            getClass().getResource("RobberPopupComponent.fxml"));
 
-        loader.setRoot(this);          // <fx:root>-Mechanik
-        loader.setController(this);    // dieses Objekt als Controller
+        loader.setRoot(this);
+        loader.setController(this);
 
         try {
-            loader.load();             // FXML wird geparst, @FXML-Felder gesetzt
+            loader.load();
         } catch (IOException e) {
             throw new RuntimeException("Failed to load RobberPopupComponent.fxml", e);
         }
@@ -91,7 +88,7 @@ public class RobberPopupComponent extends VBox {
         });
     }
 
-    /* ───────── Hilfsmethoden ───────── */
+    /* ───────── Helper Methods ───────── */
 
     private void addPlayerEntry(Player player) {
         User u = activeGameCache.getUsers().get(player.userId());
@@ -99,18 +96,15 @@ public class RobberPopupComponent extends VBox {
         String avatarId = u != null ? u.avatar() : null;
         String displayName = u != null ? u.name() : player.userId();
 
-        /* --- Avatar-Bild laden -------------------------------------------- */
         Image img = AvatarCache.get(avatarId, 64, 64);
         ImageView avatar = new ImageView(img);
         avatar.setFitWidth(64);
         avatar.setFitHeight(64);
         avatar.setPreserveRatio(true);
 
-        /* --- Name-Label ---------------------------------------------------- */
         Label name = new Label(displayName);
         name.getStyleClass().add("robber-name");
 
-        /* --- Stapeln (siehe vorherige Antwort) ----------------------------- */
         StackPane stack = new StackPane(avatar, name);
         StackPane.setAlignment(name, Pos.BOTTOM_CENTER);
         StackPane.setMargin(name, new Insets(0, 0, 4, 0));
@@ -120,19 +114,6 @@ public class RobberPopupComponent extends VBox {
         stack.setOnMouseClicked(e -> robAndClose(player));
 
         playerBox.getChildren().add(stack);
-
-        /* --- optional: live-Updates, falls sich der User später ändert ----- */
-        activeGameCache.getUsers().addListener(
-            (MapChangeListener<String, User>) change -> {
-                if (change.getKey().equals(player.userId())) {
-                    Platform.runLater(() -> {
-                        User nu = change.wasAdded() ? change.getValueAdded() : null;
-                        name.setText(nu != null ? nu.name() : displayName);
-                        avatar.setImage(
-                            AvatarCache.get(nu != null ? nu.avatar() : avatarId, 64, 64));
-                    });
-                }
-            });
     }
 
     private void robAndClose(Player target) {
@@ -143,13 +124,7 @@ public class RobberPopupComponent extends VBox {
             activeGameCache.getLastRob().y(),
             activeGameCache.getLastRob().z());
 
-        ((Popup) getScene().getWindow()).hide();
-    }
-
-    private String getNameForPlayer(Player p) {
-        return activeGameCache.getUsers()
-            .getOrDefault(p.userId(), new User(null, "???", null, null, null, null))
-            .name();
+        getScene().getWindow().hide();
     }
 
     @OnDestroy
