@@ -224,9 +224,6 @@ public class RobberService {
             .ifPresentOrElse(desert -> activeGameCache.setLastRob(
                     new Point3D(desert.x(), desert.y(), desert.z())),
                 () -> activeGameCache.setLastRob(new Point3D(0, 0, 0)));
-
-        List<Player> players = activeGameCache.getPlayers();
-        initRobberPopup(players);
     }
 
     private void initRobberPopup(List<Player> candidates) {
@@ -277,10 +274,6 @@ public class RobberService {
             // get list of possible targets
             List<Player> players = HexGridUtil.adjacentOwners(tile, activeGameCache);
 
-            if (players != null && players.size() > 0) {
-                initRobberPopup(players);
-            }
-
             if (players == null || players.isEmpty()) {
                 log.info("RS",
                     "Tile for new Robber position had no neighbouring player! Place anyway.");
@@ -310,11 +303,8 @@ public class RobberService {
             } else {
                 // there are multiple players to choose from
 
-                // currently choose the last one :)
-                // TODO: make popup for choosing target
                 log.info("RS", "There are multiple players to rob from: " + players);
-                activeGameService.robPlayer(players.getLast().userId(),
-                    tile.x(), tile.y(), tile.z());
+                initRobberPopup(players);
 
                 finishRob();
             }
