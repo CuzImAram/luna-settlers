@@ -1330,4 +1330,10 @@ public class HudComponent extends HBox {
         updatePreview(); // Call the new updatePreview method
         tradeButton.setDisable(false);
     }
+
+    @OnEvent("accept")
+    public void onAcceptButtonClicked() {
+        log.info("HUD", "Accept button clicked, closing chat popup if open.");
+        isClickable = true;
+    }
 }
