@@ -45,10 +45,6 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
-import javafx.collections.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.controller.*;
 
 @Singleton
 public class ActiveGameService {
@@ -1152,7 +1148,8 @@ public class ActiveGameService {
                 throwable -> log.error("AGS",
                     "Error robbing player: {}" + " x:" + x + " y:" + y + " z:" + z + " target: "
                         + targetPlayerId + " calling player: "
-                        + activeGameCache.getCurrentPlayerProperty().get().userId(), throwable)
+                        + activeGameCache.getCurrentPlayerProperty().get().userId(),
+                    throwable.getMessage())
             )
         );
     }
