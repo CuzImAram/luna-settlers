@@ -669,6 +669,9 @@ public class BoardService {
         for (Tile t : activeGameCache.getTiles()) {
             Point2D pix = geometryService.geometryProperty().get().centre(
                 new HexGridUtil.Axial(t.x(), t.z()));
+            if(pix == null) {
+                pix = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            }
             if (pix.getX() < minX) {
                 minX = pix.getX();
             }
@@ -1018,7 +1021,7 @@ public class BoardService {
     }
 
     private void renderBoard() {
-        if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
+        if (tiles == null || boardPane == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
             return;
         }
         updateTileComponents();
@@ -1863,10 +1866,6 @@ public class BoardService {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
         }
-        if (robberService != null) {
-            robberService.clean();
-            robberService = null;
-        }
 
         // Ensure all dynamically instantiated board elements release their listeners
         roadComponentsByKey.values().forEach(rc -> {
@@ -1881,6 +1880,21 @@ public class BoardService {
             } catch (Exception ignore) {
             }
         });
+        roadComponentsByKey.clear();
+        vertexComponentsByKey.clear();
+        tiles = null;
+        boardPane = null;
+        game = null;
+        boardCanvas = null;
+        currentFoundingAction = null;
+        foundingOriginVertex = null;
+
+        roadPreviewActive = false;
+        settlementPreviewActive = false;
+        settlementPreviewPending = false;
+        cityPreviewActive = false;
+
+        boardRenderingSetupDone = false;
     }
 
 }

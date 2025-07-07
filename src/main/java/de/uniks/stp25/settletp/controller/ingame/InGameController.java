@@ -87,10 +87,6 @@ public class InGameController extends SimpleController {
             Platform.runLater(playersList::refresh);
         }
     };
-    private ChangeListener<State> currentStateListener;
-
-    @FXML
-    private VBox ownPlayerContainer;
     @FXML
     public Label username;
     @FXML
@@ -105,7 +101,6 @@ public class InGameController extends SimpleController {
     public StackPane centerPane;
     @FXML
     public VBox topBarBox;
-
     // -------- Board rendering helpers --------
     @Inject
     public Provider<HudComponent> hudComponentProvider;
@@ -136,12 +131,14 @@ public class InGameController extends SimpleController {
     @Inject
     WebSocketBus webSocketBus;
     ObservableList<Player> players = FXCollections.observableArrayList();
-
     /* -------------------- new geometry / binding service -------------------- */
     ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
     Move move;
     @Inject
     App app;
+    private ChangeListener<State> currentStateListener;
+    @FXML
+    private VBox ownPlayerContainer;
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
@@ -235,7 +232,7 @@ public class InGameController extends SimpleController {
         );
     }
 
-    @OnRender(1)
+    @OnRender(5)
     public void renderOwnPlayer() {
         Platform.runLater(() -> {
             User user = tokenProvider.getCurrentUser();
@@ -343,10 +340,15 @@ public class InGameController extends SimpleController {
     @OnEvent("rob")
     private void handleRobMessage() {
         if (this.activeGameCache.getLastRob() != null) {
-            java.util.Map<String, String> state = activeGameService.getGameStateLabel();
-            if (state != null && !state.isEmpty()) {
-                setRobberText(state.getOrDefault("name", ""));
-            }
+            double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+            PauseTransition pause = new PauseTransition(Duration.millis(delay));
+            pause.setOnFinished(event -> {
+                java.util.Map<String, String> state = activeGameService.getGameStateLabel();
+                if (state != null && !state.isEmpty()) {
+                    setRobberText(state.getOrDefault("name", ""));
+                }
+            });
+            pause.play();
         }
         overlayPane.getChildren().remove(overlayPaneDim);
     }
@@ -440,9 +442,9 @@ public class InGameController extends SimpleController {
                 case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
                 case "roll" -> setRollText(state.get("name"));
                 case "build" -> setBuildText(state.get("name"));
-                default -> turnLabel.setText(state.get("name") + "'s Turn:");
             }
         }
+        overlayPane.getChildren().remove(overlayPaneDim);
     }
 
     @OnEvent("eventlog-update")
