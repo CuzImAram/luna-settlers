@@ -1,27 +1,21 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.components.RobberPopupComponent;
-import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Point3D;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.BoardGeometryService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
-import java.util.List;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.annotation.*;
+import java.util.*;
 import java.util.Map;
-import java.util.Objects;
-import javafx.geometry.Point2D;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Pane;
-import javafx.stage.Popup;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import javax.inject.Singleton;
+import javafx.geometry.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.stage.*;
+import javax.inject.*;
 
 @Singleton
 public class RobberService {
@@ -142,14 +136,8 @@ public class RobberService {
     @OnEvent("rob")
     private void handleRobEvents() {
 
-        // check if its own players turn
         if (activeGameCache != null && activeGameCache.getCurrentPlayerProperty() != null
-            && activeGameCache.getCurrentPlayerProperty().get() != null
-            && activeGameCache.getCurrentMove() != null
-            && activeGameCache.getCurrentMove().get() != null
-            && activeGameCache.getCurrentPlayerProperty().get()
-            .userId()
-            .equals(activeGameCache.getCurrentMove().get().userId())) {
+            && activeGameCache.getCurrentPlayerProperty().get() != null) {
 
             log.debug("RS", "Try to place robber");
             Point3D rob = activeGameCache.getLastRob();
