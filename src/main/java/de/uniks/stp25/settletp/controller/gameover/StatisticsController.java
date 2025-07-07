@@ -78,7 +78,7 @@ public class StatisticsController extends SimpleController {
         app.show("/login/mainLobby/gameLobby/inGame/gameOver");
     }
 
-    private void handleLeaveButton(ActionEvent event) {
+    public void handleLeaveButton(ActionEvent event) {
         try {
             gameManagementService.leaveAllCurrentUserGames()
                 .blockingSubscribe(

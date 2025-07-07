@@ -5,39 +5,20 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Point3D;
-import de.uniks.stp25.settletp.model.ResourceDetail;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.enums.SoundEnum;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.services.rest.SoundService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import javafx.application.Platform;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import javafx.collections.ObservableMap;
-import javafx.scene.image.Image;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.util.HexGridUtil.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.beans.property.*;
+import javafx.collections.*;
+import javafx.scene.image.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.controller.*;
 
 @Singleton
 public class ActiveGameCache {
@@ -186,7 +167,7 @@ public class ActiveGameCache {
     private void initStats() {
         rounds = 0;
         robbersMoved = 0;
-        Arrays.stream(values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
+        Arrays.stream(Resources.values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
             resourcesSpent.put(r, 0);
             resourcesReceived.put(r, 0);
         });
@@ -532,10 +513,10 @@ public class ActiveGameCache {
                         && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
                     } else if ((addEvt.data().action().equals("build")
-                            || addEvt.data().action().equals("founding-settlement-1")
-                            || addEvt.data().action().equals("founding-settlement-2")
-                            || addEvt.data().action().equals("founding-road-1")
-                            || addEvt.data().action().equals("founding-road-2"))
+                        || addEvt.data().action().equals("founding-settlement-1")
+                        || addEvt.data().action().equals("founding-settlement-2")
+                        || addEvt.data().action().equals("founding-road-1")
+                        || addEvt.data().action().equals("founding-road-2"))
                         && addEvt.data().building() != null) {
                         soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND2);
                     } else if (!addEvt.data().action().equals("offer")) {
