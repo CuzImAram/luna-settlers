@@ -171,8 +171,9 @@ public class TradeOfferComponent extends AnchorPane {
         resourceContainer.getChildren().add(component);
         // Add listener to update bank button state on resource count change
         component.resourceCountProperty()
-            .addListener((obs, oldVal, newVal) ->
-                updateBankButtonState());
+            .addListener((obs, oldVal, newVal) -> {
+                updateBankButtonState();
+            });
         tradeOfferResourceComponents.add(component);
     }
 
@@ -321,8 +322,40 @@ public class TradeOfferComponent extends AnchorPane {
                 TradeOfferResourceComponent::getResource,
                 TradeOfferResourceComponent::getResourceCount
             ));
-        boolean valid = activeGameService.evaluateBankTradeValid(map);
-        tradeBankButton.setDisable(!valid);
+
+        // ---------------- Bank trade ----------------
+        boolean bankValid = activeGameService.evaluateBankTradeValid(map);
+        tradeBankButton.setDisable(!bankValid);
+
+        // ---------------- Player trade --------------
+        updatePlayersButtonState(map);
+    }
+
+    /**
+     * Updates the player trade button state depending on whether the offer is semantically valid.
+     * An offer is *invalid* (button disabled) when it is empty, purely negative (gift) or purely
+     * positive (begging for a gift).  Mixed positive/negative offers unlock the button.
+     */
+    private void updatePlayersButtonState(Map<Resources, Integer> map) {
+        boolean empty = map.values().stream().allMatch(v -> v == 0);
+        boolean allNeg = map.values().stream().allMatch(v -> v <= 0) && map.values().stream()
+            .anyMatch(v -> v < 0);
+        boolean allPos = map.values().stream().allMatch(v -> v >= 0) && map.values().stream()
+            .anyMatch(v -> v > 0);
+        boolean valid = !(empty || allNeg || allPos);
+        tradePlayersButton.setDisable(!valid);
+    }
+
+    /**
+     * Convenience overload that recomputes the resource map first.
+     */
+    public void updatePlayersButtonState() {
+        Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
+            .collect(Collectors.toMap(
+                TradeOfferResourceComponent::getResource,
+                TradeOfferResourceComponent::getResourceCount
+            ));
+        updatePlayersButtonState(map);
     }
 
     /**
