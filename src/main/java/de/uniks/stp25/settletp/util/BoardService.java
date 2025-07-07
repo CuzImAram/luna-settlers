@@ -669,6 +669,9 @@ public class BoardService {
         for (Tile t : activeGameCache.getTiles()) {
             Point2D pix = geometryService.geometryProperty().get().centre(
                 new HexGridUtil.Axial(t.x(), t.z()));
+            if(pix == null) {
+                pix = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            }
             if (pix.getX() < minX) {
                 minX = pix.getX();
             }
