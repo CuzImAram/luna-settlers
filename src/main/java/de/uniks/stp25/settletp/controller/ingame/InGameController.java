@@ -430,7 +430,6 @@ public class InGameController extends SimpleController {
                 case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
                 case "roll" -> setRollText(state.get("name"));
                 case "build" -> setBuildText(state.get("name"));
-                default -> turnLabel.setText(state.get("name") + "'s Turn:");
             }
         }
     }
