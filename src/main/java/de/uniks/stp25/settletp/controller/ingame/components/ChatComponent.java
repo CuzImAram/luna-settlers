@@ -124,11 +124,12 @@ public class ChatComponent extends VBox {
         Message m = evt.data();
         if (evtName.endsWith(".created")) {
             messages.add(m);
+
+            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND3);
+
             if (m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
                 soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND2);
             }
-
-            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND3);
 
             // notify so new message is received
             this.notifyForNewMessages.run();
