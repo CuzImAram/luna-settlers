@@ -355,8 +355,13 @@ public class HudComponent extends HBox {
                 previousBuildings = new HashMap<>(newBuildings);
 
             }
-            updatePreview();
         });
+    }
+
+    @OnEvent("accept")
+    public void onAcceptButtonClicked() {
+        log.info("HUD", "Accept button clicked, closing chat popup if open.");
+        updatePreview();
     }
 
     private void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
