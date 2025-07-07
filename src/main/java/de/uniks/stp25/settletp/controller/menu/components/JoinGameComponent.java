@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
@@ -105,29 +106,16 @@ public class JoinGameComponent extends VBox {
         errorLabel.setVisible(true);
         joinGameButton.setDisable(false);
         if (throwable instanceof HttpException httpException) {
-            int statusCode = httpException.code();
             errorLabel.setVisible(true);
-            switch (statusCode) {
-                case 400:
-                    errorLabel.setText("Validation Failed");
-                    log.error("JoinGame", "Validation Failed", throwable);
-                    break;
-                case 401:
-                    errorLabel.setText("wrong Password");
-                    break;
-                case 404:
-                    errorLabel.setText("Game Not Found");
-                    break;
-                case 409:
-                    errorLabel.setText("User Already joined");
-                    break;
-                case 429:
-                    errorLabel.setText("Rate limit reached");
-                    break;
-                default:
-                    errorLabel.setText("joining failed");
-                    break;
-            }
+            ErrorHandler.create()
+                .on(400, e -> errorLabel.setText("Validation failed"))
+                .on(401, e -> errorLabel.setText("Missing or invalid Bearer token"))
+                .on(403, e -> errorLabel.setText("Incorrect password"))
+                .on(404, e -> errorLabel.setText("Game not found"))
+                .on(409, e -> errorLabel.setText("Game already started or user already joined"))
+                .on(429, e -> errorLabel.setText("Rate limit reached"))
+                .defaultHandler(e-> log.error("JoinGame", "joining failed", throwable))
+                .handle(throwable);
         }
     }
 

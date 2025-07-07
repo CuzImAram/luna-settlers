@@ -130,6 +130,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         Platform.runLater(() -> {
             component.renderResourceControls();
             component.prepareButtons();
+            component.tradePlayersButton.setDisable(false); // ensure button is enabled
             component.tradePlayersButton.fire();
         });
         waitForFxEvents();

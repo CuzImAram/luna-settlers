@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp;
 
 
+import static de.uniks.stp25.settletp.util.JavaFxUtil.isButton;
+
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
@@ -16,6 +18,7 @@ import java.util.Objects;
 import java.util.logging.Level;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.image.Image;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -88,8 +91,8 @@ public class App extends FulibFxApp {
             // set the first scene
             super.start(primaryStage);
 
-            primaryStage.getScene().addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
-                if (event.getTarget() instanceof javafx.scene.control.Button) {
+            stage().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
+                if (isButton(event.getPickResult().getIntersectedNode())) {
                     SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/button_click_sound.wav");
                 }
             });
