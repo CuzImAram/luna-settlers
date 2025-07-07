@@ -5,6 +5,7 @@ import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
 import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
 import static java.lang.Math.max;
 
+import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
@@ -701,7 +702,7 @@ public class BoardService {
         for (Tile t : activeGameCache.getTiles()) {
             Point2D pix = geometryService.geometryProperty().get().centre(
                 new HexGridUtil.Axial(t.x(), t.z()));
-            if(pix == null) {
+            if (pix == null) {
                 pix = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
             }
             if (pix.getX() < minX) {
@@ -1051,7 +1052,8 @@ public class BoardService {
     }
 
     private void renderBoard() {
-        if (tiles == null || boardPane == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
+        if (tiles == null || boardPane == null || boardPane.getWidth() <= 0
+            || boardPane.getHeight() <= 0) {
             return;
         }
         updateTileComponents();
