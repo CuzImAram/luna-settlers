@@ -1,27 +1,20 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.enums.Resources;
-
-import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.HashMap;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import javafx.collections.ListChangeListener;
-
 import static java.util.Collections.emptyMap;
 
 import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.HexCorner;
 import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -31,7 +24,12 @@ import de.uniks.stp25.settletp.util.EventUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javafx.collections.ListChangeListener;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
@@ -335,10 +333,10 @@ public class ActiveGameService {
                     log.info("AGS", "Dropping expected, dropping resources...");
                     handleNextEvent("drop");
                     activeGameCache.getMoves().add(
-                            new Move("0", "0", activeGameCache.getGameId(),
-                                    tokenProvider.getCurrentUser()._id(), "dropping", 0, null,
-                                    null, null,
-                                    null));
+                        new Move("0", "0", activeGameCache.getGameId(),
+                            tokenProvider.getCurrentUser()._id(), "dropping", 0, null,
+                            null, null,
+                            null));
                 }
                 case "rob" -> {
                     log.info("AGS", "Robbing expected, robbing...");
@@ -346,7 +344,8 @@ public class ActiveGameService {
                 }
                 case "offer" -> {
                     log.info("AGS", "Trade offer expected, handling...");
-                    if(activeGameCache.getCurrentMove().get().userId().equals(activeGameCache.getTradeOriginUserId().get())) {
+                    if (activeGameCache.getCurrentMove().get().userId()
+                        .equals(activeGameCache.getTradeOriginUserId().get())) {
                         handleNextEvent("offer");
                     }
                 }
@@ -751,7 +750,10 @@ public class ActiveGameService {
                 null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Dice rolled successfully: {}", move),
+                move -> {
+                    log.info("AGS", "Dice rolled successfully: {}", move);
+                    ActiveGameCache.rounds++;
+                },
                 throwable -> log.error("AGS", "Error rolling dice: {}", throwable)
             )
         );
@@ -1071,11 +1073,15 @@ public class ActiveGameService {
                 this.activeGameCache.getGameId(),
                 new RobDto(x, y, z, targetPlayerId)
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Robbed player successfully: {}", move),
+                move -> {
+                    log.info("AGS", "Robbed player successfully: {}", move);
+                    ActiveGameCache.robbersMoved++;
+                },
                 throwable -> log.error("AGS",
                     "Error robbing player: {}" + " x:" + x + " y:" + y + " z:" + z + " target: "
                         + targetPlayerId + " calling player: "
-                        + activeGameCache.getCurrentPlayerProperty().get().userId(), throwable)
+                        + activeGameCache.getCurrentPlayerProperty().get().userId(),
+                    throwable.getMessage())
             )
         );
     }

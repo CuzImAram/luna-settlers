@@ -1,36 +1,19 @@
 package de.uniks.stp25.settletp.controller;
 
-import dagger.Component;
-import de.uniks.stp25.settletp.controller.auth.LoginController;
-import de.uniks.stp25.settletp.controller.auth.RegisterController;
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
-import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
-import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
-import de.uniks.stp25.settletp.di.components.MainComponent;
-import de.uniks.stp25.settletp.di.modules.MainModule;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
-import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
-import de.uniks.stp25.settletp.services.rest.AuthService;
-import de.uniks.stp25.settletp.services.rest.FriendsService;
-import de.uniks.stp25.settletp.services.rest.GameMembersService;
-import de.uniks.stp25.settletp.services.rest.GameService;
-import de.uniks.stp25.settletp.services.rest.GroupsService;
-import de.uniks.stp25.settletp.services.rest.MessageService;
-import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.PersistenceManager;
-import javax.inject.Provider;
-import javax.inject.Singleton;
+import dagger.*;
+import de.uniks.stp25.settletp.controller.auth.*;
+import de.uniks.stp25.settletp.controller.gameover.*;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.controller.menu.*;
+import de.uniks.stp25.settletp.controller.menu.components.*;
+import de.uniks.stp25.settletp.di.components.*;
+import de.uniks.stp25.settletp.di.modules.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.repositories.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import javax.inject.*;
 
 @Component(modules = {
     MainModule.class,
@@ -55,7 +38,7 @@ public interface TestComponent extends MainComponent {
     MessagesRepository messagesRepository();
 
     PioneersRepository pioneersRepository();
-    //TODO:
+
     FriendsRepository friendsRepository();
 
     // ---------------------------------------------------------------------------------------------
@@ -101,6 +84,10 @@ public interface TestComponent extends MainComponent {
     Provider<DirectMessageComponent> directMessageComponent();
 
     Provider<InGameController> inGameController();
+
+    Provider<GameOverController> gameOverController();
+
+    Provider<StatisticsController> statisticsController();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------

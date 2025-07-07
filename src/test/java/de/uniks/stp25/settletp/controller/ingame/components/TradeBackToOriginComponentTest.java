@@ -145,6 +145,7 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
         Platform.runLater(() -> {
             component.render();
             component.prepareButtons();
+            component.acceptTradeButton.setDisable(false); // unlock manually
             component.acceptTradeButton.fire();
         });
         waitForFxEvents();

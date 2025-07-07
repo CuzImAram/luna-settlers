@@ -78,6 +78,37 @@ public class TradeBackToOriginComponent extends StackPane {
     private ObservableList<Player> players = FXCollections.observableArrayList();
     public Player selectedPartner;
 
+    /* __________ Helpers __________ */
+
+    /**
+     * Checks whether the current player has sufficient resources to honor the negative part of a
+     * trade offer (resources they must give away).
+     */
+    private boolean canAcceptOffer(Map<Resources, Integer> offer) {
+        if (offer == null) {
+            return false;
+        }
+        Map<Resources, Integer> myRes =
+            activeGameCache.getCurrentPlayerProperty().get().resources();
+        for (var entry : offer.entrySet()) {
+            int v = entry.getValue();
+            if (v < 0) { // we must give this amount
+                int have = myRes.getOrDefault(entry.getKey(), 0);
+                if (have < -v) {
+                    return false; // not enough
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Enables or disables the acceptTradeButton based on the current offer.
+     */
+    private void updateAcceptButtonState(Map<Resources, Integer> offer) {
+        acceptTradeButton.setDisable(!canAcceptOffer(offer));
+    }
+
     /* __________ Constructor __________ */
 
     /**
@@ -102,6 +133,8 @@ public class TradeBackToOriginComponent extends StackPane {
     public void prepareButtons() {
         revokeTradeButton.setOnAction(this::handleRevokeTradeButton);
         acceptTradeButton.setOnAction(this::handleAcceptTradeButton);
+        // locked by default – will be enabled once a satisfiable offer is selected
+        acceptTradeButton.setDisable(true);
     }
 
     @OnRender
@@ -152,6 +185,8 @@ public class TradeBackToOriginComponent extends StackPane {
                 "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
                 activeGameCache.getUsers().size(), players.size()
             );
+            // disable accept button until a partner is selected with a valid offer
+            acceptTradeButton.setDisable(true);
             return;
         }
         configureListView(
@@ -191,7 +226,7 @@ public class TradeBackToOriginComponent extends StackPane {
                         styles.add("player-box-selected");
                     }
                     // Update resource count labels based on selected player's previous trade offer
-                    var offer = player.previousTradeOffer();
+                    var offer = Resources.invert(player.previousTradeOffer());
                     updateResourceCountLabel(resourceCountFood,
                         offer.getOrDefault(Resources.GRAIN, 0));
                     updateResourceCountLabel(resourceCountBiofiber,
@@ -202,6 +237,8 @@ public class TradeBackToOriginComponent extends StackPane {
                         offer.getOrDefault(Resources.BRICK, 0));
                     updateResourceCountLabel(resourceCountHelium,
                         offer.getOrDefault(Resources.ORE, 0));
+                    // Enable/disable accept button based on affordability
+                    updateAcceptButtonState(offer);
                 });
                 return node;
             },

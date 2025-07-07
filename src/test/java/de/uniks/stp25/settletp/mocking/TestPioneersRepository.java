@@ -1,15 +1,16 @@
 package de.uniks.stp25.settletp.mocking;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
-import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_2;
-import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static de.uniks.stp25.settletp.mocking.MockingUtil.*;
 
 import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-import java.util.List;
+import java.util.*;
 
 public class TestPioneersRepository implements PioneersRepository {
 
@@ -40,7 +41,7 @@ public class TestPioneersRepository implements PioneersRepository {
     public Observable<State> getState(String gameId) {
         return success(new State("0", gameId,
             List.of(new ExpectedMove("founding-roll", List.of(PLAYER.userId()))),
-            new Point3D(0, 0, 0), null));
+            new Point3D(0, 0, 0), PLAYER.userId()));
     }
 
     @Override

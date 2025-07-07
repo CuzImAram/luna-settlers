@@ -1,7 +1,10 @@
 package de.uniks.stp25.settletp.util;
 
+import java.util.Objects;
+import java.util.stream.Stream;
 import javafx.animation.PauseTransition;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.util.Duration;
 
 /**
@@ -36,4 +39,12 @@ public class JavaFxUtil {
         pause.play();
     }
 
+    public static boolean isButton(Object target) {
+        return target instanceof Button ||
+            target instanceof Node &&
+                Stream.iterate(((Node) target).getParent(),
+                        Objects::nonNull,
+                        node -> node.getParent())
+                    .anyMatch(parent -> parent instanceof Button);
+    }
 }
