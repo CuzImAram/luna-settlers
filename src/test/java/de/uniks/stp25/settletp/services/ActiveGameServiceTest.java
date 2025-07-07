@@ -1,34 +1,22 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
-import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_3;
-import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-import java.util.List;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import java.util.*;
+import javafx.beans.property.*;
+import javafx.collections.*;
+import org.junit.jupiter.api.*;
 
 public class ActiveGameServiceTest {
 
@@ -41,7 +29,7 @@ public class ActiveGameServiceTest {
     void setup() {
         ags = new ActiveGameService();
         agc = mock(ActiveGameCache.class);
-        agc.setGameIDandInit(GAME_2._id());
+        agc.setGameIdAndInit(GAME_2._id());
         ags.activeGameCache = agc;
         ags.pioneersService = mock(PioneersService.class);
         ags.tokenProvider = mock(TokenProvider.class);
@@ -52,7 +40,8 @@ public class ActiveGameServiceTest {
     @Test
     void testCreateBuilding() {
         final CreateBuildingDto cb = new CreateBuildingDto(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-        when(ags.pioneersService.build(any(), any(), any())).thenReturn(Observable.just(new Move("1", "0", GAME_2._id(), OWN_USER._id(), "", 0, "", null, null, null)));
+        when(ags.pioneersService.build(any(), any(), any())).thenReturn(Observable.just(
+            new Move("1", "0", GAME_2._id(), OWN_USER._id(), "", 0, "", null, null, null)));
 
         ags.createBuilding("", cb);
         // check that building creation is forwarded to server
@@ -95,7 +84,8 @@ public class ActiveGameServiceTest {
         when(conflictingBuilding.z()).thenReturn(-2);
         when(conflictingBuilding.side()).thenReturn(6);
 
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(conflictingBuilding)));
+        when(agc.getBuildings()).thenReturn(
+            FXCollections.observableList(List.of(conflictingBuilding)));
 
         // Validating placement with a conflict
         boolean result = spyService.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);

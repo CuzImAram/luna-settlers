@@ -336,4 +336,8 @@ public class ControllerUtil {
         // apply inline style
         label.setStyle("-fx-text-fill: " + color + " !important;");
     }
+
+    public static void dimmer(Node node) {
+        node.setStyle("-fx-background-color: rgba(0, 0, 0, 0.6);");
+    }
 }

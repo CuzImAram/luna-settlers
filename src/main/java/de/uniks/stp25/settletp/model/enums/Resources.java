@@ -1,21 +1,11 @@
 package de.uniks.stp25.settletp.model.enums;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonValue;
-import com.google.gson.annotations.SerializedName;
-import java.io.InputStream;
-import javafx.scene.image.Image;
 import com.fasterxml.jackson.annotation.*;
 import com.google.gson.annotations.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
 import java.io.*;
-import java.util.EnumMap;
+import java.util.*;
 import javafx.scene.image.*;
-import java.io.InputStream;
-import java.util.Collections;
-import java.util.Map;
-import java.util.stream.Collectors;
-import javafx.scene.image.Image;
 
 /**
  * Enumeration of all available resource types in the game.
