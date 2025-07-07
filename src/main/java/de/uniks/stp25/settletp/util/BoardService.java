@@ -1882,10 +1882,7 @@ public class BoardService {
         });
         roadComponentsByKey.clear();
         vertexComponentsByKey.clear();
-        if (tiles != null) {
-            tiles.clear();
-        }
-
+        tiles = null;
         boardPane = null;
         game = null;
         boardCanvas = null;
