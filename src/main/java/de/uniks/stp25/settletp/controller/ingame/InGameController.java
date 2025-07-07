@@ -25,6 +25,7 @@ import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.BoardService;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import java.util.Comparator;
 import java.util.Map;
 import javafx.animation.PauseTransition;
@@ -143,6 +144,7 @@ public class InGameController extends SimpleController {
     private TimeDiceComponent timeDiceComponent;
     private DiscardComponent discardMenuComponent;
     private TradeOfferFromOriginComponent tradeOfferFromOriginComponent;
+    private Pane overlayPaneDim = new Pane();
 
     @Inject
     public InGameController() {
@@ -259,10 +261,17 @@ public class InGameController extends SimpleController {
 
     @OnEvent("drop")
     public void renderDiscardMenu() {
-        discardMenuComponent = discardMenuComponentProvider.get();
-        app.initAndRender(discardMenuComponent, Map.of(
-            "parentOverlay", overlayPane
-        ));
+        double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+        pause.setOnFinished(event -> {
+            overlayPane.getChildren().add(overlayPaneDim);
+            ControllerUtil.dimmer(overlayPaneDim);
+            discardMenuComponent = discardMenuComponentProvider.get();
+            app.initAndRender(discardMenuComponent, Map.of(
+                "parentOverlay", overlayPane
+            ));
+        });
+        pause.play();
     }
 
     @OnEvent("offer")
@@ -341,6 +350,7 @@ public class InGameController extends SimpleController {
             });
             pause.play();
         }
+        overlayPane.getChildren().remove(overlayPaneDim);
     }
 
     private void handleFinishedGame() {
