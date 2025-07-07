@@ -303,9 +303,14 @@ public class RobberService {
                 // there are multiple players to choose from
 
                 log.info("RS", "There are multiple players to rob from: " + players);
-                initRobberPopup(players);
+                // set position
+                this.activeGameCache.setLastRob(new Point3D(tile.x(), tile.y(), tile.z()));
 
+                // disable further robbing
                 finishRob();
+
+                // open popup
+                initRobberPopup(players);
             }
         }
     }
