@@ -338,7 +338,9 @@ public class ActiveGameCache {
                 },
                 updateEvt -> {
                     Player p = updateEvt.data();
-                    updateResourceStatistics(currentPlayer.get(), p);
+                    if (p.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                        updateResourceStatistics(currentPlayer.get(), p);
+                    }
                     players.removeIf(existing -> existing.userId().equals(p.userId()));
                     players.add(p);
                     updateCurrentPlayer();
