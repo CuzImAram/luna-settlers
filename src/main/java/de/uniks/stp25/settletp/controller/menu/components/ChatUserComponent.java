@@ -1,35 +1,24 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.rest.FriendsService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.AvatarCache;
-import java.util.HashMap;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import java.util.Objects;
-import javafx.application.Platform;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.AnchorPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.ControllerManager;
-import org.fulib.fx.controller.Subscriber;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.controller.*;
 
 @Component(view = "ChatUserComponent.fxml")
 public class ChatUserComponent extends AnchorPane {
@@ -211,7 +200,7 @@ public class ChatUserComponent extends AnchorPane {
     }
 
 
-    private void handleDeclineRequest(MouseEvent mouseEvent) {
+    public void handleDeclineRequest(MouseEvent mouseEvent) {
         subscriber.subscribe(
             this.friendsService.deleteFriend(tokenProvider.getCurrentUser()._id(), user._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -228,7 +217,7 @@ public class ChatUserComponent extends AnchorPane {
         );
     }
 
-    private void handleAcceptRequest(MouseEvent mouseEvent) {
+    public void handleAcceptRequest(MouseEvent mouseEvent) {
         subscriber.subscribe(
             this.friendsService.answerRequest(
                     user._id(),
@@ -248,7 +237,7 @@ public class ChatUserComponent extends AnchorPane {
     }
 
 
-    private void sendFriendRequest(MouseEvent mouseEvent) {
+    public void sendFriendRequest(MouseEvent mouseEvent) {
         subscriber.subscribe(
             this.friendsService.sendFriendRequest(tokenProvider.getCurrentUser()._id(), user._id())
                 .observeOn(FulibFxApp.FX_SCHEDULER)
@@ -265,7 +254,7 @@ public class ChatUserComponent extends AnchorPane {
         );
     }
 
-    private void handleOpenChatWithUser(MouseEvent mouseEvent) {
+    public void handleOpenChatWithUser(MouseEvent mouseEvent) {
         DirectMessageComponent directMessageComponent = directMessages.get(user._id());
         if (directMessageComponent == null) {
             return;
