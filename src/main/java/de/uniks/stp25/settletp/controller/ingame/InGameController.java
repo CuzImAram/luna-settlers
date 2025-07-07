@@ -339,17 +339,6 @@ public class InGameController extends SimpleController {
 
     @OnEvent("rob")
     private void handleRobMessage() {
-//        if (this.activeGameCache.getLastRob() != null) {
-//            double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
-//            PauseTransition pause = new PauseTransition(Duration.millis(delay));
-//            pause.setOnFinished(event -> {
-//                java.util.Map<String, String> state = activeGameService.getGameStateLabel();
-//                if (state != null && !state.isEmpty()) {
-//                    setRobberText(state.getOrDefault("name", ""));
-//                }
-//            });
-//            pause.play();
-//        }
         overlayPane.getChildren().remove(overlayPaneDim);
     }
 
