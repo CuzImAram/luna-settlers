@@ -317,10 +317,10 @@ public class ActiveGameService {
         }
 
         for (Player player : players) {
-            if (player.longestRoad() > 0 && !player.userId().equals(longestRoad)) {
+            if (player.longestRoad() > 4 && !player.userId().equals(longestRoad)) {
                 longestRoad = player.userId();
                 ObservableList<Move> moves = activeGameCache.getMoves();
-                moves.add(new Move("1", "42", activeGameCache.getGameId(),
+                moves.add(new Move("0", "42", activeGameCache.getGameId(),
                     tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
                     null));
             }
