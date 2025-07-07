@@ -39,7 +39,6 @@ public interface TestComponent extends MainComponent {
 
     PioneersRepository pioneersRepository();
 
-    //TODO:
     FriendsRepository friendsRepository();
 
     // ---------------------------------------------------------------------------------------------
@@ -87,6 +86,8 @@ public interface TestComponent extends MainComponent {
     Provider<InGameController> inGameController();
 
     Provider<GameOverController> gameOverController();
+
+    Provider<StatisticsController> statisticsController();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------

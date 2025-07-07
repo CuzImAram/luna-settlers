@@ -77,10 +77,8 @@ public enum Resources {
             String path = "/de/uniks/stp25/settletp/assets/hud/" + t.getAssetFileName();
             InputStream in = Resources.class.getResourceAsStream(path);
             if (in == null) {
-                System.out.println("wasnull" + type);
                 return null;
             }
-            System.out.println("wasNotnull");
             return new Image(in);
         });
     }
