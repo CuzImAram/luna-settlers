@@ -129,14 +129,18 @@ public class TradeOfferResourceComponent extends VBox {
             resourceCountProperty.set(resourceCount);
             updateResourceCountLabel(this.resourceCountLabel, resourceCount);
             updateSubtractButtonState();
-            tradeOfferFromOriginComponent.updateButtonStates();
+            if (tradeOfferFromOriginComponent != null) {
+                tradeOfferFromOriginComponent.updateButtonStates();
+            }
         });
         subtractButton.setOnAction(e -> {
             resourceCount--;
             resourceCountProperty.set(resourceCount);
             updateResourceCountLabel(this.resourceCountLabel, resourceCount);
             updateSubtractButtonState();
-            tradeOfferFromOriginComponent.updateButtonStates();
+            if (tradeOfferFromOriginComponent != null) {
+                tradeOfferFromOriginComponent.updateButtonStates();
+            }
         });
         resourcePane.setOnScroll(e -> {
             if (e.getDeltaY() > 0) {
@@ -144,14 +148,18 @@ public class TradeOfferResourceComponent extends VBox {
                     resourceCount++;
                     updateResourceCountLabel(this.resourceCountLabel, resourceCount);
                     updateSubtractButtonState();
-                    tradeOfferFromOriginComponent.updateButtonStates();
+                    if (tradeOfferFromOriginComponent != null) {
+                        tradeOfferFromOriginComponent.updateButtonStates();
+                    }
                 }
             } else if (e.getDeltaY() < 0) {
                 if (!subtractButton.isDisable()) {
                     resourceCount--;
                     updateResourceCountLabel(this.resourceCountLabel, resourceCount);
                     updateSubtractButtonState();
-                    tradeOfferFromOriginComponent.updateButtonStates();
+                    if (tradeOfferFromOriginComponent != null) {
+                        tradeOfferFromOriginComponent.updateButtonStates();
+                    }
                 }
             }
             e.consume();
