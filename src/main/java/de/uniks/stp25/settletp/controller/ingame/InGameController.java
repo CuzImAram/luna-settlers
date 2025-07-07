@@ -444,6 +444,7 @@ public class InGameController extends SimpleController {
                 case "build" -> setBuildText(state.get("name"));
             }
         }
+        overlayPane.getChildren().remove(overlayPaneDim);
     }
 
     @OnEvent("eventlog-update")
