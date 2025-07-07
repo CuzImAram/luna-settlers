@@ -230,7 +230,7 @@ public class InGameController extends SimpleController {
         );
     }
 
-    @OnRender(1)
+    @OnRender(5)
     public void renderOwnPlayer() {
         Platform.runLater(() -> {
             User user = tokenProvider.getCurrentUser();

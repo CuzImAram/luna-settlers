@@ -80,7 +80,6 @@ public enum Resources {
                 System.out.println("wasnull" + type);
                 return null;
             }
-            System.out.println("wasNotnull");
             return new Image(in);
         });
     }
