@@ -61,6 +61,9 @@ public class BoardService {
     @Inject
     public RobberService robberService;
 
+    @Inject
+    App app;
+
     // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
     private final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
     private final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
@@ -254,6 +257,10 @@ public class BoardService {
             }
         });
 
+        app.stage().maximizedProperty().addListener((obs, wasMaximized, isNowMaximized) -> {
+            updateHexSizeBinding();
+            updateTileComponents();
+        });
 
     }
 
@@ -691,9 +698,7 @@ public class BoardService {
         // ------------------------------------------------------------------
         // Canvas based tile rendering
         // ------------------------------------------------------------------
-        if (shouldRerenderTiles) {
-            drawTilesOnCanvas(hexSize);
-        }
+        drawTilesOnCanvas(hexSize);
 
         // position roads
         double roadWidth = BORDER_WIDTH_PX;
