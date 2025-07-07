@@ -288,8 +288,10 @@ public class DirectMessageComponent extends AnchorPane {
                                         scrollPane.setVvalue(1.0);
                                     });
                                 } else { // Only show for other's messages
-                                    newMessagesButton.setVisible(true);
-                                    newMessagesButton.setManaged(true);
+                                    if (scrollPane.getVvalue() < 1.0) {
+                                        newMessagesButton.setVisible(true);
+                                        newMessagesButton.setManaged(true);
+                                    }
                                 }
 
                             } catch (IllegalArgumentException e) {
