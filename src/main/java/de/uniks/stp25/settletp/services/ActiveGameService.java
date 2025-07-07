@@ -288,14 +288,15 @@ public class ActiveGameService {
             }
         } else {
             for (Player player : players) {
-                if (player.victoryPoints() > victoryPointsSnapshot.get(player.userId())) {
+                int difference = player.victoryPoints() - victoryPointsSnapshot.get(player.userId());
+                if (difference > 0) {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
                     //TODO put in a message in the Eventlog
-                    //System.out.println(player.userId() + "gained a victory point !!!");
-                } else if (player.victoryPoints() < victoryPointsSnapshot.get(player.userId())) {
+                    //System.out.println(player.userId() + "gained " + difference + " victory point(s) !!!");
+                } else if (difference < 0) {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
                     //TODO put in a message in the Eventlog
-                    //System.out.println(player.userId() + "lost a victory point !!!");
+                    //System.out.println(player.userId() + "lost " + difference + " victory point(s) !!!");
                 }
             }
         }
