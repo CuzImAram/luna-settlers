@@ -358,12 +358,6 @@ public class HudComponent extends HBox {
         });
     }
 
-    @OnEvent("accept")
-    public void onAcceptButtonClicked() {
-        log.info("HUD", "Accept button clicked, closing chat popup if open.");
-        updatePreview();
-    }
-
     private void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
         checkAndShowChangeTooltip(resourceHeliumLabel,
             newResources.getOrDefault(Resources.ORE, 0),
@@ -1335,5 +1329,12 @@ public class HudComponent extends HBox {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
         tradeButton.setDisable(false);
+    }
+
+    @OnEvent("accept")
+    public void onAcceptButtonClicked() {
+        log.info("HUD", "Accept button clicked, closing chat popup if open.");
+        updatePreview();
+        isClickable = true;
     }
 }
