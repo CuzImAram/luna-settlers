@@ -328,16 +328,8 @@ public class TradeOfferComponent extends AnchorPane {
         tradeBankButton.setDisable(!bankValid);
 
         // ---------------- Player trade --------------
-        updatePlayersButtonState(map);
-    }
-
-    /**
-     * Updates the player trade button state depending on whether the offer is semantically valid.
-     * An offer is *invalid* (button disabled) when it is empty, purely negative (gift) or purely
-     * positive (begging for a gift).  Mixed positive/negative offers unlock the button.
-     */
-    private void updatePlayersButtonState(Map<Resources, Integer> map) {
-        tradePlayersButton.setDisable(!activeGameService.evaluatePlayerTradeValid(map));
+        boolean playerValid = activeGameService.evaluatePlayerTradeValid(map);
+        tradePlayersButton.setDisable(!playerValid);
     }
 
     /**
