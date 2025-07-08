@@ -347,18 +347,6 @@ public class TradeOfferComponent extends AnchorPane {
     }
 
     /**
-     * Convenience overload that recomputes the resource map first.
-     */
-    public void updatePlayersButtonState() {
-        Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
-            .collect(Collectors.toMap(
-                TradeOfferResourceComponent::getResource,
-                TradeOfferResourceComponent::getResourceCount
-            ));
-        updatePlayersButtonState(map);
-    }
-
-    /**
      * Handles the "not-my-turn" event. Closes the trade window.
      */
     @OnEvent("not-my-turn")
