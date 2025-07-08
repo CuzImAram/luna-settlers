@@ -1,5 +1,15 @@
 package de.uniks.stp25.settletp.services;
 
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import static java.util.Collections.*;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.HashMap;
+import de.uniks.stp25.settletp.model.ExpectedMove;
+import javafx.collections.ListChangeListener;
 import static java.util.Collections.emptyMap;
 
 import de.uniks.stp25.settletp.model.Building;
@@ -30,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
@@ -57,6 +68,10 @@ public class ActiveGameService {
             });
         }
     };
+    private final ListChangeListener<Player> playerAddedListener = e -> {
+        checkNewVictoryPoint();
+        checkNewLongestRoad();
+    };
     @Inject
     Subscriber subscriber;
     @Inject
@@ -71,6 +86,10 @@ public class ActiveGameService {
     private final Map<Resources, Integer> initialTradeOfferSnapshot = new HashMap<>();
     // Listener for reacting players list changes
     private ListChangeListener<String> reactingPlayersListListener;
+    // Snapshot of the current victorypoints
+    private final Map<String, Integer> victoryPointsSnapshot = new HashMap<>();
+    //Snapshot of who got the longest Road
+    private String longestRoad = null;
     // _______ ObservableLists _____
 
     /**
@@ -78,6 +97,94 @@ public class ActiveGameService {
      */
     @Inject
     public ActiveGameService() {
+    }
+
+    /**
+     * Initializes the ActiveGameService. Sets up listeners for game moves and expected moves.
+     * Initializes resource records.
+     */
+    @Inject
+    public void init() {
+        log.info("AGS", "Initializing ActiveGameService");
+        getGameStateLabel();
+        activeGameCache.getExpectedMoves().addListener((ListChangeListener<ExpectedMove>) c -> {
+            boolean changed = false;
+            while (c.next()) {
+                if (c.wasAdded() || c.wasReplaced()) {
+                    changed = true;
+                }
+            }
+
+            if (changed && !activeGameCache.getExpectedMoves().isEmpty()) {
+                ExpectedMove first = activeGameCache.getExpectedMoves().getFirst();
+
+                if (!first.equals(lastHandledMove)) {
+                    lastHandledMove = first;
+
+                    log.info("AGS", "Expected move changed: {}", first);
+
+                    handleExpectedMoves(first);
+                }
+            }
+        });
+        // Listen for changes in the expectedMoves list to detect when the "offer" move’s player list shrinks
+        this.activeGameCache.getExpectedMoves()
+            .addListener((ListChangeListener<ExpectedMove>) change -> {
+                while (change.next()) {
+                    // when the offer move itself is removed or replaced…
+                    if (change.wasRemoved() || change.wasReplaced()) {
+                        // find the old “offer” move
+                        ExpectedMove oldOffer = change.getRemoved().stream()
+                            .filter(em -> "offer".equals(em.action()))
+                            .findFirst().orElse(null);
+                        // and the new one (if it was replaced)
+                        ExpectedMove newOffer = this.activeGameCache.getExpectedMoves().stream()
+                            .filter(em -> "offer".equals(em.action()))
+                            .findFirst().orElse(null);
+
+                        if (oldOffer != null && newOffer != null) {
+                            // diff their player lists
+                            Set<String> oldPlayers = new HashSet<>(oldOffer.players());
+                            Set<String> newPlayers = new HashSet<>(newOffer.players());
+                            oldPlayers.removeAll(newPlayers);
+                            // any IDs left in oldPlayers have just reacted
+                            oldPlayers.forEach(this::handleTradeReaction);
+                        }
+                    }
+                }
+            });
+        activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
+
+            while (c.next()) {
+                if (c.wasAdded() && !c.getAddedSubList().isEmpty()) {
+                    Move move = c.getAddedSubList().getFirst(); // First added move
+                    if (!move.action().equals("roll")) {
+                        return; // Skip if action is "roll"
+                    }
+                    EventUtil rollEvt = new EventUtil(
+                        "dice-trigger",
+                        "rollValue", move.roll()
+                    );
+                    eventDispatcher.emit(rollEvt.getEvent());
+                    break; // Only handle the first added move
+                }
+            }
+        });
+        activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
+            EventUtil moveEvent = new EventUtil(
+                "eventlog-update",
+                "gameId", activeGameCache.getGameId(),
+                "move", newValue,
+                "userId", tokenProvider.getCurrentUser()._id()
+            );
+            this.eventDispatcher.emit(moveEvent.getEvent());
+        });
+        activeGameCache.getState()
+            .addListener((observable, oldValue, newValue) -> getGameStateLabel());
+        getGameStateLabel();
+
+        activeGameCache.getBuildings().addListener(ownBuildingAddedListener);
+        activeGameCache.getPlayers().addListener(playerAddedListener);
     }
 
     public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
@@ -180,6 +287,55 @@ public class ActiveGameService {
         return maxLength;
     }
 
+    /**
+     * Sends a message to the eventlog, if a player gains or loses a victorypoint
+     */
+    private void checkNewVictoryPoint() {
+        ObservableList<Player> players = activeGameCache.getPlayers();
+        if (victoryPointsSnapshot.isEmpty()) {
+            for (Player player : players) {
+                victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
+            }
+        } else {
+            for (Player player : players) {
+                int difference =
+                    player.victoryPoints() - victoryPointsSnapshot.get(player.userId());
+                if (difference != 0) {
+                    victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
+                    ObservableList<Move> moves = activeGameCache.getMoves();
+                    moves.add(new Move((difference + ""), "42", activeGameCache.getGameId(),
+                        tokenProvider.getCurrentUser()._id(), "victory-point", 0, null, null, null,
+                        null));
+                }
+            }
+        }
+    }
+
+    /**
+     * Sends a message to the eventlog, if a player gains or loses the longest road
+     */
+    private void checkNewLongestRoad() {
+        ObservableList<Player> players = activeGameCache.getPlayers();
+        for (Player player : players) {
+            if (player.userId().equals(longestRoad) && player.longestRoad() == 0) {
+                longestRoad = null;
+                ObservableList<Move> moves = activeGameCache.getMoves();
+                moves.add(new Move("0", "42", activeGameCache.getGameId(),
+                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    null));
+            }
+        }
+
+        for (Player player : players) {
+            if (player.longestRoad() > 4 && !player.userId().equals(longestRoad)) {
+                longestRoad = player.userId();
+                ObservableList<Move> moves = activeGameCache.getMoves();
+                moves.add(new Move("0", "42", activeGameCache.getGameId(),
+                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    null));
+            }
+        }
+    }
 
     /**
      * @param b updates the trade ratios if the passed Building is placed on a Harbor
@@ -200,94 +356,6 @@ public class ActiveGameService {
         } else {
             activeGameCache.getTradeRatios().put(h.type(), 2);
         }
-    }
-
-    /**
-     * Initializes the ActiveGameService. Sets up listeners for game moves and expected moves.
-     * Initializes resource records.
-     */
-    @Inject
-    public void init() {
-        log.info("AGS", "Initializing ActiveGameService");
-        getGameStateLabel();
-        activeGameCache.getExpectedMoves().addListener((ListChangeListener<ExpectedMove>) c -> {
-            boolean changed = false;
-            while (c.next()) {
-                if (c.wasAdded() || c.wasReplaced()) {
-                    changed = true;
-                }
-            }
-
-            if (changed && !activeGameCache.getExpectedMoves().isEmpty()) {
-                ExpectedMove first = activeGameCache.getExpectedMoves().getFirst();
-
-                if (!first.equals(lastHandledMove)) {
-                    lastHandledMove = first;
-
-                    log.info("AGS", "Expected move changed: {}", first);
-
-                    handleExpectedMoves(first);
-                }
-            }
-        });
-        // Listen for changes in the expectedMoves list to detect when the "offer" move’s player list shrinks
-        this.activeGameCache.getExpectedMoves()
-            .addListener((ListChangeListener<ExpectedMove>) change -> {
-                while (change.next()) {
-                    // when the offer move itself is removed or replaced…
-                    if (change.wasRemoved() || change.wasReplaced()) {
-                        // find the old “offer” move
-                        ExpectedMove oldOffer = change.getRemoved().stream()
-                            .filter(em -> "offer".equals(em.action()))
-                            .findFirst().orElse(null);
-                        // and the new one (if it was replaced)
-                        ExpectedMove newOffer = this.activeGameCache.getExpectedMoves().stream()
-                            .filter(em -> "offer".equals(em.action()))
-                            .findFirst().orElse(null);
-
-                        if (oldOffer != null && newOffer != null) {
-                            // diff their player lists
-                            Set<String> oldPlayers = new HashSet<>(oldOffer.players());
-                            Set<String> newPlayers = new HashSet<>(newOffer.players());
-                            oldPlayers.removeAll(newPlayers);
-                            // any IDs left in oldPlayers have just reacted
-                            oldPlayers.forEach(this::handleTradeReaction);
-                        }
-                    }
-                }
-            });
-        activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
-
-            while (c.next()) {
-                if (c.wasAdded() && !c.getAddedSubList().isEmpty()) {
-                    Move move = c.getAddedSubList().getFirst(); // First added move
-                    if (!move.action().equals("roll")) {
-                        return; // Skip if action is "roll"
-                    }
-                    EventUtil rollEvt = new EventUtil(
-                        "dice-trigger",
-                        "rollValue", move.roll()
-                    );
-                    eventDispatcher.emit(rollEvt.getEvent());
-                    break; // Only handle the first added move
-                }
-            }
-        });
-        activeGameCache.getCurrentMove().addListener((observable, oldValue, newValue) -> {
-            EventUtil moveEvent = new EventUtil(
-                "eventlog-update",
-                "gameId", activeGameCache.getGameId(),
-                "move", newValue,
-                "userId", tokenProvider.getCurrentUser()._id()
-            );
-            this.eventDispatcher.emit(moveEvent.getEvent());
-        });
-        activeGameCache.getState()
-            .addListener((observable, oldValue, newValue) -> getGameStateLabel());
-        getGameStateLabel();
-
-        activeGameCache.getBuildings().addListener(ownBuildingAddedListener);
-
     }
 
     // Handles expected moves based on the current game state and player.
@@ -1092,6 +1160,7 @@ public class ActiveGameService {
     public void clean() {
         // TODO: do cleanup / this method is called by the burger menu while leaving a active match
         activeGameCache.getBuildings().removeListener(ownBuildingAddedListener);
+        activeGameCache.getPlayers().removeListener(playerAddedListener);
         this.subscriber.dispose();
     }
 

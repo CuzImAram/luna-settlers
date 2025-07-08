@@ -1,29 +1,30 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Point3D;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import javafx.animation.PauseTransition;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import java.util.Map;
-
-import javax.inject.Inject;
-
 import javafx.util.Duration;
+import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
@@ -63,23 +64,44 @@ public class EventMessageComponent extends VBox {
             case "roll" -> {
                 double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
                 PauseTransition pause = new PauseTransition(Duration.millis(delay));
-                pause.setOnFinished(event -> eventLabel.setText(playerName + " rolled a " + move.roll() + "."));
+                pause.setOnFinished(
+                    event -> eventLabel.setText(playerName + " rolled a " + move.roll() + "."));
                 pause.play();
             }
             case "founding-roll" -> eventLabel.setText("Founding rolls are being made... and set.");
-            case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
-            case "founding-settlement-2" -> eventLabel.setText(playerName + " placed their second Outpost.");
-            case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
-            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second \nHyperlane.");
+            case "founding-settlement-1" ->
+                eventLabel.setText(playerName + " placed their first Outpost.");
+            case "founding-settlement-2" ->
+                eventLabel.setText(playerName + " placed their second Outpost.");
+            case "founding-road-1" ->
+                eventLabel.setText(playerName + " placed their first Hyperlane.");
+            case "founding-road-2" ->
+                eventLabel.setText(playerName + " placed their second \nHyperlane.");
+            case "victory-point" -> {
+                int victorypointAmount = Integer.parseInt(move._id());
+                String gainOrLoss = victorypointAmount > 0 ? "gained" : "lost";
+                victorypointAmount = Math.abs(victorypointAmount);
+                String pointPlural = victorypointAmount == 1 ? "point" : "points";
+                eventLabel.setText(
+                    playerName + " " + gainOrLoss + " " + victorypointAmount + " victory "
+                        + pointPlural + ".");
+            }
+            case "longest-road" -> {
+                String gainOrLoss = Integer.parseInt(move._id()) == 1 ? "gained" : "lost";
+                eventLabel.setText(playerName + " " + gainOrLoss + " the longest \nHyperlane route.");
+            }
             case "build" -> {
 
                 if (move.building() != null) {
                     for (Building building : activeGameCache.getBuildings()) {
                         if (building._id().equals(move.building())) {
                             switch (building.type()) {
-                                case BuildingEnum.SETTLEMENT -> eventLabel.setText(playerName + " build an Outpost.");
-                                case BuildingEnum.ROAD -> eventLabel.setText(playerName + " build a Hyperlane.");
-                                case BuildingEnum.CITY -> eventLabel.setText(playerName + " build a Starbase.");
+                                case BuildingEnum.SETTLEMENT ->
+                                    eventLabel.setText(playerName + " build an Outpost.");
+                                case BuildingEnum.ROAD ->
+                                    eventLabel.setText(playerName + " build a Hyperlane.");
+                                case BuildingEnum.CITY ->
+                                    eventLabel.setText(playerName + " build a Starbase.");
                             }
                         }
                     }
@@ -105,7 +127,8 @@ public class EventMessageComponent extends VBox {
                 String resource = "";
 
                 for (Tile tile : tiles) {
-                    if (lastRob.x() == tile.x() && lastRob.y() == tile.y() && lastRob.z() == tile.z()) {
+                    if (lastRob.x() == tile.x() && lastRob.y() == tile.y()
+                        && lastRob.z() == tile.z()) {
                         switch (tile.type()) {
                             case HILLS -> resource = "the Asteroid Field";
                             case DESERT -> resource = "the Black Hole";
@@ -121,14 +144,15 @@ public class EventMessageComponent extends VBox {
                 String finalResource = resource;
 
                 if (move.rob().target() == null) {
-                    eventLabel.setText(playerName + " placed the robber on \n" + finalResource + ".");
+                    eventLabel.setText(
+                        playerName + " placed the robber on \n" + finalResource + ".");
                     return;
                 }
                 userService.getUserById(move.rob().target())
-                        .subscribe(user -> {
-                            eventLabel.setText(playerName + " placed the robber on \n" + finalResource +
-                                    "\n" + playerName + " robbed " + user.name() + ".");
-                        });
+                    .subscribe(user -> {
+                        eventLabel.setText(playerName + " placed the robber on \n" + finalResource +
+                            "\n" + playerName + " robbed " + user.name() + ".");
+                    });
             }
             case "offer" -> {
                 eventLabel.setText(playerName + " wants to trade with other players.");
@@ -141,7 +165,8 @@ public class EventMessageComponent extends VBox {
                 double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
                 PauseTransition pause = new PauseTransition(Duration.millis(delay));
                 pause.setOnFinished(event -> {
-                    eventLabel.setText("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
+                    eventLabel.setText(
+                        "A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
                 });
 
                 pause.play();
@@ -161,11 +186,11 @@ public class EventMessageComponent extends VBox {
         for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
             String resource = "";
             switch (entry.getKey()) {
-                case ORE ->  resource = "Helium";
-                case WOOL ->  resource = "Biofiber";
-                case BRICK ->   resource = "Alloy";
-                case GRAIN ->   resource = "Food";
-                case LUMBER ->    resource = "Carbonfiber";
+                case ORE -> resource = "Helium";
+                case WOOL -> resource = "Biofiber";
+                case BRICK -> resource = "Alloy";
+                case GRAIN -> resource = "Food";
+                case LUMBER -> resource = "Carbonfiber";
             }
             if (entry.getValue() > 0) {
                 received.add(entry.getValue() + " " + resource + "\n");
@@ -182,6 +207,6 @@ public class EventMessageComponent extends VBox {
         }
 
         eventLabel.setText(playerName + " traded\n" + String.join(",", given)
-                + " for\n"  + String.join(",", received) + "with " + tradePartnerName + ".");
+            + " for\n" + String.join(",", received) + "with " + tradePartnerName + ".");
     }
 }

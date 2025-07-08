@@ -1,9 +1,23 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_3;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET1;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET2;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET3;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET4;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
@@ -104,5 +118,15 @@ public class ActiveGameServiceTest {
         boolean result = spyService.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
 
         assertTrue(result, "Should return true when there are no conflicting buildings.");
+    }
+
+    @Test
+    void testCalculateLongestRoad() {
+        ActiveGameService spyService = spy(ags);
+        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(STREET1, STREET2, STREET3, STREET4)));
+        assertEquals(4, spyService.calculateLongestRoad(PLAYER.userId()));
+
+        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(STREET1, STREET2, STREET4)));
+        assertEquals(2, spyService.calculateLongestRoad(PLAYER.userId()));
     }
 }
