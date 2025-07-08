@@ -1,10 +1,8 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
@@ -43,13 +41,9 @@ public class RobberPopupComponent extends VBox {
 
     /* Injects */
     @Inject
-    TokenProvider tokenProvider;
-    @Inject
     ActiveGameCache activeGameCache;
     @Inject
     ActiveGameService activeGameService;
-    @Inject
-    App app;
 
     /* Param: list op potential targets */
     @Param("players")
