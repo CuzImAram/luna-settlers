@@ -11,6 +11,7 @@ import javafx.scene.image.*;
 import javafx.scene.layout.*;
 import javax.inject.*;
 
+import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import org.fulib.fx.annotation.controller.*;
 import org.fulib.fx.annotation.event.*;
@@ -57,9 +58,11 @@ public class PlayerStatComponent extends HBox {
                     victoryPointsLabel.setText(player.victoryPoints() + "");
                     placedLabel.setText((place + 1) + ".");
 
+
+
                     // if the component of this player displays the winner, fill the text yellow
                     if (gameOverCache.getState().get().winner().equals(player.userId())) {
-                        playerNameLabel.setStyle("-fx-text-fill: #FFD700;");
+                        playerNameLabel.getStyleClass().add("player-card-name-winning");
                         victoryPointsLabel.setStyle("-fx-text-fill: #FFD700;");
                         placedLabel.setStyle("-fx-text-fill: #FFD700;");
                     }

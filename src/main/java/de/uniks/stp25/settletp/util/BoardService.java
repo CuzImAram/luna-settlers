@@ -321,7 +321,6 @@ public class BoardService {
             return;
         }
         activeGameCache.setGameIdAndInit(game._id());
-        gameOverCache.setGameId(game._id());
         robberService.initRobber(boardPane);
 
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
