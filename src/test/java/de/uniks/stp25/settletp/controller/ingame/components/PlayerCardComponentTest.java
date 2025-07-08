@@ -23,6 +23,9 @@ public class PlayerCardComponentTest extends InGameControllerTest {
             // check initial rendering
             assertEquals("4", pc.resourceCountLabel.getText());
             assertEquals("user 2", pc.playerNameLabel.getText());
+            assertEquals("1", pc.victoryPointCountLabel.getText());
+            assertEquals("0xffffffff", pc.victoryPointCountLabel.getTextFill().toString());
+            assertEquals("0xffffffff", pc.longestRoadCountLabel.getTextFill().toString());
 
             // send event
             ownPlayerSubject.onNext(new Event<>("players." + PLAYER_UPDATED.userId() + ".updated", PLAYER_UPDATED));
@@ -36,6 +39,9 @@ public class PlayerCardComponentTest extends InGameControllerTest {
             assertEquals(1, inGameController.playersList.getChildrenUnmodifiable().size()); // or `size`, if dynamic
             assertEquals("6", pc.resourceCountLabel.getText());
             assertEquals("user 2", pc.playerNameLabel.getText());
+            assertEquals("4", pc.victoryPointCountLabel.getText());
+            assertEquals("0xffd700ff", pc.victoryPointCountLabel.getTextFill().toString());
+            assertEquals("0xffd700ff", pc.longestRoadCountLabel.getTextFill().toString());
         });    }
 
 }
