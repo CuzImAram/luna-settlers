@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.enums.Resources;
+
 import static java.util.Collections.*;
 
 import java.util.Map;
@@ -10,6 +11,7 @@ import java.util.HashSet;
 import java.util.HashMap;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import javafx.collections.ListChangeListener;
+
 import static java.util.Collections.emptyMap;
 
 import de.uniks.stp25.settletp.model.Building;
@@ -998,6 +1000,20 @@ public class ActiveGameService {
         }
 
         return positives == 1;
+    }
+
+    /**
+     * Determines a valid player trade depending on whether the offer is semantically valid. An
+     * offer is *invalid* (button disabled) when it is empty, purely negative (gift) or purely
+     * positive (begging for a gift).  Mixed positive/negative offers unlock the button.
+     */
+    public boolean evaluatePlayerTradeValid(Map<Resources, Integer> map) {
+        boolean empty = map.values().stream().allMatch(v -> v == 0);
+        boolean allNeg = map.values().stream().allMatch(v -> v <= 0) && map.values().stream()
+            .anyMatch(v -> v < 0);
+        boolean allPos = map.values().stream().allMatch(v -> v >= 0) && map.values().stream()
+            .anyMatch(v -> v > 0);
+        return !(empty || allNeg || allPos);
     }
 
 
