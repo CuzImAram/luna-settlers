@@ -182,7 +182,7 @@ public class TradeBackToOriginComponent extends StackPane {
     public void renderStatusList() {
         if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
             log.info(
-                "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
+                "TBTOC", "Waiting for user data: {}/{} loaded, skipping render.",
                 activeGameCache.getUsers().size(), players.size()
             );
             // disable accept button until a partner is selected with a valid offer
