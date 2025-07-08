@@ -142,8 +142,7 @@ public class RobberService {
     @OnEvent("rob")
     private void handleRobEvents() {
 
-        if (activeGameCache != null && activeGameCache.getCurrentPlayerProperty() != null
-            && activeGameCache.getCurrentPlayerProperty().get() != null) {
+        if (activeGameCache != null) {
 
             log.debug("RS", "Try to place robber");
             Point3D rob = activeGameCache.getLastRob();
