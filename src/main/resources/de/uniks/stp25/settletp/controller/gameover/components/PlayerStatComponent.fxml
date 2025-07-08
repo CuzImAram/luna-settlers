@@ -18,32 +18,24 @@
         <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
     </padding>
     <HBox alignment="CENTER" prefHeight="100.0" prefWidth="50.0">
-        <Label fx:id="placedLabel">
-         <font>
-            <Font size="40.0" />
-         </font></Label>
+        <Label fx:id="placedLabel" style="-fx-font-size: 40;"/>
     </HBox>
     <ImageView fx:id="profileImageView" fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true">
       <HBox.margin>
          <Insets left="5.0" />
       </HBox.margin></ImageView>
-    <Label fx:id="playerNameLabel" text="Label" style="-fx-stroke: black; -fx-stroke-width: 2;">
+    <Text fx:id="playerNameLabel" text="Label" strokeType="OUTSIDE" strokeWidth="0.0"
+           style="-fx-font-size: 40; -fx-stroke: black; -fx-stroke-width: 4;"/>
       <HBox.margin>
          <Insets left="5.0" />
       </HBox.margin>
-      <font>
-         <Font size="40.0" />
-      </font></Label>
    <HBox prefHeight="100.0" prefWidth="50.0" HBox.hgrow="ALWAYS" />
     <ImageView fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
         <Image url="@../../../assets/icons/trophy_transparent.png" />
         <HBox.margin>
          <Insets right="5.0" />
       </HBox.margin></ImageView>
-    <Label fx:id="victoryPointsLabel" text="Label">
-      <font>
-         <Font size="40.0" />
-      </font>
+    <Label fx:id="victoryPointsLabel" style="-fx-font-size: 40;" text="Label">
       <HBox.margin>
          <Insets right="5.0" />
       </HBox.margin></Label>

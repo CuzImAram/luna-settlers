@@ -10,6 +10,8 @@ import javafx.scene.control.*;
 import javafx.scene.image.*;
 import javafx.scene.layout.*;
 import javax.inject.*;
+
+import javafx.scene.text.Text;
 import org.fulib.fx.annotation.controller.*;
 import org.fulib.fx.annotation.event.*;
 import org.fulib.fx.annotation.param.*;
@@ -23,7 +25,7 @@ public class PlayerStatComponent extends HBox {
     @FXML
     public ImageView profileImageView;
     @FXML
-    public Label playerNameLabel;
+    public Text playerNameLabel;
     @FXML
     public Label victoryPointsLabel;
 
