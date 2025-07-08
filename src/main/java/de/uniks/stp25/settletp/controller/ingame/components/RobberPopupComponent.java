@@ -118,7 +118,9 @@ public class RobberPopupComponent extends VBox {
             activeGameCache.getLastRob().y(),
             activeGameCache.getLastRob().z());
 
-        getScene().getWindow().hide();
+        if (getScene() != null) {
+            getScene().getWindow().hide();
+        }
     }
 
     @OnDestroy
