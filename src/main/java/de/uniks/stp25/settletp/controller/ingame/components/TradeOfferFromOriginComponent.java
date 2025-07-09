@@ -191,7 +191,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
         reShowOriginButton.setOnMouseExited(event -> onHoverExitShowOriginal());
 
         final ListChangeListener<ExpectedMove> expectedMovesListener = c -> {
-            String currentUserId = activeGameCache.getCurrentPlayerProperty().get().userId();
+            String currentUserId = activeGameCache.getTradeOriginUserId().get();
             boolean acceptMoveFound = false;
             while (c.next()) {
                 for (ExpectedMove move : c.getList()) {
