@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
@@ -11,12 +12,17 @@ import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.animation.PauseTransition;
+import javafx.beans.binding.ObjectBinding;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -183,6 +189,38 @@ public class TradeOfferFromOriginComponent extends StackPane {
         reShowOriginButton.setOnAction(event -> onResetToOriginal());
         reShowOriginButton.setOnMouseEntered(event -> onHoverShowOriginal());
         reShowOriginButton.setOnMouseExited(event -> onHoverExitShowOriginal());
+
+        final ListChangeListener<ExpectedMove> expectedMovesListener = c -> {
+            String currentUserId = activeGameCache.getCurrentPlayerProperty().get().userId();
+            boolean acceptMoveFound = false;
+            while (c.next()) {
+                for (ExpectedMove move : c.getList()) {
+                    if ("accept".equals(move.action()) && move.players().contains(currentUserId)) {
+                        acceptMoveFound = true;
+                        break;
+                    }
+                }
+                if(acceptMoveFound) break;
+            }
+
+            // Check the whole list if no change was detected in the change object
+            if (!acceptMoveFound) {
+                for (ExpectedMove move : c.getList()) {
+                    if ("accept".equals(move.action()) && move.players().contains(currentUserId)) {
+                        acceptMoveFound = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!acceptMoveFound) {
+                destroy();
+            }
+        };
+
+        activeGameCache.getExpectedMoves().addListener(expectedMovesListener);
+        disposables.add(
+            Disposable.fromAction(() -> activeGameCache.getExpectedMoves().removeListener(expectedMovesListener)));
 
         overlayPane.getChildren().add(this);
         startAutoDeclineTimer();
