@@ -75,6 +75,7 @@ public class App extends FulibFxApp {
             this.component.inject(this);
         }
 
+
         // Load custom font
 //        Font.loadFont(Objects.requireNonNull(getClass().getResource(
 //                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"))
@@ -94,11 +95,13 @@ public class App extends FulibFxApp {
             // set the first scene
             super.start(primaryStage);
 
-            stage().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
-                if (isButton(event.getPickResult().getIntersectedNode())) {
-                    soundService.playSoundEffect(SoundEnum.BUTTON_CLICK_SOUND);
-                }
-            });
+            if(soundService != null) {
+                stage().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
+                    if (isButton(event.getPickResult().getIntersectedNode())) {
+                        soundService.playSoundEffect(SoundEnum.BUTTON_CLICK_SOUND);
+                    }
+                });
+            }
 
             // stage formatting
             primaryStage.setWidth(900);
