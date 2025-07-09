@@ -1,13 +1,20 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Point3D;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
@@ -20,12 +27,10 @@ import javax.inject.Inject;
 
 import javafx.scene.text.Text;
 import javafx.util.Duration;
+import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
@@ -67,7 +72,8 @@ public class EventMessageComponent extends VBox {
             case "roll" -> {
                 double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
                 PauseTransition pause = new PauseTransition(Duration.millis(delay));
-                pause.setOnFinished(event -> eventLabel.setText(playerName + " rolled a " + move.roll() + "."));
+                pause.setOnFinished(
+                    event -> eventLabel.setText(playerName + " rolled a " + move.roll() + "."));
                 pause.play();
             }
             case "founding-roll" -> eventLabel.setText("Founding rolls are being made... and set.");
@@ -81,9 +87,12 @@ public class EventMessageComponent extends VBox {
                     for (Building building : activeGameCache.getBuildings()) {
                         if (building._id().equals(move.building())) {
                             switch (building.type()) {
-                                case BuildingEnum.SETTLEMENT -> eventLabel.setText(playerName + " build an Outpost.");
-                                case BuildingEnum.ROAD -> eventLabel.setText(playerName + " build a Hyperlane.");
-                                case BuildingEnum.CITY -> eventLabel.setText(playerName + " build a Starbase.");
+                                case BuildingEnum.SETTLEMENT ->
+                                    eventLabel.setText(playerName + " build an Outpost.");
+                                case BuildingEnum.ROAD ->
+                                    eventLabel.setText(playerName + " build a Hyperlane.");
+                                case BuildingEnum.CITY ->
+                                    eventLabel.setText(playerName + " build a Starbase.");
                             }
                         }
                     }
@@ -109,7 +118,8 @@ public class EventMessageComponent extends VBox {
                 String resource = "";
 
                 for (Tile tile : tiles) {
-                    if (lastRob.x() == tile.x() && lastRob.y() == tile.y() && lastRob.z() == tile.z()) {
+                    if (lastRob.x() == tile.x() && lastRob.y() == tile.y()
+                        && lastRob.z() == tile.z()) {
                         switch (tile.type()) {
                             case HILLS -> resource = "the Asteroid Field";
                             case DESERT -> resource = "the Black Hole";

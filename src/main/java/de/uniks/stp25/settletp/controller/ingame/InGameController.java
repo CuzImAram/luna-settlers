@@ -87,10 +87,6 @@ public class InGameController extends SimpleController {
             Platform.runLater(playersList::refresh);
         }
     };
-    private ChangeListener<State> currentStateListener;
-
-    @FXML
-    private VBox ownPlayerContainer;
     @FXML
     public Label username;
     @FXML
@@ -105,7 +101,6 @@ public class InGameController extends SimpleController {
     public StackPane centerPane;
     @FXML
     public VBox topBarBox;
-
     // -------- Board rendering helpers --------
     @Inject
     public Provider<HudComponent> hudComponentProvider;
@@ -136,12 +131,14 @@ public class InGameController extends SimpleController {
     @Inject
     WebSocketBus webSocketBus;
     ObservableList<Player> players = FXCollections.observableArrayList();
-
     /* -------------------- new geometry / binding service -------------------- */
     ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
     Move move;
     @Inject
     App app;
+    private ChangeListener<State> currentStateListener;
+    @FXML
+    private VBox ownPlayerContainer;
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
@@ -235,7 +232,7 @@ public class InGameController extends SimpleController {
         );
     }
 
-    @OnRender(1)
+    @OnRender(5)
     public void renderOwnPlayer() {
         Platform.runLater(() -> {
             User user = tokenProvider.getCurrentUser();
@@ -342,12 +339,6 @@ public class InGameController extends SimpleController {
 
     @OnEvent("rob")
     private void handleRobMessage() {
-        if (this.activeGameCache.getLastRob() != null) {
-            java.util.Map<String, String> state = activeGameService.getGameStateLabel();
-            if (state != null && !state.isEmpty()) {
-                setRobberText(state.getOrDefault("name", ""));
-            }
-        }
         overlayPane.getChildren().remove(overlayPaneDim);
     }
 
@@ -358,12 +349,22 @@ public class InGameController extends SimpleController {
         }
     }
 
-    private void pauseForDiceResult(Map<String, String> newState) {
+    private void pauseForDiceResultBuild(Map<String, String> newState) {
         double delay = TimeDiceComponent.getDiceResultViewDurationMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
         pause.setOnFinished(event -> {
             log.info("Ingame", "Pause done, setting build text");
             setBuildText(newState.get("name"));
+        });
+        pause.play();
+    }
+
+    private void pauseForDiceResultRob(Map<String, String> newState) {
+        double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+        pause.setOnFinished(event -> {
+            log.info("Ingame", "Pause done, setting robber text");
+            setRobberText(newState.get("name"));
         });
         pause.play();
     }
@@ -414,7 +415,8 @@ public class InGameController extends SimpleController {
                 case "founding-road-1" -> setFoundingRoad1Text(newState.get("name"));
                 case "founding-road-2" -> setFoundingRoad2Text(newState.get("name"));
                 case "roll" -> setRollText(newState.get("name"));
-                case "build" -> pauseForDiceResult(newState);
+                case "build" -> pauseForDiceResultBuild(newState);
+                case "rob" -> pauseForDiceResultRob(newState);
             }
         });
         if (newState != null) {
@@ -439,10 +441,11 @@ public class InGameController extends SimpleController {
                 case "founding-road-1" -> setFoundingRoad1Text(state.get("name"));
                 case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
                 case "roll" -> setRollText(state.get("name"));
-                case "build" -> setBuildText(state.get("name"));
-                default -> turnLabel.setText(state.get("name") + "'s Turn:");
+                case "build" -> pauseForDiceResultBuild(state);
+                case "rob" -> pauseForDiceResultRob(state);
             }
         }
+        overlayPane.getChildren().remove(overlayPaneDim);
     }
 
     @OnEvent("eventlog-update")
@@ -452,6 +455,9 @@ public class InGameController extends SimpleController {
 
     @OnDestroy
     public void destroy() {
+        // Init GOC just before AGC is cleaned
+        gameOverCache.setGameId(game._id());
+
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.getUsers().removeListener(userChangeListener);

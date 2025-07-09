@@ -1,37 +1,63 @@
 package de.uniks.stp25.settletp.util;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.*;
-import static de.uniks.stp25.settletp.util.HexGridUtil.*;
-import static java.lang.Math.*;
+import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
+import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import static java.lang.Math.max;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.*;
-import java.io.*;
-import java.util.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.Constants;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.*;
-import java.util.function.*;
-import javafx.application.*;
-import javafx.beans.value.*;
-import javafx.collections.*;
-import javafx.geometry.*;
-import javafx.scene.canvas.*;
-import javafx.scene.effect.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.text.*;
-import javafx.scene.transform.*;
-import javafx.stage.*;
-import javax.inject.*;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
+import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
+import javafx.geometry.VPos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.effect.BlurType;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.image.Image;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
+import javafx.scene.transform.Scale;
+import javafx.scene.transform.Translate;
+import javafx.stage.Screen;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import javax.inject.Singleton;
 
 @Singleton
 public class BoardService {
@@ -60,6 +86,9 @@ public class BoardService {
 
     @Inject
     public RobberService robberService;
+
+    @Inject
+    App app;
 
     // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
     private final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
@@ -254,6 +283,10 @@ public class BoardService {
             }
         });
 
+        app.stage().maximizedProperty().addListener((obs, wasMaximized, isNowMaximized) -> {
+            updateHexSizeBinding();
+            updateTileComponents();
+        });
 
     }
 
@@ -288,8 +321,7 @@ public class BoardService {
             return;
         }
         activeGameCache.setGameIdAndInit(game._id());
-        gameOverCache.setGameId(game._id());
-        robberService.init_Robber(boardPane);
+        robberService.initRobber(boardPane);
 
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
@@ -669,6 +701,9 @@ public class BoardService {
         for (Tile t : activeGameCache.getTiles()) {
             Point2D pix = geometryService.geometryProperty().get().centre(
                 new HexGridUtil.Axial(t.x(), t.z()));
+            if (pix == null) {
+                pix = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            }
             if (pix.getX() < minX) {
                 minX = pix.getX();
             }
@@ -691,9 +726,7 @@ public class BoardService {
         // ------------------------------------------------------------------
         // Canvas based tile rendering
         // ------------------------------------------------------------------
-        if (shouldRerenderTiles) {
-            drawTilesOnCanvas(hexSize);
-        }
+        drawTilesOnCanvas(hexSize);
 
         // position roads
         double roadWidth = BORDER_WIDTH_PX;
@@ -748,6 +781,9 @@ public class BoardService {
 
         // Ensure built settlements/cities render above roads – bring vertex components forward
         vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
+
+        // update robber scale
+        robberService.updateLayout(hexSize, offsetX, offsetY);
     }
 
 
@@ -1018,7 +1054,8 @@ public class BoardService {
     }
 
     private void renderBoard() {
-        if (tiles == null || boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
+        if (tiles == null || boardPane == null || boardPane.getWidth() <= 0
+            || boardPane.getHeight() <= 0) {
             return;
         }
         updateTileComponents();
@@ -1863,10 +1900,6 @@ public class BoardService {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
         }
-        if (robberService != null) {
-            robberService.clean();
-            robberService = null;
-        }
 
         // Ensure all dynamically instantiated board elements release their listeners
         roadComponentsByKey.values().forEach(rc -> {
@@ -1881,6 +1914,21 @@ public class BoardService {
             } catch (Exception ignore) {
             }
         });
+        roadComponentsByKey.clear();
+        vertexComponentsByKey.clear();
+        tiles = null;
+        boardPane = null;
+        game = null;
+        boardCanvas = null;
+        currentFoundingAction = null;
+        foundingOriginVertex = null;
+
+        roadPreviewActive = false;
+        settlementPreviewActive = false;
+        settlementPreviewPending = false;
+        cityPreviewActive = false;
+
+        boardRenderingSetupDone = false;
     }
 
 }

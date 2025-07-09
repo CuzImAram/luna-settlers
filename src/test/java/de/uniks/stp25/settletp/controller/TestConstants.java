@@ -12,7 +12,6 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
-
 import java.util.List;
 import java.util.Map;
 
@@ -114,11 +113,14 @@ public class TestConstants {
     );
 
     public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", true, 3, Map.of(
-        Resources.GRAIN, 1, Resources.BRICK, 2), Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10), 1, 1, null);
+        Resources.GRAIN, 1, Resources.BRICK, 2),
+        Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10), 2, 0,
+        null);
     public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", true, 5, Map.of(
-        Resources.GRAIN, 3, Resources.BRICK, 1), null, 1, 1, null);
-    public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", true, 5, Map.of(
-        Resources.GRAIN, 4, Resources.BRICK, 2), null, 1, 1, null);
+        Resources.GRAIN, 3, Resources.BRICK, 1), null, 1, 0, null);
+    public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", true, 5,
+        Map.of(
+            Resources.GRAIN, 4, Resources.BRICK, 2), null, 4, 6, null);
 
     public static final Friend PENDING = new Friend(
         "0", "0", "fid1",
@@ -145,13 +147,21 @@ public class TestConstants {
 
     public static final Building STREET = new Building(0, 0, 0, "2", 3, BuildingEnum.SETTLEMENT,
         GAME_2._id(), PLAYER.userId());
+    public static final Building STREET1 = new Building(0, 0, 0, "1", 11, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
+    public static final Building STREET2 = new Building(1, 0, -1, "2", 7, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
+    public static final Building STREET3 = new Building(0, 0, 0, "3", 3, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
+    public static final Building STREET4 = new Building(0, 0, 1, "4", 11, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
 
     public static final Map<Resources, Integer> RESOURCES = Map.of(
-            Resources.ORE, 0,
-            Resources.GRAIN, 0,
-            Resources.WOOL, 0,
-            Resources.BRICK, -4,
-            Resources.LUMBER, 1
+        Resources.ORE, 0,
+        Resources.GRAIN, 0,
+        Resources.WOOL, 0,
+        Resources.BRICK, -4,
+        Resources.LUMBER, 1
     );
 
     public static final String BANK = "42";

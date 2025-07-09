@@ -92,7 +92,7 @@ public class GameOverController extends SimpleController {
     }
 
     @FXML
-    private void handleLeaveGameButton(ActionEvent event) {
+    public void handleLeaveGameButton(ActionEvent event) {
         try {
             gameManagementService.leaveAllCurrentUserGames()
                 .blockingSubscribe(
@@ -110,7 +110,7 @@ public class GameOverController extends SimpleController {
         app.show("/login/mainLobby");
     }
 
-    private void handleShowStats(ActionEvent event) {
+    public void handleShowStats(ActionEvent event) {
         app.show("/login/mainLobby/gameLobby/inGame/gameOver/statistics");
     }
 
