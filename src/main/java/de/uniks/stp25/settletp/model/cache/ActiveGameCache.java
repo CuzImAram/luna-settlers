@@ -680,16 +680,6 @@ public class ActiveGameCache {
         return harbors;
     }
 
-    /**
-     * returns the total amount of the players resources, disregarding the type
-     *
-     * @param player object of the current game
-     * @return primitive int value
-     */
-    public int getSizeRessources(Player player) {
-        return 0;
-    }
-
     // ---------------------------------------------------------------------
     //  Board topology accessors
     // ---------------------------------------------------------------------

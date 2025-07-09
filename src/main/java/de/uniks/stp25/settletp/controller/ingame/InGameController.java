@@ -455,6 +455,9 @@ public class InGameController extends SimpleController {
 
     @OnDestroy
     public void destroy() {
+        // Init GOC just before AGC is cleaned
+        gameOverCache.setGameId(game._id());
+
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.getUsers().removeListener(userChangeListener);
