@@ -4,7 +4,7 @@ public enum SoundEnum {
     MESSAGE_SOUND("message_sound"),
     MESSAGE_SOUND2("message_sound2"),
     MESSAGE_SOUND3("message_sound3"),
-    PLACEMENT_SOUND2("placement_sound2"),
+    PLACEMENT_SOUND("placement_sound"),
     LOBBY_JOIN_SOUND("lobby_join_sound"),
     BUTTON_CLICK_SOUND("button_click_sound");
 

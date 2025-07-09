@@ -521,7 +521,7 @@ public class ActiveGameCache {
                         || addEvt.data().action().equals("founding-road-1")
                         || addEvt.data().action().equals("founding-road-2"))
                         && addEvt.data().building() != null) {
-                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND2);
+                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND);
                     } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                         tradeOriginUserId.set(addEvt.data().userId());

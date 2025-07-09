@@ -126,7 +126,7 @@ public class ChatComponent extends VBox {
         if (evtName.endsWith(".created")) {
             messages.add(m);
 
-            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND3);
+            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND);
 
             if (m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
                 soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND2);
