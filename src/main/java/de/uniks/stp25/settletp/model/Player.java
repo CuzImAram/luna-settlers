@@ -15,7 +15,7 @@ public record Player(
     int victoryPoints,
     int longestRoad,
     Map<Resources, Integer> previousTradeOffer,
-    Integer tradeStatus
+    int tradeStatus
 ) {
 
 }
