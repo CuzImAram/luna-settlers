@@ -191,11 +191,11 @@ public class TradeOfferFromOriginComponent extends StackPane {
         reShowOriginButton.setOnMouseExited(event -> onHoverExitShowOriginal());
 
         final ListChangeListener<ExpectedMove> expectedMovesListener = c -> {
-            String currentUserId = activeGameCache.getTradeOriginUserId().get();
+            String TradingPartnerUserId = activeGameCache.getTradeOriginUserId().get();
             boolean acceptMoveFound = false;
             while (c.next()) {
                 for (ExpectedMove move : c.getList()) {
-                    if ("accept".equals(move.action()) && move.players().contains(currentUserId)) {
+                    if ("accept".equals(move.action()) && move.players().contains(TradingPartnerUserId)) {
                         acceptMoveFound = true;
                         break;
                     }
@@ -206,7 +206,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
             // Check the whole list if no change was detected in the change object
             if (!acceptMoveFound) {
                 for (ExpectedMove move : c.getList()) {
-                    if ("accept".equals(move.action()) && move.players().contains(currentUserId)) {
+                    if ("accept".equals(move.action()) && move.players().contains(TradingPartnerUserId)) {
                         acceptMoveFound = true;
                         break;
                     }
