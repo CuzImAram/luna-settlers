@@ -843,6 +843,7 @@ public class ActiveGameCache {
         currentMove.set(null);
         currentPlayer.set(null); // Clear currentPlayer on clean
         state.set(null);
+        tradeOriginUserId.set(null);
 
         players.clear();
         users.clear();
@@ -852,6 +853,10 @@ public class ActiveGameCache {
         tiles.clear();
         roadPositions.clear();
         vertexPositions.clear();
+        tradeRatios.clear();
+        gameStateLabelMap.clear();
+        harbors.clear();
+
 
         boardReady.set(false);
 
