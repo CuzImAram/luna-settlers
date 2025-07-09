@@ -77,6 +77,7 @@ public class TradeBackToOriginComponent extends StackPane {
     /* __________ Vars __________ */
     private ObservableList<Player> players = FXCollections.observableArrayList();
     public Player selectedPartner;
+    private final java.util.List<TradeStatusComponent> renderedStatusComponents = new java.util.ArrayList<>();
 
     /* __________ Helpers __________ */
 
@@ -164,6 +165,9 @@ public class TradeBackToOriginComponent extends StackPane {
      */
     @OnDestroy
     public void destroy() {
+        // Call destroy() on all rendered TradeStatusComponents
+        renderedStatusComponents.forEach(TradeStatusComponent::destroy);
+        renderedStatusComponents.clear();
         activeGameService.removeDispatcher(this);
         // Remove this component from the ingame stack
         if (ingamePane != null) {
@@ -200,6 +204,7 @@ public class TradeBackToOriginComponent extends StackPane {
                     user = new User(player.userId(), "", "online", "", "", null);
                 }
                 TradeStatusComponent tradeStatusComponent = tradeStatusComponentProvider.get();
+                renderedStatusComponents.add(tradeStatusComponent);
                 Node node = app.initAndRender(
                     tradeStatusComponent,
                     Map.of(
@@ -267,6 +272,4 @@ public class TradeBackToOriginComponent extends StackPane {
         activeGameService.acceptOfferAsOrigin(selectedPartner);
         this.destroy();
     }
-
-
 }

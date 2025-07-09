@@ -14,7 +14,8 @@ public record Player(
     Map<BuildingEnum, Integer> remainingBuildings,
     int victoryPoints,
     int longestRoad,
-    Map<Resources, Integer> previousTradeOffer
+    Map<Resources, Integer> previousTradeOffer,
+    Integer tradeStatus
 ) {
 
 }
