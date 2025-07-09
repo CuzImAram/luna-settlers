@@ -14,7 +14,6 @@ public class TokenProvider {
     private String refreshToken;
     private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser",
         null);
-    private boolean muted = false;
 
     @Inject
     public TokenProvider() {
@@ -32,15 +31,6 @@ public class TokenProvider {
     // Added property accessor
     public ObjectProperty<User> currentUserProperty() {
         return currentUser;
-    }
-
-    public boolean isMuted() {
-        return this.muted;
-    }
-
-    public void setMuted(boolean muted) {
-        this.muted = muted;
-        SoundService.muted = muted;
     }
 
     public void setCurrentUser(User user) {

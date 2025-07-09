@@ -143,6 +143,8 @@ public class HudComponent extends HBox {
     public ActiveGameCache activeGameCache;
     @Inject
     public BuildingComponent buildingComponent;
+    @Inject
+    public SoundService soundService;
 
     // _______ Params _____________
     @Param("parentOverlay")
@@ -239,7 +241,7 @@ public class HudComponent extends HBox {
      */
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
+        soundService.setmuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
