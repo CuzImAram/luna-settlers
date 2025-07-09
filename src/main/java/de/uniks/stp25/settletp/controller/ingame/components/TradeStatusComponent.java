@@ -88,11 +88,6 @@ public class TradeStatusComponent extends StackPane {
         });
 
         listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
-        // Listen for changes in the players list (including tradeStatus updates)
-        activeGameCache.getPlayers()
-            .addListener((javafx.collections.ListChangeListener<Player>) change ->
-                Platform.runLater(this::updateStatusStyle)
-            );
 
         // Initialize status style on startup on the JavaFX thread
         Platform.runLater(this::updateStatusStyle);
@@ -108,7 +103,6 @@ public class TradeStatusComponent extends StackPane {
         }
         log.debug("TSC", "Rendering...");
         playerNameLabel.setText(user.name() != null ? user.name() : "");
-        playerBox.setDisable(true);
         playerImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 32, 32));
     }
 

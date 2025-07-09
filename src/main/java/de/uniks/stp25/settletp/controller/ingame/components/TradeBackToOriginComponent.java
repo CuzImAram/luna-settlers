@@ -75,7 +75,6 @@ public class TradeBackToOriginComponent extends StackPane {
     StackPane ingamePane;
 
     /* __________ Vars __________ */
-    private ObservableList<Player> players = FXCollections.observableArrayList();
     public Player selectedPartner;
     private final java.util.List<TradeStatusComponent> renderedStatusComponents = new java.util.ArrayList<>();
 
@@ -126,7 +125,6 @@ public class TradeBackToOriginComponent extends StackPane {
      */
     @OnInit
     public void init() {
-        players = activeGameCache.getPlayers();
         activeGameService.addDispatcher(this);
     }
 
@@ -184,6 +182,7 @@ public class TradeBackToOriginComponent extends StackPane {
      */
     @OnRender(1)
     public void renderStatusList() {
+        ObservableList<Player> players = activeGameCache.getPlayers();
         if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
             log.info(
                 "TBTOC", "Waiting for user data: {}/{} loaded, skipping render.",

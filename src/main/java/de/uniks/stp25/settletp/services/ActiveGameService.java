@@ -835,6 +835,22 @@ public class ActiveGameService {
         Runnable onFailure
     ) {
         subscriber.subscribe(
+            this.pioneersService.getPlayers(activeGameCache.getGameId())
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    players -> {
+                        activeGameCache.getPlayers().clear();
+                        activeGameCache.getPlayers().addAll(players);
+                    },
+                    throwable -> {
+                        log.error("AGS", "Error fetching players for trade: {}", throwable);
+                        if (onFailure != null) {
+                            onFailure.run();
+                        }
+                    }
+                )
+        );
+        subscriber.subscribe(
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "build",
