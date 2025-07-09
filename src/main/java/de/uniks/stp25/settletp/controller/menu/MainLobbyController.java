@@ -376,7 +376,7 @@ public class MainLobbyController extends SimpleController {
 
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
-        soundService.setmuted(muted);
+        soundService.setMuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 

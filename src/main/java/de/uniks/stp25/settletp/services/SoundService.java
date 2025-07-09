@@ -51,7 +51,7 @@ public class SoundService {
         return muted;
     }
 
-    public void setmuted(boolean muted) {
+    public void setMuted(boolean muted) {
         this.muted = muted;
     }
 }
