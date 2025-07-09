@@ -62,7 +62,7 @@ public class PlayerStatComponent extends HBox {
 
                     // if the component of this player displays the winner, fill the text yellow
                     if (gameOverCache.getState().get().winner().equals(player.userId())) {
-                        playerNameLabel.getStyleClass().add("player-card-name-winning");
+                        playerNameLabel.setStyle("-fx-fill: #FFD700");
                         victoryPointsLabel.setStyle("-fx-text-fill: #FFD700;");
                         placedLabel.setStyle("-fx-text-fill: #FFD700;");
                     }
