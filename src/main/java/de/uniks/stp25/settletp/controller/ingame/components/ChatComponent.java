@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.model.network.*;
 import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import io.reactivex.rxjava3.disposables.*;

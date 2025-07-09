@@ -12,20 +12,20 @@ import de.uniks.stp25.settletp.model.GameSetting;
 import de.uniks.stp25.settletp.model.GameSettings;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.GameCache;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import de.uniks.stp25.settletp.Constants;
-import de.uniks.stp25.settletp.util.SoundUtil;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -78,6 +78,8 @@ public class GameLobbyController extends SimpleController {
     public TokenProvider tokenProvider;
     @Inject
     public Subscriber subscriber;
+    @Inject
+    public SoundService soundService;
 
     @FXML
     public VBox settingsBox;
@@ -271,8 +273,7 @@ public class GameLobbyController extends SimpleController {
                 addEvt -> {
                     if (!playerList.contains(addEvt.data())) {
                         playerList.add(addEvt.data());
-                        SoundUtil.playMp3(
-                            "/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
+                        soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
                     }
                 },
                 updateEvt -> {
@@ -296,8 +297,7 @@ public class GameLobbyController extends SimpleController {
                             .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
                         app.show("/login/mainLobby");
                     }
-                    SoundUtil.playMp3(
-                        "/de/uniks/stp25/settletp/assets/sounds/lobby_join_sound.wav");
+                    soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
                 },
                 error -> {
                     log.error("GameLobby",

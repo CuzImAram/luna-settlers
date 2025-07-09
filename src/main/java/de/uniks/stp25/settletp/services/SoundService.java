@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.services.rest;
+package de.uniks.stp25.settletp.services;
 
 
 import de.uniks.stp25.settletp.model.enums.SoundEnum;

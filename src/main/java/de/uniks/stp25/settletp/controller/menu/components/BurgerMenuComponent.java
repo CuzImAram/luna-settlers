@@ -5,6 +5,7 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 import de.uniks.stp25.settletp.controller.auth.components.*;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.*;
 import de.uniks.stp25.settletp.network.websocket.*;
 import de.uniks.stp25.settletp.services.*;
@@ -86,6 +87,8 @@ public class BurgerMenuComponent extends VBox {
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
+    @Inject
+    public SoundService soundService;
 
 
     @Inject
@@ -487,8 +490,7 @@ public class BurgerMenuComponent extends VBox {
                         if (!tokenProvider.isMuted() && !(messageEvent.data().sender()
                             .equals(tokenProvider.getCurrentUser()._id()))
                             && messageEvent.event().endsWith("created")) {
-                            SoundUtil.playMp3(
-                                "/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND);
                             User user = users.stream()
                                 .filter(u -> u._id().equals(messageEvent.data().sender()))
                                 .findFirst()
