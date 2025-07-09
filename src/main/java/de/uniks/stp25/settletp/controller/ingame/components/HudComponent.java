@@ -1329,6 +1329,7 @@ public class HudComponent extends HBox {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
         tradeButton.setDisable(false);
+        isClickable = true;
     }
 
     @OnEvent("accept")

@@ -781,6 +781,9 @@ public class BoardService {
 
         // Ensure built settlements/cities render above roads – bring vertex components forward
         vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
+
+        // update robber scale
+        robberService.updateLayout(hexSize, offsetX, offsetY);
     }
 
 
