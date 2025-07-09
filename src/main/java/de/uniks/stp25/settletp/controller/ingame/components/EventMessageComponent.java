@@ -21,13 +21,10 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.layout.VBox;
 
-import java.util.Map;
-
 import javax.inject.Inject;
 
 import javafx.scene.text.Text;
 import javafx.util.Duration;
-import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -135,7 +132,7 @@ public class EventMessageComponent extends VBox {
                 String finalResource = resource;
 
                 if (move.rob().target() == null) {
-                    eventLabel.setText(playerName + " placed the robber on \n" + finalResource + ".");
+                    eventLabel.setText(playerName + " placed the robber on " + finalResource + ".");
                 }
             }
             case "offer" -> {
