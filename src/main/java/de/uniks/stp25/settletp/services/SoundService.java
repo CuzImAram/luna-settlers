@@ -47,7 +47,7 @@ public class SoundService {
         soundPlayer.play();
     }
 
-    public boolean ismuted() {
+    public boolean isMuted() {
         return muted;
     }
 

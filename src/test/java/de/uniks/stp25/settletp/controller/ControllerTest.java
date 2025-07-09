@@ -72,7 +72,7 @@ public class ControllerTest extends ApplicationTest {
         try {
             Mockito.lenient().when(testComponent.tokenProvider().getCurrentUser())
                 .thenReturn(OWN_USER);
-            Mockito.lenient().when(testComponent.tokenProvider().isMuted())
+            Mockito.lenient().when(testComponent.soundService().isMuted())
                 .thenReturn(false);
 
         } catch (Exception ignored) {

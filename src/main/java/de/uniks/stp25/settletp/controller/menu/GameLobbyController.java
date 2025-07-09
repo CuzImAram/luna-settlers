@@ -162,7 +162,7 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setSelected(soundService.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
         //app.stage().setMaximized(true);
 

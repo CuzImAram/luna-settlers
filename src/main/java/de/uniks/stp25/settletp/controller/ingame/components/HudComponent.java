@@ -230,7 +230,7 @@ public class HudComponent extends HBox {
      */
     @OnRender(2)
     public void renderSoundToggle() {
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setSelected(soundService.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
     }
 

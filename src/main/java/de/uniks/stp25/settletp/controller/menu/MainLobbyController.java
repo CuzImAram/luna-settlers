@@ -118,7 +118,7 @@ public class MainLobbyController extends SimpleController {
     @Inject
     GroupsService groupsService;
     @Inject
-    SoundService soundService;
+    public SoundService soundService;
     @Inject
     WebSocketBus webSocketBus;
 
@@ -164,7 +164,7 @@ public class MainLobbyController extends SimpleController {
 
         }
         toggleSoundButton.setOnAction(this::handleSoundButton);
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setSelected(soundService.isMuted());
     }
 
     @OnRender

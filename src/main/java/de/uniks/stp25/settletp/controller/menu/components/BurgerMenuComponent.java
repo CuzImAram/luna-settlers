@@ -487,7 +487,7 @@ public class BurgerMenuComponent extends VBox {
                 messageEventsObservable
                     .observeOn(fx_Scheduler)
                     .subscribe(messageEvent -> {
-                        if (!tokenProvider.isMuted() && !(messageEvent.data().sender()
+                        if (!soundService.isMuted() && !(messageEvent.data().sender()
                             .equals(tokenProvider.getCurrentUser()._id()))
                             && messageEvent.event().endsWith("created")) {
                             soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND);
