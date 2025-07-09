@@ -38,7 +38,7 @@ public class GameOverCache {
 
     public void setGameId(String gameId) {
         clean();
-        this.state = new SimpleObjectProperty<>(new State("0", null, null, null, "winnerID"));
+        this.state = new SimpleObjectProperty<>(new State("0", null, null, null, "winnerID", null));
         this.gameId = gameId;
         init();
     }

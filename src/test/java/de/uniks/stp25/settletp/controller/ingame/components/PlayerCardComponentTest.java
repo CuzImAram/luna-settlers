@@ -41,7 +41,7 @@ public class PlayerCardComponentTest extends InGameControllerTest {
             assertEquals("user 2", pc.playerNameLabel.getText());
             assertEquals("4", pc.victoryPointCountLabel.getText());
             assertEquals("0xffd700ff", pc.victoryPointCountLabel.getTextFill().toString());
-            assertEquals("0xffd700ff", pc.longestRoadCountLabel.getTextFill().toString());
+            assertEquals("6", pc.longestRoadCountLabel.getText());
         });    }
 
 }

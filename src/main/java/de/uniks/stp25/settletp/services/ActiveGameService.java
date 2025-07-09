@@ -56,9 +56,9 @@ public class ActiveGameService {
     public PioneersService pioneersService;
     // _______ Injects _____________
     @Inject
-    ActiveGameCache activeGameCache;
+    public ActiveGameCache activeGameCache;
     @Inject
-    TokenProvider tokenProvider;
+    public TokenProvider tokenProvider;
     private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
         if (c.next() && c.wasAdded()) {
             c.getAddedSubList().forEach(b -> {
@@ -241,6 +241,9 @@ public class ActiveGameService {
 
     /**
      * calculate, how many connecting roads a player has
+     * becomes unnecessary after server patch 3.5.1
+     * I have not deleted this function, in case it is needed later
+     * (The sever has proven to be untrustworthy, when it comes to calculating the longest road)
      */
     public int calculateLongestRoad(String userId) {
         HashSet<Set<String>> roads = new HashSet<>();
