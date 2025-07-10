@@ -37,6 +37,7 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import io.reactivex.rxjava3.core.Observable;
+import de.uniks.stp25.settletp.services.SoundService;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.*;
@@ -231,7 +232,7 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testToggleMute() throws Exception {
-        TokenProvider realTP = new TokenProvider();
+        SoundService realSoundService = new SoundService();
         // make sure users list populated
         // ensure users list contains potential search target
         Platform.runLater(() -> {
@@ -245,11 +246,11 @@ public class MainLobbyControllerTest extends ControllerTest {
         });
         waitForFxEvents();
         Platform.runLater(() -> {
-            mainLobbyController.tokenProvider = realTP;
+            mainLobbyController.soundService = realSoundService;
             clickOn("#toggleSoundButton");
         });
         waitForFxEvents();
-        assertTrue(realTP.isMuted());
+        assertTrue(realSoundService.isMuted());
         assertTrue(mainLobbyController.toggleSoundButton.isSelected());
     }
 

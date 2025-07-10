@@ -1,5 +1,8 @@
 package de.uniks.stp25.settletp.services;
 
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.enums.Resources;
+
 import static java.util.Collections.*;
 
 import de.uniks.stp25.settletp.model.*;
@@ -97,32 +100,7 @@ public class ActiveGameService {
                 }
             }
         });
-        // Listen for changes in the expectedMoves list to detect when the "offer" move’s player list shrinks
-        this.activeGameCache.getExpectedMoves()
-            .addListener((ListChangeListener<ExpectedMove>) change -> {
-                while (change.next()) {
-                    // when the offer move itself is removed or replaced…
-                    if (change.wasRemoved() || change.wasReplaced()) {
-                        // find the old “offer” move
-                        ExpectedMove oldOffer = change.getRemoved().stream()
-                            .filter(em -> "offer".equals(em.action()))
-                            .findFirst().orElse(null);
-                        // and the new one (if it was replaced)
-                        ExpectedMove newOffer = this.activeGameCache.getExpectedMoves().stream()
-                            .filter(em -> "offer".equals(em.action()))
-                            .findFirst().orElse(null);
 
-                        if (oldOffer != null && newOffer != null) {
-                            // diff their player lists
-                            Set<String> oldPlayers = new HashSet<>(oldOffer.players());
-                            Set<String> newPlayers = new HashSet<>(newOffer.players());
-                            oldPlayers.removeAll(newPlayers);
-                            // any IDs left in oldPlayers have just reacted
-                            oldPlayers.forEach(this::handleTradeReaction);
-                        }
-                    }
-                }
-            });
         activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
 
             while (c.next()) {
@@ -830,6 +808,22 @@ public class ActiveGameService {
         Runnable onFailure
     ) {
         subscriber.subscribe(
+            this.pioneersService.getPlayers(activeGameCache.getGameId())
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    players -> {
+                        activeGameCache.getPlayers().clear();
+                        activeGameCache.getPlayers().addAll(players);
+                    },
+                    throwable -> {
+                        log.error("AGS", "Error fetching players for trade: {}", throwable);
+                        if (onFailure != null) {
+                            onFailure.run();
+                        }
+                    }
+                )
+        );
+        subscriber.subscribe(
             this.pioneersService.trade(
                 this.activeGameCache.getGameId(),
                 "build",
@@ -838,23 +832,6 @@ public class ActiveGameService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Global offer made successfully as Origin: {}", move);
-                    // Initialize trade status for all players to 0 (not yet reacted)
-                    for (Player p : activeGameCache.getPlayers()) {
-                        activeGameCache.getTradeStatus().put(p, 0);
-                        log.debug("AGS", "Set Trade Status 0 for player: {}", p);
-                    }
-                    // Capture initial reacting players and snapshot of offer
-                    activeGameCache.getExpectedMoves().stream()
-                        .filter(em -> "offer".equals(em.action()))
-                        .findFirst()
-                        .ifPresent(em -> {
-                            // snapshot player IDs
-                            reactingPlayerIdsSnapshot.clear();
-                            reactingPlayerIdsSnapshot.addAll(em.players());
-                            // snapshot resources
-                            initialTradeOfferSnapshot.clear();
-                            initialTradeOfferSnapshot.putAll(resources);
-                        });
                     if (onSuccess != null) {
                         onSuccess.run();
                     }
@@ -867,34 +844,6 @@ public class ActiveGameService {
                 }
             )
         );
-    }
-
-    /**
-     * Handles a single player's reaction by comparing their previousTradeOffer against the initial
-     * snapshot and updates the tradeStatus map.
-     */
-    private void handleTradeReaction(String userId) {
-        // find the player object by userId
-        Player player = activeGameCache.getPlayers().stream()
-            .filter(p -> userId.equals(p.userId()))
-            .findFirst().orElse(null);
-        if (player == null) {
-            return;
-        }
-        // determine status based on previousTradeOffer
-        Map<Resources, Integer> prevOffer = player.previousTradeOffer();
-        int status;
-        if (prevOffer == null) {
-            status = 1; // declined
-            log.debug("AGS", "Set Trade Status 1 for player: {}", player);
-        } else if (prevOffer.equals(initialTradeOfferSnapshot)) {
-            status = 2; // accepted
-            log.debug("AGS", "Set Trade Status 2 for player: {}", player);
-        } else {
-            status = 3; // counter-offer
-            log.debug("AGS", "Set Trade Status 3 for player: {}", player);
-        }
-        activeGameCache.getTradeStatus().put(player, status);
     }
 
     /**
@@ -970,6 +919,20 @@ public class ActiveGameService {
         }
 
         return positives == 1;
+    }
+
+    /**
+     * Determines a valid player trade depending on whether the offer is semantically valid. An
+     * offer is *invalid* (button disabled) when it is empty, purely negative (gift) or purely
+     * positive (begging for a gift).  Mixed positive/negative offers unlock the button.
+     */
+    public boolean evaluatePlayerTradeValid(Map<Resources, Integer> map) {
+        boolean empty = map.values().stream().allMatch(v -> v == 0);
+        boolean allNeg = map.values().stream().allMatch(v -> v <= 0) && map.values().stream()
+            .anyMatch(v -> v < 0);
+        boolean allPos = map.values().stream().allMatch(v -> v >= 0) && map.values().stream()
+            .anyMatch(v -> v > 0);
+        return !(empty || allNeg || allPos);
     }
 
 

@@ -17,6 +17,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -117,6 +118,8 @@ public class MainLobbyController extends SimpleController {
     @Inject
     GroupsService groupsService;
     @Inject
+    public SoundService soundService;
+    @Inject
     WebSocketBus webSocketBus;
 
     public final ObservableList<User> users = FXCollections.observableArrayList();
@@ -161,7 +164,7 @@ public class MainLobbyController extends SimpleController {
 
         }
         toggleSoundButton.setOnAction(this::handleSoundButton);
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setSelected(soundService.isMuted());
     }
 
     @OnRender
@@ -373,7 +376,7 @@ public class MainLobbyController extends SimpleController {
 
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
+        soundService.setMuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 

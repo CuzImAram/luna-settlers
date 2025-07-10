@@ -1,30 +1,24 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.verify;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.ControllerTest;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
-import io.reactivex.rxjava3.schedulers.Schedulers;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import io.reactivex.rxjava3.subjects.Subject;
-import javafx.application.Platform;
-import javafx.scene.control.Button;
-import javafx.stage.Stage;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.schedulers.*;
+import io.reactivex.rxjava3.subjects.*;
+import javafx.application.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.*;
+import org.mockito.junit.jupiter.*;
 
 /**
  * Tests for the BurgerMenuComponent covering open/close behavior, logout, status change, status
@@ -34,14 +28,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class BurgerMenuComponentTest extends ControllerTest {
 
     private BurgerMenuComponent burger;
-    private Subject<Event<User>> statusSubject;
+    private Subject<Event<User>> statusSubject = BehaviorSubject.create();
+    private final Subject<Event<Message>> messageSubject = BehaviorSubject.create();
 
     @Override
     public void start(Stage stage) throws Exception {
         super.start(stage);
         // set up a root pane for standalone burger menu
-        javafx.scene.layout.StackPane root = new javafx.scene.layout.StackPane();
-        javafx.scene.Scene scene = new javafx.scene.Scene(root, 800, 600);
+        StackPane root = new StackPane();
+        Scene scene = new Scene(root, 800, 600);
         stage.setScene(scene);
         stage.show();
 
@@ -59,10 +54,13 @@ public class BurgerMenuComponentTest extends ControllerTest {
             .when(testComponent.webSocketBus())
             .messageEvents(any());
         // stub websocket bus for status updates
-        statusSubject = BehaviorSubject.create();
         doReturn(statusSubject)
             .when(testComponent.webSocketBus())
             .userEvents(any());
+
+        doReturn(messageSubject)
+            .when(testComponent.webSocketBus())
+            .messageEvents(any());
 
         // initialize and render burger menu component standalone
         Button menuButton = new Button();
@@ -153,6 +151,7 @@ public class BurgerMenuComponentTest extends ControllerTest {
             OWN_USER._id(), OWN_USER.name(),
             "online", OWN_USER.createdAt(), OWN_USER.updatedAt(), OWN_USER.avatar()
         );
+        messageSubject.onNext(new Event<>("created", MESSAGE_2));
         Platform.runLater(() -> statusSubject.onNext(
             new Event<>("users." + OWN_USER._id() + ".updated", updated)
         ));

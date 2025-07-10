@@ -88,11 +88,6 @@ public class TradeStatusComponent extends StackPane {
         });
 
         listeners.forEach(it -> this.activeGameCache.getUsers().addListener(it));
-        // Listen for changes in tradeStatus to update UI status
-        this.activeGameCache.getTradeStatus()
-            .addListener((MapChangeListener<Player, Integer>) change ->
-                Platform.runLater(this::updateStatusStyle)
-            );
 
         // Initialize status style on startup on the JavaFX thread
         Platform.runLater(this::updateStatusStyle);
@@ -111,13 +106,18 @@ public class TradeStatusComponent extends StackPane {
         playerImage.setImage(AvatarUtil.loadAvatar(user.avatar(), 32, 32));
     }
 
-
     /**
      * Cleans up this component: removes it from the ingame stack and destroys all child
      * components.
      */
     @OnDestroy
     public void destroy() {
+        // Reset visual state to "case 0" defaults
+        playerBox.setDisable(true);
+        playerNameLabel.setStyle("-fx-text-fill: white;");
+        counterOffer.setVisible(false);
+
+        // Remove previously registered listeners
         listeners.forEach(it -> this.activeGameCache.getUsers().removeListener(it));
     }
 
@@ -126,7 +126,7 @@ public class TradeStatusComponent extends StackPane {
      * current trade status for this player.
      */
     private void updateStatusStyle() {
-        int status = this.activeGameCache.getTradeStatus().getOrDefault(player, -1);
+        int status = player.tradeStatus();
         log.debug("TSC", "Update label case {}", status);
         switch (status) {
             case 0:

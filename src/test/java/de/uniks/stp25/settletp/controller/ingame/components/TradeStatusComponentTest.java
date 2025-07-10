@@ -1,23 +1,18 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import java.util.Collections;
-import javafx.application.Platform;
-import javafx.scene.control.Label;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.collections.ObservableMap;
-import javafx.collections.FXCollections;
-import java.util.HashMap;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.testfx.util.WaitForAsyncUtils.*;
+
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import org.junit.jupiter.api.*;
 
 
 public class TradeStatusComponentTest extends InGameControllerTest {
@@ -51,6 +46,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
             0,
             0,
             Collections.emptyMap()
+            , 0
         );
 
         component.player = player;
@@ -58,9 +54,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
         component.user = user;
 
         // stub cache
-        ObservableMap<Player, Integer> tradeStatusMap =
-            FXCollections.observableMap(new HashMap<>());
-        when(activeGameCache.getTradeStatus()).thenReturn(tradeStatusMap);
+
     }
 
     /**
@@ -82,7 +76,6 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     @Test
     public void testUpdateStatusStyle_case0() throws Exception {
         // status 0 → disabled, white text, no counterOffer
-        activeGameCache.getTradeStatus().put(player, 0);
         // call private method via reflection
         var m = TradeStatusComponent.class.getDeclaredMethod("updateStatusStyle");
         m.setAccessible(true);
@@ -108,7 +101,10 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     @Test
     public void testUpdateStatusStyle_case3() throws Exception {
         // status 3 → enabled, white text, counterOffer visible
-        activeGameCache.getTradeStatus().put(player, 3);
+        component.player = new Player(player.gameId(), player.userId(), player.color(),
+            player.active(),
+            player.foundingRoll(), player.resources(), player.remainingBuildings(),
+            player.victoryPoints(), player.longestRoad(), player.previousTradeOffer(), 3);
         var m = TradeStatusComponent.class.getDeclaredMethod("updateStatusStyle");
         m.setAccessible(true);
 

@@ -1,30 +1,20 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Point3D;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.util.AvatarCache;
-import java.lang.reflect.Field;
-import java.util.List;
-import javafx.application.Platform;
-import javafx.embed.swing.JFXPanel;
-import javafx.scene.control.Button;
-import javafx.scene.layout.HBox;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import java.lang.reflect.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.embed.swing.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import org.junit.jupiter.api.*;
+import org.mockito.*;
 
 class RobberPopupComponentTest {
 
@@ -62,7 +52,7 @@ class RobberPopupComponentTest {
 
             // --- create component ---------------------------------------------------
             Player p = new Player("g1", "7", "00000", true,
-                0, null, null, 0, 0, null);
+                0, null, null, 0, 0, null, 0);
 
             RobberPopupComponent comp = new RobberPopupComponent();
             comp.activeGameCache = cache;

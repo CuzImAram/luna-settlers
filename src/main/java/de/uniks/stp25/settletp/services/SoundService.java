@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.services.rest;
+package de.uniks.stp25.settletp.services;
 
 
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
@@ -16,7 +16,7 @@ public class SoundService {
     public static final AppLogger log = AppLogger.of(SoundService.class);
 
     private static final String soundsPath = "/de/uniks/stp25/settletp/assets/sounds/";
-    public static boolean muted;
+    private static boolean muted;
 
     private MediaPlayer soundPlayer;
 
@@ -45,5 +45,13 @@ public class SoundService {
         double soundVolume = 0.2;
         soundPlayer.setVolume(soundVolume);
         soundPlayer.play();
+    }
+
+    public boolean isMuted() {
+        return muted;
+    }
+
+    public void setMuted(boolean muted) {
+        this.muted = muted;
     }
 }
