@@ -1,27 +1,22 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.services.rest.GameMembersService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.ErrorHandler;
-import de.uniks.stp25.settletp.util.JavaFxUtil;
-import io.reactivex.rxjava3.disposables.Disposable;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import io.reactivex.rxjava3.disposables.*;
+import java.util.*;
 import java.util.Map;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.Subscriber;
-import retrofit2.HttpException;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.util.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.controller.*;
+import retrofit2.*;
 
 @Component(view = "JoinGameComponent.fxml")
 public class JoinGameComponent extends VBox {
@@ -72,10 +67,6 @@ public class JoinGameComponent extends VBox {
         JavaFxUtil.setPasswordVisibility(passwordVisibleField, passwordField, !visible);
     }
 
-    public void open() {
-        setVisible(true);
-    }
-
     public void close() {
         setVisible(false);
     }
@@ -114,7 +105,7 @@ public class JoinGameComponent extends VBox {
                 .on(404, e -> errorLabel.setText("Game not found"))
                 .on(409, e -> errorLabel.setText("Game already started or user already joined"))
                 .on(429, e -> errorLabel.setText("Rate limit reached"))
-                .defaultHandler(e-> log.error("JoinGame", "joining failed", throwable))
+                .defaultHandler(e -> log.error("JoinGame", "joining failed", throwable))
                 .handle(throwable);
         }
     }
