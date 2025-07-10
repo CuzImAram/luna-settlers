@@ -88,6 +88,10 @@ public interface TestComponent extends MainComponent {
 
     Provider<InGameController> inGameController();
 
+    Provider<JoinGameComponent> joinGameComponent();
+
+    Provider<CreateGameComponent> createGameComponent();
+
     Provider<GameOverController> gameOverController();
 
     Provider<StatisticsController> statisticsController();
