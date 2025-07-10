@@ -89,10 +89,12 @@ public class LoginController extends SimpleController {
         Platform.runLater(() -> {
             app.stage().setFullScreen(false);
             app.stage().setMaximized(false);
-            app.stage().setResizable(false);
+            app.stage().setResizable(true);
             app.stage().setWidth(900);
             app.stage()
                 .setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
+            app.stage().setMinWidth(app.stage().getScene().getWidth());
+            app.stage().setMinHeight(app.stage().getScene().getHeight());
             app.stage().centerOnScreen();
         });
 
