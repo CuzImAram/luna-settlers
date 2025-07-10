@@ -21,7 +21,7 @@ public class TestGamesRepository implements GamesRepository {
 
     @Override
     public Observable<Game> createGame(CreateGameDto createGameDto) {
-        return null;
+        return success(new Game("c", "u", "new_game_id", createGameDto.name(), "owner_id", 1, false, null));
     }
 
     @Override
