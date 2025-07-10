@@ -29,6 +29,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+
+import io.reactivex.rxjava3.core.Observable;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -164,6 +166,7 @@ public class ActiveGameCache {
 
     // Trade Fields
     private java.util.Map<Resources, Integer> currentTradeOffer;
+    private java.util.Map<Resources, Integer> tradePartnerOffer;
 
 
     @Inject
@@ -522,7 +525,7 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty())) {
+                    if (!(addEvt.data().action().equals("founding-roll") || addEvt.data().action().equals("offer")) || (moves.isEmpty())) {
                         this.moves.add(addEvt.data());
                     }
 
@@ -545,6 +548,10 @@ public class ActiveGameCache {
                     } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                         tradeOriginUserId.set(addEvt.data().userId());
+                    }
+
+                    if (addEvt.data().action().equals("offer")) {
+                        tradePartnerOffer = Resources.invert(addEvt.data().resources());
                     }
 
                 },
@@ -648,6 +655,18 @@ public class ActiveGameCache {
      */
     public ObservableList<Player> getPlayers() {
         return players;
+    }
+
+    /**
+     *
+     * @param gameId current gameId
+     * @param playerId playerId that should return the player-object
+     * @return Observable of the player
+     */
+    public Observable<Player> getPlayer(String gameId, String playerId) {
+        return this.pioneersService
+                .getPlayer(gameId, playerId)
+                .observeOn(FulibFxApp.FX_SCHEDULER);
     }
 
     /**
@@ -1064,4 +1083,7 @@ public class ActiveGameCache {
         return tradeRatios;
     }
 
+    public java.util.Map<Resources, Integer> getTradePartnerOffer() {
+        return tradePartnerOffer;
+    }
 }

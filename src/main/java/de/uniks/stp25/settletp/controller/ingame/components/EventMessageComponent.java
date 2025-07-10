@@ -94,7 +94,11 @@ public class EventMessageComponent extends VBox {
                         }
                     }
                 } else if (move.resources() != null) {
-                    buildTradeString();
+                    if (move.partner().equals("684072366f72202b72406465")) {
+                        buildTradeString(move.resources());
+                    } else {
+                        eventLabel.setText(playerName + " wants to trade with other players.");
+                    }
                 } else {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
@@ -155,10 +159,26 @@ public class EventMessageComponent extends VBox {
                 }
             }
             case "offer" -> {
-                eventLabel.setText(playerName + " wants to trade with other players.");
+//                activeGameCache.getPlayer(activeGameCache.getGameId(), move.userId())
+//                        .subscribe(player -> {
+//                            log.debug("EMC", playerName + "case {}", player.tradeStatus());
+//                            switch (player.tradeStatus()) {
+//                                case 0 -> eventLabel.setText("offer no response");
+//                                case 1 -> eventLabel.setText("offer declined");
+//                                case 2 -> eventLabel.setText("offer accept");
+//                                case 3 -> eventLabel.setText("offer counter");
+//                                case 4 -> eventLabel.setText("offer init"); // offer from trader
+//                            }
+//                        });
+
             }
             case "accept" -> {
-                eventLabel.setText(playerName + " accepted the trade.");
+                if (move.partner() != null) {
+                    buildTradeString(activeGameCache.getTradePartnerOffer());
+                } else {
+                    eventLabel.setText(playerName + " denied the trade.");
+                }
+                log.debug("EMC", move.toString());
             }
             case "dropping" -> {
                 // In case players need to discard their cards this notifier is also shown
@@ -175,8 +195,7 @@ public class EventMessageComponent extends VBox {
         eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));
     }
 
-    private void buildTradeString() {
-        Map<Resources, Integer> resources = move.resources();
+    private void buildTradeString(Map<Resources, Integer> resources) {
         List<String> given = new ArrayList<>();
         List<String> received = new ArrayList<>();
 
