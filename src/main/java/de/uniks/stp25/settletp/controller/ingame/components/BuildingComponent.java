@@ -1,30 +1,25 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.BuildingType;
-import de.uniks.stp25.settletp.services.BoardGeometryService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.ControllerUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import java.util.Collection;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.event.EventHandler;
-import javafx.geometry.Point2D;
-import javafx.scene.Parent;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
-import javafx.scene.shape.StrokeType;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.param.Param;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.event.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.shape.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.param.*;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -128,8 +123,6 @@ public class BuildingComponent extends BoardElementComponent {
 
     @Inject
     public BuildingComponent() {
-        log.info("Create", "Creating Building Component with id {}",
-            INSTANCE_COUNTER.incrementAndGet());
         // Only count actual painted shapes for mouse pick, not the full bounding box
         setPickOnBounds(false);
     }
@@ -231,7 +224,6 @@ public class BuildingComponent extends BoardElementComponent {
      * Quick configuration for a plain vertex hitbox (no visible building yet).
      */
     public void configureAsHitbox(double baseSize, boolean showOutline) {
-        log.debug("Config", "configureAsHitbox baseSize {} outline {}", baseSize, showOutline);
         setBuildingType(BuildingType.NONE);
         setBaseSize(baseSize);
         setShowBuilding(false);
@@ -245,21 +237,12 @@ public class BuildingComponent extends BoardElementComponent {
     public void configureAsBuilding(BuildingType type,
         double baseSize,
         Color playerColor) {
-        log.debug("Config", "configureAsBuilding type {} baseSize {} color {}", type, baseSize,
-            playerColor);
         setBuildingType(type);
         setBaseSize(baseSize);
         this.buildingColor = (playerColor != null) ? playerColor : Color.BEIGE;
         setShowBuilding(true);
         setShowHitbox(false);
         render();
-    }
-
-    /**
-     * Convenience overload preserving previous behaviour.
-     */
-    public void configureAsBuilding(BuildingType type, double baseSize) {
-        configureAsBuilding(type, baseSize, null);
     }
 
     @Override
@@ -340,7 +323,6 @@ public class BuildingComponent extends BoardElementComponent {
         // empty hitbox to a placed settlement/city where the preferred size increases.
         Platform.runLater(this::updatePosition);
 
-
         // -------- auto-relayout based on pane/hexSize ----------------------------------
         updatePosition();
         attachListenersIfNeeded();
@@ -368,7 +350,6 @@ public class BuildingComponent extends BoardElementComponent {
     public void enablePreview(Color color,
         BuildingType type,
         Predicate<Building> predicate) {
-        log.debug("Preview", "enablePreview color {} type {}", color, type);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
@@ -400,7 +381,6 @@ public class BuildingComponent extends BoardElementComponent {
      * Disables the hover preview and reverts to the original hitbox state.
      */
     public void disablePreview() {
-        log.debug("Preview", "disablePreview on component {}", this);
         this.previewEnabled = false;
         detachPreviewHandlers();
 
@@ -431,7 +411,8 @@ public class BuildingComponent extends BoardElementComponent {
                 // component.  The predicate is evaluated every time the mouse enters so that
                 // changes in the game state (e.g. a newly placed neighbouring settlement)
                 // immediately take effect without requiring a full preview refresh.
-                if (previewEnabled && (previewPredicate == null || previewPredicate.test(building))) {
+                if (previewEnabled && (previewPredicate == null || previewPredicate.test(
+                    building))) {
                     configureAsBuilding(previewType, baseSize, previewColor);
                 }
             });

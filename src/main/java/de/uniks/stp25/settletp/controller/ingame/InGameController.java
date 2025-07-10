@@ -1,59 +1,33 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
-import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.Constants;
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.ingame.components.DiscardComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.TimeDiceComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.TradeOfferFromOriginComponent;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.cache.GameOverCache;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.BoardService;
-import de.uniks.stp25.settletp.util.ControllerUtil;
-import java.util.Comparator;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.annotation.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import javafx.animation.PauseTransition;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
-import javafx.collections.MapChangeListener;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.scene.Parent;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.Title;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.Subscriber;
+import javafx.animation.*;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.collections.*;
+import javafx.fxml.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.util.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.controller.*;
 
 
 /**
@@ -77,7 +51,6 @@ public class InGameController extends SimpleController {
     private final ListChangeListener<Move> moveAddedListener = e -> {
         if (e.next() && e.wasAdded()) {
             scrollToBottom(eventLogListView);
-            log.info("IGC", "test scroll");
         }
     };
     @FXML
