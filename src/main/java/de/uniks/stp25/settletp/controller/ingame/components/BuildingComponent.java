@@ -469,6 +469,11 @@ public class BuildingComponent extends BoardElementComponent {
     /* --------------------------------------------------- internal relayout logic ------------- */
 
     private void attachListenersIfNeeded() {
+        if (EXTERNAL_POSITIONING) {
+            // Bei externer Positionierung übernimmt der InGameController das Layout.
+            // Zusätzliche Listener würden nur unnötige Ressourcen verbrauchen.
+            return;
+        }
         if (listenersAttached) {
             return;
         }

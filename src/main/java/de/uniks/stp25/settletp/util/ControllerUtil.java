@@ -274,7 +274,7 @@ public class ControllerUtil {
      * {@link java.lang.ref.SoftReference}s without touching the public API.
      */
     private static final java.util.Map<Image, java.util.Map<Color, Image>> TINT_CACHE =
-        new java.util.IdentityHashMap<>();
+        java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
 
     public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
@@ -282,9 +282,9 @@ public class ControllerUtil {
         }
 
         // Fast path: check if we have already created the tinted version
-        Image cached = TINT_CACHE
-            .computeIfAbsent(src, k -> new java.util.HashMap<>())
-            .get(tint);
+        java.util.Map<Color, Image> inner = TINT_CACHE.computeIfAbsent(src,
+            k -> new java.util.concurrent.ConcurrentHashMap<>());
+        Image cached = inner.get(tint);
         if (cached != null) {
             return cached;
         }
@@ -312,7 +312,7 @@ public class ControllerUtil {
         }
 
         // Store in cache for subsequent calls
-        TINT_CACHE.get(src).put(tint, dest);
+        inner.put(tint, dest);
         return dest;
     }
 

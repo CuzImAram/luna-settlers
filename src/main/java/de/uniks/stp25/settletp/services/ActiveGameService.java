@@ -427,6 +427,7 @@ public class ActiveGameService {
         // performed). We create a minimal Building record with a locally generated ID so it can
         // be replaced seamlessly by the authoritative update later.
 
+        final Building[] optimisticHolder = new Building[1];
         try {
             Building optimistic = new Building(
                 (int) building.x(),
@@ -438,6 +439,7 @@ public class ActiveGameService {
                 activeGameCache.getGameId(),
                 tokenProvider.getCurrentUser() != null ? tokenProvider.getCurrentUser()._id() : null
             );
+            optimisticHolder[0] = optimistic;
             activeGameCache.getBuildings().add(optimistic);
             // The subsequent WebSocket "created" event will arrive with the official ID and will
             // therefore replace this optimistic entry automatically via the cache's listener.
@@ -445,7 +447,7 @@ public class ActiveGameService {
             // Optimistic update failed – continue without it (UI will update on WS event)
             log.warn("AGS", "Unable to apply optimistic building update: {}", ex.getMessage());
         }
-
+            
         this.pioneersService.build(
                 this.activeGameCache.getGameId(),
                 action,
@@ -456,10 +458,13 @@ public class ActiveGameService {
             .subscribe(
                 move -> {
                     log.info("AGS", "Building created successfully");
-                    //Dialog.success("Building", "Building created successfully: {}", building);
                 },
                 throwable -> {
                     log.error("AGS", "Error creating building: {}", throwable);
+                    // Rollback optimistic entry
+                    if (optimisticHolder[0] != null) {
+                        activeGameCache.getBuildings().remove(optimisticHolder[0]);
+                    }
                     Dialog.error(throwable, "Error creating building: " + building);
                 }
             );
