@@ -1,23 +1,19 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import java.util.Collections;
-import javafx.application.Platform;
-import javafx.scene.control.Label;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.collections.ObservableMap;
-import javafx.collections.FXCollections;
-import java.util.HashMap;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.testfx.util.WaitForAsyncUtils.*;
+
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import org.junit.jupiter.api.*;
 
 
 public class TradeStatusComponentTest extends InGameControllerTest {
@@ -51,6 +47,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
             0,
             0,
             Collections.emptyMap()
+            , 0
         );
 
         component.player = player;

@@ -1,18 +1,9 @@
 package de.uniks.stp25.settletp.controller;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Group;
-import de.uniks.stp25.settletp.model.LoginResult;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.dto.RobDto;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import java.util.List;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import java.util.*;
 import java.util.Map;
 
 public class TestConstants {
@@ -115,12 +106,12 @@ public class TestConstants {
     public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", true, 3, Map.of(
         Resources.GRAIN, 1, Resources.BRICK, 2),
         Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10), 2, 5,
-        null);
+        null, 0);
     public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", true, 5, Map.of(
-        Resources.GRAIN, 3, Resources.BRICK, 1), null, 1, 0, null);
+        Resources.GRAIN, 3, Resources.BRICK, 1), null, 1, 0, null, 0);
     public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", true, 5,
         Map.of(
-            Resources.GRAIN, 4, Resources.BRICK, 2), null, 4, 6, null);
+            Resources.GRAIN, 4, Resources.BRICK, 2), null, 4, 6, null, 0);
 
     public static final Friend PENDING = new Friend(
         "0", "0", "fid1",
