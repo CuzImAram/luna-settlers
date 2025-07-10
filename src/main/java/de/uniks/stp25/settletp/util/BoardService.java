@@ -1,63 +1,37 @@
 package de.uniks.stp25.settletp.util;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
-import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
-import static java.lang.Math.max;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.*;
+import static java.lang.Math.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.Constants;
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Harbor;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.cache.GameOverCache;
-import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.BuildingType;
-import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.BoardGeometryService;
-import java.io.InputStream;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.*;
+import java.io.*;
+import java.util.*;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.collections.ListChangeListener;
-import javafx.geometry.Point2D;
-import javafx.geometry.Rectangle2D;
-import javafx.geometry.VPos;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.effect.BlurType;
-import javafx.scene.effect.DropShadow;
-import javafx.scene.image.Image;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.ScrollEvent;
-import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
-import javafx.scene.text.TextAlignment;
-import javafx.scene.transform.Scale;
-import javafx.scene.transform.Translate;
-import javafx.stage.Screen;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import javax.inject.Singleton;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.collections.*;
+import javafx.geometry.*;
+import javafx.scene.canvas.*;
+import javafx.scene.effect.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.text.*;
+import javafx.scene.transform.*;
+import javafx.stage.*;
+import javax.inject.*;
 
 @Singleton
 public class BoardService {
@@ -321,7 +295,6 @@ public class BoardService {
             return;
         }
         activeGameCache.setGameIdAndInit(game._id());
-        gameOverCache.setGameId(game._id());
         robberService.initRobber(boardPane);
 
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
@@ -460,10 +433,6 @@ public class BoardService {
             return; // already initialised
         }
 
-        log.debug("Init",
-            "createGlobalVertexComponents – starting placeholder creation ({} vertices)",
-            activeGameCache.getVertexPositions().size());
-
         double hexSize = geometryService.hexSizeProperty().get();
         if (hexSize <= 0) {
             hexSize = 30;
@@ -486,12 +455,6 @@ public class BoardService {
 
             vertexComponentsByKey.put(key, bc);
             boardPane.getChildren().add(bc);
-
-            if (Constants.DEV_MODE) {
-                log.debug("Init", "Added vertex placeholder {} (cube {} {} {} side {})", key,
-                    vk.x(),
-                    vk.y(), vk.z(), vk.side());
-            }
         }
 
         updateAllPositions();
@@ -502,9 +465,6 @@ public class BoardService {
         }
 
         updateVertexVisuals();
-
-        log.debug("Init", "createGlobalVertexComponents – completed, total placeholders: {}",
-            vertexComponentsByKey.size());
 
         // ----------------------------------------------------------------------
         // Activate postponed settlement preview (if any)
@@ -522,9 +482,6 @@ public class BoardService {
      * present at that position.
      */
     private void updateVertexVisuals() {
-        log.debug("Render", "updateVertexVisuals invoked – total components {}",
-            vertexComponentsByKey.size());
-
         // ---------------------------------------------------------------------
         // Reset all active vertex previews before we (re-)apply the current
         // visualisation rules.  This prevents situations where a preview that
@@ -662,11 +619,6 @@ public class BoardService {
                 bc.showBuilt(bt, col);
                 bc.disableInteraction();
             }
-
-            if (Constants.DEV_MODE) {
-                log.debug("Render", "Vertex {} visualised as {} (preview={}, built={})", key,
-                    (b == null ? "EMPTY" : b.type()), bc.isInPreview(), !bc.isEmpty());
-            }
         }
     }
 
@@ -782,6 +734,9 @@ public class BoardService {
 
         // Ensure built settlements/cities render above roads – bring vertex components forward
         vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
+
+        // update robber scale
+        robberService.updateLayout(hexSize, offsetX, offsetY);
     }
 
 
@@ -1373,17 +1328,8 @@ public class BoardService {
 
             if (!valid) {
                 // Don't enable preview on invalid positions
-                if (Constants.DEV_MODE) {
-                    log.debug("Preview",
-                        "Road position ({},{},{}) side {} filtered out by validation",
-                        data[0], data[1], data[2], data[3]);
-                }
                 continue;
             }
-
-            log.info("Preview", "Activating road preview for ({},{},{}) side {}",
-                data[0],
-                data[1], data[2], data[3]);
             rc.showPreview(playerColor);
             rc.enableInteraction(evt -> {
                 int[] clickData = (int[]) rc.getUserData();
@@ -1412,8 +1358,6 @@ public class BoardService {
             });
             enabled++;
         }
-
-        log.info("Preview", "Road preview enabled on {} valid hitboxes", enabled);
     }
 
     /**
@@ -1503,9 +1447,6 @@ public class BoardService {
             }
 
             if (valid) {
-                log.info("Preview", "Reapply road preview for ({},{},{}) side {}",
-                    data[0],
-                    data[1], data[2], data[3]);
                 rc.showPreview(roadPreviewColor);
             } else {
                 rc.disablePreview();
@@ -1526,8 +1467,6 @@ public class BoardService {
                 rc.disableInteraction();
             }
         }
-
-        log.info("Preview", "Road preview disabled");
         // No need to rerender – components already updated.
     }
 
@@ -1637,11 +1576,6 @@ public class BoardService {
             }
 
             if (!valid) {
-                if (Constants.DEV_MODE) {
-                    log.debug("Preview",
-                        "Vertex ({},{},{}) side {} filtered out by validation",
-                        data[0], data[1], data[2], data[3]);
-                }
                 continue;
             }
 
@@ -1679,9 +1613,6 @@ public class BoardService {
                 }
 
                 if (!stillValid) {
-                    log.info("Place",
-                        "Ignoring click – placement at ({},{},{}) side {} no longer valid",
-                        clickData[0], clickData[1], clickData[2], clickData[3]);
                     evt.consume();
                     return;
                 }
@@ -1689,10 +1620,6 @@ public class BoardService {
                 String act = (action != null) ? action :
                     (currentFoundingAction != null ? currentFoundingAction :
                         "founding-settlement-1");
-
-                log.info("Place", "Request settlement ({},{},{}) side {} action {}",
-                    clickData[0],
-                    clickData[1], clickData[2], clickData[3], act);
 
                 activeGameService.createBuilding(act,
                     new CreateBuildingDto(clickData[0], clickData[1], clickData[2],
@@ -1708,8 +1635,6 @@ public class BoardService {
 
             enabled++;
         }
-
-        log.info("Preview", "Settlement preview enabled on {} valid hitboxes", enabled);
     }
 
     /**
@@ -1728,20 +1653,13 @@ public class BoardService {
             return;
         }
         settlementPreviewActive = false;
-        log.debug("Preview",
-            "deactivateSettlementPreview – resetting all vertex components");
         for (BuildingComponent bc : vertexComponentsByKey.values()) {
             if (bc.isInPreview()) {
                 bc.disablePreview();
                 bc.showEmptyHitbox();
                 bc.disableInteraction();
-                if (Constants.DEV_MODE) {
-                    log.debug("Preview", "Cleared preview on vertex {}", bc);
-                }
             }
         }
-
-        log.info("Preview", "Settlement preview disabled");
     }
 
     /* --------------------------------------------------------------------------
@@ -1828,8 +1746,6 @@ public class BoardService {
                         myUserId.equals(bb.owner()));
 
                 if (!stillValid) {
-                    log.info("Preview",
-                        "Ignoring click – settlement no longer valid for upgrade");
                     evt.consume();
                     return;
                 }
@@ -1856,13 +1772,10 @@ public class BoardService {
         }
 
         if (enabled == 0) {
-            log.info("Preview",
-                "No eligible settlements for city upgrade – preview not shown");
             return;
         }
 
         cityPreviewActive = true;
-        log.info("Preview", "City preview enabled on {} settlements", enabled);
     }
 
     public void deactivateCityPreview() {
@@ -1877,8 +1790,6 @@ public class BoardService {
                 bc.disableInteraction();
             }
         }
-
-        log.info("Preview", "City preview disabled");
     }
 
     public void clean() {

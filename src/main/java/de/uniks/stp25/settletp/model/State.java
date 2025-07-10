@@ -17,7 +17,10 @@ public record State(
     Point3D robber,
 
     @JsonProperty("winner")
-    String winner
+    String winner,
+
+    @JsonProperty("longestRoadHolder")
+    String longestRoadHolder
 ) {
 
 }
