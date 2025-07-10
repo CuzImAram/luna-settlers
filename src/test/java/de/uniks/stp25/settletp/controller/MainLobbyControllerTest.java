@@ -15,6 +15,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
+import static org.testfx.api.FxAssert.verifyThat;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -22,6 +23,8 @@ import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GamesComponent;
+import de.uniks.stp25.settletp.controller.menu.components.JoinGameComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
@@ -42,6 +45,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.testfx.matcher.base.NodeMatchers;
 
 @ExtendWith(MockitoExtension.class)
 public class MainLobbyControllerTest extends ControllerTest {
@@ -327,6 +331,39 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertTrue(flc.addableListView.getItems().stream()
             .anyMatch(u -> u.name().equals(NEW_USER.name())));
+    }
+
+    @Test
+    public void testSearchGame() {
+        // ensure there's a game to find
+        interact(() -> mainLobbyController.gamesList.add(GAME_1));
+        waitForFxEvents();
+
+        // click search icon
+        clickOn("#searchButton");
+        waitForFxEvents();
+
+        verifyThat("#searchField", NodeMatchers.isVisible());
+
+        // search for the game
+        TextField searchField = lookup("#searchField").query();
+        interact(() -> searchField.setText("Game 1"));
+        waitForFxEvents();
+
+        // check if the game is in the list
+        assertEquals(GAME_1.name(), mainLobbyController.openGamesListView.getItems().getFirst().name());
+
+        // search for something that doesn't exist
+        interact(() -> searchField.setText("nonexistent game"));
+        waitForFxEvents();
+
+        // clear search
+        interact(() -> searchField.setText(""));
+        waitForFxEvents();
+
+        // toggle search off
+        clickOn("#searchButton");
+        waitForFxEvents();
     }
 
     @Test

@@ -447,19 +447,6 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
-    /**
-     * returns true if the provided user has a requested or accepted friend-request with the
-     * player.
-     */
-    public boolean isFriend(User user) {
-        for (Friend friend : friendList) {
-            if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
 
     /**
      * filter after the substring in the searchField and updates with upcoming games
