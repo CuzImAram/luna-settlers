@@ -94,7 +94,7 @@ public class EventMessageComponent extends VBox {
                         }
                     }
                 } else if (move.resources() != null) {
-                    if (move.partner().equals("684072366f72202b72406465")) {
+                    if ("684072366f72202b72406465".equals((move.partner()))) {
                         buildTradeString(move.resources());
                     } else {
                         eventLabel.setText(playerName + " wants to trade with other players.");
