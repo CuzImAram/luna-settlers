@@ -68,7 +68,7 @@ public class AppTest extends InGameControllerTest {
             State state = new State(
                 "0", createdGame._id(),
                 List.of(new ExpectedMove("founding-roll", List.of(OWN_USER._id()))),
-                new Point3D(0, 0, 0), null
+                new Point3D(0, 0, 0), null, null
             );
             inGameController.activeGameCache.getState().set(state);
 
@@ -130,7 +130,7 @@ public class AppTest extends InGameControllerTest {
                         "0",
                         inGameController.game._id(),
                         List.of(new ExpectedMove(action, List.of(OWN_USER._id()))),
-                        new Point3D(0, 0, 0), null
+                        new Point3D(0, 0, 0), null, null
                     )
                 );
             });

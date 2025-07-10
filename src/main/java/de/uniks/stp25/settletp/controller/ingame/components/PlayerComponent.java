@@ -75,7 +75,11 @@ public class PlayerComponent extends StackPane {
         highlightVictoryPoints(activeGameCache.getPlayers().stream()
             .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
 
-        highlightLongestRoad(player.longestRoad() > 0);
+        if (activeGameCache.getState().get() != null
+            && activeGameCache.getState().get().longestRoadHolder() != null) {
+            highlightLongestRoad(
+                activeGameCache.getState().get().longestRoadHolder().equals(player.userId()));
+        }
     };
 
     public String id;
@@ -115,7 +119,7 @@ public class PlayerComponent extends StackPane {
                         victoryPointCountLabel.setText(
                             activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
 
-                        longestRoadCountLabel.setText(activeGameService.calculateLongestRoad(player.userId()) + "");
+                        longestRoadCountLabel.setText(player.longestRoad() + "");
 
                         if (player.resources() != null) {
                             resourceCountLabel.setText(
@@ -142,10 +146,8 @@ public class PlayerComponent extends StackPane {
         }
 
         victoryPointCountLabel.setText(player.victoryPoints() + "");
-        Platform.runLater(() -> {
-            longestRoadCountLabel.setText(
-                activeGameService.calculateLongestRoad(player.userId()) + "");
-        });
+        longestRoadCountLabel.setText(player.longestRoad() + "");
+
         if (player.color() != null && player.color().startsWith("#")) {
             backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
                 Color.web(player.color())));
@@ -154,7 +156,11 @@ public class PlayerComponent extends StackPane {
         highlightVictoryPoints(activeGameCache.getPlayers().stream()
             .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
 
-        highlightLongestRoad(player.longestRoad() > 0);
+        if (activeGameCache.getState().get() != null
+            && activeGameCache.getState().get().longestRoadHolder() != null) {
+            highlightLongestRoad(
+                activeGameCache.getState().get().longestRoadHolder().equals(player.userId()));
+        }
     }
 
     @OnRender
