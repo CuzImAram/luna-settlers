@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Map;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Point3D;
@@ -21,7 +22,6 @@ import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.services.rest.SoundService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
@@ -80,13 +80,11 @@ public class ActiveGameCache {
     // rob information
     private Point3D lastRob;
 
-    // callback for robber position updates
+    // calback for robber position updates
     private Runnable robberDrawCallback;
 
     /**
-     * update runnable for listening to changes from robber movements
-     *
-     * @param callback this callback will be called when robber position is updated
+     * Setter, über den das Runnable hereinkommt
      */
     public void setRobberDrawCallback(Runnable callback) {
         this.robberDrawCallback = callback;
@@ -96,11 +94,6 @@ public class ActiveGameCache {
         return lastRob;
     }
 
-    /**
-     * update robber position
-     *
-     * @param lastRob new robber position
-     */
     public void setLastRob(Point3D lastRob) {
         logger.debug("AGC", "Robber moved to: {}", lastRob);
         this.lastRob = lastRob;
@@ -117,7 +110,6 @@ public class ActiveGameCache {
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
     private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
-    private final ObservableMap<Player, Integer> tradeStatus = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
 
     // ----------------------------------------Statistics--------------------------------------
@@ -549,7 +541,7 @@ public class ActiveGameCache {
                         || addEvt.data().action().equals("founding-road-1")
                         || addEvt.data().action().equals("founding-road-2"))
                         && addEvt.data().building() != null) {
-                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND2);
+                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND);
                     } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                         tradeOriginUserId.set(addEvt.data().userId());
@@ -678,6 +670,16 @@ public class ActiveGameCache {
 
     public ObservableList<Harbor> getHarbors() {
         return harbors;
+    }
+
+    /**
+     * returns the total amount of the players resources, disregarding the type
+     *
+     * @param player object of the current game
+     * @return primitive int value
+     */
+    public int getSizeRessources(Player player) {
+        return 0;
     }
 
     // ---------------------------------------------------------------------
@@ -843,7 +845,6 @@ public class ActiveGameCache {
         currentMove.set(null);
         currentPlayer.set(null); // Clear currentPlayer on clean
         state.set(null);
-        tradeOriginUserId.set(null);
 
         players.clear();
         users.clear();
@@ -853,10 +854,6 @@ public class ActiveGameCache {
         tiles.clear();
         roadPositions.clear();
         vertexPositions.clear();
-        tradeRatios.clear();
-        gameStateLabelMap.clear();
-        harbors.clear();
-
 
         boardReady.set(false);
 
@@ -1067,7 +1064,4 @@ public class ActiveGameCache {
         return tradeRatios;
     }
 
-    public ObservableMap<Player, Integer> getTradeStatus() {
-        return tradeStatus;
-    }
 }

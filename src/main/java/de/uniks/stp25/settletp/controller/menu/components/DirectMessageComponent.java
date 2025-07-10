@@ -55,7 +55,7 @@ public class DirectMessageComponent extends AnchorPane {
     @FXML
     private ScrollPane scrollPane;
     @FXML
-    private VBox messageContainer;
+    public VBox messageContainer;
     @FXML
     public TextField messageField;
     @FXML

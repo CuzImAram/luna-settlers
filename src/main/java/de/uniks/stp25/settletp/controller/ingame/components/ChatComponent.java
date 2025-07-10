@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.model.network.*;
 import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import io.reactivex.rxjava3.disposables.*;
@@ -125,7 +126,7 @@ public class ChatComponent extends VBox {
         if (evtName.endsWith(".created")) {
             messages.add(m);
 
-            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND3);
+            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND);
 
             if (m.body().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher")) {
                 soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND2);

@@ -5,14 +5,15 @@ import static de.uniks.stp25.settletp.util.JavaFxUtil.isButton;
 
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.routing.Routes;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.SoundUtil;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -50,6 +51,8 @@ public class App extends FulibFxApp {
     AuthService authService;
     @Inject
     Subscriber subscriber;
+    @Inject
+    SoundService soundService;
 
     @Inject
     public App() {
@@ -72,6 +75,7 @@ public class App extends FulibFxApp {
             this.component.inject(this);
         }
 
+
         // Load custom font
 //        Font.loadFont(Objects.requireNonNull(getClass().getResource(
 //                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"))
@@ -91,11 +95,13 @@ public class App extends FulibFxApp {
             // set the first scene
             super.start(primaryStage);
 
-            stage().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
-                if (isButton(event.getPickResult().getIntersectedNode())) {
-                    SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/button_click_sound.wav");
-                }
-            });
+            if(soundService != null) {
+                stage().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
+                    if (isButton(event.getPickResult().getIntersectedNode())) {
+                        soundService.playSoundEffect(SoundEnum.BUTTON_CLICK_SOUND);
+                    }
+                });
+            }
 
             // stage formatting
             primaryStage.setWidth(900);
