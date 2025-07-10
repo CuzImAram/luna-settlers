@@ -31,7 +31,7 @@ import org.fulib.fx.controller.*;
 public class MessageComponent extends HBox {
 
     private static final Logger log = LogManager.getLogger(MessageComponent.class);
-    private static Popup activeDeletePopup;
+    public static Popup activeDeletePopup;
 
     @FXML
     private Text messageText;
@@ -40,7 +40,7 @@ public class MessageComponent extends HBox {
     @FXML
     private Region spacer;
     @FXML
-    private StackPane bubble;
+    public StackPane bubble;
     @FXML
     private Button deleteButton;
     @FXML
