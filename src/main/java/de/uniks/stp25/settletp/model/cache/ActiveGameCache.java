@@ -8,21 +8,7 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.network.websocket.*;
 import de.uniks.stp25.settletp.services.SoundService;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexGridUtil.*;
-import java.util.*;
-import javafx.application.*;
-import javafx.beans.property.*;
-import javafx.collections.*;
-import javafx.scene.image.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.controller.*;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Point3D;
@@ -36,7 +22,6 @@ import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.services.rest.SoundService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
@@ -557,7 +542,7 @@ public class ActiveGameCache {
                         || addEvt.data().action().equals("founding-road-1")
                         || addEvt.data().action().equals("founding-road-2"))
                         && addEvt.data().building() != null) {
-                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND2);
+                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND);
                     } else if (!addEvt.data().action().equals("offer")) {
                         currentTradeOffer = null;
                         tradeOriginUserId.set(addEvt.data().userId());
