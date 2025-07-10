@@ -16,12 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javafx.animation.PauseTransition;
+import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import javafx.util.Duration;
+
 import javax.inject.Inject;
+
+import javafx.scene.text.Text;
+import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -32,7 +35,9 @@ public class EventMessageComponent extends VBox {
     public static final AppLogger log = AppLogger.of(EventMessageComponent.class);
 
     @FXML
-    public Label eventLabel;
+    public Text eventLabel;
+    @FXML
+    public VBox messageBox;
 
     String actionType;
     String playerName;
@@ -69,27 +74,10 @@ public class EventMessageComponent extends VBox {
                 pause.play();
             }
             case "founding-roll" -> eventLabel.setText("Founding rolls are being made... and set.");
-            case "founding-settlement-1" ->
-                eventLabel.setText(playerName + " placed their first Outpost.");
-            case "founding-settlement-2" ->
-                eventLabel.setText(playerName + " placed their second Outpost.");
-            case "founding-road-1" ->
-                eventLabel.setText(playerName + " placed their first Hyperlane.");
-            case "founding-road-2" ->
-                eventLabel.setText(playerName + " placed their second \nHyperlane.");
-            case "victory-point" -> {
-                int victorypointAmount = Integer.parseInt(move._id());
-                String gainOrLoss = victorypointAmount > 0 ? "gained" : "lost";
-                victorypointAmount = Math.abs(victorypointAmount);
-                String pointPlural = victorypointAmount == 1 ? "point" : "points";
-                eventLabel.setText(
-                    playerName + " " + gainOrLoss + " " + victorypointAmount + " victory "
-                        + pointPlural + ".");
-            }
-            case "longest-road" -> {
-                String gainOrLoss = Integer.parseInt(move._id()) == 1 ? "gained" : "lost";
-                eventLabel.setText(playerName + " " + gainOrLoss + " the longest \nHyperlane route.");
-            }
+            case "founding-settlement-1" -> eventLabel.setText(playerName + " placed their first Outpost.");
+            case "founding-settlement-2" -> eventLabel.setText(playerName + " placed their second Outpost.");
+            case "founding-road-1" -> eventLabel.setText(playerName + " placed their first Hyperlane.");
+            case "founding-road-2" -> eventLabel.setText(playerName + " placed their second Hyperlane.");
             case "build" -> {
 
                 if (move.building() != null) {
@@ -110,6 +98,19 @@ public class EventMessageComponent extends VBox {
                 } else {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
+            }
+            case "victory-point" -> {
+                int victorypointAmount = Integer.parseInt(move._id());
+                String gainOrLoss = victorypointAmount > 0 ? "gained" : "lost";
+                victorypointAmount = Math.abs(victorypointAmount);
+                String pointPlural = victorypointAmount == 1 ? "point" : "points";
+                eventLabel.setText(
+                        playerName + " " + gainOrLoss + " " + victorypointAmount + " victory "
+                                + pointPlural + ".");
+            }
+            case "longest-road" -> {
+                String gainOrLoss = Integer.parseInt(move._id()) == 1 ? "gained" : "lost";
+                eventLabel.setText(playerName + " " + gainOrLoss + " the longest \nHyperlane route.");
             }
             case "drop" -> {
                 // For each player that dropped a resource eventLog displays how many resources they dropped
@@ -144,15 +145,14 @@ public class EventMessageComponent extends VBox {
                 String finalResource = resource;
 
                 if (move.rob().target() == null) {
-                    eventLabel.setText(
-                        playerName + " placed the robber on \n" + finalResource + ".");
-                    return;
+                    eventLabel.setText(playerName + " placed the robber on " + finalResource + ".");
+                } else {
+                    userService.getUserById(move.rob().target())
+                            .subscribe(user -> {
+                                eventLabel.setText(playerName + " placed the robber on " + finalResource +
+                                        " " + playerName + " robbed " + user.name() + ".");
+                            });
                 }
-                userService.getUserById(move.rob().target())
-                    .subscribe(user -> {
-                        eventLabel.setText(playerName + " placed the robber on \n" + finalResource +
-                            "\n" + playerName + " robbed " + user.name() + ".");
-                    });
             }
             case "offer" -> {
                 eventLabel.setText(playerName + " wants to trade with other players.");
@@ -165,14 +165,14 @@ public class EventMessageComponent extends VBox {
                 double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
                 PauseTransition pause = new PauseTransition(Duration.millis(delay));
                 pause.setOnFinished(event -> {
-                    eventLabel.setText(
-                        "A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n");
+                    eventLabel.setText("A 7 was rolled. Players with more than 7 cards must discard half of them.");
                 });
 
                 pause.play();
             }
-            default -> eventLabel.setText(move.action());
         }
+
+        eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));
     }
 
     private void buildTradeString() {
@@ -193,7 +193,7 @@ public class EventMessageComponent extends VBox {
                 case LUMBER -> resource = "Carbonfiber";
             }
             if (entry.getValue() > 0) {
-                received.add(entry.getValue() + " " + resource + "\n");
+                received.add(entry.getValue() + " " + resource + " ");
             } else if (entry.getValue() < 0) {
                 given.add(Math.abs(entry.getValue()) + " " + resource);
             }
@@ -206,7 +206,7 @@ public class EventMessageComponent extends VBox {
             }
         }
 
-        eventLabel.setText(playerName + " traded\n" + String.join(",", given)
-            + " for\n" + String.join(",", received) + "with " + tradePartnerName + ".");
+        eventLabel.setText(playerName + " traded " + String.join(",", given)
+                + " for " + String.join(",", received) + "with " + tradePartnerName + ".");
     }
 }
