@@ -9,7 +9,6 @@ import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
 import java.util.*;
 import javafx.application.*;
-import javafx.collections.*;
 import javafx.scene.control.*;
 import javafx.scene.image.*;
 import javafx.scene.layout.*;
@@ -55,9 +54,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
         component.user = user;
 
         // stub cache
-        ObservableMap<Player, Integer> tradeStatusMap =
-            FXCollections.observableMap(new HashMap<>());
-        when(activeGameCache.getTradeStatus()).thenReturn(tradeStatusMap);
+
     }
 
     /**
@@ -79,7 +76,6 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     @Test
     public void testUpdateStatusStyle_case0() throws Exception {
         // status 0 → disabled, white text, no counterOffer
-        activeGameCache.getTradeStatus().put(player, 0);
         // call private method via reflection
         var m = TradeStatusComponent.class.getDeclaredMethod("updateStatusStyle");
         m.setAccessible(true);
@@ -105,7 +101,10 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     @Test
     public void testUpdateStatusStyle_case3() throws Exception {
         // status 3 → enabled, white text, counterOffer visible
-        activeGameCache.getTradeStatus().put(player, 3);
+        component.player = new Player(player.gameId(), player.userId(), player.color(),
+            player.active(),
+            player.foundingRoll(), player.resources(), player.remainingBuildings(),
+            player.victoryPoints(), player.longestRoad(), player.previousTradeOffer(), 3);
         var m = TradeStatusComponent.class.getDeclaredMethod("updateStatusStyle");
         m.setAccessible(true);
 
