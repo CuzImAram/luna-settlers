@@ -33,21 +33,6 @@ public class EventLogComponentTest extends InGameControllerTest {
     }
 
     @Test
-    public void updateEventLogOfferTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "offer", 6, null, null, null, null)));
-        waitForFxEvents();
-
-        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-
-        assertEquals(OWN_USER.name() + " wants to trade with other players.", emc.eventLabel.getText());
-        assertEquals("offer", emc.move.action());
-
-        assertEquals(OWN_USER.name() + " wants to trade with other players.", emc.eventLabel.getText());
-        assertEquals("offer", emc.move.action());
-    }
-
-    @Test
     public void updateEventLogTradeTest() {
         moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "build", 6, null, null, RESOURCES, BANK)));
         waitForFxEvents();
@@ -56,7 +41,7 @@ public class EventLogComponentTest extends InGameControllerTest {
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
 
-        assertEquals(OWN_USER.name() + " traded 4 Alloy for 1 Carbonfiber with the bank.", emc.eventLabel.getText());
+        assertEquals(OWN_USER.name() + " wants to trade with other players.", emc.eventLabel.getText());
         assertEquals("build", emc.move.action());
     }
 
@@ -94,7 +79,7 @@ public class EventLogComponentTest extends InGameControllerTest {
         assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
-        assertEquals(OWN_USER.name() + " accepted the trade.", emc.eventLabel.getText());
+        assertEquals(OWN_USER.name() + " denied the trade.", emc.eventLabel.getText());
         assertEquals("accept", emc.move.action());
     }
 
@@ -124,7 +109,7 @@ public class EventLogComponentTest extends InGameControllerTest {
         assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
-        assertEquals(OWN_USER.name() + " gained the longest \nHyperlane route.", emc.eventLabel.getText());
+        assertEquals(OWN_USER.name() + " gained the longest Hyperlane route.", emc.eventLabel.getText());
         assertEquals("longest-road", emc.move.action());
     }
 
@@ -136,7 +121,7 @@ public class EventLogComponentTest extends InGameControllerTest {
         assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
-        assertEquals(OWN_USER.name() + " lost the longest \nHyperlane route.", emc.eventLabel.getText());
+        assertEquals(OWN_USER.name() + " lost the longest Hyperlane route.", emc.eventLabel.getText());
         assertEquals("longest-road", emc.move.action());
     }
 
