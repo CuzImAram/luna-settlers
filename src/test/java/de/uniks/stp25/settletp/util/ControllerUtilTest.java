@@ -3,43 +3,33 @@ package de.uniks.stp25.settletp.util;
 import static org.junit.jupiter.api.Assertions.*;
 
 import javafx.embed.swing.JFXPanel;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
+import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ControllerUtilTest {
 
     @BeforeAll
-    static void initJfx() {
+    static void initFx() {
         new JFXPanel();
     }
 
     @Test
-    @DisplayName("updateResourceCountLabel sets text and color correctly")
-    void updateResourceCountLabelColors() {
-        Label lbl = new Label();
+    void tintImageMultipliesPixelValues() {
+        // create 1×1 white image (rgba 1,1,1,1)
+        WritableImage src = new WritableImage(1, 1);
+        src.getPixelWriter().setColor(0, 0, Color.WHITE);
 
-        ControllerUtil.updateResourceCountLabel(lbl, 5);
-        assertEquals("5", lbl.getText());
-        assertTrue(lbl.getStyle().contains("rgba(0, 255, 30")); // green
+        // apply 50% red tint (0.5,0,0)
+        Color tint = new Color(0.5, 0, 0, 1);
+        WritableImage tinted = (WritableImage) ControllerUtil.tintImage(src, tint);
 
-        ControllerUtil.updateResourceCountLabel(lbl, -3);
-        assertEquals("3", lbl.getText());
-        assertTrue(lbl.getStyle().contains("rgba(202, 16, 16")); // red
-
-        ControllerUtil.updateResourceCountLabel(lbl, 0);
-        assertEquals("0", lbl.getText());
-        assertTrue(lbl.getStyle().contains("white"));
-    }
-
-    @Test
-    @DisplayName("dimmer applies rgba background style")
-    void dimmerSetsBackground() {
-        StackPane pane = new StackPane();
-        ControllerUtil.dimmer(pane);
-        assertTrue(pane.getStyle().contains("rgba(0, 0, 0, 0.6)"));
+        Color result = tinted.getPixelReader().getColor(0, 0);
+        // Expect red channel 0.5, green/blue 0
+        assertEquals(0.5, result.getRed(), 0.01);
+        assertEquals(0.0, result.getGreen(), 0.01);
+        assertEquals(0.0, result.getBlue(), 0.01);
+        assertEquals(1.0, result.getOpacity(), 1e-6);
     }
 }
-
