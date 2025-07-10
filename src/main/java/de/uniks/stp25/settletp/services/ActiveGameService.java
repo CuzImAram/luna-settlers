@@ -447,19 +447,22 @@ public class ActiveGameService {
         }
 
         this.pioneersService.build(
-            this.activeGameCache.getGameId(),
-            action,
-            building
-        ).blockingSubscribe(
-            move -> {
-                log.info("AGS", "Building created successfully");
-                //Dialog.success("Building", "Building created successfully: {}", building);
-            },
-            throwable -> {
-                log.error("AGS", "Error creating building: {}", throwable);
-                Dialog.error(throwable, "Error creating building: " + building);
-            }
-        );
+                this.activeGameCache.getGameId(),
+                action,
+                building
+            )
+            // Ergebnis auf JavaFX-Thread liefern, damit Dialoge sicher geöffnet werden können
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(
+                move -> {
+                    log.info("AGS", "Building created successfully");
+                    //Dialog.success("Building", "Building created successfully: {}", building);
+                },
+                throwable -> {
+                    log.error("AGS", "Error creating building: {}", throwable);
+                    Dialog.error(throwable, "Error creating building: " + building);
+                }
+            );
     }
 
     /**
