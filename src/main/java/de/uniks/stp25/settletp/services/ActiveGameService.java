@@ -458,10 +458,25 @@ public class ActiveGameService {
             .subscribe(
                 move -> {
                     log.info("AGS", "Building created successfully");
+                    if (optimisticHolder[0] != null) {
+                        // Ersetze Platzhalter durch Objekt mit korrekter ID, damit es sichtbar
+                        // bleibt und keine Lücke entsteht.
+                        Building tmp = optimisticHolder[0];
+                        Building replaced = new Building(
+                            tmp.x(), tmp.y(), tmp.z(),
+                            move.building(), // vom Server gelieferte id
+                            tmp.side(), tmp.type(), tmp.gameId(), tmp.owner()
+                        );
+                        int idx = activeGameCache.getBuildings().indexOf(tmp);
+                        if (idx >= 0) {
+                            activeGameCache.getBuildings().set(idx, replaced);
+                            optimisticHolder[0] = replaced; // für evtl. Fehler-Rollback
+                        }
+                    }
                 },
                 throwable -> {
                     log.error("AGS", "Error creating building: {}", throwable);
-                    // Rollback optimistic entry
+                    // Rollback optimistic entry bei Fehler
                     if (optimisticHolder[0] != null) {
                         activeGameCache.getBuildings().remove(optimisticHolder[0]);
                     }

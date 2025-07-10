@@ -104,6 +104,12 @@ public class BuildingComponent extends BoardElementComponent {
      */
     private EventHandler<MouseEvent> interactHandler;
 
+    /* --------------------------------------------------- reused Node instances ----------- */
+    // Durch Wiederverwendung dieser Nodes vermeiden wir ständiges Erzeugen/Verwerfen bei jedem
+    // Hover-Ereignis und reduzieren damit GC-Last sowie Layout-Kosten.
+    private Circle hitboxCircle;
+    private ImageView buildingImageView;
+
     /* ------------------------------------------------ geometry helpers --------------------- */
 
     @Inject
@@ -152,10 +158,15 @@ public class BuildingComponent extends BoardElementComponent {
     public void setInteractHandler(
         EventHandler<MouseEvent> handler) {
         this.interactHandler = handler;
-        // Re-render so that the new handler gets attached to the (potentially newly created)
-        // hitbox shape.  Without this, handlers set *after* the last render call (e.g. by
-        // InGameController's preview setup) would never be invoked.
-        render();
+        if (hitboxCircle != null) {
+            // Aktualisiere Handler sofort
+            hitboxCircle.setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+        }
     }
 
     public void setShowBuilding(boolean show) {
@@ -247,55 +258,61 @@ public class BuildingComponent extends BoardElementComponent {
 
     @Override
     public void render() {
-        getChildren().clear();
-
-        /* ------------------------------------------------ hitbox ------------------------- */
-        Circle hitbox = new Circle(baseSize);
-        // Place circle such that its centre is exactly at (0,0) of component
-        // keep circle centered at component origin
-        hitbox.setCenterX(0);
-        hitbox.setCenterY(0);
-        hitbox.setManaged(false);
-        hitbox.setFill(Color.TRANSPARENT);
-        if (showHitbox && !showBuilding) {
-            hitbox.setStroke(Color.WHITE);
-            hitbox.setStrokeWidth(3.5);
-            hitbox.setStrokeType(StrokeType.INSIDE);
-            hitbox.setOpacity(0.8);
-        } else {
-            // keep for picking but make invisible
-            hitbox.setStroke(Color.TRANSPARENT);
+        // Erzeuge Node-Instanzen bei Bedarf einmalig
+        if (hitboxCircle == null) {
+            hitboxCircle = new Circle();
+            hitboxCircle.setCenterX(0);
+            hitboxCircle.setCenterY(0);
+            hitboxCircle.setManaged(false);
+            hitboxCircle.setFill(Color.TRANSPARENT);
+            // attach click handler to hitbox shape directly so only its area is clickable
+            hitboxCircle.setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+            getChildren().add(hitboxCircle);
         }
-        // StackPane will center; keep managed true
-        // circle that is always present (for picking & optional outline)
 
-        /* ------------------------------------------------ building visuals --------------- */
+        if (buildingImageView == null) {
+            buildingImageView = new ImageView();
+            buildingImageView.setPreserveRatio(true);
+            buildingImageView.setMouseTransparent(true);
+            buildingImageView.setManaged(false);
+            getChildren().add(0, buildingImageView); // unter Hitbox
+        }
+
+        // --- Hitbox-Darstellung einstellen
+        hitboxCircle.setRadius(baseSize);
+        if (showHitbox && !showBuilding) {
+            hitboxCircle.setStroke(Color.WHITE);
+            hitboxCircle.setStrokeWidth(3.5);
+            hitboxCircle.setStrokeType(StrokeType.INSIDE);
+            hitboxCircle.setOpacity(0.8);
+        } else {
+            hitboxCircle.setStroke(Color.TRANSPARENT);
+        }
+
+        // --- Building-Image konfigurieren
         if (showBuilding && type != BuildingType.NONE) {
             Image baseImg = FigureTextures.forType(type);
             if (baseImg != null) {
                 Image tinted = ControllerUtil.tintImage(baseImg, buildingColor);
-
                 double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
-                double size = baseSize * sizeFactor * 2; // baseSize is radius (diameter)
-
-                ImageView iv = new ImageView(tinted);
-                iv.setPreserveRatio(true);
-                iv.setFitWidth(size);
-                iv.setFitHeight(size);
-                iv.setTranslateX(-size / 2);
-                iv.setTranslateY(-size / 2);
-                iv.setMouseTransparent(true);
-                iv.setManaged(false);
-                // circle or rectangle – only present if showBuilding == true
-                getChildren().add(iv);
+                double size = baseSize * sizeFactor * 2;
+                buildingImageView.setImage(tinted);
+                buildingImageView.setFitWidth(size);
+                buildingImageView.setFitHeight(size);
+                buildingImageView.setTranslateX(-size / 2);
+                buildingImageView.setTranslateY(-size / 2);
+                buildingImageView.setVisible(true);
             }
+        } else {
+            buildingImageView.setVisible(false);
         }
 
-        // Add hitbox last so outline is visible on top of any building graphic
-        getChildren().add(hitbox);
-
-        // ensure hitbox is on top for interaction but remain invisible when building present
-        hitbox.toFront();
+        hitboxCircle.toFront();
 
         // Pref size for layout centre – needs to cover bigger of hitbox or image
         double pref = baseSize * 2;
@@ -305,14 +322,6 @@ public class BuildingComponent extends BoardElementComponent {
         }
         setPrefSize(pref, pref);
 
-        // attach click handler to hitbox shape directly so only its area is clickable
-        // Delegate click to external handler if provided
-        hitbox.setOnMouseClicked(event -> {
-            if (interactHandler != null) {
-                interactHandler.handle(event);
-            }
-            event.consume();
-        });
         // Reattach preview handlers after rendering to keep hover behavior active
         if (previewEnabled) {
             attachPreviewHandlers();
