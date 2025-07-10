@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import dagger.internal.Provider;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
@@ -49,6 +50,8 @@ public class TradeStatusComponent extends StackPane {
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
+    @Inject
+    Provider<TradeBackToOriginComponent> tradeBackToOriginComponentProvider;
 
     /* __________ Params __________ */
     @Param("player")
@@ -126,6 +129,7 @@ public class TradeStatusComponent extends StackPane {
      * current trade status for this player.
      */
     private void updateStatusStyle() {
+        TradeBackToOriginComponent parent = tradeBackToOriginComponentProvider.get();
         int status = player.tradeStatus();
         log.debug("TSC", "Update label case {}", status);
         switch (status) {
@@ -133,21 +137,25 @@ public class TradeStatusComponent extends StackPane {
                 playerBox.setDisable(true);
                 playerNameLabel.setStyle("-fx-text-fill: white;");
                 counterOffer.setVisible(false);
+                parent.counterOfferLabel.setVisible(false);
                 break;
             case 1:
                 playerBox.setDisable(true);
                 playerNameLabel.setStyle("-fx-text-fill: red;");
                 counterOffer.setVisible(false);
+                parent.counterOfferLabel.setVisible(false);
                 break;
             case 2:
                 playerBox.setDisable(false);
                 playerNameLabel.setStyle("-fx-text-fill: green;");
                 counterOffer.setVisible(false);
+                parent.counterOfferLabel.setVisible(false);
                 break;
             case 3:
                 playerBox.setDisable(false);
                 playerNameLabel.setStyle("-fx-text-fill: white;");
                 counterOffer.setVisible(true);
+                parent.counterOfferLabel.setVisible(true);
                 break;
         }
     }

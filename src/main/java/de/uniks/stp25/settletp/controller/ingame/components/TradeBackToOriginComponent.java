@@ -46,6 +46,8 @@ public class TradeBackToOriginComponent extends StackPane {
     @FXML
     public Button acceptTradeButton;
     @FXML
+    public Label counterOfferLabel;
+    @FXML
     public Label resourceCountFood;
     @FXML
     public Label resourceCountBiofiber;
@@ -229,8 +231,8 @@ public class TradeBackToOriginComponent extends StackPane {
                     if (!styles.contains("player-box-selected")) {
                         styles.add("player-box-selected");
                     }
-                    // Update resource count labels based on selected player's previous trade offer
-                    var offer = Resources.invert(player.previousTradeOffer());
+                    // init resource counts based on initial trade offer
+                    var offer = Resources.invert(activeGameCache.getCurrentTradeOffer());
                     updateResourceCountLabel(resourceCountFood,
                         offer.getOrDefault(Resources.GRAIN, 0));
                     updateResourceCountLabel(resourceCountBiofiber,
