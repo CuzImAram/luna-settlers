@@ -99,6 +99,19 @@ public class EventMessageComponent extends VBox {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
             }
+            case "victory-point" -> {
+                int victorypointAmount = Integer.parseInt(move._id());
+                String gainOrLoss = victorypointAmount > 0 ? "gained" : "lost";
+                victorypointAmount = Math.abs(victorypointAmount);
+                String pointPlural = victorypointAmount == 1 ? "point" : "points";
+                eventLabel.setText(
+                        playerName + " " + gainOrLoss + " " + victorypointAmount + " victory "
+                                + pointPlural + ".");
+            }
+            case "longest-road" -> {
+                String gainOrLoss = Integer.parseInt(move._id()) == 1 ? "gained" : "lost";
+                eventLabel.setText(playerName + " " + gainOrLoss + " the longest \nHyperlane route.");
+            }
             case "drop" -> {
                 // For each player that dropped a resource eventLog displays how many resources they dropped
                 int totalLost = 0;
@@ -133,6 +146,12 @@ public class EventMessageComponent extends VBox {
 
                 if (move.rob().target() == null) {
                     eventLabel.setText(playerName + " placed the robber on " + finalResource + ".");
+                } else {
+                    userService.getUserById(move.rob().target())
+                            .subscribe(user -> {
+                                eventLabel.setText(playerName + " placed the robber on " + finalResource +
+                                        " " + playerName + " robbed " + user.name() + ".");
+                            });
                 }
             }
             case "offer" -> {
@@ -151,8 +170,6 @@ public class EventMessageComponent extends VBox {
 
                 pause.play();
             }
-            default -> eventLabel.setText(move.action());
-
         }
 
         eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));

@@ -56,7 +56,7 @@ public class EventLogComponentTest extends InGameControllerTest {
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
 
-        assertEquals(OWN_USER.name() + " traded\n4 Alloy for\n1 Carbonfiber\nwith the bank.", emc.eventLabel.getText());
+        assertEquals(OWN_USER.name() + " traded 4 Alloy for 1 Carbonfiber with the bank.", emc.eventLabel.getText());
         assertEquals("build", emc.move.action());
     }
 
@@ -80,8 +80,8 @@ public class EventLogComponentTest extends InGameControllerTest {
         assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
-        assertEquals(OWN_USER.name() + " placed the robber on \n" +
-                "the Black Hole\n" +
+        assertEquals(OWN_USER.name() + " placed the robber on " +
+                "the Black Hole " +
                 "own user robbed own user.", emc.eventLabel.getText());
         assertEquals("rob", emc.move.action());
     }
@@ -110,7 +110,7 @@ public class EventLogComponentTest extends InGameControllerTest {
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
 
         pause.setOnFinished(event -> {
-            assertEquals("A 7 was rolled. Players with more than 7 \ncards must discard half of them.\n", emc.eventLabel.getText());
+            assertEquals("A 7 was rolled. Players with more than 7 cards must discard half of them.", emc.eventLabel.getText());
             assertEquals("dropping", emc.move.action());
         });
         pause.play();
