@@ -1,21 +1,27 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.ingame.components.RobberPopupComponent;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Point3D;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.services.annotation.*;
-import java.util.*;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import java.util.List;
 import java.util.Map;
-import javafx.geometry.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.stage.*;
-import javax.inject.*;
+import java.util.Objects;
+import javafx.geometry.Point2D;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
+import javafx.stage.Popup;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import javax.inject.Singleton;
 
 @Singleton
 public class RobberService {
@@ -36,6 +42,8 @@ public class RobberService {
     private Pane boardPane;
     private boolean placeRobber = false;
     private int robberPosX, robberPosY, robberPosZ;
+    private double offsetX = 0;
+    private double offsetY = 0;
     private ImageView robberView;
     private ImageView highlightView;
     private boolean hoverActive;
@@ -85,7 +93,7 @@ public class RobberService {
 
         // add robber
         boardPane.getChildren().add(robberView);
-        // add higlight
+        // add highlight
         boardPane.getChildren().add(highlightView);
 
         // subscribe to the robbers position and render him
@@ -136,8 +144,7 @@ public class RobberService {
     @OnEvent("rob")
     private void handleRobEvents() {
 
-        if (activeGameCache != null && activeGameCache.getCurrentPlayerProperty() != null
-            && activeGameCache.getCurrentPlayerProperty().get() != null) {
+        if (activeGameCache != null) {
 
             log.debug("RS", "Try to place robber");
             Point3D rob = activeGameCache.getLastRob();
@@ -159,46 +166,35 @@ public class RobberService {
 
 
     private void onMouseMove(MouseEvent mouseEvent) {
-
-        if (!this.hoverActive) {
-            // if not allowed self unsubscribe
+        if (!hoverActive) {
             boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
             return;
         }
 
-        // get coordinates from mouse click
-        double localX = mouseEvent.getX();
-        double localY = mouseEvent.getY();
+        double boardX = mouseEvent.getX() - boardPane.getWidth() / 2.0;
+        double boardY = mouseEvent.getY() - boardPane.getHeight() / 2.0;
 
-        // remove centering
-        double boardX = localX - boardPane.getWidth() / 2.0;
-        double boardY = localY - boardPane.getHeight() / 2.0;
-
-        // calc tile from pixel with help of axial coordinates
         double hexSize = geometryService.hexSizeProperty().get();
         HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(
-            new javafx.geometry.Point2D(boardX, boardY), hexSize);
+            new Point2D(boardX, boardY), hexSize);
 
         Tile hovered = activeGameCache.getTiles().stream()
             .filter(t -> t.x() == axial.q() && t.z() == axial.r()).findFirst().orElse(null);
 
         if (hovered == null) {
-            this.highlightView.setVisible(false);
+            highlightView.setVisible(false);
             return;
         }
 
-        this.highlightView.setVisible(true);
+        highlightView.setVisible(true);
 
-        Point2D rel = HexGridUtil.axialToPixel(new HexGridUtil.Axial(hovered.x(), hovered.z()),
-            hexSize);
+        Point2D centre = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(hovered.x(), hovered.z()), hexSize);
 
-        rel = rel.add(this.boardPane.getWidth() / 2.0, this.boardPane.getHeight() / 2.0);
-
-        double halfW = highlightView.getBoundsInLocal().getWidth() / 2.0;
-        double halfH = highlightView.getBoundsInLocal().getHeight() / 2.0;
-
-        highlightView.setLayoutX(rel.getX() - halfW);
-        highlightView.setLayoutY(rel.getY() - halfH);
+        highlightView.setLayoutX(
+            centre.getX() + offsetX - highlightView.getFitWidth() / 2.0);
+        highlightView.setLayoutY(
+            centre.getY() + offsetY - highlightView.getFitHeight() / 2.0);
     }
 
 
@@ -214,7 +210,7 @@ public class RobberService {
     }
 
     private void initRobberPopup(List<Player> candidates) {
-        log.debug("RS", "Init RobberPopup mit {}", candidates);
+        log.debug("RS", "Init RobberPopup with {}", candidates);
 
         RobberPopupComponent robberPopupComponent = app.initAndRender(
             robberPopupComponentProvider.get(),
@@ -312,26 +308,44 @@ public class RobberService {
     }
 
     /**
+     * Called once per resize from BoardService.  Keeps sprite in sync with current hex-size and
+     * board offsets.
+     */
+    public void updateLayout(double hexSize, double offX, double offY) {
+
+        // remember offsets for later re-use
+        this.offsetX = offX;
+        this.offsetY = offY;
+
+        // scale robber sprite
+        double robberSize = hexSize * 14;
+        robberView.setFitWidth(robberSize);
+        robberView.setFitHeight(robberSize);
+
+        // scale highlight image (roughly one hex)
+        double hlSize = hexSize * 14;
+        highlightView.setFitWidth(hlSize * 0.9); // correction for not squareness
+        highlightView.setFitHeight(hlSize);
+
+        // reposition with the new parameters
+        drawRobber();
+    }
+
+    /**
      * redraw the position of the robber this function will completely re-render the map
      */
     public void drawRobber() {
 
-        this.robberView.setVisible(true);
-        double halfW = robberView.getBoundsInLocal().getWidth() / 2.0;
-        double halfH = robberView.getBoundsInLocal().getHeight() / 2.0;
+        double hexSize = geometryService.hexSizeProperty().get();
 
-        double size = geometryService.hexSizeProperty().get();
         Point2D rel = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(this.robberPosX, this.robberPosZ), size);
+            new HexGridUtil.Axial(this.robberPosX, this.robberPosZ), hexSize);
 
-        rel = rel.add(this.boardPane.getWidth() / 2.0 - halfW,
-            this.boardPane.getHeight() / 2.0 - halfH);
+        // centre sprite on hex midpoint using stored offsets
+        robberView.setLayoutX(rel.getX() + offsetX - robberView.getFitWidth() / 2.0);
+        robberView.setLayoutY(rel.getY() + offsetY - robberView.getFitHeight() / 2.0);
 
-        log.debug("RS", "Redraw Robber position." + this.robberPosX + " " + this.robberPosY + " "
-            + this.robberPosZ + " to: " + rel);
-
-        robberView.setLayoutX(rel.getX());
-        robberView.setLayoutY(rel.getY());
+        robberView.setVisible(true);
     }
 
     public void clean() {

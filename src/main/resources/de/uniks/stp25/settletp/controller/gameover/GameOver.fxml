@@ -15,8 +15,9 @@
     </stylesheets>
     <VBox alignment="CENTER" maxWidth="800.0">
         <Text fx:id="gameLabel"
-            style="-fx-fill: white; -fx-stroke: black; -fx-stroke-width: 3; -fx-font-weight: bold;"
-            text="Winning Player">
+              strokeType="OUTSIDE" strokeWidth="0.0"
+              style="-fx-font-size: 100; -fx-stroke: black; -fx-stroke-width: 4;"
+            text="Game Over!">
             <font>
                 <Font size="55.0"/>
             </font>
