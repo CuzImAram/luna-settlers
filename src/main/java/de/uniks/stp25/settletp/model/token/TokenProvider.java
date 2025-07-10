@@ -1,8 +1,7 @@
 package de.uniks.stp25.settletp.model.token;
 
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.services.rest.SoundService;
-import de.uniks.stp25.settletp.util.SoundUtil;
+import de.uniks.stp25.settletp.services.SoundService;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javax.inject.Inject;
@@ -15,7 +14,6 @@ public class TokenProvider {
     private String refreshToken;
     private final ObjectProperty<User> currentUser = new SimpleObjectProperty<>(this, "currentUser",
         null);
-    private boolean muted = false;
 
     @Inject
     public TokenProvider() {
@@ -33,16 +31,6 @@ public class TokenProvider {
     // Added property accessor
     public ObjectProperty<User> currentUserProperty() {
         return currentUser;
-    }
-
-    public boolean isMuted() {
-        return this.muted;
-    }
-
-    public void setMuted(boolean muted) {
-        this.muted = muted;
-        SoundUtil.muted = muted;
-        SoundService.muted = muted;
     }
 
     public void setCurrentUser(User user) {
