@@ -19,13 +19,6 @@
     -fx-stroke-width: 4;
 }
 
-.player-card-name-winning {
-    -fx-font-size: 40;
-    -fx-stroke: black;
-    -fx-stroke-width: 4;
-    -fx-text-fill: #FFD700;;
-}
-
 .chart {
     -fx-background-color: transparent;
 }
