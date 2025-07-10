@@ -75,8 +75,8 @@ public class TradeBackToOriginComponent extends StackPane {
     StackPane ingamePane;
 
     /* __________ Vars __________ */
-    private ObservableList<Player> players = FXCollections.observableArrayList();
     public Player selectedPartner;
+    private final java.util.List<TradeStatusComponent> renderedStatusComponents = new java.util.ArrayList<>();
 
     /* __________ Helpers __________ */
 
@@ -125,7 +125,6 @@ public class TradeBackToOriginComponent extends StackPane {
      */
     @OnInit
     public void init() {
-        players = activeGameCache.getPlayers();
         activeGameService.addDispatcher(this);
     }
 
@@ -164,6 +163,9 @@ public class TradeBackToOriginComponent extends StackPane {
      */
     @OnDestroy
     public void destroy() {
+        // Call destroy() on all rendered TradeStatusComponents
+        renderedStatusComponents.forEach(TradeStatusComponent::destroy);
+        renderedStatusComponents.clear();
         activeGameService.removeDispatcher(this);
         // Remove this component from the ingame stack
         if (ingamePane != null) {
@@ -180,9 +182,10 @@ public class TradeBackToOriginComponent extends StackPane {
      */
     @OnRender(1)
     public void renderStatusList() {
+        ObservableList<Player> players = activeGameCache.getPlayers();
         if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
             log.info(
-                "InGameController", "Waiting for user data: {}/{} geladen, überspringe Render.",
+                "TBTOC", "Waiting for user data: {}/{} loaded, skipping render.",
                 activeGameCache.getUsers().size(), players.size()
             );
             // disable accept button until a partner is selected with a valid offer
@@ -200,6 +203,7 @@ public class TradeBackToOriginComponent extends StackPane {
                     user = new User(player.userId(), "", "online", "", "", null);
                 }
                 TradeStatusComponent tradeStatusComponent = tradeStatusComponentProvider.get();
+                renderedStatusComponents.add(tradeStatusComponent);
                 Node node = app.initAndRender(
                     tradeStatusComponent,
                     Map.of(
@@ -267,6 +271,4 @@ public class TradeBackToOriginComponent extends StackPane {
         activeGameService.acceptOfferAsOrigin(selectedPartner);
         this.destroy();
     }
-
-
 }

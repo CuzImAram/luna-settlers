@@ -128,14 +128,14 @@ public class TradeOfferComponent extends AnchorPane {
     public void prepareButtons() {
         tradeButton.setOnAction(this::handleTradeButton);
         cancelButton.setOnAction(this::handleCancelButton);
-        // initialize bank button state
-        updateBankButtonState();
-        // perform bank trade on click
+        // initialize trade button state
+        updateTradeButtonState();
+        // perform trades on click
         tradeBankButton.setOnAction(this::handleTradeBankButton);
         tradePlayersButton.setOnAction(this::handleTradePlayersButton);
         // Add listener for resource changes
         activeGameCache.getCurrentPlayerProperty()
-            .addListener((obs, oldVal, newVal) -> updateBankButtonState());
+            .addListener((obs, oldVal, newVal) -> updateTradeButtonState());
 
         tradeButton.setOnMouseEntered(this::handleTradeButtonHover);
         tradeButton.setOnMouseExited(this::handleTradeButtonHoverExit);
@@ -153,7 +153,7 @@ public class TradeOfferComponent extends AnchorPane {
             }
             initComponent(resource);
         }
-        updateBankButtonState();
+        updateTradeButtonState();
     }
 
     /**
@@ -172,7 +172,7 @@ public class TradeOfferComponent extends AnchorPane {
         // Add listener to update bank button state on resource count change
         component.resourceCountProperty()
             .addListener((obs, oldVal, newVal) -> {
-                updateBankButtonState();
+                updateTradeButtonState();
             });
         tradeOfferResourceComponents.add(component);
     }
@@ -314,9 +314,9 @@ public class TradeOfferComponent extends AnchorPane {
     }
 
     /**
-     * Updates the bank trade button state depending on whether the trade is valid.
+     * Updates the trade button states depending on whether the trade is valid.
      */
-    public void updateBankButtonState() {
+    public void updateTradeButtonState() {
         Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
             .collect(Collectors.toMap(
                 TradeOfferResourceComponent::getResource,
@@ -328,34 +328,8 @@ public class TradeOfferComponent extends AnchorPane {
         tradeBankButton.setDisable(!bankValid);
 
         // ---------------- Player trade --------------
-        updatePlayersButtonState(map);
-    }
-
-    /**
-     * Updates the player trade button state depending on whether the offer is semantically valid.
-     * An offer is *invalid* (button disabled) when it is empty, purely negative (gift) or purely
-     * positive (begging for a gift).  Mixed positive/negative offers unlock the button.
-     */
-    private void updatePlayersButtonState(Map<Resources, Integer> map) {
-        boolean empty = map.values().stream().allMatch(v -> v == 0);
-        boolean allNeg = map.values().stream().allMatch(v -> v <= 0) && map.values().stream()
-            .anyMatch(v -> v < 0);
-        boolean allPos = map.values().stream().allMatch(v -> v >= 0) && map.values().stream()
-            .anyMatch(v -> v > 0);
-        boolean valid = !(empty || allNeg || allPos);
-        tradePlayersButton.setDisable(!valid);
-    }
-
-    /**
-     * Convenience overload that recomputes the resource map first.
-     */
-    public void updatePlayersButtonState() {
-        Map<Resources, Integer> map = tradeOfferResourceComponents.stream()
-            .collect(Collectors.toMap(
-                TradeOfferResourceComponent::getResource,
-                TradeOfferResourceComponent::getResourceCount
-            ));
-        updatePlayersButtonState(map);
+        boolean playerValid = activeGameService.evaluatePlayerTradeValid(map);
+        tradePlayersButton.setDisable(!playerValid);
     }
 
     /**

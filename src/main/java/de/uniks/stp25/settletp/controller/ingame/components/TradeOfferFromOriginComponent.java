@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
@@ -11,12 +12,17 @@ import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.animation.PauseTransition;
+import javafx.beans.binding.ObjectBinding;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -183,6 +189,25 @@ public class TradeOfferFromOriginComponent extends StackPane {
         reShowOriginButton.setOnAction(event -> onResetToOriginal());
         reShowOriginButton.setOnMouseEntered(event -> onHoverShowOriginal());
         reShowOriginButton.setOnMouseExited(event -> onHoverExitShowOriginal());
+
+        final ListChangeListener<ExpectedMove> expectedMovesListener = c -> {
+            String tradingPartnerUserId = activeGameCache.getTradeOriginUserId().get();
+
+            if(c.next() && c.getList().isEmpty()) {
+                return;
+            }
+
+            boolean acceptMoveFound = c.getList().stream()
+                .anyMatch(move -> "accept".equals(move.action()) && move.players().contains(tradingPartnerUserId));
+
+            if (!acceptMoveFound) {
+                destroy();
+            }
+        };
+
+        activeGameCache.getExpectedMoves().addListener(expectedMovesListener);
+        disposables.add(
+            Disposable.fromAction(() -> activeGameCache.getExpectedMoves().removeListener(expectedMovesListener)));
 
         overlayPane.getChildren().add(this);
         startAutoDeclineTimer();
