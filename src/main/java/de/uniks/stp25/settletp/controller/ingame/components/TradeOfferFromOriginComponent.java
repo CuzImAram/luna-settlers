@@ -44,7 +44,7 @@ import org.fulib.fx.annotation.param.Param;
 public class TradeOfferFromOriginComponent extends StackPane {
 
     public static final AppLogger log = AppLogger.of(TradeOfferFromOriginComponent.class);
-    private static final Duration AUTODECLINEDELAY = Duration.seconds(1000);
+    private static final Duration AUTODECLINEDELAY = Duration.seconds(15);
     private final List<TradeOfferResourceComponent> resourceComponents = new ArrayList<>();
     private final CompositeDisposable disposables = new CompositeDisposable();
     private final Duration tooltipDelay = Duration.seconds(0.5);
