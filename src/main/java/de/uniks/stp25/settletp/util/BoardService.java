@@ -18,7 +18,6 @@ import java.util.*;
 import java.util.Map;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
-import javafx.application.*;
 import javafx.beans.value.*;
 import javafx.collections.*;
 import javafx.geometry.*;
@@ -95,7 +94,6 @@ public class BoardService {
     }
 
     private boolean boardRenderingSetupDone = false;
-    private boolean shouldRerenderTiles = true;
 
 
     private double scale = 1.0;
@@ -103,11 +101,6 @@ public class BoardService {
     private double translateX = 0, translateY = 0;
 
     private List<Tile> tiles;
-
-    public void renderHarborCorners() {
-        activeGameCache.getHarbors()
-            .forEach(h -> h.getCorners().forEach(c -> this.activateCityPreview()));
-    }
 
 
     public void initialize(Game game, Pane boardPane) {
@@ -132,7 +125,6 @@ public class BoardService {
 
             if (tileChangeListener == null) {
                 tileChangeListener = c -> {
-                    shouldRerenderTiles = true;
                     updateTileComponents();
                 };
                 activeGameCache.getTiles().addListener(tileChangeListener);
@@ -309,17 +301,12 @@ public class BoardService {
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 tiles = newVal.tiles();
-                shouldRerenderTiles = true;
                 renderBoard();
             }
         });
 
         // Re-render board whenever a building gets added/updated/removed so visuals stay in
         // sync with the authoritative game state.
-        activeGameCache.getBuildings()
-            .addListener((ListChangeListener<Building>) change -> {
-                Platform.runLater(this::renderBoard);
-            });
 
         if (activeGameCache.getMap().get() != null) {
             tiles = activeGameCache.getMap().get().tiles();
@@ -810,11 +797,12 @@ public class BoardService {
      * ------------------------------------------------------------------ */
 
     /**
-     * Lazy loaded, application wide singleton for the harbour edge texture (trading platform).
-     * The class-initialisation-on-demand holder idiom guarantees thread-safe lazy initialisation
+     * Lazy loaded, application wide singleton for the harbour edge texture (trading platform). The
+     * class-initialisation-on-demand holder idiom guarantees thread-safe lazy initialisation
      * without the need for explicit synchronisation.
      */
     private static final class HarborEdgeHolder {
+
         private static final Image IMAGE;
 
         static {
@@ -958,7 +946,6 @@ public class BoardService {
         }
         gc.restore();
 
-        shouldRerenderTiles = false;
     }
 
 
