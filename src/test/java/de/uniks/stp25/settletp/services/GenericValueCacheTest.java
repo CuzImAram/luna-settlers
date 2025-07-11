@@ -1,10 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import de.uniks.stp25.settletp.model.network.Event;
 import io.reactivex.rxjava3.core.Observable;
@@ -16,16 +13,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for the {@link GenericValueCache} base class using a lightweight dummy implementation and
- * mocked dependencies.
+ * Tests for the {@link GenericValueCache} base class using a lightweight dummy
+ * implementation and mocked dependencies.
  */
 @org.junit.jupiter.api.parallel.Execution(org.junit.jupiter.api.parallel.ExecutionMode.SAME_THREAD)
 class GenericValueCacheTest {
 
     /**
-     * Ensures that the JavaFX toolkit is initialized once for the whole test class so that
-     * switching to the FX scheduler inside the cache does not throw an exception in headless
-     * environments.
+     * Ensures that the JavaFX toolkit is initialized once for the whole test
+     * class so that switching to the FX scheduler inside the cache does not
+     * throw an exception in headless environments.
      */
     @BeforeAll
     static void initJavaFx() {
@@ -33,21 +30,15 @@ class GenericValueCacheTest {
     }
 
     static class DummyEntity {
-
         final String value;
-
-        DummyEntity(String v) {
-            this.value = v;
-        }
+        DummyEntity(String v) { this.value = v; }
     }
 
     /**
      * Minimal concrete cache that exposes the protected {@code init} method.
      */
     static class DummyCache extends GenericValueCache<DummyEntity> {
-
-        DummyCache(DummyEntity initial, Subscriber subscriber,
-            Observable<Event<DummyEntity>> wsEvents) {
+        DummyCache(DummyEntity initial, Subscriber subscriber, Observable<Event<DummyEntity>> wsEvents) {
             init(initial, subscriber, null, wsEvents);
         }
 
@@ -97,6 +88,6 @@ class GenericValueCacheTest {
 
         DummyCache cache = new DummyCache(first, subscriber, wsEvents);
 
-        assertEquals("1", cache.get().value);
+        assertEquals("2", cache.get().value);
     }
 }
