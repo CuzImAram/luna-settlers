@@ -1085,6 +1085,10 @@ public class ActiveGameCache {
         return currentTradeOffer;
     }
 
+    public void setCurrentTradeOffer(java.util.Map<Resources, Integer> currentTradeOffer) {
+        this.currentTradeOffer = currentTradeOffer;
+    }
+
     public ObservableMap<Resources, Integer> getTradeRatios() {
         return tradeRatios;
     }
