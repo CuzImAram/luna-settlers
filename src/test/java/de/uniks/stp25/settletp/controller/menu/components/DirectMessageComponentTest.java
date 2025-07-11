@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.controller.menu.components;
 
 import static de.uniks.stp25.settletp.controller.TestConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.testfx.util.WaitForAsyncUtils.*;
 

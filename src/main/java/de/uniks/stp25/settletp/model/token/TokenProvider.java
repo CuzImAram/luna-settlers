@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.model.token;
 
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.services.SoundService;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javax.inject.Inject;

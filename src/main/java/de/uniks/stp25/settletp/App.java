@@ -75,7 +75,6 @@ public class App extends FulibFxApp {
             this.component.inject(this);
         }
 
-
         // Load custom font
 //        Font.loadFont(Objects.requireNonNull(getClass().getResource(
 //                "/de/uniks/stp25/settletp/assets/fonts/Orbitron-VariableFont_wght.ttf"))
@@ -95,7 +94,7 @@ public class App extends FulibFxApp {
             // set the first scene
             super.start(primaryStage);
 
-            if(soundService != null) {
+            if (soundService != null) {
                 stage().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
                     if (isButton(event.getPickResult().getIntersectedNode())) {
                         soundService.playSoundEffect(SoundEnum.BUTTON_CLICK_SOUND);
@@ -194,11 +193,11 @@ public class App extends FulibFxApp {
 
     public static void moveStageToSecondMonitor(Stage stage, boolean maximize) {
         var screens = Screen.getScreens();
-        if (screens.size() < 2) {           // kein zweiter Monitor
+        if (screens.size() < 2) {
             return;
         }
 
-        Screen target = screens.get(1);     // Index 1 = zweiter Screen
+        Screen target = screens.get(1);
         Rectangle2D bounds = target.getVisualBounds();
 
         stage.setX(bounds.getMinX());

@@ -67,13 +67,13 @@ public class Dialog {
      * </pre>
      * will replace the first "{}" with the value of {@code username}.
      *
-     * @param dialogHeader     Header text for the dialog.
-     * @param messageTemplate  Template containing "{}" placeholders.
-     * @param args             Values that replace the placeholders in order.
+     * @param dialogHeader    Header text for the dialog.
+     * @param messageTemplate Template containing "{}" placeholders.
+     * @param args            Values that replace the placeholders in order.
      */
     public static void success(String dialogHeader, String messageTemplate, Object... args) {
         String msg = messageTemplate != null ? messageTemplate : "";
-        if (args != null && args.length > 0) {
+        if (args != null) {
             for (Object arg : args) {
                 // Replace first occurrence of '{}' (literal braces) with the argument's string
                 msg = msg.replaceFirst("\\{}",

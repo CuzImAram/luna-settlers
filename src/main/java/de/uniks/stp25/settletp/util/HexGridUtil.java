@@ -413,20 +413,6 @@ public class HexGridUtil {
      * cover every physical corner exactly once across the whole board.
      */
     public static java.util.List<VertexKey> enumerateAdjacentVertices(int q, int r) {
-        /*
-         * Liefert alle sechs physischen Vertexe (Ecken) der Kachel in ihrer kanonischen
-         * Repräsentation.  „Kanonisch“ bedeutet:
-         *   • Der Side-Wert ist immer 0 (12-Uhr-Ecke) oder 6 (6-Uhr-Ecke).
-         *   • Für Seiten 2,4,8,10 wird der Referenz-Hex so verschoben, dass der obige Punkt erfüllt
-         *     ist.  Dadurch existiert jede Ecke des gesamten Boards exakt einmal und die
-         *     Platzhalter-Liste kann ohne weitere Dubletten-Prüfung verwendet werden.
-         *
-         * Diese Vorgehensweise entspricht der Methode enumerateAdjacentRoads() (dort wird jede der
-         * sechs Kanten genau einmal geliefert) und behebt den bisherigen Rand-Bug: die 6-Uhr-Ecken
-         * der untersten drei Hexes – side 6 auf dem gleichen Hex – waren schlicht nicht Teil der
-         * Rückgabe­liste und erhielten deshalb keine Hitbox.
-         */
-
         java.util.Set<String> seen = new java.util.LinkedHashSet<>(6);
         java.util.List<VertexKey> result = new java.util.ArrayList<>(6);
 
@@ -453,14 +439,12 @@ public class HexGridUtil {
                 vk = new VertexKey(xx, yy, zz, 0);
             }
             case 2 -> {
-                // obere-rechte Ecke ⇒ Nachbar (q+1,r-1)  mit side 6
                 int xx = q + 1;
                 int zz = r - 1;
                 int yy = -xx - zz;
                 vk = new VertexKey(xx, yy, zz, 6);
             }
             case 4 -> {
-                // untere-rechte Ecke ⇒ Nachbar (q, r+1)  mit side 0
                 int xx = q;
                 int zz = r + 1;
                 int yy = -xx - zz;
@@ -473,14 +457,12 @@ public class HexGridUtil {
                 vk = new VertexKey(xx, yy, zz, 6);
             }
             case 8 -> {
-                // untere-linke Ecke ⇒ Nachbar (q-1, r+1)  mit side 0
                 int xx = q - 1;
                 int zz = r + 1;
                 int yy = -xx - zz;
                 vk = new VertexKey(xx, yy, zz, 0);
             }
             case 10 -> {
-                // obere-linke Ecke ⇒ Nachbar (q, r-1)  mit side 6
                 int xx = q;
                 int zz = r - 1;
                 int yy = -xx - zz;
@@ -533,10 +515,6 @@ public class HexGridUtil {
      * <pre>
      * (q,r) → [(q+1,r-1,s7), (q,r,s3), (q,r-1,s11), (q,r,s7), (q-1,r,s3), (q,r,s11)]
      * </pre>
-     * Jede physische Straße erscheint exakt einmal im gesamten Board: Die Kante wird immer dem
-     * jenigen der beiden angrenzenden Hexes zugeordnet, dessen Cube-Koordinaten in numerischer
-     * lexikografischer Ordnung (x → y → z) nicht größer sind.  Dadurch entfallen Dubletten und die
-     * fragwürdige „side-7-Verschiebung“.
      */
     public static List<RoadKey> enumerateAdjacentRoads(int q, int r) {
         // compute the cube‐coordinates for each axial pair
@@ -810,8 +788,8 @@ public class HexGridUtil {
     }
 
     /**
-     * Returns the rotation angle (degrees) for a given edge index so that a horizontal line (local
-     * X-Achse) aligns with the road direction.
+     * Returns the rotation angle (degrees) for a given edge index so that a horizontal line aligns
+     * with the road direction.
      */
     public static double roadOrientationDeg(int edgeIdx) {
         return switch (Math.floorMod(edgeIdx, 6)) {

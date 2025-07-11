@@ -1,25 +1,30 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
-import java.util.concurrent.atomic.*;
-import java.util.function.*;
-import javafx.application.*;
-import javafx.beans.value.*;
-import javafx.event.*;
-import javafx.geometry.*;
-import javafx.scene.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.shape.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.param.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import java.util.Collection;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.event.EventHandler;
+import javafx.geometry.Point2D;
+import javafx.scene.Parent;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.StrokeType;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.param.Param;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -105,8 +110,6 @@ public class BuildingComponent extends BoardElementComponent {
     private EventHandler<MouseEvent> interactHandler;
 
     /* --------------------------------------------------- reused Node instances ----------- */
-    // Durch Wiederverwendung dieser Nodes vermeiden wir ständiges Erzeugen/Verwerfen bei jedem
-    // Hover-Ereignis und reduzieren damit GC-Last sowie Layout-Kosten.
     private Circle hitboxCircle;
     private ImageView buildingImageView;
 
@@ -159,7 +162,6 @@ public class BuildingComponent extends BoardElementComponent {
         EventHandler<MouseEvent> handler) {
         this.interactHandler = handler;
         if (hitboxCircle != null) {
-            // Aktualisiere Handler sofort
             hitboxCircle.setOnMouseClicked(event -> {
                 if (interactHandler != null) {
                     interactHandler.handle(event);
@@ -258,7 +260,6 @@ public class BuildingComponent extends BoardElementComponent {
 
     @Override
     public void render() {
-        // Erzeuge Node-Instanzen bei Bedarf einmalig
         if (hitboxCircle == null) {
             hitboxCircle = new Circle();
             hitboxCircle.setCenterX(0);
@@ -283,7 +284,6 @@ public class BuildingComponent extends BoardElementComponent {
             getChildren().add(0, buildingImageView); // unter Hitbox
         }
 
-        // --- Hitbox-Darstellung einstellen
         hitboxCircle.setRadius(baseSize);
         if (showHitbox && !showBuilding) {
             hitboxCircle.setStroke(Color.WHITE);
@@ -294,7 +294,6 @@ public class BuildingComponent extends BoardElementComponent {
             hitboxCircle.setStroke(Color.TRANSPARENT);
         }
 
-        // --- Building-Image konfigurieren
         if (showBuilding && type != BuildingType.NONE) {
             Image baseImg = FigureTextures.forType(type);
             if (baseImg != null) {
@@ -479,8 +478,6 @@ public class BuildingComponent extends BoardElementComponent {
 
     private void attachListenersIfNeeded() {
         if (EXTERNAL_POSITIONING) {
-            // Bei externer Positionierung übernimmt der InGameController das Layout.
-            // Zusätzliche Listener würden nur unnötige Ressourcen verbrauchen.
             return;
         }
         if (listenersAttached) {

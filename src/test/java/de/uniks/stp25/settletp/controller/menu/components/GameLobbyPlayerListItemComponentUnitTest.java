@@ -47,42 +47,4 @@ class GameLobbyPlayerListItemComponentUnitTest {
             }
         }
     }
-
-    /*
-    @Test
-    void updateHostViews_nonHostAndHost() {
-        // Case: member is not host
-        comp.updateHostViews("owner1");
-        assertFalse(hostIcon.isVisible());
-        assertTrue(kickButton.isVisible());
-
-        // Case: member is host
-        comp.updateHostViews("user1");
-        assertTrue(hostIcon.isVisible());
-        assertFalse(kickButton.isVisible());
-    }
-
-    @Test
-    void updateReadyStyleAndLabel() {
-        // not ready
-        comp.updateReadyStyle(false);
-        comp.updateReadyButtonLabel(false);
-        assertTrue(playerName.getStyle().contains("red"));
-        assertEquals("Ready", readyButton.getText());
-
-        // ready
-        comp.updateReadyStyle(true);
-        comp.updateReadyButtonLabel(true);
-        assertTrue(playerName.getStyle().contains("green"));
-        assertEquals("Unready", readyButton.getText());
-    }
-
-    @Test
-    void updateAvatarAndName_setsNameAndAvatar() {
-        comp.updateAvatarAndName("Alice","");
-        assertEquals("Alice", playerName.getText());
-        assertNotNull(avatarImage.getImage());
-    }
-
-     */
 }
