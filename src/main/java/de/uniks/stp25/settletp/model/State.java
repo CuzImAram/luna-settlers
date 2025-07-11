@@ -11,7 +11,16 @@ public record State(
     String gameId,
 
     @JsonProperty("expectedMoves")
-    List<ExpectedMove> expectedMoves
+    List<ExpectedMove> expectedMoves,
+
+    @JsonProperty("robber")
+    Point3D robber,
+
+    @JsonProperty("winner")
+    String winner,
+
+    @JsonProperty("longestRoadHolder")
+    String longestRoadHolder
 ) {
 
 }

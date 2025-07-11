@@ -1,16 +1,16 @@
 package de.uniks.stp25.settletp.services.rest;
 
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.dto.UpdateFriendDto;
-import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.network.repositories.*;
 import io.reactivex.rxjava3.core.Observable;
-import java.util.List;
-import javax.inject.Inject;
+import java.util.*;
+import javax.inject.*;
 
 public class FriendsService {
 
     @Inject
-    FriendsRepository friendsRepository;
+    public FriendsRepository friendsRepository;
 
     @Inject
     public FriendsService() {

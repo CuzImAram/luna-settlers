@@ -1,29 +1,36 @@
 package de.uniks.stp25.settletp.model.cache;
 
+import static de.uniks.stp25.settletp.model.enums.Resources.UNKNOWN;
+import static de.uniks.stp25.settletp.model.enums.Resources.textureFor;
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
+import io.reactivex.rxjava3.core.Observable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
+import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -49,6 +56,8 @@ public class ActiveGameCache {
     @Inject
     UserService userService;
     @Inject
+    SoundService soundService;
+    @Inject
     Subscriber subscriber;
     @Inject
     TokenProvider tokenProvider;
@@ -60,6 +69,7 @@ public class ActiveGameCache {
     private final ObjectProperty<Map> map = new SimpleObjectProperty<>();
     private final ObjectProperty<State> state = new SimpleObjectProperty<>();
     private final ObjectProperty<Move> currentMove = new SimpleObjectProperty<>();
+    private final ObjectProperty<String> tradeOriginUserId = new SimpleObjectProperty<>(null);
     private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>(null);
 
     // Resource data fields
@@ -68,13 +78,44 @@ public class ActiveGameCache {
     private List<ResourceDetail> starbaseResourcesCache;
     private final java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
 
+    // rob information
+    private Point3D lastRob;
+
+    // calback for robber position updates
+    private Runnable robberDrawCallback;
+
+    public void setRobberDrawCallback(Runnable callback) {
+        this.robberDrawCallback = callback;
+    }
+
+    public Point3D getLastRob() {
+        return lastRob;
+    }
+
+    public void setLastRob(Point3D lastRob) {
+        logger.debug("AGC", "Robber moved to: {}", lastRob);
+        this.lastRob = lastRob;
+        if (robberDrawCallback != null) {
+            Platform.runLater(robberDrawCallback);
+        }
+    }
+
     // _______ ObservableLists _____
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();
+    private final ObservableList<Harbor> harbors = FXCollections.observableArrayList();
     private final ObservableList<ExpectedMove> expectedMove = FXCollections.observableArrayList();
     public final ObservableList<Move> moves = FXCollections.observableArrayList();
     private final ObservableMap<String, User> users = FXCollections.observableHashMap();
+    private final ObservableMap<Resources, Integer> tradeRatios = FXCollections.observableHashMap();
     private final ObservableList<java.util.Map<String, String>> gameStateLabelMap = FXCollections.observableArrayList();
+
+    // ----------------------------------------Statistics--------------------------------------
+    public static final java.util.Map<Resources, Integer> resourcesReceived = new HashMap<>();
+    public static final java.util.Map<Resources, Integer> resourcesSpent = new HashMap<>();
+    public static final java.util.Map<Integer, Integer> diceValuesRolled = new HashMap<>();
+    public static int robbersMoved;
+    public static int rounds;
 
     // -----------------------------------------------------------------------------------------
     // Board readiness flag – see field declaration below.
@@ -119,23 +160,63 @@ public class ActiveGameCache {
     // Expose tiles as observable list so UI can fxFor-bind to it
     private final ObservableList<de.uniks.stp25.settletp.model.Tile> tiles = FXCollections.observableArrayList();
 
+    // Trade Fields
+    private java.util.Map<Resources, Integer> currentTradeOffer;
+    private java.util.Map<Resources, Integer> tradePartnerOffer;
+
 
     @Inject
     public ActiveGameCache() {
     }
 
     /**
-     * Active Game Cache setGameId upon setting the gameId the entire cache gets reinited
+     * Active Game Cache setGameId upon setting the gameId the entire cache gets reignited
      *
      * @param gameId the Id as a string
      */
-    public void setGameIDandInit(String gameId) {
+    public void setGameIdAndInit(String gameId) {
         clean();
         this.gameId = gameId;
         init();
         setupCurrentPlayerUpdater();
         initializeResourceData();
+        initializeTradeRatios();
+        initStats();
     }
+
+    /**
+     * Sets the gameId without triggering cache initialization. Useful for tests or scenarios where
+     * initialization is not desired.
+     */
+    public void setGameId(String gameId) {
+        this.gameId = gameId;
+    }
+
+    private void initStats() {
+        rounds = 0;
+        robbersMoved = 0;
+        Arrays.stream(Resources.values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
+            resourcesSpent.put(r, 0);
+            resourcesReceived.put(r, 0);
+        });
+        for (int i = 2; i <= 12; i++) {
+            diceValuesRolled.put(i, 0);
+        }
+    }
+
+    private void updateResourceStatistics(Player oldP, Player newP) {
+        resourcesReceived.replaceAll((key, originalValue) -> originalValue + Math.max(
+            newP.resources().getOrDefault(key, 0) - oldP.resources().getOrDefault(key, 0), 0)
+        );
+
+        // drop does not affect spent resources stats
+        if (!moves.isEmpty() && moves.getLast().roll() != 7) {
+            resourcesSpent.replaceAll((key, originalValue) -> originalValue + Math.max(
+                oldP.resources().getOrDefault(key, 0) - newP.resources().getOrDefault(key, 0), 0)
+            );
+        }
+    }
+
 
     /**
      * Initializes the cache by subscribing to player, map, and state updates for the current game.
@@ -160,10 +241,10 @@ public class ActiveGameCache {
                     mapEvt -> {
                         logger.info("AGC", "Init map in active game cache: {}", mapEvt);
                         this.map.set(mapEvt);
-                        System.out.println(mapEvt.tiles());
 
                         // Update tiles observable list
                         this.tiles.setAll(mapEvt.tiles());
+                        this.harbors.setAll(mapEvt.harbors());
 
                         // Pre-compute board topology (vertices & roads) exactly once after the
                         // map has become available.  If the map gets updated later (should not
@@ -198,6 +279,14 @@ public class ActiveGameCache {
                     )
                 )
         );
+
+        // save robber position
+        state.addListener((obs, oldState, newState) -> {
+            if (newState != null && newState.robber() != null) {
+                this.setLastRob(newState.robber());
+            }
+        });
+
         setWebSocketConnection();
         populateUsersFromPlayers();
     }
@@ -206,25 +295,16 @@ public class ActiveGameCache {
      * Populates the users map with User objects for all players in the current game.
      */
     private void populateUsersFromPlayers() {
-        /*
-         * Erst versuchen wir, alle User in einem Rutsch über /users abzurufen und in die Map
-         * einzutragen.  Erfahrungsgemäß liefert dieser End-Point jedoch nicht immer sämtliche
-         * Spieler-Accounts (z. B. wenn ein User gerade erst angelegt wurde oder sich das Paging
-         * ändert).  Um die daraus resultierende Race-Condition im InGameController zu vermeiden
-         * ziehen wir nach der ersten Befüllung alle noch fehlenden User einzeln nach.
-         */
         this.subscriber.subscribe(
             this.userService.getUsers()
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     userEvent -> {
-                        // 1) Bulk-Import aller gelieferten User
                         userEvent.stream()
                             .filter(u -> players.stream()
                                 .anyMatch(p -> p.userId().equals(u._id())))
                             .forEach(u -> this.users.put(u._id(), u));
 
-                        // 2) Fehlende User gezielt nachladen
                         players.stream()
                             .map(Player::userId)
                             .filter(id -> !users.containsKey(id) || users.get(id) == null)
@@ -277,6 +357,9 @@ public class ActiveGameCache {
                 },
                 updateEvt -> {
                     Player p = updateEvt.data();
+                    if (p.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                        updateResourceStatistics(currentPlayer.get(), p);
+                    }
                     players.removeIf(existing -> existing.userId().equals(p.userId()));
                     players.add(p);
                     updateCurrentPlayer();
@@ -360,13 +443,21 @@ public class ActiveGameCache {
                             buildings.add(buildingEvent.data());
                         }
                         if (buildingEvent.event().endsWith("updated")) {
+                            // Safely remove the building with the same id (ids may be null
+                            // for freshly created client-side objects). Using
+                            // Objects.equals prevents a NullPointerException when either id
+                            // is null.
                             buildings.removeIf(
-                                building -> building._id().equals(buildingEvent.data()._id()));
+                                building -> java.util.Objects.equals(
+                                    building._id(),
+                                    buildingEvent.data()._id()));
                             buildings.add(buildingEvent.data());
                         }
                         if (buildingEvent.event().endsWith("deleted")) {
                             buildings.removeIf(
-                                building -> building._id().equals(buildingEvent.data()._id()));
+                                building -> java.util.Objects.equals(
+                                    building._id(),
+                                    buildingEvent.data()._id()));
                         }
                     }
                 )
@@ -437,16 +528,46 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    if (!(addEvt.data().action().equals("founding-roll")) || (moves.isEmpty()) ) {
+                    if (!(addEvt.data().action().equals("founding-roll") || addEvt.data().action()
+                        .equals("offer")) || (moves.isEmpty())) {
                         this.moves.add(addEvt.data());
                     }
+
+                    // add rolled value to stats
+                    if (addEvt.data().action().equals("roll")) {
+                        diceValuesRolled.compute(addEvt.data().roll(),
+                            (k, v) -> v == null ? 1 : v + 1);
+                    }
+
+                    if (addEvt.data().action().equals("build")
+                        && addEvt.data().resources() != null) {
+                        currentTradeOffer = addEvt.data().resources();
+                    } else if ((addEvt.data().action().equals("build")
+                        || addEvt.data().action().equals("founding-settlement-1")
+                        || addEvt.data().action().equals("founding-settlement-2")
+                        || addEvt.data().action().equals("founding-road-1")
+                        || addEvt.data().action().equals("founding-road-2"))
+                        && addEvt.data().building() != null) {
+                        soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND);
+                    } else if (!addEvt.data().action().equals("offer")) {
+                        currentTradeOffer = null;
+                        tradeOriginUserId.set(addEvt.data().userId());
+                    }
+
+                    if (addEvt.data().action().equals("offer")) {
+                        tradePartnerOffer = Resources.invert(addEvt.data().resources());
+                    }
+
                 },
                 updateEvt -> {
-                    moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
-                        moves.add(updateEvt.data());
+                    // Replace the move with the same id. Protect against null ids.
+                    moves.removeIf(existing -> java.util.Objects.equals(
+                        existing._id(), updateEvt.data()._id()));
+                    moves.add(updateEvt.data());
                 },
                 removeEvt -> moves.removeIf(
-                    existing -> existing._id().equals(removeEvt.data()._id())),
+                    existing -> java.util.Objects.equals(
+                        existing._id(), removeEvt.data()._id())),
                 error -> logger.error(
                     "AGC",
                     "Error fetching move update for game " + this.gameId,
@@ -463,21 +584,28 @@ public class ActiveGameCache {
     }
 
     /**
+     * Initializes the trade ratio map with 4:1 for each resource.
+     */
+    private void initializeTradeRatios() {
+        tradeRatios.clear();
+        tradeRatios.put(Resources.GRAIN, 4);
+        tradeRatios.put(Resources.WOOL, 4);
+        tradeRatios.put(Resources.LUMBER, 4);
+        tradeRatios.put(Resources.BRICK, 4);
+        tradeRatios.put(Resources.ORE, 4);
+    }
+
+
+    /**
      * Initializes resource data like images and required resources for structures. This should be
      * called after the cache is constructed and services are available if needed.
      */
     public void initializeResourceData() {
-        String basePath = "/de/uniks/stp25/settletp/assets/hud/";
-        Image foodImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-food.png")).toExternalForm());
-        Image bioFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-biofiber.png")).toExternalForm());
-        Image carbonFiberImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-carbonfiber.png")).toExternalForm());
-        Image alloysImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-alloys.png")).toExternalForm());
-        Image heliumImage = new Image(
-            Objects.requireNonNull(getClass().getResource(basePath + "resource-helium.png")).toExternalForm());
+        Image foodImage = textureFor(Resources.GRAIN);
+        Image bioFiberImage = textureFor(Resources.WOOL);
+        Image carbonFiberImage = textureFor(Resources.LUMBER);
+        Image alloysImage = textureFor(Resources.BRICK);
+        Image heliumImage = textureFor(Resources.ORE);
 
         // Populate the map
         imageToResourceTypeMapCache.clear(); // Clear in case of re-initialization
@@ -523,7 +651,7 @@ public class ActiveGameCache {
      *
      * @return ObservableList of ExpectedMove
      */
-    public ObservableList<ExpectedMove> getExpectedMove() {
+    public ObservableList<ExpectedMove> getExpectedMoves() {
         return expectedMove;
     }
 
@@ -534,6 +662,17 @@ public class ActiveGameCache {
      */
     public ObservableList<Player> getPlayers() {
         return players;
+    }
+
+    /**
+     * @param gameId   current gameId
+     * @param playerId playerId that should return the player-object
+     * @return Observable of the player
+     */
+    public Observable<Player> getPlayer(String gameId, String playerId) {
+        return this.pioneersService
+            .getPlayer(gameId, playerId)
+            .observeOn(FulibFxApp.FX_SCHEDULER);
     }
 
     /**
@@ -552,6 +691,20 @@ public class ActiveGameCache {
      */
     public ObservableList<Tile> getTiles() {
         return tiles;
+    }
+
+    public ObservableList<Harbor> getHarbors() {
+        return harbors;
+    }
+
+    /**
+     * returns the total amount of the players resources, disregarding the type
+     *
+     * @param player object of the current game
+     * @return primitive int value
+     */
+    public int getSizeRessources(Player player) {
+        return 0;
     }
 
     // ---------------------------------------------------------------------
@@ -587,6 +740,10 @@ public class ActiveGameCache {
      */
     public ObjectProperty<Move> getCurrentMove() {
         return currentMove;
+    }
+
+    public ObjectProperty<String> getTradeOriginUserId() {
+        return tradeOriginUserId;
     }
 
     /**
@@ -703,7 +860,11 @@ public class ActiveGameCache {
      * active subscriptions.
      */
     public void clean() {
+        logger.debug("AGS", "Cleaning up");
+
         gameId = null;
+        lastRob = null;
+        robberDrawCallback = null;
         // Reset property values but keep property instances intact
         map.set(null);
         currentMove.set(null);
@@ -918,5 +1079,21 @@ public class ActiveGameCache {
 
     public ObservableList<java.util.Map<String, String>> getGameStateLabelMap() {
         return gameStateLabelMap;
+    }
+
+    public java.util.Map<Resources, Integer> getCurrentTradeOffer() {
+        return currentTradeOffer;
+    }
+
+    public void setCurrentTradeOffer(java.util.Map<Resources, Integer> currentTradeOffer) {
+        this.currentTradeOffer = currentTradeOffer;
+    }
+
+    public ObservableMap<Resources, Integer> getTradeRatios() {
+        return tradeRatios;
+    }
+
+    public java.util.Map<Resources, Integer> getTradePartnerOffer() {
+        return tradePartnerOffer;
     }
 }

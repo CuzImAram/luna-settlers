@@ -1,36 +1,22 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.verify;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.ControllerTest;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import io.reactivex.rxjava3.subjects.Subject;
-import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
-import javafx.stage.Stage;
-import org.junit.jupiter.api.Test;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.subjects.*;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import javafx.stage.*;
+import org.junit.jupiter.api.*;
 
 public class DirectMessageComponentTest extends ControllerTest {
 
@@ -97,7 +83,8 @@ public class DirectMessageComponentTest extends ControllerTest {
     public void testUpdateAndDeleteFlow() {
         // Update existing message m1
         Message updated = new Message(
-            MESSAGE_1.createdAt(), MESSAGE_1.updatedAt(), MESSAGE_1._id(), MESSAGE_1.sender(), "UpdatedContent"
+            MESSAGE_1.createdAt(), MESSAGE_1.updatedAt(), MESSAGE_1._id(), MESSAGE_1.sender(),
+            "UpdatedContent"
         );
         Platform.runLater(() ->
             groupSubj.onNext(new de.uniks.stp25.settletp.model.network.Event<>(
@@ -118,6 +105,32 @@ public class DirectMessageComponentTest extends ControllerTest {
         );
         waitForFxEvents();
         assertEquals(1, msgBox.getChildren().size());
+    }
+
+    @Test
+    public void testDeleteButtonPopsUpAndIsClickable() {
+        MessageComponent firstMessage = (MessageComponent) dmComponent.messageContainer.getChildren()
+            .stream().filter(n -> n instanceof MessageComponent).findFirst().get();
+
+        rightClickOn(firstMessage.bubble);
+
+        clickOn(
+            ((VBox) MessageComponent.activeDeletePopup.getContent().getFirst()).getChildren()
+                .getFirst());
+    }
+
+    @Test
+    public void testEditShowsInTextField() {
+        MessageComponent firstMessage = (MessageComponent) dmComponent.messageContainer.getChildren()
+            .stream().filter(n -> n instanceof MessageComponent).findFirst().get();
+
+        rightClickOn(firstMessage.bubble);
+
+        clickOn(
+            ((VBox) MessageComponent.activeDeletePopup.getContent().getFirst()).getChildren()
+                .get(1));
+
+        assertFalse(dmComponent.messageField.getText().isEmpty());
     }
 
     @Test

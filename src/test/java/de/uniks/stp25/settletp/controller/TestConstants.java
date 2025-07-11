@@ -1,17 +1,9 @@
 package de.uniks.stp25.settletp.controller;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Group;
-import de.uniks.stp25.settletp.model.LoginResult;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import java.util.List;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import java.util.*;
 import java.util.Map;
 
 public class TestConstants {
@@ -54,7 +46,8 @@ public class TestConstants {
         "GAME_1",
         OWN_USER._id(),
         0,
-        false
+        false,
+        null
     );
 
     public static final Game GAME_1_started = new Game(
@@ -64,7 +57,8 @@ public class TestConstants {
         "GAME_1",
         OWN_USER._id(),
         0,
-        true
+        true,
+        null
     );
 
     public static final Game GAME_2 = new Game(
@@ -74,7 +68,8 @@ public class TestConstants {
         "GAME_2",
         OWN_USER._id(),
         0,
-        true
+        true,
+        null
     );
 
     public static final Game GAME_3 = new Game(
@@ -84,7 +79,8 @@ public class TestConstants {
         "GAME_1",
         OWN_USER._id(),
         0,
-        false
+        false,
+        null
     );
 
     public static final Member GAME_1_MEMBER_1 = new Member(
@@ -93,7 +89,8 @@ public class TestConstants {
         GAME_1._id(),
         OWN_USER._id(),
         false,
-        "#FF0000"
+        "#FF0000",
+        false
     );
 
     public static final Member GAME_1_MEMBER_2 = new Member(
@@ -102,15 +99,19 @@ public class TestConstants {
         GAME_1._id(),
         USER_2._id(),
         false,
-        "#FF0000"
+        "#FF0000",
+        false
     );
 
-    public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", 3, Map.of(
-        Resources.GRAIN, 1, Resources.BRICK, 2), Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10));
-    public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
-        Resources.GRAIN, 3, Resources.BRICK, 1), null);
-    public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", 5, Map.of(
-        Resources.GRAIN, 4, Resources.BRICK, 2), null);
+    public static final Player PLAYER = new Player(GAME_2._id(), "1", "00000", true, 3, Map.of(
+        Resources.GRAIN, 1, Resources.BRICK, 2),
+        Map.of(BuildingEnum.SETTLEMENT, 8, BuildingEnum.CITY, 1, BuildingEnum.ROAD, 10), 2, 0,
+        null, 0);
+    public static final Player PLAYER_2 = new Player(GAME_2._id(), "2", "00000", true, 5, Map.of(
+        Resources.GRAIN, 3, Resources.BRICK, 1), null, 1, 0, null, 0);
+    public static final Player PLAYER_UPDATED = new Player(GAME_2._id(), "2", "00000", true, 5,
+        Map.of(
+            Resources.GRAIN, 4, Resources.BRICK, 2), null, 4, 6, null, 0);
 
     public static final Friend PENDING = new Friend(
         "0", "0", "fid1",
@@ -137,5 +138,24 @@ public class TestConstants {
 
     public static final Building STREET = new Building(0, 0, 0, "2", 3, BuildingEnum.SETTLEMENT,
         GAME_2._id(), PLAYER.userId());
+    public static final Building STREET1 = new Building(0, 0, 0, "1", 11, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
+    public static final Building STREET2 = new Building(1, 0, -1, "2", 7, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
+    public static final Building STREET3 = new Building(0, 0, 0, "3", 3, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
+    public static final Building STREET4 = new Building(0, 0, 1, "4", 11, BuildingEnum.ROAD,
+        GAME_2._id(), PLAYER.userId());
 
+    public static final Map<Resources, Integer> RESOURCES = Map.of(
+        Resources.ORE, 0,
+        Resources.GRAIN, 0,
+        Resources.WOOL, 0,
+        Resources.BRICK, -4,
+        Resources.LUMBER, 1
+    );
+
+    public static final String BANK = "42";
+
+    public static final RobDto ROB = new RobDto(1, 2, 3, OWN_USER._id());
 }

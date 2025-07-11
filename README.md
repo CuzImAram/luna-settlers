@@ -83,6 +83,47 @@ functionality.
 * Provides a turn loop
 * Allows placement of buildings
 
+## **Release 3**
+
+### Trading System
+* Player can trade resources with each other
+* Players can trade with the bank
+* Trading is handled in its own window
+
+### Harbors
+* Harbors are now rendered on the map 
+* Players can build Outposts and Starbases near harbors
+* Harbors can be used to trade resources 2:1 with the bank
+
+### Thief
+* Rolling a 7 players with more than 7 resources must discard half of their resources
+* The player who rolled the 7 can move the thief to a tile of their choice
+* The player who moved the thief can steal a resource from a player with a building on the tile where the thief was placed
+
+### Longest Road 
+* The game now tracks the longest road
+* The player with the longest road receives a bonus of 2 victory points
+* The longest road is displayed in the player list
+
+### Victory Points
+* Players can now earn victory points by building settlements, cities, and roads
+* The game tracks the number of victory points each player has
+* The game ends when a player reaches a set amount of victory points
+
+### Settings
+* The host can now edit the game settings before starting the game
+* Settings include the number of needed victory points and the map size
+
+### Statistics
+* The game now tracks some statistics during the game
+* Statistics include ressource earned/spent, robber placement or dice rolls
+* Statistics are displayed in a window at the end of the game
+
+### Actionsound
+* The game now plays a sound when an action is performed
+* Sounds include placing a building, rolling the dice, or moving the thief
+* Sounds can be muted with the gloabal mute button in the HUD bar
+
 
 
 **Future Releases**

@@ -4,6 +4,7 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
@@ -16,6 +17,7 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.FriendsService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -116,6 +118,8 @@ public class MainLobbyController extends SimpleController {
     @Inject
     GroupsService groupsService;
     @Inject
+    public SoundService soundService;
+    @Inject
     WebSocketBus webSocketBus;
 
     public final ObservableList<User> users = FXCollections.observableArrayList();
@@ -155,9 +159,12 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void render() {
         app.stage().setResizable(true);
-        app.stage().setMaximized(true);
+        if (!Constants.DEV_MODE) {
+            app.stage().setMaximized(true);
+
+        }
         toggleSoundButton.setOnAction(this::handleSoundButton);
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setSelected(soundService.isMuted());
     }
 
     @OnRender
@@ -253,16 +260,18 @@ public class MainLobbyController extends SimpleController {
             this.gameService.getGames()
                 .observeOn(fx_Scheduler)
                 .subscribe(serverGames -> {
-                    // Remove games that no longer exist
-                    gamesList.removeIf(local -> serverGames.stream().noneMatch(srv -> srv._id().equals(local._id())));
+                        // Remove games that no longer exist
+                        gamesList.removeIf(local -> serverGames.stream()
+                            .noneMatch(srv -> srv._id().equals(local._id())));
 
-                    // Add or replace games from server response
-                    serverGames.forEach(srv -> {
-                        gamesList.removeIf(local -> local._id().equals(srv._id()));
-                        gamesList.add(srv);
-                    });
-                },
-                    error -> log.warn("Lobby", "Could not resync games list: {}", error.getMessage())
+                        // Add or replace games from server response
+                        serverGames.forEach(srv -> {
+                            gamesList.removeIf(local -> local._id().equals(srv._id()));
+                            gamesList.add(srv);
+                        });
+                    },
+                    error -> log.warn("Lobby", "Could not resync games list: {}",
+                        error.getMessage())
                 )
         );
     }
@@ -367,18 +376,23 @@ public class MainLobbyController extends SimpleController {
 
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
+        soundService.setMuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
 
     @FXML
     public void handleCreateGameButton() {
+        disableCreateGameButton(true);
         createGameComponent = createGameComponentProvider.get();
-        app.initAndRender(createGameComponent);
+        app.initAndRender(createGameComponent, Map.of("mainLobbyController", this));
         overlayPane.getChildren().add(createGameComponent);
         // Ensure the new component gets keyboard focus
         Platform.runLater(createGameComponent.gameNameField::requestFocus);
+    }
+
+    public void disableCreateGameButton(boolean disable) {
+        createGameButton.setDisable(disable);
     }
 
     @OnDestroy
@@ -439,19 +453,6 @@ public class MainLobbyController extends SimpleController {
                 error -> Dialog.error(error, "updating friends failed")
             )
         );
-    }
-
-    /**
-     * returns true if the provided user has a requested or accepted friend-request with the
-     * player.
-     */
-    public boolean isFriend(User user) {
-        for (Friend friend : friendList) {
-            if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
-                return true;
-            }
-        }
-        return false;
     }
 
 

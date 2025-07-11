@@ -1,27 +1,29 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.Constants.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
-import javafx.application.*;
-import javafx.beans.value.*;
-import javafx.event.*;
-import javafx.geometry.*;
-import javafx.scene.*;
-import javafx.scene.control.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.shape.*;
-import javafx.scene.transform.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.param.*;
-import org.jetbrains.annotations.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.event.EventHandler;
+import javafx.geometry.Point2D;
+import javafx.scene.Parent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Line;
+import javafx.scene.transform.Rotate;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.param.Param;
 
 /**
  * Road rendered as a line with adjustable length and orientation. A thick stroke visualizes road
@@ -75,13 +77,6 @@ public class RoadComponent extends BoardElementComponent {
      */
     private EventHandler<MouseEvent> interactHandler;
 
-    /* -------------------------------- DEV label support ------------------------------- */
-    private Label devLabel;
-    private String devText;
-
-    /* -------------------------------- DEV tooltip ------------------------------- */
-    private Tooltip devTooltip;
-
     /* ------------------------------------------------ geometry helpers ------------------- */
 
     @Inject
@@ -94,21 +89,8 @@ public class RoadComponent extends BoardElementComponent {
 
     private boolean listenersAttached = false;
 
-    /**
-     * Override text for the developer coordinate label attached to this road. If {@code null} the
-     * label will automatically be derived from the associated {@link #building} reference (if
-     * present).
-     */
-    public void setDevText(String text) {
-        this.devText = text;
-        if (DEV_MODE) {
-            render();
-        }
-    }
-
     @javax.inject.Inject
     public RoadComponent() {
-        log.info("Render", "Creating new RoadComponent at {}", building);
         // Add both lines, road first so hitbox on top
         getChildren().addAll(roadLine, hitboxLine);
         // keep local coordinates exact
@@ -223,7 +205,6 @@ public class RoadComponent extends BoardElementComponent {
      * as a hitbox (i.e., the road is not already placed).
      */
     public void enablePreview(Color color) {
-        logger.debug("Preview", "enablePreview color {}", color);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         attachPreviewHandlers();
@@ -232,7 +213,6 @@ public class RoadComponent extends BoardElementComponent {
     }
 
     public void disablePreview() {
-        logger.debug("Preview", "disablePreview on component {}", this);
         this.previewEnabled = false;
         detachPreviewHandlers();
         // ensure road line hidden if it was only preview
@@ -245,8 +225,6 @@ public class RoadComponent extends BoardElementComponent {
     private void attachPreviewHandlers() {
         // attach only once
         if (getOnMouseEntered() == null) {
-            //logger.debug("Preview", "Attaching hover handlers for preview (component-wide)");
-
             setOnMouseEntered(e -> {
                 if (previewEnabled && !showRoad) {
                     roadLine.setStroke(previewColor);
@@ -296,17 +274,11 @@ public class RoadComponent extends BoardElementComponent {
      */
     public void configureAsHitbox(double length, double strokeWidth, double orientationDeg,
         boolean showOutline) {
-        // In development mode always display the outline so invisible hitbox placeholders become
-        // discoverable on screen.
-        boolean outline = showOutline || DEV_MODE;
-
-        logger.debug("Config", "configureAsHitbox len {} stroke {} orient {} outline {}", length,
-            strokeWidth, orientationDeg, outline);
         setLength(length);
         setStrokeThickness(strokeWidth);
         setOrientationDeg(orientationDeg);
         setShowRoad(false);
-        setShowHitbox(outline);
+        setShowHitbox(showOutline);
         render();
     }
 
@@ -317,8 +289,6 @@ public class RoadComponent extends BoardElementComponent {
         double strokeWidth,
         double orientationDeg,
         Color playerColor) {
-        logger.debug("Config", "configureAsRoad len {} stroke {} orient {} color {}", length,
-            strokeWidth, orientationDeg, playerColor);
         setLength(length);
         setStrokeThickness(strokeWidth);
         setOrientationDeg(orientationDeg);
@@ -404,87 +374,18 @@ public class RoadComponent extends BoardElementComponent {
             event.consume();
         });
 
-        /* -------------------------- DEV coordinate label ------------------------------ */
-        if (DEV_MODE) {
-            String txt = getString();
-
-            // Always create/update the label in DEV mode so every road component is annotated,
-            // regardless of whether the road is visible or only a hitbox / placeholder.
-            if (devLabel == null) {
-                devLabel = new javafx.scene.control.Label();
-                devLabel.setMouseTransparent(true);
-                devLabel.setManaged(false);
-                devLabel.setStyle(
-                    "-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
-                getChildren().add(devLabel);
-            }
-
-            devLabel.setText(txt);
-            devLabel.applyCss();
-            double lw = devLabel.getWidth();
-            double lh = devLabel.getHeight();
-            devLabel.setTranslateX(-lw / 2);
-            devLabel.setTranslateY(-lh / 2);
-            devLabel.toFront();
-
-            /* -------------------------- DEV hover tooltip ------------------------------ */
-            String tooltipText;
-            if (building != null) {
-                tooltipText = String.format("(%d,%d,%d) side %d", building.x(), building.y(),
-                    building.z(), building.side());
-            } else {
-                Object ud = getUserData();
-                if (ud instanceof int[] d && d.length >= 4) {
-                    tooltipText = String.format("(%d,%d,%d) side %d", d[0], d[1], d[2], d[3]);
-                } else {
-                    tooltipText = "Koordinaten nicht verfügbar";
+        if (getOnMouseClicked() == null) {
+            setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
                 }
-            }
-
-            if (devTooltip == null) {
-                devTooltip = new Tooltip(tooltipText);
-                devTooltip.setShowDelay(javafx.util.Duration.millis(50));
-                Tooltip.install(this, devTooltip);
-            } else {
-                devTooltip.setText(tooltipText);
-            }
-
-        } else {
-            if (devLabel != null) {
-                getChildren().remove(devLabel);
-                devLabel = null;
-            }
-            if (devTooltip != null) {
-                Tooltip.uninstall(this, devTooltip);
-                devTooltip = null;
-            }
+                event.consume();
+            });
         }
 
         // ------------- auto relayout -----------------------------------------------
         updatePosition();
         attachListenersIfNeeded();
-    }
-
-    @NotNull
-    private String getString() {
-        String txt = devText;
-        if (txt == null) {
-            if (building != null) {
-                txt = String.format("R(%d,%d) s%d", building.x(), building.z(), building.side());
-            } else {
-                // Attempt to derive from userData (int[]{x,y,z,side}) set on hitboxes
-                Object ud = getUserData();
-                if (ud instanceof int[] data && data.length >= 4) {
-                    txt = String.format("R(%d,%d) s%d", data[0], data[2], data[3]);
-                } else {
-                    // As a final fallback display generic placeholder so that *every* road
-                    // component shows a label in DEV mode even if no coordinate information
-                    // is available yet (e.g. uninitialised preview components).
-                    txt = "R(?,?)";
-                }
-            }
-        }
-        return txt;
     }
 
     /* ------------------------------------------------ internal relayout logic ------------------ */
@@ -572,11 +473,8 @@ public class RoadComponent extends BoardElementComponent {
         Point2D tileCenter = HexGridUtil.axialToPixel(
             new HexGridUtil.Axial(building.x(), building.z()), hexSize);
 
-        double roadWidth = HexTileComponent.strokeWidth(
-            hexSize);
-
-        javafx.geometry.Point2D edgeCenter = de.uniks.stp25.settletp.util.HexGridUtil.roadCenter(
-            tileCenter, hexSize, edgeIdx, roadWidth);
+        Point2D edgeCenter = HexGridUtil.roadCenter(
+            tileCenter, hexSize, edgeIdx, BORDER_WIDTH_PX);
 
         // No additional offset is necessary – HexGridUtil.roadCenter already returns the exact
         // geometric midpoint of the edge for all six orientations.  Earlier versions shifted the

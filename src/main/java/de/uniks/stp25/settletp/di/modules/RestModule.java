@@ -48,7 +48,7 @@ public abstract class RestModule {
     @Provides
     public static Retrofit provideRetrofit(OkHttpClient client) {
         return new Retrofit.Builder()
-            .baseUrl("https://pioneers.uniks.de/api/v2/")
+            .baseUrl("https://pioneers.uniks.de/api/v3/")
             .client(client)
             .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
             .addConverterFactory(GsonConverterFactory.create())

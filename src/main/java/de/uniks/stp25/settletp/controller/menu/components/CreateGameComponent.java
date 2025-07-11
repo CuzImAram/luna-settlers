@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.util.Dialog;
@@ -20,12 +21,10 @@ import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 import retrofit2.HttpException;
 
-/**
- * JavaFX-Komponente für das Erstellen eines neuen Spiels.
- */
 @Component(view = "CreateGameComponent.fxml")
 public class CreateGameComponent extends VBox {
 
@@ -35,6 +34,9 @@ public class CreateGameComponent extends VBox {
     Scheduler fx;
     @Inject
     FulibFxApp app;
+
+    @Param("mainLobbyController")
+    public MainLobbyController mainLobbyController;
 
     @FXML
     private Button settingsButton;
@@ -62,12 +64,10 @@ public class CreateGameComponent extends VBox {
 
     @Inject
     public CreateGameComponent() {
-        // Standardkonstruktor
     }
 
     @OnRender
     public void initialize() {
-        // Sichtbares Passwort-Feld ausblenden
         passwordVisibleField.setVisible(false);
         passwordVisibleField.setManaged(false);
 
@@ -78,7 +78,6 @@ public class CreateGameComponent extends VBox {
             .addListener((observable, oldValue, newValue) -> updateCreateButton());
         passwordField.textProperty()
             .addListener((observable, oldValue, newValue) -> updateCreateButton());
-        // Container hat feste Größe (aus FXML) und wird in prepare() zentriert
     }
 
     /**
@@ -107,7 +106,7 @@ public class CreateGameComponent extends VBox {
 
     @FXML
     private void handleCancelButton() {
-        // close component, nothing to do
+        mainLobbyController.disableCreateGameButton(false);
         close();
     }
 
@@ -146,9 +145,6 @@ public class CreateGameComponent extends VBox {
         Dialog.error(e, "Validation failed");
     }
 
-    /**
-     * Schließt diese Komponente.
-     */
     public void close() {
         this.setVisible(false);
         this.setManaged(false);

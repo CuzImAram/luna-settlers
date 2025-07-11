@@ -1,53 +1,40 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.rest.AuthService;
-import de.uniks.stp25.settletp.services.rest.FriendsService;
-import de.uniks.stp25.settletp.services.rest.GameManagementService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.controller.auth.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
 import de.uniks.stp25.settletp.util.Dialog;
-import de.uniks.stp25.settletp.util.SoundUtil;
-import io.reactivex.rxjava3.core.Scheduler;
-import io.reactivex.rxjava3.disposables.Disposable;
+import io.reactivex.rxjava3.core.*;
+import io.reactivex.rxjava3.disposables.*;
 import java.util.Map;
-import javafx.animation.TranslateTransition;
-import javafx.application.Platform;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
-import javafx.fxml.FXML;
-import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.controlsfx.control.Notifications;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.constructs.forloop.FxFor;
-import org.fulib.fx.controller.Subscriber;
+import javafx.animation.*;
+import javafx.application.*;
+import javafx.beans.property.*;
+import javafx.collections.*;
+import javafx.event.*;
+import javafx.fxml.*;
+import javafx.geometry.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.util.*;
+import javax.inject.*;
+import org.controlsfx.control.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.constructs.forloop.*;
+import org.fulib.fx.controller.*;
 
 @Component(view = "BurgerMenuComponent.fxml")
 public class BurgerMenuComponent extends VBox {
@@ -99,12 +86,14 @@ public class BurgerMenuComponent extends VBox {
     public ActiveGameCache activeGameCache;
     @Inject
     public ActiveGameService activeGameService;
+    @Inject
+    public SoundService soundService;
 
 
     @Inject
     public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
-    @Inject
-    public Subscriber subscriber;
+
+    public static Subscriber subscriber = new Subscriber();
     @Inject
     public FriendsService friendsService;
     @Inject
@@ -438,6 +427,7 @@ public class BurgerMenuComponent extends VBox {
 
     @OnInit
     public void initWS() {
+        subscriber.dispose();
         // Listen for general user events (created / updated / deleted). Again, guard against a null
         // observable in test scenarios.
         var userEventsObservable = this.webSocketBus.userEvents(
@@ -496,11 +486,10 @@ public class BurgerMenuComponent extends VBox {
                 messageEventsObservable
                     .observeOn(fx_Scheduler)
                     .subscribe(messageEvent -> {
-                        if (!tokenProvider.isMuted() && !(messageEvent.data().sender()
+                        if (!soundService.isMuted() && !(messageEvent.data().sender()
                             .equals(tokenProvider.getCurrentUser()._id()))
                             && messageEvent.event().endsWith("created")) {
-                            SoundUtil.playMp3(
-                                "/de/uniks/stp25/settletp/assets/sounds/message_sound.mp3");
+                            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND);
                             User user = users.stream()
                                 .filter(u -> u._id().equals(messageEvent.data().sender()))
                                 .findFirst()
@@ -543,7 +532,8 @@ public class BurgerMenuComponent extends VBox {
 
                                         component.prepare(parentPane);
                                     });
-                                if (parentPane.getScene() != null && parentPane.getScene().getWindow() != null) {
+                                if (parentPane.getScene() != null
+                                    && parentPane.getScene().getWindow() != null) {
                                     notification.owner(parentPane.getScene().getWindow());
                                 }
                                 notification.show();

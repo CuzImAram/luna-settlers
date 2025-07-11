@@ -1,0 +1,1847 @@
+package de.uniks.stp25.settletp.util;
+
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.*;
+import static java.lang.Math.*;
+
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.*;
+import java.io.*;
+import java.util.*;
+import java.util.Map;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.collections.*;
+import javafx.geometry.*;
+import javafx.scene.canvas.*;
+import javafx.scene.effect.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.text.*;
+import javafx.scene.transform.*;
+import javafx.stage.*;
+import javax.inject.*;
+
+@Singleton
+public class BoardService {
+
+    public static final AppLogger log = AppLogger.of(BoardService.class);
+
+    @Inject
+    public BoardGeometryService geometryService;
+
+    @Inject
+    public ActiveGameCache activeGameCache;
+
+    @Inject
+    public GameOverCache gameOverCache;
+
+    @Inject
+    public ActiveGameService activeGameService;
+
+    @Inject
+    TokenProvider tokenProvider;
+
+    @Inject
+    public Provider<RoadComponent> roadProvider;
+    @Inject
+    public Provider<BuildingComponent> buildingProvider;
+
+    @Inject
+    public RobberService robberService;
+
+    @Inject
+    App app;
+
+    // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
+    public final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
+    public final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
+
+    private Pane boardPane;
+    private Game game;
+
+    private Canvas boardCanvas; // created lazily once boardPane is ready
+
+    /* -----------------------------------------------------------
+     *  Listeners that are attached to ActiveGameCache observables
+     *  and therefore must be removed in destroy() to avoid memory
+     *  leaks and duplicated callbacks when the user re-enters a
+     *  game after a leaveGame.
+     * --------------------------------------------------------- */
+
+    private ListChangeListener<Building> roadChangeListener;
+    private ListChangeListener<Building> vertexChangeListener;
+    private ListChangeListener<Tile> tileChangeListener;
+    private ChangeListener<Boolean> boardReadyListener;
+
+
+    @Inject
+    public BoardService() {
+
+    }
+
+    private boolean boardRenderingSetupDone = false;
+    private boolean shouldRerenderTiles = true;
+
+
+    private double scale = 1.0;
+    private double mouseX, mouseY;
+    private double translateX = 0, translateY = 0;
+
+    private List<Tile> tiles;
+
+    public void renderHarborCorners() {
+        activeGameCache.getHarbors()
+            .forEach(h -> h.getCorners().forEach(c -> this.activateCityPreview()));
+    }
+
+
+    public void initialize(Game game, Pane boardPane) {
+        this.game = game;
+        this.boardPane = boardPane;
+        // ----------------------------------------------------------------------
+        // Static board canvas (hex tiles + number chips)
+        // ----------------------------------------------------------------------
+        boardCanvas = new Canvas();
+        // Keep canvas at the back so dynamic nodes render on top
+        boardPane.getChildren().addFirst(boardCanvas);
+
+        // Bind canvas size so it always matches boardPane
+        boardCanvas.widthProperty().bind(boardPane.widthProperty());
+        boardCanvas.heightProperty().bind(boardPane.heightProperty());
+
+        if (activeGameCache != null) {
+            // No additional per-Building listeners required – global component maps handle
+            // appearance updates automatically via ActiveGameCache observers.
+
+            // Tiles
+
+            if (tileChangeListener == null) {
+                tileChangeListener = c -> {
+                    shouldRerenderTiles = true;
+                    updateTileComponents();
+                };
+                activeGameCache.getTiles().addListener(tileChangeListener);
+            }
+
+            // Initial components: tiles manual
+            updateTileComponents();
+
+            // ---------------------------------------------------------------
+            // Board topology readiness handling
+            // ---------------------------------------------------------------
+            // Instead of listening to the individual topology lists we now wait for the aggregated
+            // boardReady flag so both vertices *and* roads are guaranteed to be present before we
+            // create any hit-box components.
+
+            if (boardReadyListener == null) {
+                boardReadyListener = (obs, wasReady, isReady) -> {
+                    if (!wasReady && isReady) {
+                        createGlobalRoadComponents();
+                        createGlobalVertexComponents();
+
+                        // If the user has already requested a settlement placement while the board
+                        // was still loading we activate the preview now so the request is not lost.
+                        if (settlementPreviewPending) {
+                            settlementPreviewPending = false;
+                            activateSettlementPreview();
+                        }
+                    }
+                };
+                activeGameCache.boardReadyProperty().addListener(boardReadyListener);
+            }
+
+            // Trigger once immediately in case the topology has already finished initialising
+            if (activeGameCache.isBoardReady()) {
+                createGlobalRoadComponents();
+                createGlobalVertexComponents();
+                if (settlementPreviewPending) {
+                    settlementPreviewPending = false;
+                    activateSettlementPreview();
+                }
+            }
+        }
+        // Initialize transforms
+        Translate translateTransform = new Translate();
+        Scale scaleTransform = new Scale(scale, scale, 0, 0);
+
+        boardPane.getTransforms().addAll(translateTransform, scaleTransform);
+
+        // Get the screen dimensions
+        Rectangle2D screenBounds = Screen.getPrimary().getBounds();
+        double screenWidth = screenBounds.getWidth();
+        double screenHeight = screenBounds.getHeight();
+
+        // Calculate offsets (10% of screen size)
+        double horizontalOffset = 0; //screenWidth * 0.1; // 10% of screen width
+        double verticalOffset = -screenHeight * 0.1; // 10% of screen height
+
+        // Handle mouse drag for panning
+        boardPane.setOnMousePressed((MouseEvent e) -> {
+            mouseX = e.getSceneX();
+            mouseY = e.getSceneY();
+        });
+
+        boardPane.setOnMouseDragged((MouseEvent e) -> {
+            double deltaX = e.getSceneX() - mouseX;
+            double deltaY = e.getSceneY() - mouseY;
+
+            // Tentative translation values
+            double tentativeTranslateX = translateX + deltaX;
+            double tentativeTranslateY = translateY + deltaY;
+
+            // Get the scaled dimensions of the board
+            double boardWidth = boardPane.getBoundsInLocal().getWidth() * scale;
+            double boardHeight = boardPane.getBoundsInLocal().getHeight() * scale;
+
+            double baseMarginX = screenWidth / 2; // How far outside the visible area you can drag
+            double scaledMarginX = max(baseMarginX * pow(scale, 1 / 8f),
+                screenWidth / 1.5);
+
+            double baseMarginY = screenHeight / 2; // How far outside the visible area you can drag
+            double scaledMarginY = max(baseMarginY * pow(scale, 1 / 8f),
+                screenHeight / 1.5);
+
+            double minX = screenWidth - boardWidth * 0.9 - scaledMarginX;
+            double maxX = screenWidth - boardWidth + min(scaledMarginX * 0.7, boardWidth / 3);
+
+            double minY = screenHeight - boardHeight * 0.9 - scaledMarginY;
+            double maxY = screenHeight - boardHeight + min(scaledMarginY * 0.7, boardHeight / 3);
+
+            translateX = Math.max(minX, Math.min(maxX, tentativeTranslateX));
+            translateY = Math.max(minY, Math.min(maxY, tentativeTranslateY));
+
+            // Apply the constrained translations
+            translateTransform.setX(translateX);
+            translateTransform.setY(translateY);
+
+            // Update mouse position for the next drag event
+            mouseX = e.getSceneX();
+            mouseY = e.getSceneY();
+        });
+
+        // Handle scroll for zoom with centering
+        final double MIN_SCALE = 0.5; // Adjust as needed
+        final double MAX_SCALE = 2.0; // Adjust as needed
+
+        boardPane.setOnScroll((ScrollEvent e) -> {
+            if (e.isControlDown()) { // Only zoom when Ctrl is pressed
+                double delta = e.getDeltaY() > 0 ? 1.1 : 0.9;
+                double newScale = scale * delta;
+
+                // Ensure the scale is within the defined limits
+                if (newScale >= MIN_SCALE && newScale <= MAX_SCALE) {
+                    scale = newScale;
+
+                    // Simply apply the new scale without modifying translation
+                    scaleTransform.setX(scale);
+                    scaleTransform.setY(scale);
+
+                    translateTransform.setX(translateX);
+                    translateTransform.setY(translateY);
+                }
+                double boardWidth = boardPane.getBoundsInLocal().getWidth();
+                double boardHeight = boardPane.getBoundsInLocal().getHeight();
+
+                translateX = (screenWidth - boardWidth * scale) / 2 + horizontalOffset;
+                translateY = (screenHeight - boardHeight * scale) / 2 + verticalOffset;
+                translateTransform.setX(translateX);
+                translateTransform.setY(translateY);
+
+                e.consume();
+            }
+        });
+
+        app.stage().maximizedProperty().addListener((obs, wasMaximized, isNowMaximized) -> {
+            updateHexSizeBinding();
+            updateTileComponents();
+        });
+
+    }
+
+    public void setupBoardRendering() {
+        if (boardRenderingSetupDone) {
+            return; // prevent duplicate listener registration
+        }
+        boardRenderingSetupDone = true;
+
+        // ---------------------------------------------------------------------
+        // Ensure the surrounding layout does not re-calculate its sizing based on
+        // dynamically added board children (e.g. the first placed settlement).
+        //
+        // Without this, every new "visible" node increases the preferred size of
+        // the boardPane which is then taken into account by the parent VBox /
+        // HBox during their next layout pass.  As a consequence the boardPane
+        // becomes a few pixels wider, our width listener below fires and the
+        // centering logic re-positions the whole canvas – the infamous
+        // "board jumps after first settlement" effect.
+        //
+        // By explicitly fixing the preferred/min size to "0" (and keeping
+        // maxSize unbounded) the Pane tells the layout algorithm that it is
+        // happy to take whatever space it is given, independent of its
+        // unmanaged children.  Consequently, child bounds no longer influence
+        // the surrounding layout and the canvas stays perfectly still.
+        // ---------------------------------------------------------------------
+
+        // initial compute
+        updateHexSizeBinding();
+
+        if (game == null || !game.started()) {
+            return;
+        }
+        activeGameCache.setGameIdAndInit(game._id());
+        robberService.initRobber(boardPane);
+
+        activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                tiles = newVal.tiles();
+                shouldRerenderTiles = true;
+                renderBoard();
+            }
+        });
+
+        // Re-render board whenever a building gets added/updated/removed so visuals stay in
+        // sync with the authoritative game state.
+        activeGameCache.getBuildings()
+            .addListener((ListChangeListener<Building>) change -> {
+                Platform.runLater(this::renderBoard);
+            });
+
+        if (activeGameCache.getMap().get() != null) {
+            tiles = activeGameCache.getMap().get().tiles();
+            renderBoard();
+        }
+    }
+    /* -------------------------------------------------------------------------
+     *  Global component creation (no more FxFor)
+     * ---------------------------------------------------------------------- */
+
+    /**
+     * Instantiates a {@link RoadComponent} for <em>every</em> physical road that exists on the
+     * current map. Components are created exactly once and kept for the full duration of the game
+     * session. Their visual state (road visible / hitbox only) is updated via listeners on the
+     * ActiveGameCache building list.
+     */
+    public void createGlobalRoadComponents() {
+        if (roadComponentsByKey.isEmpty()) {
+            double hexSize = geometryService.hexSizeProperty().get();
+            if (hexSize <= 0) {
+                hexSize = 30;
+            }
+            double roadLen = hexSize;
+
+            for (HexGridUtil.RoadKey rk : activeGameCache.getRoadPositions()) {
+                // ---------------------------------------------------------------------
+                // DEBUG: limit road/hitbox generation to the central tile only
+                // ---------------------------------------------------------------------
+
+                String canonKey = canonicalRoadKey(rk);
+                if (roadComponentsByKey.containsKey(canonKey)) {
+                    continue;
+                }
+
+                RoadComponent rc = roadProvider.get();
+
+                // Store cube coordinates + side so updateAllPositions can reposition via userData
+                rc.setUserData(new int[]{rk.x(), rk.y(), rk.z(), rk.side()});
+
+                int edgeIdx = HexGridUtil.deduceEdgeIndex(
+                    rk.side(), rk.x(), rk.y(), rk.z());
+                double orientation = HexGridUtil.roadOrientationDeg(
+                    edgeIdx);
+
+                rc.setLength(roadLen);
+                rc.setStrokeThickness(BORDER_WIDTH_PX);
+                rc.setOrientationDeg(orientation);
+                rc.showEmptyHitbox();
+
+                roadComponentsByKey.put(canonKey, rc);
+                rc.disableInteraction(); // start inert until preview activation
+                boardPane.getChildren().add(rc);
+            }
+
+            // Positioning pass so newly added components are not stuck at (0,0)
+            updateAllPositions();
+
+            // Listen for building events to switch hitboxes to visible roads and vice versa
+            if (roadChangeListener == null) {
+                roadChangeListener = change -> updateRoadVisuals();
+                activeGameCache.getBuildings().addListener(roadChangeListener);
+            }
+
+            // Initial visual update based on current game state
+            updateRoadVisuals();
+        }
+    }
+
+    /**
+     * Updates each road component so it either shows the actual road (if built) or remains a plain
+     * hitbox (if free).
+     */
+    private void updateRoadVisuals() {
+        // Build map canonicalKey -> Building (if road present)
+        java.util.Map<String, Building> placed = new java.util.HashMap<>();
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.ROAD) {
+                continue;
+            }
+            String key = ActiveGameCache.canonicalRoadKey(b);
+            placed.put(key, b);
+        }
+
+        // Colour lookup for owners
+        java.util.Map<String, javafx.scene.paint.Color> ownerColors = new java.util.HashMap<>();
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p == null || p.userId() == null) {
+                continue;
+            }
+            try {
+                ownerColors.put(p.userId(), javafx.scene.paint.Color.web(
+                    (p.color() == null || p.color().isBlank()) ? "#a0522d" : p.color()));
+            } catch (IllegalArgumentException ex) {
+                ownerColors.put(p.userId(), javafx.scene.paint.Color.SIENNA);
+            }
+        }
+
+        for (java.util.Map.Entry<String, RoadComponent> entry : roadComponentsByKey.entrySet()) {
+            String key = entry.getKey();
+            RoadComponent rc = entry.getValue();
+
+            Building b = placed.get(key);
+            if (b != null) {
+                Color col = ownerColors.getOrDefault(b.owner(),
+                    Color.SIENNA);
+                rc.showBuilt(col);
+                rc.disableInteraction();
+            } else if (rc.isBuilt()) {
+                rc.showEmptyHitbox();
+                rc.disableInteraction();
+            }
+        }
+    }
+
+    /**
+     * Creates {@link BuildingComponent} placeholders for every vertex of the board.
+     */
+    private void createGlobalVertexComponents() {
+        if (!vertexComponentsByKey.isEmpty()) {
+            return; // already initialised
+        }
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        if (hexSize <= 0) {
+            hexSize = 30;
+        }
+        double baseSize = hexSize * 0.28;
+
+        for (HexGridUtil.VertexKey vk : activeGameCache.getVertexPositions()) {
+            String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
+            if (vertexComponentsByKey.containsKey(key)) {
+                continue;
+            }
+
+            // Components
+            BuildingComponent bc = buildingProvider.get();
+            // Store userData first so dev label can access coordinates during render()
+            bc.setUserData(new int[]{vk.x(), vk.y(), vk.z(), vk.side()});
+            bc.setBaseSize(baseSize);
+            bc.showEmptyHitbox();
+            bc.disableInteraction();
+
+            vertexComponentsByKey.put(key, bc);
+            boardPane.getChildren().add(bc);
+        }
+
+        updateAllPositions();
+
+        if (vertexChangeListener == null) {
+            vertexChangeListener = change -> updateVertexVisuals();
+            activeGameCache.getBuildings().addListener(vertexChangeListener);
+        }
+
+        updateVertexVisuals();
+
+        // ----------------------------------------------------------------------
+        // Activate postponed settlement preview (if any)
+        // ----------------------------------------------------------------------
+        if (settlementPreviewPending) {
+            settlementPreviewPending = false;
+            activateSettlementPreview();
+            // All preview state now lives directly on the global vertex components – nothing else
+            // to clean up here.
+        }
+    }
+
+    /**
+     * Updates the appearance of every vertex placeholder depending on whether a settlement/city is
+     * present at that position.
+     */
+    private void updateVertexVisuals() {
+        // ---------------------------------------------------------------------
+        // Reset all active vertex previews before we (re-)apply the current
+        // visualisation rules.  This prevents situations where a preview that
+        // was shown earlier (e.g. while hovering a vertex) lingers on screen
+        // when the mouse cursor left the component without JavaFX firing the
+        // expected MOUSE_EXITED event – a race condition that can occur when
+        // another player places a building and the corresponding vertex
+        // component is re-rendered simultaneously.  By clearing any
+        // previously active preview first we guarantee that the subsequent
+        // logic shows a preview only for the vertex that is actually hovered
+        // at this moment so no “ghost” settlement remains visible.
+        // ---------------------------------------------------------------------
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc != null && bc.isInPreview()) {
+                bc.disablePreview();
+                // Ensure the placeholder returns to its empty hitbox state so
+                // follow-up rules can decide freshly whether a preview should
+                // be displayed again (for example if the cursor is still on
+                // this vertex).
+                bc.showEmptyHitbox();
+            }
+        }
+
+        // Build lookup map: canonical vertex key  ->  Building present at that vertex
+        // The REST API can specify the same physical vertex via six different side values
+        // (0,2,4,6,8,10) depending on which of the three adjacent tiles is used as reference.
+        // Our pre-computed {@code vertexPositions} list, however, uses a canonical representation
+        // that relies exclusively on the side values 0 and 6 so every physical vertex appears
+        // exactly once.  To correlate placed buildings with their placeholder components, we need
+        // to convert the API coordinate into this canonical form before performing the lookup.
+
+        java.util.Map<String, Building> placed = new java.util.HashMap<>();
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() == BuildingEnum.ROAD) {
+                continue; // roads handled separately
+            }
+
+            String key = HexGridUtil.canonicalVertexKey(b);
+            placed.put(key, b);
+        }
+
+        // Owner colour lookup
+        java.util.Map<String, Color> ownerColors = new java.util.HashMap<>();
+        for (Player p : activeGameCache.getPlayers()) {
+            if (p == null || p.userId() == null) {
+                continue;
+            }
+            try {
+                ownerColors.put(p.userId(), Color.web(
+                    (p.color() == null || p.color().isBlank()) ? "#ff0000" : p.color()));
+            } catch (IllegalArgumentException ex) {
+                ownerColors.put(p.userId(), Color.RED);
+            }
+        }
+
+        for (java.util.Map.Entry<String, BuildingComponent> entry : vertexComponentsByKey.entrySet()) {
+            String key = entry.getKey();
+            BuildingComponent bc = entry.getValue();
+            if (bc == null) {
+                log.warn("Render", "Null BuildingComponent for key {} – skipped", key);
+                continue;
+            }
+            Building b = placed.get(key);
+            if (b == null) {
+                // Decide dynamically, depending on current preview mode and rule validation.
+                // Reset potential stale reference so upgrade preview logic relies on fresh data.
+                bc.building = null;
+
+                boolean foundingMode = currentFoundingAction != null &&
+                    currentFoundingAction.startsWith("founding");
+
+                boolean validForPreview = false;
+                if (settlementPreviewActive) {
+                    // Re-check the placement rules so vertices that became illegal
+                    Object ud = bc.getUserData();
+                    if (ud instanceof int[] data && data.length >= 4) {
+                        try {
+                            validForPreview = activeGameService.validateSettlementPlacement(
+                                data[0], data[1], data[2], data[3], foundingMode);
+                        } catch (Exception ex) {
+                            log.warn("Preview", "Validation threw during updateVertexVisuals: {}",
+                                ex.getMessage());
+                        }
+                    }
+                }
+
+                if (settlementPreviewActive && validForPreview) {
+                    // Ensure preview + interaction active
+                    bc.showPreview(settlementPreviewColor, BuildingType.SETTLEMENT);
+                    bc.enableInteraction(evt -> {
+                        int[] clickData = (int[]) bc.getUserData();
+                        if (clickData == null || clickData.length < 4) {
+                            return;
+                        }
+                        boolean stillValid = activeGameService.validateSettlementPlacement(
+                            clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
+                        if (!stillValid) {
+                            evt.consume();
+                            return;
+                        }
+
+                        String action = (currentFoundingAction != null) ? currentFoundingAction :
+                            "founding-settlement-1";
+                        log.info("Place",
+                            "Request settlement ({},{},{}) side {} action {} (reapplied)",
+                            clickData[0], clickData[1], clickData[2], clickData[3], action);
+                        activeGameService.createBuilding(action,
+                            new CreateBuildingDto(clickData[0], clickData[1], clickData[2],
+                                clickData[3],
+                                BuildingEnum.SETTLEMENT));
+
+                        foundingOriginVertex = Arrays.copyOf(clickData, 4);
+                        bc.disableInteraction();
+                        bc.showEmptyHitbox();
+                        deactivateSettlementPreview();
+                        evt.consume();
+                    });
+                } else {
+                    // Not valid – strip any lingering preview + interaction so hover is inactive.
+                    if (bc.isInPreview()) {
+                        bc.disablePreview();
+                    }
+                    bc.showEmptyHitbox();
+                    bc.disableInteraction();
+                }
+            } else {
+                // Store model reference so other features (e.g. city-upgrade preview) can
+                // reliably determine which settlement is located at this placeholder.
+                bc.building = b;
+
+                de.uniks.stp25.settletp.model.enums.BuildingType bt =
+                    (b.type() == BuildingEnum.CITY) ? BuildingType.CITY : BuildingType.SETTLEMENT;
+                javafx.scene.paint.Color col = ownerColors.getOrDefault(b.owner(),
+                    javafx.scene.paint.Color.GREY);
+                bc.showBuilt(bt, col);
+                bc.disableInteraction();
+            }
+        }
+    }
+
+    /**
+     * Helper that returns the canonical key for a road position so both ActiveGameCache and
+     * InGameController use identical key strings.
+     */
+    public static String canonicalRoadKey(HexGridUtil.RoadKey rk) {
+        return ActiveGameCache.canonicalRoadKey(
+            new Building(
+                rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
+    }
+
+
+    /* ----------------------------- Tiles -------------------------------------- */
+    private void updateTileComponents() {
+        // With canvas-based tiles the only task here is to recalculate the layout of existing
+        // components so they stay in sync with the board size.
+        updateAllPositions();
+    }
+
+    private void updateAllPositions() {
+        if (boardPane.getWidth() <= 0 || boardPane.getHeight() <= 0) {
+            return;
+        }
+
+        double hexSize = computeOptimalHexSize();
+        geometryService.hexSizeProperty().set(hexSize);
+
+        // calculate offset to center board
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (Tile t : activeGameCache.getTiles()) {
+            Point2D pix = geometryService.geometryProperty().get().centre(
+                new HexGridUtil.Axial(t.x(), t.z()));
+            if (pix == null) {
+                pix = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            }
+            if (pix.getX() < minX) {
+                minX = pix.getX();
+            }
+            if (pix.getY() < minY) {
+                minY = pix.getY();
+            }
+            if (pix.getX() > maxX) {
+                maxX = pix.getX();
+            }
+            if (pix.getY() > maxY) {
+                maxY = pix.getY();
+            }
+        }
+        double hexWidth = Math.sqrt(3) * hexSize;
+        double boardPixelWidth = (maxX - minX) + hexWidth;
+        double boardPixelHeight = (maxY - minY) + hexSize * 2;
+        double offsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double offsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+
+        // ------------------------------------------------------------------
+        // Canvas based tile rendering
+        // ------------------------------------------------------------------
+        drawTilesOnCanvas(hexSize);
+
+        // position roads
+        double roadWidth = BORDER_WIDTH_PX;
+        roadComponentsByKey.values().forEach(rc -> {
+            int[] data = (int[]) rc.getUserData();
+            if (data == null || data.length < 4) {
+                return;
+            }
+            int x = data[0], y = data[1], z = data[2], side = data[3];
+
+            RoadLayout lay = computeRoadLayout(x, y, z, side, hexSize, roadWidth);
+
+            rc.setLength(hexSize);
+            rc.setStrokeThickness(roadWidth);
+            rc.setOrientationDeg(lay.orientationDeg());
+            rc.setLayoutX(lay.centerX() + offsetX);
+            rc.setLayoutY(lay.centerY() + offsetY);
+
+            // Force a re-render so geometry changes (length, thickness, orientation) take effect
+            // immediately. Without this explicit call the RoadComponent would keep its previous
+            // cached visuals until another user interaction (e.g. preview activation) triggers a
+            // render, leading to visibly outdated road lengths while the board is being resized.
+            rc.render();
+        });
+
+        // position vertices
+        double buildingBase = hexSize * 0.28;
+        vertexComponentsByKey.values().forEach(bc -> {
+            int[] ud = (int[]) bc.getUserData();
+            if (ud == null || ud.length < 4) {
+                return;
+            }
+            int x = ud[0], y = ud[1], z = ud[2], side = ud[3];
+
+            HexGridUtil.Axial axial =
+                new HexGridUtil.Axial(x, z);
+            Point2D tileCenter = HexGridUtil.axialToPixel(
+                axial, hexSize);
+            int cornerIdx = HexGridUtil.apiSideToCornerIndex(side);
+            Point2D corner = HexGridUtil.getHexCorners(
+                tileCenter, hexSize)[cornerIdx % 6];
+            bc.setBaseSize(buildingBase);
+            bc.setLayoutX(corner.getX() + offsetX);
+            bc.setLayoutY(corner.getY() + offsetY);
+
+            // Ensure the updated base size is reflected immediately in the visual representation
+            // of the building / vertex hitbox.
+            bc.render();
+        });
+
+        // Empty vertex placeholders were already repositioned as part of vertexComponentsByKey loop
+
+        // Ensure built settlements/cities render above roads – bring vertex components forward
+        vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
+
+        // update robber scale
+        robberService.updateLayout(hexSize, offsetX, offsetY);
+    }
+
+
+    public double computeOptimalHexSize() {
+        if (activeGameCache.getTiles().isEmpty()) {
+            return geometryService.hexSizeProperty().get();
+        }
+
+        // compute min/max f and g for size=1
+        double minF = Double.MAX_VALUE, maxF = -Double.MAX_VALUE;
+        double minG = Double.MAX_VALUE, maxG = -Double.MAX_VALUE;
+        for (Tile t : activeGameCache.getTiles()) {
+            double f = HexGridUtil.SQRT3 * t.x() +
+                (HexGridUtil.SQRT3 / 2) * t.z();
+            double g = 1.5 * t.z();
+            if (f < minF) {
+                minF = f;
+            }
+            if (f > maxF) {
+                maxF = f;
+            }
+            if (g < minG) {
+                minG = g;
+            }
+            if (g > maxG) {
+                maxG = g;
+            }
+        }
+        double sqrt3 = Math.sqrt(3.0);
+        double widthFactor = (maxF - minF) + sqrt3;
+        double heightFactor = (maxG - minG) + 2.0;
+
+        double availableW = boardPane.getWidth();
+        double availableH = boardPane.getHeight();
+        double scale = Math.min(availableW / widthFactor, availableH / heightFactor);
+        // apply global factor
+        scale *= BoardGeometryService.SIZE_FACTOR;
+        return scale;
+    }
+
+    /* ---------------------------------------------------------------------
+     *  Canvas-based tile drawing
+     * ------------------------------------------------------------------ */
+
+    // Lazy loaded tile textures
+    private static final java.util.Map<TileType, Image> TILE_TEXTURES =
+        new java.util.EnumMap<>(TileType.class);
+
+    private static Image textureFor(TileType type) {
+        return TILE_TEXTURES.computeIfAbsent(type, t -> {
+            String path = "/de/uniks/stp25/settletp/assets/map/tiles/" + t.getAssetFileName();
+            InputStream in = InGameController.class.getResourceAsStream(path);
+            if (in == null) {
+                return null;
+            }
+            return new Image(in);
+        });
+    }
+
+    public void drawTilesOnCanvas(double hexSize) {
+        if (boardCanvas == null || tiles.isEmpty()) {
+            return;
+        }
+        GraphicsContext gc = boardCanvas.getGraphicsContext2D();
+        gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
+        activeGameCache.getTiles().forEach(t -> {
+            drawTile(t, gc, hexSize);
+            drawNumber(t, gc, hexSize);
+        });
+        Image harborEdgeTexture = new Image(
+            Objects.requireNonNull(BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
+            Point2D center = c.getRenderPosition(hexSize,
+                new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+            double imgW = harborEdgeTexture.getWidth();
+            double imgH = harborEdgeTexture.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize / 4;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(harborEdgeTexture, drawX, drawY, drawW, drawH);
+            }
+        }));
+        activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
+        this.robberService.drawRobber();
+    }
+
+    public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
+        Point2D center = harbor.getRenderPosition(hexSize,
+            new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+        center = new Point2D(center.getX(), center.getY() - hexSize / 4);
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(0);
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = getHarborTexture(harbor.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 1.5;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
+        shouldRerenderTiles = false;
+    }
+
+
+    private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
+        Point2D hexCoords = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(tile.x(), tile.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(BORDER_WIDTH_PX);
+        gc.setStroke(Color.web("#354351"));
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = textureFor(tile.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 2;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
+        // stroke border
+        gc.strokePolygon(xs, ys, 6);
+    }
+
+    private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
+        Point2D hexCoords = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
+        if (t.numberToken() > 0 && t.numberToken() != 7) {
+            // Draw the number token value with white fill and a thin black outline so the
+            // text remains legible on every texture.  Stroke width scales with the font size.
+
+            // Font size scales with the size of the hexagon as before, however we switch from
+            // the regular BOLD weight to EXTRA_BOLD to gain a little more thickness of the
+            // glyphs themselves.  Together with the now slightly thicker stroke (below) this
+            // improves readability, especially for the small "2" and "12" tokens that are
+            // rendered with the smallest font size.
+
+            double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
+            gc.setFont(
+                javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setTextBaseline(VPos.CENTER);
+
+            /* -------------------------- Outline --------------- */
+            String numStr = String.valueOf(t.numberToken());
+
+            double outlinePx = max(scale * 0.06,
+                0.8); //
+
+            gc.setFill(Color.BLACK);
+            gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
+
+            for (int deg = 0; deg < 360; deg += 15) { // 24 Samples
+                double rad = Math.toRadians(deg);
+                double dx = Math.cos(rad) * outlinePx;
+                double dy = Math.sin(rad) * outlinePx;
+                gc.fillText(numStr, center.getX() + dx, center.getY() + dy);
+            }
+
+            /* -------------------------- Drop-Shadow ------------------------------- */
+            DropShadow ds = new DropShadow();
+
+            double dsRadius = scale * 0.22;
+            if (dsRadius < 1.5) {
+                dsRadius = 1.5;
+            }
+            ds.setRadius(dsRadius);
+            ds.setOffsetX(scale * 0.12);
+            ds.setOffsetY(scale * 0.12);
+            ds.setColor(Color.color(0, 0, 0, 1.0));
+            ds.setBlurType(BlurType.GAUSSIAN);
+            gc.setEffect(ds);
+
+            /* -------------------------- white text --------------------------- */
+            gc.setFill(Color.WHITE);
+            gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
+            gc.fillText(numStr, center.getX(), center.getY());
+
+            gc.setEffect(null);
+            gc.setLineWidth(1.0);
+        }
+    }
+
+    private static double calcNumber(int number) {
+        double p = Math.min(number - 1, 13 - number) / 36.0;
+        double pMin = 1.0 / 36.0;
+        double pMax = 5.0 / 36.0;
+        return 0.5 + (p - pMin) / (pMax - pMin) * 0.5;
+    }
+
+    public void updateHexSizeBinding() {
+        if (geometryService == null) {
+            return;
+        }
+        int radius = 2;
+        int cols = radius * 2 + 1;
+
+        double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
+        double maxHexSizeByHeight = boardPane.getHeight() / (2 + 1.5 * (cols - 1));
+
+        double hexSize = Math.min(maxHexSizeByWidth, maxHexSizeByHeight)
+            * BoardGeometryService.SIZE_FACTOR;
+        if (hexSize < 10) {
+            hexSize = 10;
+        }
+        geometryService.hexSizeProperty().set(hexSize);
+    }
+
+    private void renderBoard() {
+        if (tiles == null || boardPane == null || boardPane.getWidth() <= 0
+            || boardPane.getHeight() <= 0) {
+            return;
+        }
+        updateTileComponents();
+
+        // Re-attach preview listeners for an active road preview without re-activating it.
+        if (roadPreviewActive) {
+            reapplyRoadPreview();
+        }
+
+        // If a settlement preview is active we refresh the visuals so vertices that became free
+        // or occupied in the meantime are updated accordingly. The preview colour itself is
+        // reapplied in updateVertexVisuals().
+        if (settlementPreviewActive && !roadPreviewActive) {
+            updateVertexVisuals();
+        }
+    }
+
+    /* -------------------------- preview support --------------------------- */
+
+    private boolean roadPreviewActive = false;
+    private boolean settlementPreviewActive = false;
+    /**
+     * Set when the user triggers the settlement founding action <em>before</em> the map topology
+     * (and thus the global vertex hitboxes) is ready.  The preview activation is postponed and
+     * executed automatically once createGlobalVertexComponents() has finished creating the
+     * placeholders.
+     */
+    private boolean settlementPreviewPending = false;
+
+    private boolean cityPreviewActive = false;
+
+    /* ------------------------------------------------ geometry helper ----------------------------- */
+
+    /**
+     * Immutable container with all layout parameters required to render a road or its hitbox.
+     */
+    private record RoadLayout(double centerX,
+                              double centerY,
+                              double orientationDeg,
+                              double length,
+                              double strokeWidth) {
+
+    }
+
+    /**
+     * Calculates all geometric parameters (centre position and orientation) necessary to render a
+     * road or its interactive hit-box on the board.
+     * <p>
+     * The calculation is intentionally kept straight-forward and relies exclusively on
+     * HexGridUtil’s canonical helpers: • {@link HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
+     * determine the unique edge of <em>this</em> tile that the REST-API side value refers to (no
+     * manual coordinate manipulation required). •
+     * {@link HexGridUtil#roadCenter(javafx.geometry.Point2D, double, int, double)} and
+     * {@link HexGridUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
+     * of that edge.
+     * <p>
+     * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
+     * earlier edge-sharing heuristic.  Since the canonical {@code deduceEdgeIndex} already handles
+     * the ambiguity between the two neighbouring tiles, these manual corrections are no longer
+     * necessary and in fact caused a systematic off-by-one-tile error for roads of the affected
+     * orientations.  Removing the extra offsets restores the correct placement on all 72 edges of
+     * the standard Settlers board.
+     */
+    private RoadLayout computeRoadLayout(int cubeX,
+        int cubeY,
+        int cubeZ,
+        int apiSide,
+        double hexSize,
+        double roadWidth) {
+
+        // Determine the unique edge on the given tile that the API side refers to
+        int edgeIdx = HexGridUtil.apiSideToEdgeIndex(apiSide);
+
+        // Pixel position of the tile centre
+        Point2D tileCenter = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(cubeX, cubeZ), hexSize);
+
+        // Mid-point of the chosen edge
+        Point2D edgeCenter = HexGridUtil.roadCenter(
+            tileCenter, hexSize, edgeIdx, roadWidth);
+
+        // No additional offset necessary – HexGridUtil.roadCenter already returns the exact centre
+        // of every edge.  Additional shifts caused a visible displacement (one hex height) for
+        // roads of orientation side 7 / side 11.
+
+        double orientationDeg = HexGridUtil.roadOrientationDeg(
+            edgeIdx);
+
+        return new RoadLayout(edgeCenter.getX(), edgeCenter.getY(), orientationDeg,
+            hexSize,
+            roadWidth);
+    }
+
+    /**
+     * The colour that should be used for the current road preview. Determined when the preview is
+     * first activated and reused on every subsequent board re-render so the preview does not get
+     * lost.
+     */
+    private Color roadPreviewColor = Color.LIGHTGRAY;
+
+    private Color settlementPreviewColor = Color.LIGHTGRAY;
+
+    /**
+     * Holds the action string that must be sent to the server when the user confirms the currently
+     * active preview (e.g. "founding-settlement-1", "founding-road-1", …). The value is set by the
+     * corresponding @OnEvent handler right before the preview gets activated so the interaction
+     * handler of every temporary hitbox can reference it when the user clicks.
+     */
+    public String currentFoundingAction = null;
+
+    /**
+     * Backwards-compatibility overload without parameters. Delegates to
+     * {@link #activateRoadPreview(java.util.function.Predicate, String)} with {@code null}
+     * arguments so existing call sites keep compiling.
+     */
+    public void activateRoadPreview() {
+        activateRoadPreview(null, null);
+    }
+
+    /**
+     * Holds the cube coordinates + side (int[4]) of the settlement that was just placed during the
+     * founding phase.  Used to restrict the subsequent road preview to the three edges incident to
+     * this particular vertex.
+     */
+    private int[] foundingOriginVertex = null;
+
+    /**
+     * Activates the road preview on every edge placeholder that matches the supplied
+     * {@code placementPredicate}.  If the predicate is {@code null} the controller falls back to
+     * the internal validation using
+     * {@link ActiveGameService#validateRoadPlacement(int, int, int, int, BuildingEnum)}. The
+     * {@code action} string is forwarded to the backend when the player actually places the road.
+     *
+     * @param placementPredicate Optional predicate that receives the int[4] cube coordinate (x, y,
+     *                           z, side) of a road and returns {@code true} if the preview should
+     *                           be enabled for that road.
+     * @param action             Action string that should be sent to the backend once a road is
+     *                           placed.  May be {@code null} to trigger the legacy founding action
+     *                           fallback.
+     */
+    public void activateRoadPreview(Predicate<int[]> placementPredicate,
+        String action) {
+        if (roadPreviewActive) {
+            throw new IllegalStateException(
+                "Road preview is already active – deactivate before reactivating.");
+        }
+        // Ensure other previews are disabled
+        if (cityPreviewActive) {
+            deactivateCityPreview();
+        }
+        // Determine whether we are in founding phase (action string present) to apply different
+        // validation rules later on (roads can always be placed during founding).
+        boolean foundingMode;
+        if (action != null) {
+            foundingMode = action.startsWith("founding");
+        } else {
+            foundingMode =
+                currentFoundingAction != null && currentFoundingAction.startsWith(
+                    "founding");
+        }
+
+        roadPreviewActive = true;
+        if (settlementPreviewActive) {
+            deactivateSettlementPreview();
+        }
+        // Determine current player's chosen colour so previews match the final road colour.
+        AtomicReference<Color> playerColorRef = new AtomicReference<>(Color.LIGHTGREEN);
+        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
+            String myId = tokenProvider.getCurrentUser()._id();
+            activeGameCache.getPlayers().stream()
+                .filter(p -> myId.equals(p.userId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    try {
+                        playerColorRef.set(Color.web(
+                            (p.color() == null || p.color().isBlank()) ? "#00ff00"
+                                : p.color()));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                });
+        }
+
+        Color playerColor = playerColorRef.get();
+        this.roadPreviewColor = playerColor; // remember for potential re-activation
+        boolean externalPredicate = placementPredicate != null;
+
+        //------------------------------------------------------------------
+        // Determine allowed road set during founding (only the 3 incident
+        // edges to the just placed settlement). For regular turns this set
+        // stays null so all roads pass this filter.
+        //------------------------------------------------------------------
+
+        java.util.Set<String> foundingAllowed = null;
+        if (foundingMode && foundingOriginVertex != null) {
+
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+            }
+
+            List<HexGridUtil.RoadKey> incident =
+                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+
+            foundingAllowed = new HashSet<>();
+            for (RoadKey rk : incident) {
+                String key = ActiveGameCache.canonicalRoadKey(
+                    new Building(rk.x(), rk.y(), rk.z(), null,
+                        rk.side(), BuildingEnum.ROAD, null, null));
+                foundingAllowed.add(key);
+            }
+        }
+
+        int enabled = 0;
+        // Determine founding-filter set similar to activateRoadPreview (if still relevant)
+        if (foundingMode && foundingOriginVertex != null) {
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+            }
+
+            List<HexGridUtil.RoadKey> inc =
+                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            foundingAllowed = new HashSet<>();
+            for (HexGridUtil.RoadKey rk : inc) {
+                foundingAllowed.add(
+                    ActiveGameCache.canonicalRoadKey(
+                        new Building(rk.x(), rk.y(), rk.z(), null,
+                            rk.side(), BuildingEnum.ROAD, null, null)));
+            }
+        }
+
+        for (RoadComponent rc : roadComponentsByKey.values()) {
+            if (!rc.isEmpty()) {
+                continue; // already built – skip
+            }
+
+            int[] data = (int[]) rc.getUserData();
+            if (data == null || data.length < 4) {
+                continue; // insufficient coordinate data – skip
+            }
+
+            // If founding allowed set defined, skip roads not in it
+            if (foundingAllowed != null) {
+                String key = ActiveGameCache.canonicalRoadKey(
+                    new Building(data[0], data[1], data[2], null,
+                        data[3], BuildingEnum.ROAD, null, null));
+                if (!foundingAllowed.contains(key)) {
+                    continue;
+                }
+            }
+
+            // Validate placement with provided predicate or fallback logic
+            boolean valid;
+            if (externalPredicate) {
+                try {
+                    valid = placementPredicate.test(data);
+                } catch (Exception ex) {
+                    log.warn("Preview", "External predicate threw: {}",
+                        ex.getMessage());
+                    valid = false;
+                }
+            } else {
+                try {
+                    valid = activeGameService.validateRoadPlacement(
+                        data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+                } catch (Exception ex) {
+                    log.warn("Preview", "Road validation threw: {}", ex.getMessage());
+                    valid = false;
+                }
+            }
+
+            if (!valid) {
+                // Don't enable preview on invalid positions
+                continue;
+            }
+            rc.showPreview(playerColor);
+            rc.enableInteraction(evt -> {
+                int[] clickData = (int[]) rc.getUserData();
+                if (clickData == null || clickData.length < 4) {
+                    return;
+                }
+                String act = (action != null) ? action :
+                    (currentFoundingAction != null ? currentFoundingAction
+                        : "founding-road-1");
+
+                log.info("REST",
+                    "Sending road createBuilding ({},{},{}) side {} action {}",
+                    clickData[0], clickData[1], clickData[2], clickData[3], act);
+
+                activeGameService.createBuilding(act,
+                    new CreateBuildingDto(clickData[0], clickData[1], clickData[2],
+                        clickData[3],
+                        BuildingEnum.ROAD));
+
+                rc.disableInteraction();
+                rc.showEmptyHitbox();
+                deactivateRoadPreview();
+                // founding road placed – reset stored origin vertex
+                foundingOriginVertex = null;
+                evt.consume();
+            });
+            enabled++;
+        }
+    }
+
+    /**
+     * Re-attaches hover handlers and preview colouring for all existing road hitboxes when a board
+     * re-render has recreated the Node instances.  Does nothing if not in preview.
+     */
+    private void reapplyRoadPreview() {
+        if (!roadPreviewActive) {
+            return;
+        }
+
+        // Limit preview to three incident roads during founding phase
+        Set<String> foundingAllowed = null;
+        boolean foundingMode =
+            currentFoundingAction != null && currentFoundingAction.startsWith(
+                "founding");
+        if (foundingMode && foundingOriginVertex != null) {
+            int fx = foundingOriginVertex[0];
+            int fz = foundingOriginVertex[2];
+            int fside = foundingOriginVertex[3];
+
+            int vSide = Math.floorMod(fside, 12);
+            int vx = fx;
+            int vz = fz;
+            switch (vSide) {
+                case 2 -> {
+                    vx = fx + 1;
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+                case 4 -> {
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 8 -> {
+                    vx = fx - 1;
+                    vz = fz + 1;
+                    vSide = 0;
+                }
+                case 10 -> {
+                    vz = fz - 1;
+                    vSide = 6;
+                }
+            }
+
+            List<HexGridUtil.RoadKey> inc =
+                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            foundingAllowed = new java.util.HashSet<>();
+            for (HexGridUtil.RoadKey rk : inc) {
+                String key = ActiveGameCache.canonicalRoadKey(
+                    new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(),
+                        null,
+                        rk.side(), BuildingEnum.ROAD, null, null));
+                foundingAllowed.add(key);
+            }
+        }
+
+        for (RoadComponent rc : roadComponentsByKey.values()) {
+            if (!roadPreviewActive || !rc.isEmpty()) {
+                continue;
+            }
+
+            int[] data = (int[]) rc.getUserData();
+            if (data == null || data.length < 4) {
+                continue;
+            }
+
+            // Apply founding filter
+            if (foundingAllowed != null) {
+                String key = ActiveGameCache.canonicalRoadKey(
+                    new Building(data[0], data[1], data[2], null,
+                        data[3], BuildingEnum.ROAD, null, null));
+                if (!foundingAllowed.contains(key)) {
+                    rc.disablePreview();
+                    continue;
+                }
+            }
+
+            boolean valid;
+            try {
+                valid = activeGameService.validateRoadPlacement(
+                    data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+            } catch (Exception ex) {
+                log.warn("Preview", "Road validation threw during reapply: {}",
+                    ex.getMessage());
+                valid = false;
+            }
+
+            if (valid) {
+                rc.showPreview(roadPreviewColor);
+            } else {
+                rc.disablePreview();
+            }
+        }
+    }
+
+    public void deactivateRoadPreview() {
+        if (!roadPreviewActive) {
+            return;
+        }
+        roadPreviewActive = false;
+
+        for (RoadComponent rc : roadComponentsByKey.values()) {
+            if (rc.isInPreview()) {
+                rc.disablePreview();
+                rc.showEmptyHitbox();
+                rc.disableInteraction();
+            }
+        }
+        // No need to rerender – components already updated.
+    }
+
+    /**
+     * Activates the settlement preview on every vertex placeholder that matches the supplied
+     * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic
+     * ({@link ActiveGameService#validateSettlementPlacement(int, int, int, int, boolean)}) is used
+     * instead – thereby preserving the existing behaviour.  The {@code action} string is forwarded
+     * to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the user confirms
+     * the placement.
+     * <p>
+     * The original no-argument variant of this method is kept for backwards compatibility and
+     * delegates to this overload with {@code null} arguments.
+     *
+     * @param placementPredicate Optional predicate that decides whether a settlement can be placed
+     *                           at the vertex specified by the int[4] cube coordinate (x, y, z,
+     *                           side).  Returning {@code true} enables the preview on that vertex;
+     *                           returning {@code false} suppresses it.
+     * @param action             Action string that should be sent to the backend when the user
+     *                           finally places the settlement.  May be {@code null} to fall back to
+     *                           the legacy founding action handling.
+     */
+    public void activateSettlementPreview(java.util.function.Predicate<int[]>
+            placementPredicate,
+        String action) {
+        if (settlementPreviewActive) {
+            throw new IllegalStateException(
+                "Settlement preview is already active – deactivate before reactivating.");
+        }
+
+        // Fallback to previous overload behaviour when no predicate is supplied so existing call
+        // sites keep working unchanged.
+        boolean externalPredicate = placementPredicate != null;
+
+        /*
+         * Activate preview only when the board topology is ready and the global vertex placeholders
+         * exist.  If they are not yet created – typically because the map has not finished
+         * loading – we postpone the activation until createGlobalVertexComponents() completes.
+         */
+        settlementPreviewActive = true;
+        if (cityPreviewActive) {
+            deactivateCityPreview();
+        }
+        if (roadPreviewActive) {
+            deactivateRoadPreview();
+        }
+
+        // Determine player's colour for preview tint
+        AtomicReference<Color> playerColorRef =
+            new AtomicReference<>(Color.LIGHTGREEN);
+        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
+            String myId = tokenProvider.getCurrentUser()._id();
+            activeGameCache.getPlayers().stream()
+                .filter(p -> myId.equals(p.userId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    try {
+                        playerColorRef.set(Color.web(
+                            (p.color() == null || p.color().isBlank()) ? "#00ff00"
+                                : p.color()));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                });
+        }
+
+        Color playerColor = playerColorRef.get();
+        this.settlementPreviewColor = playerColor;
+
+        // foundingMode still needed for default predicate behaviour and for later road preview
+        boolean foundingMode = currentFoundingAction != null &&
+            currentFoundingAction.startsWith("founding");
+
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (!bc.isEmpty()) {
+                continue; // already built
+            }
+
+            int[] data = (int[]) bc.getUserData();
+            if (data == null || data.length < 4) {
+                continue;
+            }
+
+            // ------------------------------------------------------------
+            // Validate whether preview should be enabled on this vertex
+            // ------------------------------------------------------------
+
+            boolean valid;
+            if (externalPredicate) {
+                try {
+                    valid = placementPredicate.test(data);
+                } catch (Exception ex) {
+                    log.warn("Preview", "External predicate threw: {}",
+                        ex.getMessage());
+                    valid = false;
+                }
+            } else {
+                // Fallback to old validation logic
+                try {
+                    valid = activeGameService.validateSettlementPlacement(
+                        data[0], data[1], data[2], data[3], foundingMode);
+                } catch (Exception ex) {
+                    log.warn("Preview", "Settlement validation threw: {}",
+                        ex.getMessage());
+                    valid = false;
+                }
+            }
+
+            if (!valid) {
+                continue;
+            }
+
+            // Predicate that re-validates the vertex on every hover event so previews vanish once
+            // the placement becomes illegal after the fact (e.g. neighbouring settlement built).
+            final int vx = data[0];
+            final int vy = data[1];
+            final int vz = data[2];
+            final int vSide = data[3];
+
+            Predicate<Building> hoverPredicate;
+            if (externalPredicate) {
+                hoverPredicate = ignored -> placementPredicate.test(data);
+            } else {
+                hoverPredicate = ignored -> activeGameService.validateSettlementPlacement(
+                    vx, vy, vz, vSide, foundingMode);
+            }
+
+            bc.enablePreview(playerColor, BuildingType.SETTLEMENT, hoverPredicate);
+
+            // Click handler
+            bc.enableInteraction(evt -> {
+                int[] clickData = (int[]) bc.getUserData();
+                if (clickData == null || clickData.length < 4) {
+                    return;
+                }
+
+                boolean stillValid;
+                if (externalPredicate) {
+                    stillValid = placementPredicate.test(clickData);
+                } else {
+                    stillValid = activeGameService.validateSettlementPlacement(
+                        clickData[0], clickData[1], clickData[2], clickData[3],
+                        foundingMode);
+                }
+
+                if (!stillValid) {
+                    evt.consume();
+                    return;
+                }
+
+                String act = (action != null) ? action :
+                    (currentFoundingAction != null ? currentFoundingAction :
+                        "founding-settlement-1");
+
+                activeGameService.createBuilding(act,
+                    new CreateBuildingDto(clickData[0], clickData[1], clickData[2],
+                        clickData[3],
+                        BuildingEnum.SETTLEMENT));
+
+                foundingOriginVertex = Arrays.copyOf(clickData, 4);
+                bc.disableInteraction();
+                bc.showEmptyHitbox();
+                deactivateSettlementPreview();
+                evt.consume();
+            });
+
+        }
+    }
+
+    /**
+     * Backwards-compatibility helper – delegates to the overload that accepts the predicate and
+     * action parameters with {@code null} values so existing call sites keep compiling unchanged.
+     */
+    public void activateSettlementPreview() {
+
+        activateSettlementPreview(null, null);
+    }
+
+    public void deactivateSettlementPreview() {
+        if (!settlementPreviewActive) {
+            // even if not yet active, cancel any pending activation request
+            settlementPreviewPending = false;
+            return;
+        }
+        settlementPreviewActive = false;
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc.isInPreview()) {
+                bc.disablePreview();
+                bc.showEmptyHitbox();
+                bc.disableInteraction();
+            }
+        }
+    }
+
+    /* --------------------------------------------------------------------------
+     *  City upgrade preview (upgrade settlement -> city)
+     * ----------------------------------------------------------------------- */
+
+    public void activateCityPreview() {
+        if (cityPreviewActive) {
+            throw new IllegalStateException(
+                "City preview is already active – deactivate before reactivating.");
+        }
+
+        // Disable other previews to avoid mixed interaction states
+        if (roadPreviewActive) {
+            deactivateRoadPreview();
+        }
+        if (settlementPreviewActive) {
+            deactivateSettlementPreview();
+        }
+
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer == null) {
+            log.warn("Preview",
+                "Cannot activate city preview – current player is null");
+            return;
+        }
+
+        int remainingCities = currentPlayer.remainingBuildings()
+            .getOrDefault(BuildingEnum.CITY, 0);
+        if (remainingCities <= 0) {
+            log.info("Preview",
+                "Player has no remaining starbases – suppress city preview");
+            return;
+        }
+
+        // Determine colour for preview tint
+        Color playerColor = Color.LIGHTGRAY;
+        try {
+            if (currentPlayer.color() != null && !currentPlayer.color().isBlank()) {
+                playerColor = Color.web(currentPlayer.color());
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        String myUserId = currentPlayer.userId();
+
+        int enabled = 0;
+
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            // Only consider vertices that already have one of *my* settlements
+            if (bc.isEmpty() || bc.building == null) {
+                continue;
+            }
+
+            Building b = bc.building;
+            if (b.type() != BuildingEnum.SETTLEMENT) {
+                continue; // already city or road etc.
+            }
+            if (!myUserId.equals(b.owner())) {
+                continue; // not my settlement
+            }
+
+            // Enable preview that shows a city in player's colour
+            // Predicate ensures settlement still exists and is owned by the player
+            final String buildingId = b._id();
+            Predicate<Building> pred = ignored -> activeGameCache.getBuildings().stream()
+                .anyMatch(bb ->
+                    bb._id().equals(buildingId) && bb.type() == BuildingEnum.SETTLEMENT
+                        &&
+                        myUserId.equals(bb.owner()));
+
+            bc.enablePreview(playerColor, BuildingType.CITY, pred);
+
+            bc.enableInteraction(evt -> {
+                de.uniks.stp25.settletp.model.Building cur = bc.building;
+                if (cur == null) {
+                    return; // should never happen
+                }
+
+                // Revalidate – ensure settlement still present and owned
+                boolean stillValid = activeGameCache.getBuildings().stream().anyMatch(
+                    bb -> bb._id().equals(cur._id())
+                        && bb.type() == BuildingEnum.SETTLEMENT &&
+                        myUserId.equals(bb.owner()));
+
+                if (!stillValid) {
+                    evt.consume();
+                    return;
+                }
+
+                // Send upgrade request (server interprets as create city on same vertex)
+                activeGameService.createBuilding(
+                    "build",
+                    new CreateBuildingDto(cur.x(), cur.y(), cur.z(), cur.side(),
+                        BuildingEnum.CITY)
+                );
+
+                // Optimistically remove the old settlement so the board does
+                // not render duplicate figures while waiting for the server
+                // confirmation.
+                activeGameCache.getBuildings().remove(cur);
+
+                // Optimistically update UI: disable interaction, reset preview
+                bc.disableInteraction();
+                deactivateCityPreview();
+                evt.consume();
+            });
+
+            enabled++;
+        }
+
+        if (enabled == 0) {
+            return;
+        }
+
+        cityPreviewActive = true;
+    }
+
+    public void deactivateCityPreview() {
+        if (!cityPreviewActive) {
+            return;
+        }
+        cityPreviewActive = false;
+
+        for (BuildingComponent bc : vertexComponentsByKey.values()) {
+            if (bc.isInPreview()) {
+                bc.disablePreview();
+                bc.disableInteraction();
+            }
+        }
+    }
+
+    public void clean() {
+        if (roadChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(roadChangeListener);
+            roadChangeListener = null;
+        }
+        if (vertexChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(vertexChangeListener);
+            vertexChangeListener = null;
+        }
+        if (tileChangeListener != null) {
+            activeGameCache.getTiles().removeListener(tileChangeListener);
+            tileChangeListener = null;
+        }
+        if (boardReadyListener != null) {
+            activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
+            boardReadyListener = null;
+        }
+
+        // Ensure all dynamically instantiated board elements release their listeners
+        roadComponentsByKey.values().forEach(rc -> {
+            try {
+                rc.destroy();
+            } catch (Exception ignore) {
+            }
+        });
+        vertexComponentsByKey.values().forEach(vc -> {
+            try {
+                vc.destroy();
+            } catch (Exception ignore) {
+            }
+        });
+        roadComponentsByKey.clear();
+        vertexComponentsByKey.clear();
+        tiles = null;
+        boardPane = null;
+        game = null;
+        boardCanvas = null;
+        currentFoundingAction = null;
+        foundingOriginVertex = null;
+
+        roadPreviewActive = false;
+        settlementPreviewActive = false;
+        settlementPreviewPending = false;
+        cityPreviewActive = false;
+
+        boardRenderingSetupDone = false;
+    }
+
+}

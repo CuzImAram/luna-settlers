@@ -13,6 +13,7 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
@@ -97,10 +98,10 @@ public class ControllerUtil {
      * @param createNode Function how to create the Node
      */
     public static <Data> void configureListView(
-            App app, ListView<Data> listView, ObservableList<Data> list,
-            Function<Data, Node> createNode
+        App app, ListView<Data> listView, ObservableList<Data> list,
+        Function<Data, Node> createNode
     ) {
-        configureListView(app, listView, list, createNode,true);
+        configureListView(app, listView, list, createNode, true);
     }
 
     /**
@@ -179,11 +180,11 @@ public class ControllerUtil {
      * @param scrollToBottom Whether the list should scroll to the bottom on initialization
      */
     public static <Data> void configureListView(
-            App app,
-            ListView<Data> listView,
-            ObservableList<Data> list,
-            Function<Data, Node> createNode,
-            boolean scrollToBottom
+        App app,
+        ListView<Data> listView,
+        ObservableList<Data> list,
+        Function<Data, Node> createNode,
+        boolean scrollToBottom
     ) {
         listView.setCellFactory(param -> new ListCell<>() {
             private Node graphicNode;
@@ -257,10 +258,35 @@ public class ControllerUtil {
      * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
      * the original texture remains untouched.
      */
+    /**
+     * Returns a tinted variant of the supplied image. The calculation is expensive because all
+     * pixels have to be processed individually. To avoid repeating the same work over and over –
+     * e.g. every time the mouse hovers a vertex hit-box – the results are cached in memory. The
+     * cache is keyed by the *identity* of the source {@link Image} instance and the requested
+     * {@link Color}.  This is safe because the base textures are loaded once via
+     * {@code FigureTextures.forType(…)} and then shared by all components.  If additional unique
+     * {@code Image} instances are used elsewhere they will simply create their own cache entries.
+     * <p>
+     * The cache keeps strong references to the tinted results because they are lightweight (PNG
+     * with transparency, ~5–10 KB).  If memory ever becomes a concern this can easily be changed to
+     * {@link java.lang.ref.SoftReference}s without touching the public API.
+     */
+    private static final java.util.Map<Image, java.util.Map<Color, Image>> TINT_CACHE =
+        java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
     public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
             return src;
         }
+
+        // Fast path: check if we have already created the tinted version
+        java.util.Map<Color, Image> inner = TINT_CACHE.computeIfAbsent(src,
+            k -> new java.util.concurrent.ConcurrentHashMap<>());
+        Image cached = inner.get(tint);
+        if (cached != null) {
+            return cached;
+        }
+
         int width = (int) src.getWidth();
         int height = (int) src.getHeight();
         WritableImage dest = new WritableImage(width, height);
@@ -282,13 +308,17 @@ public class ControllerUtil {
                 writer.setColor(x, y, newC);
             }
         }
+
+        // Store in cache for subsequent calls
+        inner.put(tint, dest);
         return dest;
     }
 
     public static void fadeInTooltip(Tooltip tooltip) {
         if (tooltip.getScene() != null && tooltip.getScene().getRoot() != null) {
             tooltip.getScene().getRoot().setOpacity(0);
-            FadeTransition fadeIn = new FadeTransition(Duration.millis(250), tooltip.getScene().getRoot());
+            FadeTransition fadeIn = new FadeTransition(Duration.millis(250),
+                tooltip.getScene().getRoot());
             fadeIn.setFromValue(0);
             fadeIn.setToValue(1);
             fadeIn.play();
@@ -297,15 +327,43 @@ public class ControllerUtil {
 
     public static void fadeOutTooltip(Tooltip tooltip, Runnable onFinished) {
         if (tooltip.getScene() != null && tooltip.getScene().getRoot() != null) {
-            FadeTransition fadeOut = new FadeTransition(Duration.millis(250), tooltip.getScene().getRoot());
+            FadeTransition fadeOut = new FadeTransition(Duration.millis(250),
+                tooltip.getScene().getRoot());
             fadeOut.setFromValue(1);
             fadeOut.setToValue(0);
             fadeOut.setOnFinished(e -> {
-                if (onFinished != null) onFinished.run();
+                if (onFinished != null) {
+                    onFinished.run();
+                }
             });
             fadeOut.play();
         } else {
-            if (onFinished != null) onFinished.run();
+            if (onFinished != null) {
+                onFinished.run();
+            }
         }
+    }
+
+    /**
+     * Updates a resource count label's text and inline color based on the given count.
+     */
+    public static void updateResourceCountLabel(Label label, int count) {
+        // show absolute value
+        label.setText(String.valueOf(Math.abs(count)));
+        // choose inline color
+        String color;
+        if (count > 0) {
+            color = "rgba(0, 255, 30, 1)"; // green
+        } else if (count < 0) {
+            color = "rgba(202, 16, 16, 1)"; // red
+        } else {
+            color = "white";
+        }
+        // apply inline style
+        label.setStyle("-fx-text-fill: " + color + " !important;");
+    }
+
+    public static void dimmer(Node node) {
+        node.setStyle("-fx-background-color: rgba(0, 0, 0, 0.6);");
     }
 }

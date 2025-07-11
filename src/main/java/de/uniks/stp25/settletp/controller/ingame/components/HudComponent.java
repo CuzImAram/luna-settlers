@@ -13,6 +13,7 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
@@ -126,6 +127,8 @@ public class HudComponent extends HBox {
     @FXML
     public Label structureStarbaseLabel;
     @FXML
+    public Button tradeButton;
+    @FXML
     public Button burgerMenuButton;
     @FXML
     public HBox structureOutpostHbox;
@@ -148,6 +151,8 @@ public class HudComponent extends HBox {
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
+    public Provider<TradeOfferComponent> tradeOfferComponentProvider;
+    @Inject
     public Provider<ChatComponent> chatComponentProvider;
     @Inject
     public TokenProvider tokenProvider;
@@ -165,6 +170,8 @@ public class HudComponent extends HBox {
     public ActiveGameCache activeGameCache;
     @Inject
     public BuildingComponent buildingComponent;
+    @Inject
+    public SoundService soundService;
 
     // _______ Params _____________
     @Param("parentOverlay")
@@ -233,12 +240,24 @@ public class HudComponent extends HBox {
     }
 
     /**
+     * Renders the trade menu. Initializes the trade menu in the HUD.
+     */
+    @OnRender(1)
+    public void renderTradeOfferComponent() {
+        TradeOfferComponent tradeOfferComponent = tradeOfferComponentProvider.get();
+        app.initAndRender(tradeOfferComponent, Map.of(
+            "ingamePane", parentStackPane,
+            "tradeButton", tradeButton
+        ));
+    }
+
+    /**
      * Renders the sound toggle button and sets its initial state. Also sets up the event handler
      * for toggling sound.
      */
     @OnRender(2)
     public void renderSoundToggle() {
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setSelected(soundService.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
     }
 
@@ -249,7 +268,7 @@ public class HudComponent extends HBox {
      */
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
+        soundService.setMuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
@@ -281,7 +300,7 @@ public class HudComponent extends HBox {
      *
      * @param player The current player whose data is displayed
      */
-    private void updateResourcesAndStructures(Player player) {
+    public void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
             if (player != null && player.resources() != null
                 && player.remainingBuildings() != null) {
@@ -368,7 +387,7 @@ public class HudComponent extends HBox {
         });
     }
 
-    private void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
+    public void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
         checkAndShowChangeTooltip(resourceHeliumLabel,
             newResources.getOrDefault(Resources.ORE, 0),
             previousResources.getOrDefault(Resources.ORE, 0));
@@ -386,7 +405,7 @@ public class HudComponent extends HBox {
             previousResources.getOrDefault(Resources.GRAIN, 0));
     }
 
-    private void updateResources(Map<Resources, Integer> newResources) {
+    public void updateResources(Map<Resources, Integer> newResources) {
         resourceHeliumLabel.setText(
             String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
         resourceBiofiberLabel.setText(
@@ -419,7 +438,7 @@ public class HudComponent extends HBox {
      * @param newAmount The new value
      * @param oldAmount The previous value
      */
-    private void checkAndShowChangeTooltip(Label label, int newAmount, int oldAmount) {
+    public void checkAndShowChangeTooltip(Label label, int newAmount, int oldAmount) {
         int change = newAmount - oldAmount;
         if (change != 0) {
             showChangeTooltip(label, change);
@@ -432,7 +451,7 @@ public class HudComponent extends HBox {
      * @param targetLabel  The label to show the tooltip for
      * @param changeAmount The amount of change to display
      */
-    private void showChangeTooltip(Label targetLabel, int changeAmount) {
+    public void showChangeTooltip(Label targetLabel, int changeAmount) {
         Tooltip changeTooltip = new Tooltip((changeAmount > 0 ? "+" : "") + changeAmount);
         changeTooltip.getStyleClass().add("tooltip-resources");
 
@@ -781,7 +800,7 @@ public class HudComponent extends HBox {
             chatPopup.show(app.stage(), x, y);
         });
 
-        // add key interupt for key 'c'
+        // add key interrupt for key 'c'
         keyPressHandler = e -> {
             if (e.getCode() == KeyCode.C) {
                 e.consume();
@@ -1170,7 +1189,7 @@ public class HudComponent extends HBox {
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
                 BuildingEnum.ROAD)) {
-                inGameController.activateRoadPreview(roadPredicate, "build");
+                inGameController.boardService.activateRoadPreview(roadPredicate, "build");
             }
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
@@ -1206,27 +1225,28 @@ public class HudComponent extends HBox {
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getOutpostResourcesCache(),
                 BuildingEnum.SETTLEMENT)) {
-                inGameController.activateSettlementPreview(settlementPredicate, "build");
+                inGameController.boardService.activateSettlementPreview(settlementPredicate,
+                    "build");
             }
         } else if (selectedStructureImage == structureStarbaseImage) {
             if (hasEnoughResourcesAndBuildings(activeGameCache.getStarbaseResourcesCache(),
                 BuildingEnum.CITY)) {
                 log.info("HUD", "Enabling Starbase preview.");
-                inGameController.activateCityPreview();
+                inGameController.boardService.activateCityPreview();
             }
         }
 
         // Ensure that a previously active city preview is disabled when the
         // starbase icon is no longer selected.
         if (selectedStructureImage != structureStarbaseImage) {
-            inGameController.deactivateCityPreview();
+            inGameController.boardService.deactivateCityPreview();
         }
     }
 
     private void deactivateAllPreviews() {
-        inGameController.deactivateRoadPreview();
-        inGameController.deactivateSettlementPreview();
-        inGameController.deactivateCityPreview();
+        inGameController.boardService.deactivateRoadPreview();
+        inGameController.boardService.deactivateSettlementPreview();
+        inGameController.boardService.deactivateCityPreview();
     }
 
     /**
@@ -1242,7 +1262,7 @@ public class HudComponent extends HBox {
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b == null || !me.equals(b.owner())) {
-                continue;  // nur eigene Gebäude betrachten
+                continue;
             }
 
             if (b.type() == BuildingEnum.ROAD) {
@@ -1286,13 +1306,11 @@ public class HudComponent extends HBox {
         return keys;
     }
 
-    //TODO: remove, because of what the fuck???
     private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
         int s = Math.floorMod(side, 12);
         return switch (s) {
             case 0 -> new RoadKey(x, y, z, 0);
             case 6 -> new RoadKey(x, y, z, 6);
-            // … edge‐midpoints wie gehabt …
             case 3 ->
                 // NE corner → keep on this hex as side 0
                 new RoadKey(x, y, z, 0);
@@ -1300,7 +1318,7 @@ public class HudComponent extends HBox {
                 // SW corner → keep on this hex as side 6
                 new RoadKey(x, y, z, 6);
             case 11 ->
-                // **NW corner → map to side 6 statt 0**
+                // **NW corner → map to side 6 instead 0**
                 new RoadKey(x, y, z, 6);
             // … rest …
             default -> throw new IllegalArgumentException("Invalid side: " + s);
@@ -1330,11 +1348,24 @@ public class HudComponent extends HBox {
         isClickable = false;
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
+        tradeButton.setDisable(true);
     }
 
     @OnEvent("build")
     public void handleBuild() {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
+        tradeButton.setDisable(false);
+        isClickable = true;
+    }
+
+    @OnEvent("accept")
+    public void onAcceptButtonClicked() {
+        log.info("HUD", "Accept button clicked, closing chat popup if open.");
+        isClickable = true;
+    }
+
+    void setPreviousResources(Map<Resources, Integer> previousResources) {
+        this.previousResources = previousResources;
     }
 }

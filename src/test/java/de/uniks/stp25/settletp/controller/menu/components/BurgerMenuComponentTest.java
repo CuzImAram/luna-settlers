@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,7 +21,9 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import javafx.application.Platform;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,14 +37,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class BurgerMenuComponentTest extends ControllerTest {
 
     private BurgerMenuComponent burger;
-    private Subject<Event<User>> statusSubject;
+    private final Subject<Event<User>> statusSubject = BehaviorSubject.create();
+    private final Subject<Event<Message>> messageSubject = BehaviorSubject.create();
 
     @Override
     public void start(Stage stage) throws Exception {
         super.start(stage);
         // set up a root pane for standalone burger menu
-        javafx.scene.layout.StackPane root = new javafx.scene.layout.StackPane();
-        javafx.scene.Scene scene = new javafx.scene.Scene(root, 800, 600);
+        StackPane root = new StackPane();
+        Scene scene = new Scene(root, 800, 600);
         stage.setScene(scene);
         stage.show();
 
@@ -59,10 +63,13 @@ public class BurgerMenuComponentTest extends ControllerTest {
             .when(testComponent.webSocketBus())
             .messageEvents(any());
         // stub websocket bus for status updates
-        statusSubject = BehaviorSubject.create();
         doReturn(statusSubject)
             .when(testComponent.webSocketBus())
             .userEvents(any());
+
+        doReturn(messageSubject)
+            .when(testComponent.webSocketBus())
+            .messageEvents(any());
 
         // initialize and render burger menu component standalone
         Button menuButton = new Button();
@@ -74,11 +81,6 @@ public class BurgerMenuComponentTest extends ControllerTest {
                 "button", menuButton
             )
         );
-        // RxJava-Scheduler in DI kann bei Mock-Injektion null sein. Ein Null-Scheduler führt bei
-        // jedem "observeOn"-Aufruf in der Produktionslogik zu einer NullPointerException und
-        // lässt den Test fehlschlagen (z. B. in prepareAvatarSelection).  Wir setzen deshalb
-        // explizit einen einfachen Trampoline-Scheduler, der sofort im aktuellen Thread
-        // ausführt.
         burger.fx_Scheduler = Schedulers.trampoline();
         // prepare component (setup visuals, listeners)
         Platform.runLater(burger::prepare);
@@ -153,6 +155,7 @@ public class BurgerMenuComponentTest extends ControllerTest {
             OWN_USER._id(), OWN_USER.name(),
             "online", OWN_USER.createdAt(), OWN_USER.updatedAt(), OWN_USER.avatar()
         );
+        messageSubject.onNext(new Event<>("created", MESSAGE_2));
         Platform.runLater(() -> statusSubject.onNext(
             new Event<>("users." + OWN_USER._id() + ".updated", updated)
         ));

@@ -10,7 +10,7 @@ plugins {
 }
 
 group 'de.uniks.stp25'
-version '2.0.1'
+version '3.0.0'
 
 build.dependsOn shadowJar
 
@@ -159,7 +159,7 @@ test {
     systemProperties.putAll(monocleProps)
 
     // extra JVM args für mehr Heap
-    jvmArgs = ['-Xshare:off', '-Xmx1g']
+    jvmArgs = ['-Xshare:off', '-Xmx4g']
     // Allow TestFX to access JavaFX modules under JPMS
     jvmArgs += [
             '--add-opens=javafx.graphics/javafx.scene=ALL-UNNAMED',

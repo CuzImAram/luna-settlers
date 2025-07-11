@@ -1,118 +1,226 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
-import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_3;
-import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.util.EventDispatcher;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
+import java.util.Map;
+import javafx.application.Platform;
+import org.fulib.fx.controller.Subscriber;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class ActiveGameServiceTest {
+class ActiveGameServiceTest {
 
     private ActiveGameService ags;
-    private ActiveGameCache agc;
 
-    ObjectProperty<Player> ownPlayerProperty = new SimpleObjectProperty<>(PLAYER);
+    @BeforeAll
+    static void initToolkit() {
+        try {
+            Platform.startup(() -> {
+            }); // only if not already running
+        } catch (IllegalStateException e) {
+            // Already initialized, ignore
+        }
+    }
 
     @BeforeEach
-    void setup() {
+    void setUp() {
         ags = new ActiveGameService();
-        agc = mock(ActiveGameCache.class);
-        agc.setGameIDandInit(GAME_2._id());
-        ags.activeGameCache = agc;
-        ags.pioneersService = mock(PioneersService.class);
+        ags.activeGameCache = new ActiveGameCache();
         ags.tokenProvider = mock(TokenProvider.class);
-        when(ags.tokenProvider.getCurrentUser()).thenReturn(OWN_USER);
-        when(agc.getCurrentPlayerProperty()).thenReturn(ownPlayerProperty);
+        ags.pioneersService = mock(PioneersService.class);
+        ags.eventDispatcher = mock(EventDispatcher.class);
+        ags.subscriber = mock(Subscriber.class);
+
+        // Default current player for tests that need it
+        ags.activeGameCache.getCurrentPlayerProperty().set(
+            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), 0)
+        );
+        when(ags.tokenProvider.getCurrentUser())
+            .thenReturn(new User("me", "", "", "", "", null));
     }
 
     @Test
-    void testCreateBuilding() {
-        final CreateBuildingDto cb = new CreateBuildingDto(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-        when(ags.pioneersService.move(any(), any(), any())).thenReturn(Observable.just(new Move("1", "0", GAME_2._id(), OWN_USER._id(), "", 0, "")));
+    void testGetRoadEndpointKeys_AllBranches() {
+        var res = ActiveGameService.getRoadEndpointKeys(0, 0, 3);
+        assertTrue(res.stream().anyMatch(s -> s.endsWith("|6")));
 
-        ags.createBuilding("", cb);
-        // check that building creation is forwarded to server
-        verify(ags.pioneersService).move(any(), any(), eq(cb));
-    }
+        res = ActiveGameService.getRoadEndpointKeys(0, 0, 7);
+        assertTrue(res.stream().anyMatch(s -> s.endsWith("|0")));
 
+        res = ActiveGameService.getRoadEndpointKeys(0, 0, 11);
+        assertTrue(res.stream().anyMatch(s -> s.endsWith("|0")));
 
-    @Test
-    void testValidateRoadPlacement_withInvalidBuildingType() {
-        boolean result = ags.validateRoadPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-        assertFalse(result, "Should return false for non-road building types.");
-    }
-
-    @Test
-    void testValidateRoadPlacement_withEmptyCandidateSet() {
-        ActiveGameService spyService = spy(ags);
-
-        boolean result = spyService.validateRoadPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
-        assertFalse(result, "Should return false when candidate set is empty.");
-    }
-
-
-    @Test
-    void testValidateRoadPlacement_withNoValidConnections() {
-        ActiveGameService spyService = spy(ags);
-
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(STREET)));
-
-        boolean result = spyService.validateRoadPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
-        assertFalse(result, "Should return false when no valid connections exist.");
+        res = ActiveGameService.getRoadEndpointKeys(0, 0, 1);
+        assertTrue(res.isEmpty());
     }
 
     @Test
-    void testValidateBuildingPlacement_withConflictingBuilding() {
-        ActiveGameService spyService = spy(ags);
-
-        // Mocking buildings in the cache
-        Building conflictingBuilding = mock(Building.class);
-        when(conflictingBuilding.x()).thenReturn(1);
-        when(conflictingBuilding.z()).thenReturn(-2);
-        when(conflictingBuilding.side()).thenReturn(6);
-
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(conflictingBuilding)));
-
-        // Validating placement with a conflict
-        boolean result = spyService.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-
-        assertFalse(result, "Should return false when there is a conflicting building.");
+    void testCalculateLongestRoad() {
+        ags.activeGameCache.getBuildings().add(
+            new Building(0, 0, 0, "id", 3, BuildingEnum.ROAD, "game", "me")
+        );
+        ags.activeGameCache.getBuildings().add(
+            new Building(0, 0, 0, "id2", 7, BuildingEnum.ROAD, "game", "me")
+        );
+        int result = ags.calculateLongestRoad("me");
+        assertTrue(result >= 1);
     }
 
     @Test
-    void testValidateBuildingPlacement_withNoConflicts() {
-        ActiveGameService spyService = spy(ags);
+    void testValidateRoadPlacement() {
+        ags.activeGameCache.getBuildings().add(
+            new Building(0, 0, 0, "id", 3, BuildingEnum.ROAD, "game", "me")
+        );
+        boolean valid = ags.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.ROAD);
+        assertTrue(valid);
+        boolean invalid = ags.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.CITY);
+        assertFalse(invalid);
+    }
 
-        // Mocking an empty building cache
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(SETTLEMENT_3)));
+    @Test
+    void testValidateBuildingPlacement() {
+        ags.activeGameCache.getBuildings().add(
+            new Building(1, 0, -1, "id", 6, BuildingEnum.SETTLEMENT, "game", "me")
+        );
+        boolean invalid = ags.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
+        assertFalse(invalid);
+        boolean invalid2 = ags.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
+        assertFalse(invalid2);
+    }
 
-        // Validating placement with no conflicts
-        boolean result = spyService.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
+    @Test
+    void testEvaluateBankTradeValid() {
+        ags.activeGameCache.getTradeRatios().put(Resources.BRICK, 2);
+        var valid = ags.evaluateBankTradeValid(Map.of(Resources.BRICK, -2, Resources.ORE, 1));
+        var invalid = ags.evaluateBankTradeValid(Map.of(Resources.BRICK, -3, Resources.ORE, 1));
+        var invalid2 = ags.evaluateBankTradeValid(Map.of(Resources.BRICK, -2));
+        assertTrue(valid);
+        assertFalse(invalid);
+        assertFalse(invalid2);
+    }
 
-        assertTrue(result, "Should return true when there are no conflicting buildings.");
+    @Test
+    void testEvaluatePlayerTradeValid() {
+        assertFalse(ags.evaluatePlayerTradeValid(Map.of(Resources.BRICK, 0)));
+        assertFalse(ags.evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1)));
+        assertFalse(ags.evaluatePlayerTradeValid(Map.of(Resources.BRICK, 1)));
+        assertTrue(ags.evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1, Resources.ORE, 1)));
+    }
+
+    @Test
+    void testAddAndRemoveDispatcher() {
+        Object listener = new Object();
+        ags.addDispatcher(listener);
+        ags.removeDispatcher(listener);
+        verify(ags.eventDispatcher).register(listener);
+        verify(ags.eventDispatcher).unregister(listener);
+    }
+
+    @Test
+    void testGetGameStateLabelEmptyAndNonEmpty() {
+        Map<String, String> label = ags.getGameStateLabel();
+        assertTrue(label.isEmpty());
+
+        ags.activeGameCache.getState()
+            .set(new State("", "", List.of(new ExpectedMove("roll", List.of("me"))), null, "", ""));
+        ags.activeGameCache.getUsers().put("me", new User("me", "Hans", "online", "", "", null));
+        label = ags.getGameStateLabel();
+        assertEquals("Hans", label.get("name"));
+    }
+
+    @Test
+    void testCreateBuildingOptimistic() {
+        var dto = new CreateBuildingDto(0, 0, 0, 0, BuildingEnum.ROAD);
+        ags.activeGameCache.setGameId("gameId");
+        when(ags.pioneersService.build(any(), any(), any()))
+            .thenReturn(
+                Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null)));
+        ags.createBuilding("build", dto);
+        assertFalse(ags.activeGameCache.getBuildings().isEmpty());
+    }
+
+    @Test
+    void testHandleExpectedMoves_AllCases() {
+        ags.activeGameCache.getCurrentPlayerProperty().set(
+            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), 0)
+        );
+
+        var moves = List.of(
+            "founding-roll",
+            "founding-settlement-1",
+            "founding-settlement-2",
+            "founding-road-1",
+            "founding-road-2",
+            "roll",
+            "build",
+            "drop",
+            "rob",
+            "offer",
+            "accept"
+        );
+
+        for (String action : moves) {
+            ExpectedMove em = new ExpectedMove(action, List.of("me"));
+            ags.activeGameCache.getCurrentMove()
+                .set(new Move("0", "0", "", "me", "offer", 0, null, null, null, null));
+            ags.activeGameCache.getTradeOriginUserId().set("me");
+            ags.activeGameCache.getMoves().clear();
+            ags.handleExpectedMoves(em);
+        }
+    }
+
+    @Test
+    void testStartBankRollFinish() {
+        when(ags.pioneersService.getPlayers(any())).thenReturn(Observable.just(List.of()));
+        when(ags.pioneersService.trade(any(), any(), any(), any())).thenReturn(
+            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null)));
+        when(ags.pioneersService.move(any(), any(), any(), any(), any(), any())).thenReturn(
+            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null)));
+        ags.startTrade(Map.of(), null, null);
+        ags.bankTrade(Map.of(Resources.BRICK, 4), null, null);
+        ags.rollDiceForFounding();
+        ags.rollDice();
+        ags.finishTurn();
+    }
+
+    @Test
+    void testCounterDeclineCancelAcceptRobDropEtc() {
+        when(ags.pioneersService.trade(any(), any(), any(), any())).thenReturn(
+            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null)));
+        when(ags.pioneersService.drop(any(), any(), any())).thenReturn(
+            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null)));
+        when(ags.pioneersService.rob(any(), any())).thenReturn(
+            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null)));
+        ags.counterTradeFromOrigin(Map.of());
+        ags.declineTradeAsPartner();
+        ags.cancelTradeAsOrigin();
+        ags.acceptOfferAsOrigin(
+            new Player("game", "partner", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), 0));
+        ags.acceptOfferAsTradePartner();
+        ags.dropResources(Map.of(Resources.BRICK, 1));
+        ags.robPlayer("target", 0, 0, 0);
+        ags.clean();
     }
 }

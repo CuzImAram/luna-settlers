@@ -27,8 +27,8 @@ public class GameMembersService {
     }
 
     public Observable<Member> createGameMember(String gameId, Boolean ready, String password,
-        String color) {
-        CreateMemberDto createMemberDto = new CreateMemberDto(ready, color, password);
+        String color, Boolean spectator) {
+        CreateMemberDto createMemberDto = new CreateMemberDto(ready, color, password, spectator);
         return this.gameMembersRepository.createGameMember(gameId, createMemberDto);
     }
 

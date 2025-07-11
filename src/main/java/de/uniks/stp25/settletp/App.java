@@ -1,11 +1,15 @@
 package de.uniks.stp25.settletp;
 
 
+import static de.uniks.stp25.settletp.util.JavaFxUtil.isButton;
+
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
 import de.uniks.stp25.settletp.di.components.MainComponent;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.routing.Routes;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -15,6 +19,7 @@ import java.util.Objects;
 import java.util.logging.Level;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.image.Image;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -46,6 +51,8 @@ public class App extends FulibFxApp {
     AuthService authService;
     @Inject
     Subscriber subscriber;
+    @Inject
+    SoundService soundService;
 
     @Inject
     public App() {
@@ -87,23 +94,13 @@ public class App extends FulibFxApp {
             // set the first scene
             super.start(primaryStage);
 
-//            //TODO remove this workaround cursor will not be set in headless mode
-//            // Attempt to load custom cursor; skip when disabled via system property
-//            try {
-//                if (!"true".equals(System.getProperty("app.disableCursor"))) {
-//                    Image cursorImg = new Image(Objects.requireNonNull(
-//                        getClass().getResourceAsStream(
-//                            "/de/uniks/stp25/settletp/assets/cursor/cursor.png")));
-//                    ImageCursor cursor = new ImageCursor(cursorImg);
-//                    primaryStage.getScene().setCursor(cursor);
-//                    primaryStage.sceneProperty().addListener((obs, oldScene, newScene) -> {
-//                        if (newScene != null) {
-//                            newScene.setCursor(cursor);
-//                        }
-//                    });
-//                }
-//            } catch (Exception ignored) {
-//            }
+            if (soundService != null) {
+                stage().addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
+                    if (isButton(event.getPickResult().getIntersectedNode())) {
+                        soundService.playSoundEffect(SoundEnum.BUTTON_CLICK_SOUND);
+                    }
+                });
+            }
 
             // stage formatting
             primaryStage.setWidth(900);
@@ -196,11 +193,11 @@ public class App extends FulibFxApp {
 
     public static void moveStageToSecondMonitor(Stage stage, boolean maximize) {
         var screens = Screen.getScreens();
-        if (screens.size() < 2) {           // kein zweiter Monitor
+        if (screens.size() < 2) {
             return;
         }
 
-        Screen target = screens.get(1);     // Index 1 = zweiter Screen
+        Screen target = screens.get(1);
         Rectangle2D bounds = target.getVisualBounds();
 
         stage.setX(bounds.getMinX());

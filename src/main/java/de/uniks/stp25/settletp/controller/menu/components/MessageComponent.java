@@ -1,43 +1,37 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.rest.MessageService;
-import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.SoundService;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
 import de.uniks.stp25.settletp.util.Dialog;
-import de.uniks.stp25.settletp.util.SoundUtil;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Objects;
-import javafx.beans.binding.Bindings;
-import javafx.fxml.FXML;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.input.MouseButton;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
-import javafx.stage.Popup;
-import javax.inject.Inject;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.Subscriber;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.beans.binding.*;
+import javafx.fxml.*;
+import javafx.geometry.*;
+import javafx.scene.control.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import javafx.stage.*;
+import javax.inject.*;
+import org.apache.logging.log4j.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.controller.*;
 
 @Component(view = "MessageComponent.fxml")
 public class MessageComponent extends HBox {
 
     private static final Logger log = LogManager.getLogger(MessageComponent.class);
-    private static Popup activeDeletePopup;
+    public static Popup activeDeletePopup;
 
     @FXML
     private Text messageText;
@@ -46,7 +40,7 @@ public class MessageComponent extends HBox {
     @FXML
     private Region spacer;
     @FXML
-    private StackPane bubble;
+    public StackPane bubble;
     @FXML
     private Button deleteButton;
     @FXML
@@ -60,11 +54,16 @@ public class MessageComponent extends HBox {
     MessageService messageService;
     @Inject
     Subscriber subscriber;
+    @Inject
+    SoundService soundService;
 
     String groupId;
 
     @Param("item")
     public Message messageItem;
+
+    @Param("editAction")
+    public Consumer<Message> editAction;
 
     @Inject
     public MessageComponent() {
@@ -79,8 +78,9 @@ public class MessageComponent extends HBox {
         ZonedDateTime cestTime = utcTime.withZoneSameInstant(ZoneId.of("Europe/Berlin"));
 
         if (messageText.getText().toLowerCase().replaceAll("\\s+", "").contains("ralfschumacher") &&
-            ZonedDateTime.now(ZoneId.of("Europe/Berlin")).withNano(0).isEqual(cestTime.withNano(0))) {
-            SoundUtil.playMp3("/de/uniks/stp25/settletp/assets/sounds/message_sound2.mp3");
+            ZonedDateTime.now(ZoneId.of("Europe/Berlin")).withNano(0)
+                .isEqual(cestTime.withNano(0))) {
+            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND2);
         }
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM");
@@ -103,6 +103,9 @@ public class MessageComponent extends HBox {
         // === Delete Popup ===
         Popup deletePopup = new Popup();
         Button deleteButton = new Button("Delete");
+        Button editButton = new Button("Edit");
+        VBox vBox = new VBox();
+        vBox.getChildren().addAll(deleteButton, editButton);
         deleteButton.setStyle("-fx-background-color: #831707;" +
             "-fx-background-radius: 10;" +
             " -fx-text-fill: white;" +
@@ -111,7 +114,15 @@ public class MessageComponent extends HBox {
             " -fx-border-color: #4B282A;" +
             " -fx-font-size: 24px;" +
             " -fx-padding: 6 12;");
-        deletePopup.getContent().add(deleteButton);
+        editButton.setStyle("-fx-background-color: #b86807;" +
+            "-fx-background-radius: 10;" +
+            " -fx-text-fill: white;" +
+            " -fx-border-radius: 10;" +
+            "-fx-border-width: 2;" +
+            " -fx-border-color: #4B282A;" +
+            " -fx-font-size: 24px;" +
+            " -fx-padding: 6 12;");
+        deletePopup.getContent().add(vBox);
 
         // === Confirmation Popup ===
         Popup confirmPopup = new Popup();
@@ -170,6 +181,12 @@ public class MessageComponent extends HBox {
             deletePopup.hide();
             activeDeletePopup = null;
             confirmPopup.show(bubble, x, y);
+        });
+
+        editButton.setOnAction(e -> {
+            editAction.accept(messageItem);
+            deletePopup.hide();
+            activeDeletePopup = null;
         });
 
         // Confirm deletion

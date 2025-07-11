@@ -8,9 +8,14 @@ public record Player(
     String gameId,
     String userId,
     String color,
+    boolean active,
     int foundingRoll,
     Map<Resources, Integer> resources,
-    Map<BuildingEnum, Integer> remainingBuildings
+    Map<BuildingEnum, Integer> remainingBuildings,
+    int victoryPoints,
+    int longestRoad,
+    Map<Resources, Integer> previousTradeOffer,
+    int tradeStatus
 ) {
 
 }

@@ -17,7 +17,6 @@ import javafx.scene.layout.StackPane;
 import org.fulib.fx.controller.Subscriber;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -80,18 +79,5 @@ public class FriendListComponentTest {
         // stub current user
         User alice = new User("1", "Alice", "off", "a", "b", null);
         lenient().doReturn(alice).when(tokenProvider).getCurrentUser();
-    }
-
-    @Test
-    public void testInitUsers_FiltersCorrectly() {
-        /*
-        component.initUsers();
-        assertEquals(1, component.friendsList.getItems().size());
-        assertEquals("Bob", component.friendsList.getItems().get(0).name());
-        assertEquals(1, component.pendingRequests.getItems().size());
-        assertEquals("Carol", component.pendingRequests.getItems().get(0).name());
-        assertTrue(component.addableListView.getItems().isEmpty());
-
-         */
     }
 }

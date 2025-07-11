@@ -1,7 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.Constants.DEV_MODE;
-
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -18,8 +16,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.geometry.Point2D;
 import javafx.scene.Parent;
-import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -27,10 +23,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeType;
-import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.param.Param;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -115,23 +109,9 @@ public class BuildingComponent extends BoardElementComponent {
      */
     private EventHandler<MouseEvent> interactHandler;
 
-    /* -------------------------------------------------- DEV support ---------------------- */
-    /**
-     * Optional developer label that shows the logical coordinates of this vertex directly on the
-     * component so it automatically follows any re-positioning on screen.  This replaces the
-     * previous approach where {@code InGameController} created standalone label nodes on the board
-     * pane that had to be updated manually.
-     */
-    private Label devLabel;
-
-    /**
-     * Text displayed inside the developer label. If {@code null} a default text is generated from
-     * the associated {@link #building} model instance when available.
-     */
-    private String devText;
-
-    /* -------------------------------- DEV tooltip support --------------------------- */
-    private Tooltip devTooltip;
+    /* --------------------------------------------------- reused Node instances ----------- */
+    private Circle hitboxCircle;
+    private ImageView buildingImageView;
 
     /* ------------------------------------------------ geometry helpers --------------------- */
 
@@ -149,22 +129,9 @@ public class BuildingComponent extends BoardElementComponent {
 
     private boolean listenersAttached = false;
 
-    /**
-     * Sets / overrides the text that should be shown in the developer coordinate label. Passing
-     * {@code null} disables the label for this component.
-     */
-    public void setDevText(String text) {
-        this.devText = text;
-        // Re-render so the new text becomes visible immediately (also for plain hitboxes)
-        if (DEV_MODE) {
-            render();
-        }
-    }
 
     @Inject
     public BuildingComponent() {
-        log.info("Create", "Creating Building Component with id {}",
-            INSTANCE_COUNTER.incrementAndGet());
         // Only count actual painted shapes for mouse pick, not the full bounding box
         setPickOnBounds(false);
     }
@@ -194,10 +161,14 @@ public class BuildingComponent extends BoardElementComponent {
     public void setInteractHandler(
         EventHandler<MouseEvent> handler) {
         this.interactHandler = handler;
-        // Re-render so that the new handler gets attached to the (potentially newly created)
-        // hitbox shape.  Without this, handlers set *after* the last render call (e.g. by
-        // InGameController's preview setup) would never be invoked.
-        render();
+        if (hitboxCircle != null) {
+            hitboxCircle.setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+        }
     }
 
     public void setShowBuilding(boolean show) {
@@ -266,7 +237,6 @@ public class BuildingComponent extends BoardElementComponent {
      * Quick configuration for a plain vertex hitbox (no visible building yet).
      */
     public void configureAsHitbox(double baseSize, boolean showOutline) {
-        log.debug("Config", "configureAsHitbox baseSize {} outline {}", baseSize, showOutline);
         setBuildingType(BuildingType.NONE);
         setBaseSize(baseSize);
         setShowBuilding(false);
@@ -280,8 +250,6 @@ public class BuildingComponent extends BoardElementComponent {
     public void configureAsBuilding(BuildingType type,
         double baseSize,
         Color playerColor) {
-        log.debug("Config", "configureAsBuilding type {} baseSize {} color {}", type, baseSize,
-            playerColor);
         setBuildingType(type);
         setBaseSize(baseSize);
         this.buildingColor = (playerColor != null) ? playerColor : Color.BEIGE;
@@ -290,64 +258,60 @@ public class BuildingComponent extends BoardElementComponent {
         render();
     }
 
-    /**
-     * Convenience overload preserving previous behaviour.
-     */
-    public void configureAsBuilding(BuildingType type, double baseSize) {
-        configureAsBuilding(type, baseSize, null);
-    }
-
     @Override
     public void render() {
-        getChildren().clear();
-
-        /* ------------------------------------------------ hitbox ------------------------- */
-        Circle hitbox = new Circle(baseSize);
-        // Place circle such that its centre is exactly at (0,0) of component
-        // keep circle centered at component origin
-        hitbox.setCenterX(0);
-        hitbox.setCenterY(0);
-        hitbox.setManaged(false);
-        hitbox.setFill(Color.TRANSPARENT);
-        if (showHitbox && !showBuilding) {
-            hitbox.setStroke(Color.WHITE);
-            hitbox.setStrokeWidth(3.5);
-            hitbox.setStrokeType(StrokeType.INSIDE);
-            hitbox.setOpacity(0.8);
-        } else {
-            // keep for picking but make invisible
-            hitbox.setStroke(Color.TRANSPARENT);
+        if (hitboxCircle == null) {
+            hitboxCircle = new Circle();
+            hitboxCircle.setCenterX(0);
+            hitboxCircle.setCenterY(0);
+            hitboxCircle.setManaged(false);
+            hitboxCircle.setFill(Color.TRANSPARENT);
+            // attach click handler to hitbox shape directly so only its area is clickable
+            hitboxCircle.setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+            getChildren().add(hitboxCircle);
         }
-        // StackPane will center; keep managed true
-        // circle that is always present (for picking & optional outline)
 
-        /* ------------------------------------------------ building visuals --------------- */
+        if (buildingImageView == null) {
+            buildingImageView = new ImageView();
+            buildingImageView.setPreserveRatio(true);
+            buildingImageView.setMouseTransparent(true);
+            buildingImageView.setManaged(false);
+            getChildren().add(0, buildingImageView); // unter Hitbox
+        }
+
+        hitboxCircle.setRadius(baseSize);
+        if (showHitbox && !showBuilding) {
+            hitboxCircle.setStroke(Color.WHITE);
+            hitboxCircle.setStrokeWidth(3.5);
+            hitboxCircle.setStrokeType(StrokeType.INSIDE);
+            hitboxCircle.setOpacity(0.8);
+        } else {
+            hitboxCircle.setStroke(Color.TRANSPARENT);
+        }
+
         if (showBuilding && type != BuildingType.NONE) {
             Image baseImg = FigureTextures.forType(type);
             if (baseImg != null) {
                 Image tinted = ControllerUtil.tintImage(baseImg, buildingColor);
-
                 double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
-                double size = baseSize * sizeFactor * 2; // baseSize is radius (diameter)
-
-                ImageView iv = new ImageView(tinted);
-                iv.setPreserveRatio(true);
-                iv.setFitWidth(size);
-                iv.setFitHeight(size);
-                iv.setTranslateX(-size / 2);
-                iv.setTranslateY(-size / 2);
-                iv.setMouseTransparent(true);
-                iv.setManaged(false);
-                // circle or rectangle – only present if showBuilding == true
-                getChildren().add(iv);
+                double size = baseSize * sizeFactor * 2;
+                buildingImageView.setImage(tinted);
+                buildingImageView.setFitWidth(size);
+                buildingImageView.setFitHeight(size);
+                buildingImageView.setTranslateX(-size / 2);
+                buildingImageView.setTranslateY(-size / 2);
+                buildingImageView.setVisible(true);
             }
+        } else {
+            buildingImageView.setVisible(false);
         }
 
-        // Add hitbox last so outline is visible on top of any building graphic
-        getChildren().add(hitbox);
-
-        // ensure hitbox is on top for interaction but remain invisible when building present
-        hitbox.toFront();
+        hitboxCircle.toFront();
 
         // Pref size for layout centre – needs to cover bigger of hitbox or image
         double pref = baseSize * 2;
@@ -357,14 +321,6 @@ public class BuildingComponent extends BoardElementComponent {
         }
         setPrefSize(pref, pref);
 
-        // attach click handler to hitbox shape directly so only its area is clickable
-        // Delegate click to external handler if provided
-        hitbox.setOnMouseClicked(event -> {
-            if (interactHandler != null) {
-                interactHandler.handle(event);
-            }
-            event.consume();
-        });
         // Reattach preview handlers after rendering to keep hover behavior active
         if (previewEnabled) {
             attachPreviewHandlers();
@@ -375,96 +331,9 @@ public class BuildingComponent extends BoardElementComponent {
         // empty hitbox to a placed settlement/city where the preferred size increases.
         Platform.runLater(this::updatePosition);
 
-        /* -------------------------- DEV coordinate label ------------------------------ */
-        if (DEV_MODE) {
-            // Determine text – use explicit override first, otherwise derive from model
-            String txt = getTxt();
-
-            if (txt != null) {
-                if (devLabel == null) {
-                    devLabel = new javafx.scene.control.Label();
-                    devLabel.setMouseTransparent(true);
-                    devLabel.setManaged(false);
-                    devLabel.setStyle(
-                        "-fx-font-size: 12px; -fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 0 2 0 2;");
-                    // keep on top of child stack so it is visible
-                    getChildren().add(devLabel);
-                }
-                devLabel.setText(txt);
-
-                // Center the label on the component origin (0/0) after CSS was applied so width
-                // and height are known.
-                devLabel.applyCss();
-                double lw = devLabel.getWidth();
-                double lh = devLabel.getHeight();
-                devLabel.setTranslateX(-lw / 2);
-                devLabel.setTranslateY(-lh / 2);
-                devLabel.toFront();
-            } else {
-                // Explicitly no label requested – remove if present
-                if (devLabel != null) {
-                    getChildren().remove(devLabel);
-                    devLabel = null;
-                }
-            }
-
-            /* -------------------------- DEV hover tooltip ------------------------------ */
-            // Build coordinate string for tooltip (same as label text but full cube coords)
-            String tooltipText;
-            if (building != null) {
-                tooltipText = String.format("(%d,%d,%d) side %d", building.x(), building.y(),
-                    building.z(), building.side());
-            } else {
-                Object ud = getUserData();
-                if (ud instanceof int[] d && d.length >= 4) {
-                    tooltipText = String.format("(%d,%d,%d) side %d", d[0], d[1], d[2], d[3]);
-                } else {
-                    tooltipText = "Koordinaten nicht verfügbar";
-                }
-            }
-
-            if (devTooltip == null) {
-                devTooltip = new Tooltip(tooltipText);
-                devTooltip.setShowDelay(Duration.millis(50));
-                Tooltip.install(this, devTooltip);
-            } else {
-                devTooltip.setText(tooltipText);
-            }
-        } else {
-            // Dev mode disabled – ensure no leftover label
-            if (devLabel != null) {
-                getChildren().remove(devLabel);
-                devLabel = null;
-            }
-
-            if (devTooltip != null) {
-                Tooltip.uninstall(this, devTooltip);
-                devTooltip = null;
-            }
-
-        }
-
         // -------- auto-relayout based on pane/hexSize ----------------------------------
         updatePosition();
         attachListenersIfNeeded();
-    }
-
-    @Nullable
-    private String getTxt() {
-        String txt = devText;
-        if (txt == null) {
-            if (building != null) {
-                txt = String.format("V(%d,%d) s%d", building.x(), building.z(),
-                    building.side());
-            } else {
-                // Attempt to derive coordinates from userData (int[]{x,y,z,side}) if present
-                Object ud = getUserData();
-                if (ud instanceof int[] data && data.length >= 4) {
-                    txt = String.format("V(%d,%d) s%d", data[0], data[2], data[3]);
-                }
-            }
-        }
-        return txt;
     }
 
     /* ------------------------------------------------ preview API ------------------------- */
@@ -489,7 +358,6 @@ public class BuildingComponent extends BoardElementComponent {
     public void enablePreview(Color color,
         BuildingType type,
         Predicate<Building> predicate) {
-        log.debug("Preview", "enablePreview color {} type {}", color, type);
         this.previewEnabled = true;
         this.previewColor = color != null ? color : Color.DARKGRAY;
         this.previewType = type;
@@ -521,7 +389,6 @@ public class BuildingComponent extends BoardElementComponent {
      * Disables the hover preview and reverts to the original hitbox state.
      */
     public void disablePreview() {
-        log.debug("Preview", "disablePreview on component {}", this);
         this.previewEnabled = false;
         detachPreviewHandlers();
 
@@ -552,7 +419,8 @@ public class BuildingComponent extends BoardElementComponent {
                 // component.  The predicate is evaluated every time the mouse enters so that
                 // changes in the game state (e.g. a newly placed neighbouring settlement)
                 // immediately take effect without requiring a full preview refresh.
-                if (previewEnabled && (previewPredicate == null || previewPredicate.test(building))) {
+                if (previewEnabled && (previewPredicate == null || previewPredicate.test(
+                    building))) {
                     configureAsBuilding(previewType, baseSize, previewColor);
                 }
             });
@@ -609,6 +477,9 @@ public class BuildingComponent extends BoardElementComponent {
     /* --------------------------------------------------- internal relayout logic ------------- */
 
     private void attachListenersIfNeeded() {
+        if (EXTERNAL_POSITIONING) {
+            return;
+        }
         if (listenersAttached) {
             return;
         }

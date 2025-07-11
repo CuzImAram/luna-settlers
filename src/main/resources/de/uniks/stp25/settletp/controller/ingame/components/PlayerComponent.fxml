@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.net.*?>
-<?import javafx.geometry.*?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.image.*?>
-<?import javafx.scene.layout.*?>
-<?import javafx.scene.text.*?>
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
 
-<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="408.0" type="StackPane" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="408.0" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent">
     <stylesheets>
         <URL value="@../../../style/player_card.css" />
         <URL value="@../../../style/general.css" />
@@ -22,8 +26,8 @@
         <VBox alignment="TOP_CENTER" prefHeight="159.0" prefWidth="100.0" HBox.hgrow="NEVER">
             <ImageView fx:id="playerAvatarImage" fitHeight="100.0" fitWidth="100.0" pickOnBounds="true" preserveRatio="true" />
             <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0">
-                <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
-                    <Image url="@../../../assets/hud/resource-unknown.png" />
+                <ImageView fx:id="resourceImageView" fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
+                    <Image url="@../../../assets/playerlist/resource-unknown.png" />
                 </ImageView>
                 <Label fx:id="resourceCountLabel" styleClass="size-16">
                     <font>
@@ -32,10 +36,50 @@
                 </Label>
             </HBox>
         </VBox>
-        <Label fx:id="playerNameLabel" styleClass="size-24" HBox.hgrow="ALWAYS">
-            <font>
-                <Font size="24.0" />
-            </font>
-        </Label>
+        <VBox HBox.hgrow="ALWAYS">
+            <children>
+                <Label fx:id="playerNameLabel" styleClass="size-24">
+                    <font>
+                        <Font size="24.0" />
+                    </font>
+                </Label>
+                <HBox alignment="BOTTOM_CENTER" VBox.vgrow="ALWAYS">
+                    <children>
+                  <Region prefHeight="200.0" prefWidth="200.0" />
+                        <VBox alignment="BOTTOM_CENTER" HBox.hgrow="ALWAYS">
+                            <children>
+                                <Region VBox.vgrow="ALWAYS" />
+                                <ImageView fx:id="victoryPointImageView" fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
+                                    <image>
+                                        <Image url="@../../../assets/playerlist/trophy.png" />
+                                    </image>
+                                </ImageView>
+                                <Label fx:id="victoryPointCountLabel" styleClass="size-16">
+                                    <font>
+                                        <Font size="16.0" />
+                                    </font>
+                                </Label>
+                            </children>
+                        </VBox>
+                        <VBox alignment="BOTTOM_CENTER" HBox.hgrow="ALWAYS">
+                            <children>
+                                <Region />
+                                <ImageView fx:id="longestRoadImageView" fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
+                                    <image>
+                                        <Image url="@../../../assets/playerlist/longest_road_boot.png" />
+                                    </image>
+                                </ImageView>
+                                <Label fx:id="longestRoadCountLabel" styleClass="size-16">
+                                    <font>
+                                        <Font size="16.0" />
+                                    </font>
+                                </Label>
+                            </children>
+                        </VBox>
+                  <Region prefHeight="200.0" prefWidth="200.0" />
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
     </HBox>
 </fx:root>

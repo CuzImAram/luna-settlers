@@ -1,40 +1,28 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.rest.GameMembersService;
-import de.uniks.stp25.settletp.services.rest.MessageService;
-import de.uniks.stp25.settletp.services.rest.UserService;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.Dialog;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.util.Objects;
-import java.util.function.BooleanSupplier;
-import javafx.fxml.FXML;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Parent;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.input.MouseButton;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
-import javafx.stage.Popup;
-import javax.inject.Inject;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.Subscriber;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.fxml.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import javafx.stage.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.controller.*;
 
 
 @Component(view = "ChatMessageComponent.fxml")
@@ -71,6 +59,8 @@ public class ChatMessageComponent extends HBox {
     public String gameID;
     @Param("layout")
     public BooleanSupplier style;
+    @Param("editAction")
+    public Consumer<Message> editAction;
 
     private String color;
     private User user;
@@ -78,6 +68,7 @@ public class ChatMessageComponent extends HBox {
     @Inject
     public ChatMessageComponent() {
     }
+
 
     @OnRender
     public void renderMessage() {
@@ -139,6 +130,9 @@ public class ChatMessageComponent extends HBox {
         // === Delete Popup ===
         Popup deletePopup = new Popup();
         Button deleteButton = new Button("Delete");
+        Button editButton = new Button("Edit");
+        VBox vBox = new VBox();
+        vBox.getChildren().addAll(deleteButton, editButton);
         deleteButton.setStyle("-fx-background-color: #831707;" +
             "-fx-background-radius: 10;" +
             " -fx-text-fill: white;" +
@@ -147,14 +141,22 @@ public class ChatMessageComponent extends HBox {
             " -fx-border-color: #4B282A;" +
             " -fx-font-size: 24px;" +
             " -fx-padding: 6 12;");
-        deletePopup.getContent().add(deleteButton);
+        editButton.setStyle("-fx-background-color: #b86807;" +
+            "-fx-background-radius: 10;" +
+            " -fx-text-fill: white;" +
+            " -fx-border-radius: 10;" +
+            "-fx-border-width: 2;" +
+            " -fx-border-color: #4B282A;" +
+            " -fx-font-size: 24px;" +
+            " -fx-padding: 6 12;");
+        deletePopup.getContent().add(vBox);
 
         // === Confirmation Popup ===
         Popup confirmPopup = new Popup();
         VBox confirmBox = new VBox(10);
         confirmBox.getStylesheets().add(Objects.requireNonNull(Dialog.class.getResource(
-            "/de/uniks/stp25/settletp/style/general.css"
-        )).toExternalForm()
+                "/de/uniks/stp25/settletp/style/general.css"
+            )).toExternalForm()
         );
         confirmBox.getStyleClass().add("confirm-popup");
         Label confirmLabel = new Label("Are you sure?");
@@ -206,6 +208,12 @@ public class ChatMessageComponent extends HBox {
             deletePopup.hide();
             activeDeletePopup = null;
             confirmPopup.show(messageBox, x, y);
+        });
+
+        editButton.setOnAction(e -> {
+            editAction.accept(message);
+            deletePopup.hide();
+            activeDeletePopup = null;
         });
 
         // Confirm deletion

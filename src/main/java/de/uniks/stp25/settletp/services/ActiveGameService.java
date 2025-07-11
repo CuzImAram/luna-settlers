@@ -1,26 +1,36 @@
 package de.uniks.stp25.settletp.services;
 
+import static java.util.Collections.emptyMap;
+
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.HexCorner;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
@@ -29,16 +39,27 @@ import org.fulib.fx.controller.Subscriber;
 @Singleton
 public class ActiveGameService {
 
-    // TODO: AGS und AGC auf Race conditions prüfen und mögliche Flags setzen
-    // TODO: Testen der Validierung von Gebäude- und Straßenplatzierungen -> warten auf Map fixes
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
-    // _______ Injects _____________
-    @Inject
-    ActiveGameCache activeGameCache;
     @Inject
     public PioneersService pioneersService;
+    // _______ Injects _____________
     @Inject
-    TokenProvider tokenProvider;
+    public ActiveGameCache activeGameCache;
+    @Inject
+    public TokenProvider tokenProvider;
+    private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
+        if (c.next() && c.wasAdded()) {
+            c.getAddedSubList().forEach(b -> {
+                if (b.owner().equals(tokenProvider.getCurrentUser()._id())) {
+                    updateBestTradeRatio(b);
+                }
+            });
+        }
+    };
+    private final ListChangeListener<Player> playerAddedListener = e -> {
+        checkNewVictoryPoint();
+        checkNewLongestRoad();
+    };
     @Inject
     Subscriber subscriber;
     @Inject
@@ -46,12 +67,17 @@ public class ActiveGameService {
     // _______ Fields ______________
     boolean gameInFoundingPhase = true;
     List<String> finishedFoundingSteps = new ArrayList<>();
-
-    private record NeighborCheck(int q, int r, int side) {
-
-    }
-
     private ExpectedMove lastHandledMove = null;
+    // Snapshot of players allowed to react in current trade offer
+    private final Set<String> reactingPlayerIdsSnapshot = new HashSet<>();
+    // Snapshot of the initial trade offer resources
+    private final Map<Resources, Integer> initialTradeOfferSnapshot = new HashMap<>();
+    // Listener for reacting players list changes
+    private ListChangeListener<String> reactingPlayersListListener;
+    // Snapshot of the current victorypoints
+    private final Map<String, Integer> victoryPointsSnapshot = new HashMap<>();
+    //Snapshot of who got the longest Road
+    private String longestRoad = null;
     // _______ ObservableLists _____
 
     /**
@@ -69,7 +95,7 @@ public class ActiveGameService {
     public void init() {
         log.info("AGS", "Initializing ActiveGameService");
         getGameStateLabel();
-        activeGameCache.getExpectedMove().addListener((ListChangeListener<ExpectedMove>) c -> {
+        activeGameCache.getExpectedMoves().addListener((ListChangeListener<ExpectedMove>) c -> {
             boolean changed = false;
             while (c.next()) {
                 if (c.wasAdded() || c.wasReplaced()) {
@@ -77,8 +103,8 @@ public class ActiveGameService {
                 }
             }
 
-            if (changed && !activeGameCache.getExpectedMove().isEmpty()) {
-                ExpectedMove first = activeGameCache.getExpectedMove().getFirst();
+            if (changed && !activeGameCache.getExpectedMoves().isEmpty()) {
+                ExpectedMove first = activeGameCache.getExpectedMoves().getFirst();
 
                 if (!first.equals(lastHandledMove)) {
                     lastHandledMove = first;
@@ -89,6 +115,7 @@ public class ActiveGameService {
                 }
             }
         });
+
         activeGameCache.getMoves().addListener((ListChangeListener<Move>) c -> {
 
             while (c.next()) {
@@ -97,10 +124,9 @@ public class ActiveGameService {
                     if (!move.action().equals("roll")) {
                         return; // Skip if action is "roll"
                     }
-                    System.out.println(move);
                     EventUtil rollEvt = new EventUtil(
-                            "dice-trigger",
-                            "rollValue", move.roll()
+                        "dice-trigger",
+                        "rollValue", move.roll()
                     );
                     eventDispatcher.emit(rollEvt.getEvent());
                     break; // Only handle the first added move
@@ -116,13 +142,187 @@ public class ActiveGameService {
             );
             this.eventDispatcher.emit(moveEvent.getEvent());
         });
-        activeGameCache.getState().addListener((observable, oldValue, newValue) -> getGameStateLabel());
+        activeGameCache.getState()
+            .addListener((observable, oldValue, newValue) -> getGameStateLabel());
         getGameStateLabel();
 
+        activeGameCache.getBuildings().addListener(ownBuildingAddedListener);
+        activeGameCache.getPlayers().addListener(playerAddedListener);
+    }
+
+    public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
+        Set<String> result = new HashSet<>(2);
+        int s = Math.floorMod(side, 12);
+
+        switch (s) {
+            case 3 -> {
+                // "NE–SW" road
+                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/6);
+                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
+            }
+            case 7 -> {
+                // "NW–SE" road
+                addEndpoint(result, x, z,     /*canonicalSide=*/6);
+                addEndpoint(result, x - 1, z + 1, /*canonicalSide=*/0);
+            }
+            case 11 -> {
+                // "E–W" road
+                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
+                addEndpoint(result, x, z, /*canonicalSide=*/0);
+            }
+            default -> {
+
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Convenience helper to compute y aus x,z
+     */
+    private static void addEndpoint(Set<String> set, int x, int z, int canonicalSide) {
+        int y = -x - z;
+        set.add(x + "," + y + "," + z + "|" + canonicalSide);
+    }
+
+    /**
+     * Endpoints of a road as coordinate keys (no side).
+     */
+    static Set<String> endpointCoordSet(int x, int z, int side) {
+        Set<String> s = new HashSet<>(2);
+        for (String k : getRoadEndpointKeys(x, z, side)) {
+            int idx = k.indexOf('|');
+            if (idx > 0) {
+                s.add(k.substring(0, idx));
+            }
+        }
+        return s;
+    }
+
+    /**
+     * calculate, how many connecting roads a player has becomes unnecessary after server patch
+     * 3.5.1 I have not deleted this function, in case it is needed later (The sever has proven to
+     * be untrustworthy, when it comes to calculating the longest road)
+     */
+    public int calculateLongestRoad(String userId) {
+        HashSet<Set<String>> roads = new HashSet<>();
+        HashSet<String> allEndpoints = new HashSet<String>();
+
+        for (Building building : activeGameCache.getBuildings()) {
+            if (building.owner().equals(userId) && building.type().equals(BuildingEnum.ROAD)) {
+                Set<String> endPoints = getRoadEndpointKeys(building.x(), building.z(),
+                    building.side());
+                roads.add(endPoints);
+                allEndpoints.addAll(endPoints);
+            }
+        }
+
+        int longestRoadLength = 0;
+        for (String endPoint : allEndpoints) {
+            int length = longestRoadFromNode(endPoint, allEndpoints, roads, new HashSet<>());
+            longestRoadLength = Math.max(length, longestRoadLength);
+        }
+
+        return longestRoadLength;
+    }
+
+    /**
+     * calculate the longest path in a graph starting at a certain node. uses backtracking (dfs)
+     */
+    private int longestRoadFromNode(String start, HashSet<String> nodes, HashSet<Set<String>> edges,
+        HashSet<Set<String>> visitedEdges) {
+        int maxLength = 0;
+        for (Set<String> edge : edges) {
+            if (edge.stream().anyMatch(n -> n.equals(start)) && !visitedEdges.contains(edge)) {
+                String secondNode = "";
+                for (String node : edge) {
+                    if (!node.equals(start)) {
+                        secondNode = node;
+                    }
+                }
+                visitedEdges.add(edge);
+                int length = longestRoadFromNode(secondNode, nodes, edges, visitedEdges) + 1;
+                maxLength = Math.max(maxLength, length);
+                visitedEdges.remove(edge);
+            }
+        }
+        return maxLength;
+    }
+
+    /**
+     * Sends a message to the eventlog, if a player gains or loses a victorypoint
+     */
+    void checkNewVictoryPoint() {
+        ObservableList<Player> players = activeGameCache.getPlayers();
+        if (victoryPointsSnapshot.isEmpty()) {
+            for (Player player : players) {
+                victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
+            }
+        } else {
+            for (Player player : players) {
+                int difference =
+                    player.victoryPoints() - victoryPointsSnapshot.get(player.userId());
+                if (difference != 0) {
+                    victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
+                    ObservableList<Move> moves = activeGameCache.getMoves();
+                    moves.add(new Move((difference + ""), "42", activeGameCache.getGameId(),
+                        tokenProvider.getCurrentUser()._id(), "victory-point", 0, null, null, null,
+                        null));
+                }
+            }
+        }
+    }
+
+    /**
+     * Sends a message to the eventlog, if a player gains or loses the longest road
+     */
+    void checkNewLongestRoad() {
+        ObservableList<Player> players = activeGameCache.getPlayers();
+        for (Player player : players) {
+            if (player.userId().equals(longestRoad) && player.longestRoad() == 0) {
+                longestRoad = null;
+                ObservableList<Move> moves = activeGameCache.getMoves();
+                moves.add(new Move("0", "42", activeGameCache.getGameId(),
+                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    null));
+            }
+        }
+
+        for (Player player : players) {
+            if (player.longestRoad() > 4 && !player.userId().equals(longestRoad)) {
+                longestRoad = player.userId();
+                ObservableList<Move> moves = activeGameCache.getMoves();
+                moves.add(new Move("0", "42", activeGameCache.getGameId(),
+                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    null));
+            }
+        }
+    }
+
+    /**
+     * @param b updates the trade ratios if the passed Building is placed on a Harbor
+     */
+    public void updateBestTradeRatio(Building b) {
+        HexCorner c = b.toIdentifiableHexCorner();
+        activeGameCache.getHarbors().stream().filter(h -> h.getCorners().stream().anyMatch(
+            hc -> hc.equals(c))).findAny().ifPresent(this::updateTradeRatio);
+    }
+
+    /**
+     * @param h updates the best trade ratio for the passed Harbor
+     */
+    private void updateTradeRatio(Harbor h) {
+        if (h.type() == null) {
+            activeGameCache.getTradeRatios().forEach(
+                (key, value) -> activeGameCache.getTradeRatios().put(key, value < 3 ? value : 3));
+        } else {
+            activeGameCache.getTradeRatios().put(h.type(), 2);
+        }
     }
 
     // Handles expected moves based on the current game state and player.
-    private void handleExpectedMoves(ExpectedMove expectedMove) {
+    void handleExpectedMoves(ExpectedMove expectedMove) {
         if (!expectedMove.players().contains(tokenProvider.getCurrentUser()._id())) {
             EventUtil event = new EventUtil(
                 "not-my-turn"
@@ -159,6 +359,30 @@ public class ActiveGameService {
                 case "build" -> {
                     log.info("AGS", "Building expected, creating building...");
                     handleNextEvent("build");
+                }
+                case "drop" -> {
+                    log.info("AGS", "Dropping expected, dropping resources...");
+                    handleNextEvent("drop");
+                    activeGameCache.getMoves().add(
+                        new Move("0", "0", activeGameCache.getGameId(),
+                            tokenProvider.getCurrentUser()._id(), "dropping", 0, null,
+                            null, null,
+                            null));
+                }
+                case "rob" -> {
+                    log.info("AGS", "Robbing expected, robbing...");
+                    handleNextEvent("rob");
+                }
+                case "offer" -> {
+                    log.info("AGS", "Trade offer expected, handling...");
+                    if (activeGameCache.getCurrentMove().get().userId()
+                        .equals(activeGameCache.getTradeOriginUserId().get())) {
+                        handleNextEvent("offer");
+                    }
+                }
+                case "accept" -> {
+                    log.info("AGS", "Trade acceptance expected, handling...");
+                    handleNextEvent("accept");
                 }
             }
         }
@@ -198,6 +422,10 @@ public class ActiveGameService {
         eventDispatcher.unregister(listener);
     }
 
+    // ---------------------------------------------------------------------
+    //  Shared helper – canonical road endpoint computation (canonical side 0/6)
+    // ---------------------------------------------------------------------
+
     /**
      * Sends a move to the server to create a building.
      *
@@ -212,8 +440,9 @@ public class ActiveGameService {
         // performed). We create a minimal Building record with a locally generated ID so it can
         // be replaced seamlessly by the authoritative update later.
 
+        final Building[] optimisticHolder = new Building[1];
         try {
-            de.uniks.stp25.settletp.model.Building optimistic = new de.uniks.stp25.settletp.model.Building(
+            Building optimistic = new Building(
                 (int) building.x(),
                 (int) building.y(),
                 (int) building.z(),
@@ -223,6 +452,7 @@ public class ActiveGameService {
                 activeGameCache.getGameId(),
                 tokenProvider.getCurrentUser() != null ? tokenProvider.getCurrentUser()._id() : null
             );
+            optimisticHolder[0] = optimistic;
             activeGameCache.getBuildings().add(optimistic);
             // The subsequent WebSocket "created" event will arrive with the official ID and will
             // therefore replace this optimistic entry automatically via the cache's listener.
@@ -231,45 +461,46 @@ public class ActiveGameService {
             log.warn("AGS", "Unable to apply optimistic building update: {}", ex.getMessage());
         }
 
-        this.pioneersService.move(
-            this.activeGameCache.getGameId(),
-            action,
-            building
-        ).blockingSubscribe(
-            move -> {
-                log.info("AGS", "Building created successfully");
-                //Dialog.success("Building", "Building created successfully: {}", building);
-            },
-            throwable -> {
-                log.error("AGS", "Error creating building: {}", throwable);
-                Dialog.error(throwable, "Error creating building: " + building);
-            }
-        );
-    }
-
-    /**
-     * Sends a move to the server to roll the dice during the founding phase.
-     */
-    public void rollDiceForFounding() {
-        subscriber.subscribe(
-            this.pioneersService.move(
+        this.pioneersService.build(
                 this.activeGameCache.getGameId(),
-                "founding-roll",
-                null
-            ).subscribe(
-                move -> log.info("AGS", "Founding roll successful: {}", move),
-                throwable -> log.error("AGS", "Error during founding roll: {}", throwable)
+                action,
+                building
             )
-        );
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(
+                move -> {
+                    log.info("AGS", "Building created successfully");
+                    if (optimisticHolder[0] != null) {
+                        Building tmp = optimisticHolder[0];
+                        Building replaced = new Building(
+                            tmp.x(), tmp.y(), tmp.z(),
+                            move.building(),
+                            tmp.side(), tmp.type(), tmp.gameId(), tmp.owner()
+                        );
+                        int idx = activeGameCache.getBuildings().indexOf(tmp);
+                        if (idx >= 0) {
+                            activeGameCache.getBuildings().set(idx, replaced);
+                            optimisticHolder[0] = replaced;
+                        }
+                    }
+                },
+                throwable -> {
+                    log.error("AGS", "Error creating building: {}", throwable);
+                    if (optimisticHolder[0] != null) {
+                        activeGameCache.getBuildings().remove(optimisticHolder[0]);
+                    }
+                    Dialog.error(throwable, "Error creating building: " + building);
+                }
+            );
     }
 
     /**
-     * Returns a descriptive label of the current game state in the form of a map with keys
-     * "name" (current player’s name) and "action" (expected move).  If the data required to build
-     * the label is not yet available an empty map is returned.  Whenever a non-empty label is
-     * produced it is also stored in the ActiveGameCache so listeners can access it reactively.
+     * Returns a descriptive label of the current game state in the form of a map with keys "name"
+     * (current player’s name) and "action" (expected move).  If the data required to build the
+     * label is not yet available an empty map is returned.  Whenever a non-empty label is produced
+     * it is also stored in the ActiveGameCache so listeners can access it reactively.
      */
-    public java.util.Map<String, String> getGameStateLabel() {
+    public Map<String, String> getGameStateLabel() {
         State currentGameState = activeGameCache.getState().get();
 
         if (currentGameState == null
@@ -277,13 +508,13 @@ public class ActiveGameService {
             || currentGameState.expectedMoves().isEmpty()
             || currentGameState.expectedMoves().getFirst().players() == null
             || currentGameState.expectedMoves().getFirst().players().isEmpty()) {
-            return java.util.Collections.emptyMap();
+            return emptyMap();
         }
 
         String currentPlayerId = currentGameState.expectedMoves().getFirst().players().getFirst();
         User user = activeGameCache.getUsers().get(currentPlayerId);
         if (user == null) {
-            return java.util.Collections.emptyMap();
+            return emptyMap();
         }
 
         java.util.Map<String, String> label = java.util.Map.of(
@@ -291,16 +522,19 @@ public class ActiveGameService {
             "action", currentGameState.expectedMoves().getFirst().action()
         );
 
-
         EventUtil eventUtil = new EventUtil(
-                "change-label",
-                "gameId", activeGameCache.getGameId(),
-                "state",label
+            "change-label",
+            "gameId", activeGameCache.getGameId(),
+            "state", label
         );
         this.eventDispatcher.emit(eventUtil.getEvent());
         activeGameCache.setGameStateLabelMap(label);
         return label;
     }
+
+    // ---------------------------------------------------------------------
+    //  Side-agnostic helpers used exclusively by validateRoadPlacement
+    // ---------------------------------------------------------------------
 
     public boolean validateRoadPlacement(
         int x,
@@ -320,15 +554,15 @@ public class ActiveGameService {
         // 1.  Build side-agnostic coordinate sets so 0/6 difference vanishes
         // ------------------------------------------------------------------
 
-        java.util.Set<String> candidate = endpointCoordSet(x, z, side);
+        Set<String> candidate = endpointCoordSet(x, z, side);
         if (candidate.isEmpty()) {
             return false;
         }
 
         String myPlayerId = activeGameCache.getCurrentPlayerProperty().get().userId();
 
-        java.util.Set<String> myRoadCoords = new java.util.HashSet<>();
-        java.util.Set<String> mySettlementEdgeCoords = new java.util.HashSet<>();
+        Set<String> myRoadCoords = new HashSet<>();
+        Set<String> mySettlementEdgeCoords = new HashSet<>();
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b == null || !myPlayerId.equals(b.owner())) {
@@ -365,8 +599,8 @@ public class ActiveGameService {
                     }
                 }
 
-                for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
-                    de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz,
+                for (HexGridUtil.RoadKey rk :
+                    HexGridUtil.enumerateRoadsAtVertex(vx, vz,
                         vSide)) {
                     mySettlementEdgeCoords.addAll(endpointCoordSet(rk.x(), rk.z(), rk.side()));
                 }
@@ -374,76 +608,8 @@ public class ActiveGameService {
         }
 
         // Placement rule
-        return !java.util.Collections.disjoint(candidate, myRoadCoords)
-            || !java.util.Collections.disjoint(candidate, mySettlementEdgeCoords);
-    }
-
-    // ---------------------------------------------------------------------
-    //  Shared helper – canonical road endpoint computation (canonical side 0/6)
-    // ---------------------------------------------------------------------
-
-    public static Set<String> getRoadEndpointKeys(int x, int z, int side) {
-        Set<String> result = new HashSet<>(2);
-        int s = Math.floorMod(side, 12);
-
-        switch (s) {
-            case 3 -> {
-                // "NE–SW" road: verbindet die NW- und NE-Ecken dieses Tiles
-                addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/0);
-            }
-            case 7 -> {
-                // "NW–SE" road: verbindet die SE-Ecke dieses Tiles mit der NW-Ecke des südlichen Nachbarn
-                addEndpoint(result, x, z,     /*canonicalSide=*/6);
-                addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
-            }
-            case 11 -> {
-                // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
-                addEndpoint(result, x, z, /*canonicalSide=*/6);
-                addEndpoint(result, x + 1, z, /*canonicalSide=*/0);
-            }
-            default -> {
-                // alle anderen Seiten sind in diesem Schema ungültig für Roads
-            }
-        }
-
-        log.info("Road", "Endpoints for road at ({}, {}, side={}): {}", x, z, side, result);
-        return result;
-    }
-
-    /**
-     * Convenience helper to compute y aus x,z und fügt den Schlüssel "x,y,z|canonicalSide" zur
-     * Menge hinzu.
-     */
-    private static void addEndpoint(Set<String> set, int x, int z, int canonicalSide) {
-        int y = -x - z;
-        set.add(x + "," + y + "," + z + "|" + canonicalSide);
-    }
-
-    // ---------------------------------------------------------------------
-    //  Side-agnostic helpers used exclusively by validateRoadPlacement
-    // ---------------------------------------------------------------------
-
-    /**
-     * Returns the plain cube-coordinate key “x,y,z” (no side)
-     */
-    private static String coordKey(int x, int z) {
-        int y = -x - z;
-        return x + "," + y + "," + z;
-    }
-
-    /**
-     * Endpoints of a road as coordinate keys (no side).
-     */
-    private static java.util.Set<String> endpointCoordSet(int x, int z, int side) {
-        java.util.Set<String> s = new java.util.HashSet<>(2);
-        for (String k : getRoadEndpointKeys(x, z, side)) {
-            int idx = k.indexOf('|');
-            if (idx > 0) {
-                s.add(k.substring(0, idx));
-            }
-        }
-        return s;
+        return !Collections.disjoint(candidate, myRoadCoords)
+            || !Collections.disjoint(candidate, mySettlementEdgeCoords);
     }
 
     public boolean validateBuildingPlacement(
@@ -532,8 +698,8 @@ public class ActiveGameService {
             }
         }
 
-        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> neighbours =
-            de.uniks.stp25.settletp.util.HexGridUtil.enumerateNeighbourVertices(vx, vz, vSide);
+        List<HexGridUtil.VertexKey> neighbours =
+            HexGridUtil.enumerateNeighbourVertices(vx, vz, vSide);
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b.type() != BuildingEnum.SETTLEMENT && b.type() != BuildingEnum.CITY) {
@@ -565,7 +731,7 @@ public class ActiveGameService {
                 }
             }
 
-            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey nv : neighbours) {
+            for (HexGridUtil.VertexKey nv : neighbours) {
                 if (nv.x() == ex && nv.z() == ez && nv.side() == eSide) {
                     return false; // adjacent settlement found
                 }
@@ -589,7 +755,7 @@ public class ActiveGameService {
             if (b.type() != BuildingEnum.ROAD || !ownPlayerId.equals(b.owner())) {
                 continue;
             }
-            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk : incident) {
+            for (HexGridUtil.RoadKey rk : incident) {
                 if (rk.x() == b.x() && rk.y() == b.y() && rk.z() == b.z()
                     && rk.side() == b.side()) {
                     return true; // connected to own road
@@ -603,40 +769,21 @@ public class ActiveGameService {
     // _______ Functions _____________
 
     /**
-     * Sends a move to the server to create a building at the specified coordinates and side.
-     *
-     * @param x            The x-coordinate.
-     * @param y            The y-coordinate.
-     * @param z            The z-coordinate.
-     * @param side         The side of the hex.
-     * @param buildingType The type of building to create.
+     * Sends a move to the server to roll the dice during the founding phase.
      */
-    public void createBuilding(
-        int x,
-        int y,
-        int z,
-        int side,
-        BuildingEnum buildingType
-    ) {
-        if (!validateBuildingPlacement(x, y, z, side, buildingType) && !buildingType.equals(
-            BuildingEnum.ROAD)) {
-            log.error("AGS",
-                "Invalid building placement at coordinates: {}, {}, {}, side: {}, type: {}", x, y,
-                z, side, buildingType);
-            return;
-        }
+    public void rollDiceForFounding() {
         subscriber.subscribe(
             this.pioneersService.move(
-                    this.activeGameCache.getGameId(),
-                    "build",
-                    new CreateBuildingDto(x, y, z, side, buildingType
-                    )
-                )
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    move -> log.info("AGS", "Building created successfully: {}", move),
-                    throwable -> log.error("AGS", "Error creating building: {}", throwable)
-                )
+                this.activeGameCache.getGameId(),
+                "founding-roll",
+                null,
+                null,
+                null,
+                null
+            ).subscribe(
+                move -> log.info("AGS", "Founding roll successful: {}", move),
+                throwable -> log.error("AGS", "Error during founding roll: {}", throwable)
+            )
         );
     }
 
@@ -648,9 +795,15 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "roll",
+                null,
+                null,
+                null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Dice rolled successfully: {}", move),
+                move -> {
+                    log.info("AGS", "Dice rolled successfully: {}", move);
+                    ActiveGameCache.rounds++;
+                },
                 throwable -> log.error("AGS", "Error rolling dice: {}", throwable)
             )
         );
@@ -664,6 +817,9 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "build",
+                null,
+                null,
+                null,
                 null
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Turn finished successfully: {}", move),
@@ -673,19 +829,308 @@ public class ActiveGameService {
     }
 
     /**
+     * Sends a move to the server to make an offer to all Players.
+     *
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void startTrade(
+        Map<Resources, Integer> resources,
+        Runnable onSuccess,
+        Runnable onFailure
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.getPlayers(activeGameCache.getGameId())
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    players -> {
+                        activeGameCache.getPlayers().clear();
+                        activeGameCache.getPlayers().addAll(players);
+                    },
+                    throwable -> {
+                        log.error("AGS", "Error fetching players for trade: {}", throwable);
+                        if (onFailure != null) {
+                            onFailure.run();
+                        }
+                    }
+                )
+        );
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "build",
+                resources,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    log.info("AGS", "Global offer made successfully as Origin: {}", move);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+                },
+                throwable -> {
+                    log.error("AGS", "Error making offer: {}", throwable);
+                    if (onFailure != null) {
+                        onFailure.run();
+                    }
+                }
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to make an offer to the bank with the fixed partner ID
+     * `684072366f72202b72406465`.
+     *
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void bankTrade(
+        Map<Resources, Integer> resources,
+        Runnable onSuccess,
+        Runnable onFailure
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "build",
+                resources,
+                "684072366f72202b72406465"
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    log.info("AGS", "Bank trade made successfully: {}", move);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+                },
+                throwable -> {
+                    log.error("AGS", "Error making bank trade: {}", throwable);
+                    if (onFailure != null) {
+                        onFailure.run();
+                    }
+                }
+            )
+        );
+    }
+
+    /**
+     * A bank trade is valid if one resource is selected according to its trade ratio. Incoming
+     * resources are positive, outgoing resources negative integers. Only one incoming resource is
+     * allowed, and 2, 3 or 4 outgoing.
+     */
+    public boolean evaluateBankTradeValid(Map<Resources, Integer> resources) {
+        Resources negativeResource = null;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            int value = entry.getValue();
+            if (value < 0) {
+                if (negativeResource != null) {
+                    return false; // More than one negative resource
+                }
+                negativeResource = entry.getKey();
+            }
+        }
+
+        if (negativeResource == null) {
+            return false; // No negative resource at all
+        }
+
+        int ratio = activeGameCache.getTradeRatios().getOrDefault(negativeResource, 4);
+
+        if (Math.abs(resources.get(negativeResource)) != ratio) {
+            return false; // Does not match trade ratio
+        }
+
+        int positives = 0;
+        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+            if (entry.getValue() > 0) {
+                if (entry.getValue() != 1) {
+                    return false; // Incoming amount must be exactly 1
+                }
+                positives++;
+            }
+        }
+
+        return positives == 1;
+    }
+
+    /**
+     * Determines a valid player trade depending on whether the offer is semantically valid. An
+     * offer is *invalid* (button disabled) when it is empty, purely negative (gift) or purely
+     * positive (begging for a gift).  Mixed positive/negative offers unlock the button.
+     */
+    public boolean evaluatePlayerTradeValid(Map<Resources, Integer> map) {
+        boolean empty = map.values().stream().allMatch(v -> v == 0);
+        boolean allNeg = map.values().stream().allMatch(v -> v <= 0) && map.values().stream()
+            .anyMatch(v -> v < 0);
+        boolean allPos = map.values().stream().allMatch(v -> v >= 0) && map.values().stream()
+            .anyMatch(v -> v > 0);
+        return !(empty || allNeg || allPos);
+    }
+
+
+    /**
+     * Sends a move to the server to counter trade from the origin player with the specified partner
+     * and resources.
+     *
+     * @param resources A map of resources being offered, where keys are Resources and values are
+     *                  the amounts.
+     */
+    public void counterTradeFromOrigin(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "offer",
+                resources,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade send successfully: {}", move),
+                throwable -> log.error("AGS", "Error accepting trade: {}", throwable)
+            )
+        );
+    }
+
+
+    /**
+     * Declines a trade offer as the trade partner.
+     */
+    public void declineTradeAsPartner() {
+        log.info("AGS", "Declining trade offer as Trade Partner");
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "offer",
+                null,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade declined successfully as Trade Partner: {}", move),
+                throwable -> log.error("AGS", "Error declining trade as Trade Partner: {}",
+                    throwable)
+            )
+        );
+    }
+
+    /**
+     * Cancels a trade offer as the origin player.
+     */
+    public void cancelTradeAsOrigin() {
+        log.info("AGS", "Canceling trade offer as Origin");
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "accept",
+                null,
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Trade canceled successfully as Origin: {}", move),
+                throwable -> log.error("AGS", "Error canceling trade as Origin: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Accepts an offer from a partner player.
+     *
+     * @param partner The ID of the partner player whose offer is being accepted. the amounts.
+     */
+    public void acceptOfferAsOrigin(
+        Player partner
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "accept",
+                null,
+                partner.userId()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Offer accepted successfully as Origin: {}", move),
+                throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Accepts the current trade offer as a trade partner, inverting the resources offered. This
+     * method is used when the player is the trade partner and wants to accept the offer.
+     */
+    public void acceptOfferAsTradePartner() {
+        subscriber.subscribe(
+            this.pioneersService.trade(
+                this.activeGameCache.getGameId(),
+                "offer",
+                Resources.invert(activeGameCache.getCurrentTradeOffer()), //invert the offer
+                null
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Offer accepted successfully as Tradepartner: {}", move),
+                throwable -> log.error("AGS", "Error accepting offer: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to drop resources.
+     *
+     * @param resources A map of resources being dropped, where keys are Resources and values are
+     *                  the amounts (non inverted).
+     */
+    public void dropResources(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.drop(
+                this.activeGameCache.getGameId(),
+                "drop",
+                Resources.invert(resources) // invert the values to indicate dropping
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Resources dropped successfully: {}", move),
+                throwable -> log.error("AGS", "Error dropping resources: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a move to the server to rob a player at the specified coordinates.
+     *
+     * @param targetPlayerId The ID of the player being robbed.
+     * @param x              The cube X coordinate of the tile being robbed.
+     * @param y              The cube Y coordinate of the tile being robbed.
+     * @param z              The cube Z coordinate of the tile being robbed.
+     */
+    public void robPlayer(
+        String targetPlayerId,
+        int x,
+        int y,
+        int z
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.rob(
+                this.activeGameCache.getGameId(),
+                new RobDto(x, y, z, targetPlayerId)
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    log.info("AGS", "Robbed player successfully: {}", move);
+                    ActiveGameCache.robbersMoved++;
+                },
+                throwable -> log.error("AGS",
+                    "Error robbing player: {}" + " x:" + x + " y:" + y + " z:" + z + " target: "
+                        + targetPlayerId + " calling player: "
+                        + activeGameCache.getCurrentPlayerProperty().get().userId(),
+                    throwable.getMessage())
+            )
+        );
+    }
+
+    /**
      * this method is for cleanup and disposal of this object
      */
     public void clean() {
-        // TODO: do cleanup / this method is called by the burger menu while leaving a active match
+        activeGameCache.getBuildings().removeListener(ownBuildingAddedListener);
+        activeGameCache.getPlayers().removeListener(playerAddedListener);
         this.subscriber.dispose();
     }
 
-    public Player getPlayerByID(String userId) {
-        for (Player player : activeGameCache.getPlayers()) {
-            if (userId.equals(player.userId())) {
-                return player;
-            }
-        }
-        return null;
+    private record NeighborCheck(int q, int r, int side) {
+
     }
 }

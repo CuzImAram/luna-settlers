@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.services.rest;
 
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
@@ -73,7 +72,7 @@ public class GameManagementService {
             .orElseThrow(() -> new IllegalStateException("No other members to hand over host."));
 
         // First update game owner, then remove host from a member list
-        return gameService.updateGame(gameId, null, newOwnerId, null, game.started())
+        return gameService.updateGame(gameId, null, newOwnerId, null, game.started(), null)
             .flatMap(updated -> gameMembersService.deleteGameMember(gameId, currentUserId));
     }
 

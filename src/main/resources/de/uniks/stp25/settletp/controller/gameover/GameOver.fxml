@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+<VBox alignment="CENTER" minHeight="600.0" minWidth="900.0" prefHeight="1080.0" prefWidth="1920.0"
+    styleClass="background"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.gameover.GameOverController">
+    <stylesheets>
+        <URL value="@../../style/general.css"/>
+        <URL value="@../../style/gameover.css"/>
+    </stylesheets>
+    <VBox alignment="CENTER" maxWidth="800.0">
+        <Text fx:id="gameLabel"
+              strokeType="OUTSIDE" strokeWidth="0.0"
+              style="-fx-font-size: 100; -fx-stroke: black; -fx-stroke-width: 4;"
+            text="Game Over!">
+            <font>
+                <Font size="55.0"/>
+            </font>
+            <VBox.margin>
+                <Insets top="15.0"/>
+            </VBox.margin>
+        </Text>
+        <StackPane fx:id="overlayPane" prefHeight="750.0" prefWidth="800.0"/>
+        <HBox alignment="CENTER_RIGHT" maxWidth="600.0" prefWidth="600.0">
+            <Button fx:id="leaveGameButton" mnemonicParsing="false"
+                onAction="#handleLeaveGameButton" prefWidth="300.0"
+                style="-fx-text-fill: rgba(233, 76, 76, 1);" styleClass="auth-button"
+                text="Leave Game">
+                <HBox.margin>
+                    <Insets right="10.0" top="10.0"/>
+                </HBox.margin>
+            </Button>
+            <Button fx:id="showStatisticsButton" mnemonicParsing="false" prefWidth="300.0"
+                styleClass="auth-button" text="Show statistics">
+                <HBox.margin>
+                    <Insets left="10.0" top="10.0"/>
+                </HBox.margin>
+            </Button>
+        </HBox>
+    </VBox>
+</VBox>

@@ -7,7 +7,8 @@ public record Game(
     String name,
     String owner,
     int members,
-    boolean started
+    boolean started,
+    GameSettings settings
 ) {
 
 }

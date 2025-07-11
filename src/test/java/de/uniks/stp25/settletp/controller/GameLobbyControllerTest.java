@@ -1,60 +1,30 @@
 package de.uniks.stp25.settletp.controller;
 
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
-import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.controller.menu.*;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
-import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
-import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.services.GameCache;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import io.reactivex.rxjava3.subjects.Subject;
-import java.util.List;
-import java.util.function.Predicate;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.scene.control.Button;
-import javafx.scene.control.ColorPicker;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.TilePane;
-import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
-import javafx.stage.Stage;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.network.*;
+import de.uniks.stp25.settletp.services.*;
+import io.reactivex.rxjava3.subjects.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.beans.property.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.text.*;
+import javafx.stage.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.*;
+import org.mockito.junit.jupiter.*;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
@@ -87,50 +57,50 @@ public class GameLobbyControllerTest extends ControllerTest {
         doReturn(mockCurrentUserProperty).when(testComponent.tokenProvider()).currentUserProperty();
         // ensure ChatMessageComponent lookup of member colors succeeds
         doReturn(OWN_USER)
-                .when(testComponent.tokenProvider()).getCurrentUser();
+            .when(testComponent.tokenProvider()).getCurrentUser();
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject)
-                .when(testComponent.webSocketBus())
-                .gameEvents(any(java.util.function.Predicate.class));
+            .when(testComponent.webSocketBus())
+            .gameEvents(any(java.util.function.Predicate.class));
 
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject)
-                .when(testComponent.webSocketBus())
-                .memberEvents(any(java.util.function.Predicate.class));
+            .when(testComponent.webSocketBus())
+            .memberEvents(any(java.util.function.Predicate.class));
         doReturn(messagesSubject)
-                .when(testComponent.webSocketBus())
-                .gameMessageEvents(any(java.util.function.Predicate.class));
+            .when(testComponent.webSocketBus())
+            .gameMessageEvents(any(java.util.function.Predicate.class));
         doReturn(ownPlayerSubject)
-                .when(testComponent.webSocketBus())
-                .playerEvents(any(Predicate.class));
+            .when(testComponent.webSocketBus())
+            .playerEvents(any(Predicate.class));
         doReturn(stateSubject).when(testComponent.webSocketBus())
-                .stateEvents(any(Predicate.class));
+            .stateEvents(any(Predicate.class));
         doReturn(mapSubject)
-                .when(testComponent.webSocketBus())
-                .mapEvents(any(Predicate.class));
+            .when(testComponent.webSocketBus())
+            .mapEvents(any(Predicate.class));
         doReturn(buildingSubject)
-                .when(testComponent.webSocketBus())
-                .buildingEvents(any(Predicate.class));
+            .when(testComponent.webSocketBus())
+            .buildingEvents(any(Predicate.class));
         doReturn(moveSubject)
-                .when(testComponent.webSocketBus())
-                .moveEvents(any(Predicate.class));
+            .when(testComponent.webSocketBus())
+            .moveEvents(any(Predicate.class));
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject).when(testComponent.webSocketBus())
-                .gameEvents(any(java.util.function.Predicate.class));
+            .gameEvents(any(java.util.function.Predicate.class));
 
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject).when(testComponent.webSocketBus())
-                .memberEvents(any(java.util.function.Predicate.class));
+            .memberEvents(any(java.util.function.Predicate.class));
         doReturn(messagesSubject).when(testComponent.webSocketBus())
-                .gameMessageEvents(any(java.util.function.Predicate.class));
+            .gameMessageEvents(any(java.util.function.Predicate.class));
 
         doReturn(null)
             .when(app).show(any());
 
         // reassign gameCache to use WebSocketBus-based cache
         gameLobbyController.gameCache = new GameCache(GAME_1, gameLobbyController.disposables,
-                testComponent.webSocketBus(), testComponent.webSocketBus()
-                .gameEvents(event -> event.data()._id().equals(GAME_1._id())));
+            testComponent.webSocketBus(), testComponent.webSocketBus()
+            .gameEvents(event -> event.data()._id().equals(GAME_1._id())));
         app.show(this.gameLobbyController);
         // prevent real navigation calls during tests
         lenient().doReturn(null).when(app).show(any(String.class));
@@ -154,7 +124,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertEquals(0, gameLobbyController.playerList.size());
         // simulate new member joining (not ready)
         membersSubject.onNext(new Event<>("games." + GAME_1._id() + ".members.created",
-                TestConstants.GAME_1_MEMBER_2));
+            TestConstants.GAME_1_MEMBER_2));
         waitForFxEvents();
         // re-render ready button visibility for the new member
         interact(() -> gameLobbyController.renderPlayerInfos());
@@ -171,7 +141,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     public void testHandleStartGameButton_ShowsErrorWhenNotAllReady() {
         // add a not-ready member
         membersSubject.onNext(new Event<>("games." + GAME_1._id() + ".members.created",
-                TestConstants.GAME_1_MEMBER_2));
+            TestConstants.GAME_1_MEMBER_2));
         waitForFxEvents();
         // attempt to start game on FX thread
         interact(() -> gameLobbyController.handleStartGameButton());
@@ -183,25 +153,26 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testHandleStartGameButton_StartsGameWhenAllReady() {
         membersSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".members.created",
-                TestConstants.GAME_1_MEMBER_2
+            "games." + GAME_1._id() + ".members.created",
+            TestConstants.GAME_1_MEMBER_2
         ));
         gameSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".updated",
-                GAME_1
+            "games." + GAME_1._id() + ".updated",
+            GAME_1
         ));
         waitForFxEvents();
         Member readyMember = new Member(
-                TestConstants.GAME_1_MEMBER_2.createdAt(),
-                TestConstants.GAME_1_MEMBER_2.updatedAt(),
-                TestConstants.GAME_1_MEMBER_2.gameId(),
-                USER_2._id(),
-                true,
-                "#DEADFF"
+            TestConstants.GAME_1_MEMBER_2.createdAt(),
+            TestConstants.GAME_1_MEMBER_2.updatedAt(),
+            TestConstants.GAME_1_MEMBER_2.gameId(),
+            USER_2._id(),
+            true,
+            "#DEADFF",
+            false
         );
         membersSubject.onNext(new Event<>(
-                "games." + GAME_1._id() + ".members.updated",
-                readyMember
+            "games." + GAME_1._id() + ".members.updated",
+            readyMember
         ));
         waitForFxEvents();
 
@@ -218,7 +189,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         // simulate server event with game startet = true
-        gameSubject.onNext(new Event<>("games." + GAME_1_started._id() + ".updated", GAME_1_started));
+        gameSubject.onNext(
+            new Event<>("games." + GAME_1_started._id() + ".updated", GAME_1_started));
         waitForFxEvents();
 
         // check if switched to inGame
@@ -228,7 +200,7 @@ public class GameLobbyControllerTest extends ControllerTest {
     @Test
     public void testMemberDeletedEvent_LeavesLobbyWhenCurrentUserDeleted() {
         membersSubject.onNext(new Event<>("games." + GAME_1._id() + ".members.deleted",
-                TestConstants.GAME_1_MEMBER_1));
+            TestConstants.GAME_1_MEMBER_1));
         waitForFxEvents();
         verify(app).show("/login/mainLobby");
     }
@@ -256,7 +228,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         verify(testComponent.gamesRepository()).updateGame(eq(GAME_1._id()), any());
         verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(),
-                OWN_USER._id());
+            OWN_USER._id());
         verify(app).show("/login/mainLobby");
     }
 
@@ -288,13 +260,13 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(2, gameLobbyController.playerList.size());
         assertEquals(TestConstants.GAME_1_MEMBER_1.userId(),
-                gameLobbyController.playerList.getFirst().userId());
+            gameLobbyController.playerList.getFirst().userId());
     }
 
     @Test
     public void testGameNameUpdate_UpdatesLabelOnEvent() {
         Game newGame = new Game(GAME_1.createdAt(), GAME_1.updatedAt(), GAME_1._id(), "newGameName",
-                GAME_1.owner(), GAME_1.members(), false);
+            GAME_1.owner(), GAME_1.members(), false, null);
         // send update event
         gameSubject.onNext(new Event<>("games." + GAME_1._id() + ".updated", newGame));
         waitForFxEvents();
@@ -324,7 +296,6 @@ public class GameLobbyControllerTest extends ControllerTest {
     public void testReadyButton_CallsUpdateGameMember() {
         // Simulate the current user as USER_2
         doReturn(USER_2).when(testComponent.tokenProvider()).getCurrentUser();
-
 
         // Prepare UI (Load PlayerList & Initialize Server Communication)
         interact(() -> {
@@ -356,7 +327,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Verify that updateGameMember was called
         verify(testComponent.gameMembersRepository(), times(2))
-                .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
+            .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
     }
 
     @Test
@@ -380,7 +351,6 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertTrue(readyBtn.isVisible(), "Ready button should be visible for non-host member");
     }
 
-    @Disabled("Memory")
     @Test
     public void testReadyButton_HiddenForHost() {
         // initialize the members
@@ -414,13 +384,13 @@ public class GameLobbyControllerTest extends ControllerTest {
         int initialCount = lookup("#messageText").queryAll().size();
         assertTrue(initialCount >= 1, "Expected at least 1 message, but got " + initialCount);
         Message m3 = new Message("2021-01-01T12:02:00Z", "2021-01-01T12:02:00Z", "m3",
-                OWN_USER._id(), "Later");
+            OWN_USER._id(), "Later");
         chatSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", m3));
         waitForFxEvents();
         // new message should increase count by one
         int afterCount = lookup("#messageText").queryAll().size();
         assertEquals(initialCount + 1, afterCount,
-                "Expected message count to increase by 1 after WS event");
+            "Expected message count to increase by 1 after WS event");
     }
 
     @Test
@@ -441,11 +411,11 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Update message m1
         Message m1u = new Message("2021-01-01T12:00:00Z", "2021-01-01T12:05:00Z", "m1",
-                OWN_USER._id(), "HelloUpdated");
+            OWN_USER._id(), "HelloUpdated");
         chatSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.updated", m1u));
         waitForFxEvents();
         assertTrue(lookup("#messageText").queryAll().stream()
-                .anyMatch(n -> ((Text) n).getText().equals("HelloUpdated")));
+            .anyMatch(n -> ((Text) n).getText().equals("HelloUpdated")));
 
         // Delete message m2
         chatSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.deleted",
@@ -471,7 +441,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(sendButton::fire);
         waitForFxEvents();
         verify(testComponent.messagesRepository()).createMessage("games", GAME_1._id(),
-                new CreateMessageDto("Test Msg"));
+            new CreateMessageDto("Test Msg"));
         assertEquals("", field.getText());
     }
 }

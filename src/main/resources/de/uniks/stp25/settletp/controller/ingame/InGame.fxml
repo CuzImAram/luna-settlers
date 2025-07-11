@@ -4,6 +4,8 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.Region?>
@@ -13,42 +15,51 @@
 
 <StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1080.0" prefWidth="1920.0" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.InGameController">
     <VBox fx:id="fullScreenVbox" alignment="TOP_CENTER" spacing="10" StackPane.alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
-        <HBox alignment="CENTER" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
-            <VBox alignment="TOP_CENTER" HBox.hgrow="ALWAYS">
-                <HBox fx:id="gameOverlayBox" alignment="CENTER">
-                    <children>
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Label fx:id="turnLabel" text="Name's Turn:">
-                            <font>
-                                <Font size="32.0" />
-                            </font>
-                        </Label>
-                        <Region HBox.hgrow="ALWAYS" />
-                    </children>
+        <StackPane alignment="TOP_RIGHT" VBox.vgrow="NEVER">
+            <HBox fx:id="centerBox" alignment="BOTTOM_RIGHT" StackPane.alignment="BOTTOM_RIGHT">
+                <padding>
+                    <Insets top="110.0" />
+                </padding>
+                <StackPane fx:id="centerPane" alignment="TOP_RIGHT" prefHeight="150.0" prefWidth="200.0" HBox.hgrow="ALWAYS">
+                    <Pane id="boardPane" fx:id="boardPane" />
+                </StackPane>
+                <VBox alignment="BOTTOM_RIGHT" HBox.hgrow="NEVER">
+                    <VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="420.0" prefWidth="420.0" styleClass="event-log">
+                        <ListView fx:id="eventLogListView" style="-fx-background-color: transparent">
+                            <VBox.margin>
+                                <Insets bottom="40.0" left="20.0" right="20.0" top="40.0" />
+                            </VBox.margin>
+                        </ListView>
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </VBox>
+                    <VBox alignment="TOP_CENTER" maxWidth="420.0">
+                  <VBox fx:id="ownPlayerContainer" alignment="TOP_CENTER" maxWidth="420.0" />
+                  <ImageView fitHeight="150.0" fitWidth="420.0" pickOnBounds="true" preserveRatio="true">
+                     <image>
+                        <Image url="@../../assets/playerlist/player_card_bar.png" />
+                     </image>
+                  </ImageView>
+                        <ListView fx:id="playersList" layoutX="15.0" layoutY="32.0" prefHeight="600.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS" />
+                    </VBox>
+                </VBox>
+            </HBox>
+            <VBox fx:id="topBarBox" maxHeight="110.0">
+                <HBox fx:id="gameOverlayBox" alignment="TOP_CENTER" prefWidth="900.0" VBox.vgrow="NEVER">
                     <opaqueInsets>
                         <Insets />
                     </opaqueInsets>
-                    <VBox.margin>
-                        <Insets right="30.0" />
-                    </VBox.margin>
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Label fx:id="turnLabel" text="Name's Turn:">
+                        <font>
+                            <Font size="32.0" />
+                        </font>
+                    </Label>
+                    <Region HBox.hgrow="ALWAYS" />
                 </HBox>
-                <Pane id="boardPane" fx:id="boardPane" VBox.vgrow="ALWAYS" />
             </VBox>
-            <VBox alignment="TOP_CENTER" maxWidth="420.0" HBox.hgrow="ALWAYS">
-                <VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="420.0" prefWidth="420.0" styleClass="event-log" VBox.vgrow="ALWAYS">
-                    <ListView fx:id="eventLogListView" style="-fx-background-color: transparent">
-                        <VBox.margin>
-                            <Insets bottom="40.0" left="20.0" right="20.0" top="40.0" />
-                        </VBox.margin>
-                    </ListView>
-                </VBox>
-                <ListView fx:id="playersList" layoutX="15.0" layoutY="32.0" prefHeight="600.0" style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS" />
-            </VBox>
-            <VBox.margin>
-                <Insets />
-            </VBox.margin>
-
-        </HBox>
+        </StackPane>
 
     </VBox>
     <stylesheets>

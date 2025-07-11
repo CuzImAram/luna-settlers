@@ -10,6 +10,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Point2D;
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
 /**
  * Central service that calculates and publishes all board geometry information (pixel positions,
@@ -21,12 +22,16 @@ import javax.inject.Inject;
  * coordinates.  Edge and vertex information can be added later without affecting existing
  * bindings.
  */
+@Singleton
 public final class BoardGeometryService {
 
+    private static int cachedRadius = Integer.MIN_VALUE;
+    private static java.util.List<Axial> cachedAxials;
+
     /**
-     * Radius of the standard Settlers board (= number of hexes from centre to edge).
+     * number of hexes from centre to edge
      */
-    public static final int BOARD_RADIUS = 2;
+    public static int BOARD_RADIUS = 2;
 
     /**
      * Global scale factor that is multiplied onto every automatically calculated hex size. A value
@@ -34,7 +39,7 @@ public final class BoardGeometryService {
      * factor is kept in this central service so all callers (renderers, controllers, tests)
      * immediately profit from a single adjustment.
      */
-    public static final double SIZE_FACTOR = 0.9;
+    public static final double SIZE_FACTOR = 0.7;
 
     private final DoubleProperty hexSize = new SimpleDoubleProperty(100.0);
 
@@ -74,19 +79,25 @@ public final class BoardGeometryService {
     /* ---------------------------------------------------- internal helpers ---------- */
 
     private Geometry computeGeometry(double size) {
-        Map<Axial, Point2D> centres = new HashMap<>();
-
-        // iterate logical board coordinates (radius 2) – identical generation as before
-        for (int x = -BOARD_RADIUS; x <= BOARD_RADIUS; x++) {
-            for (int y = -BOARD_RADIUS; y <= BOARD_RADIUS; y++) {
-                int z = -x - y;
-                if (Math.abs(z) > BOARD_RADIUS) {
-                    continue;
+        if (cachedRadius != BOARD_RADIUS || cachedAxials == null) {
+            java.util.List<Axial> list = new java.util.ArrayList<>();
+            for (int x = -BOARD_RADIUS; x <= BOARD_RADIUS; x++) {
+                for (int y = -BOARD_RADIUS; y <= BOARD_RADIUS; y++) {
+                    int z = -x - y;
+                    if (Math.abs(z) > BOARD_RADIUS) {
+                        continue;
+                    }
+                    list.add(new Axial(x, z));
                 }
-                Axial axial = new Axial(x, z);
-                Point2D pixel = HexGridUtil.axialToPixel(axial, size);
-                centres.put(axial, pixel);
             }
+            cachedAxials = java.util.Collections.unmodifiableList(list);
+            cachedRadius = BOARD_RADIUS;
+        }
+
+        Map<Axial, Point2D> centres = new HashMap<>(cachedAxials.size());
+        for (Axial axial : cachedAxials) {
+            Point2D pixel = HexGridUtil.axialToPixel(axial, size);
+            centres.put(axial, pixel);
         }
         return new Geometry(Map.copyOf(centres));
     }

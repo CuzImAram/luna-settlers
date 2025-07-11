@@ -1,8 +1,17 @@
 package de.uniks.stp25.settletp.util;
 
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 import javafx.geometry.Point2D;
 import org.jetbrains.annotations.NotNull;
 
@@ -18,72 +27,75 @@ public class HexGridUtil {
 
     public static final AppLogger log = AppLogger.of(HexGridUtil.class);
 
+    public static final double BORDER_WIDTH_PX = 4.0;
+
+
     /**
-         * Represents a pair (q, r) of axial coordinates.
-         */
-        public record Axial(int q, int r) {
+     * Represents a pair (q, r) of axial coordinates.
+     */
+    public record Axial(int q, int r) {
 
-            @Override
-            public String toString() {
-                return "Axial(" + q + ", " + r + ")";
-            }
+        @Override
+        public String toString() {
+            return "Axial(" + q + ", " + r + ")";
+        }
 
-            @Override
-            public boolean equals(Object o) {
-                if (this == o) {
-                    return true;
-                }
-                if (!(o instanceof Axial(int q1, int r1))) {
-                    return false;
-                }
-                return this.q == q1 && this.r == r1;
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
             }
+            if (!(o instanceof Axial(int q1, int r1))) {
+                return false;
+            }
+            return this.q == q1 && this.r == r1;
+        }
 
         /**
-             * Converts to cube coordinates: x = q, z = r, y = –x – z.
-             */
-            public Cube toCube() {
-                int x = q;
-                int z = r;
-                int y = -x - z;
-                return new Cube(x, y, z);
+         * Converts to cube coordinates: x = q, z = r, y = –x – z.
+         */
+        public Cube toCube() {
+            int x = q;
+            int z = r;
+            int y = -x - z;
+            return new Cube(x, y, z);
+        }
+    }
+
+    /**
+     * Cube coordinates (x, y, z), where x + y + z = 0.
+     */
+    public record Cube(int x, int y, int z) {
+
+        public Cube {
+            if (x + y + z != 0) {
+                throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
             }
         }
 
-    /**
-         * Cube coordinates (x, y, z), where x + y + z = 0.
-         */
-        public record Cube(int x, int y, int z) {
+        @Override
+        public String toString() {
+            return "Cube(" + x + ", " + y + ", " + z + ")";
+        }
 
-            public Cube {
-                if (x + y + z != 0) {
-                    throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
-                }
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
             }
-
-            @Override
-            public String toString() {
-                return "Cube(" + x + ", " + y + ", " + z + ")";
+            if (!(o instanceof Cube(int x1, int y1, int z1))) {
+                return false;
             }
-
-            @Override
-            public boolean equals(Object o) {
-                if (this == o) {
-                    return true;
-                }
-                if (!(o instanceof Cube(int x1, int y1, int z1))) {
-                    return false;
-                }
-                return this.x == x1 && this.y == y1 && this.z == z1;
-            }
+            return this.x == x1 && this.y == y1 && this.z == z1;
+        }
 
         /**
-             * Converts back to axial: q = x, r = z.
-             */
-            public Axial toAxial() {
-                return new Axial(x, z);
-            }
+         * Converts back to axial: q = x, r = z.
+         */
+        public Axial toAxial() {
+            return new Axial(x, z);
         }
+    }
 
     // ------------------------------------------------------------------------
     // Basic neighbor offsets in axial coordinates (pointy-top orientation)
@@ -158,34 +170,34 @@ public class HexGridUtil {
         return cubeF.toAxial();
     }
 
+    /**
+     * Helper class for fractional cube coordinates, used to round when converting from pixel to
+     * hex.
+     */
+    private record CubeFractional(double x, double y, double z) {
+
         /**
-         * Helper class for fractional cube coordinates, used to round when converting from pixel to
-         * hex.
+         * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
          */
-        private record CubeFractional(double x, double y, double z) {
+        public Cube round() {
+            double rx = Math.round(x);
+            double ry = Math.round(y);
+            double rz = Math.round(z);
 
-            /**
-             * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
-             */
-            public Cube round() {
-                double rx = Math.round(x);
-                double ry = Math.round(y);
-                double rz = Math.round(z);
+            double xDiff = Math.abs(rx - x);
+            double yDiff = Math.abs(ry - y);
+            double zDiff = Math.abs(rz - z);
 
-                double xDiff = Math.abs(rx - x);
-                double yDiff = Math.abs(ry - y);
-                double zDiff = Math.abs(rz - z);
-
-                if (xDiff > yDiff && xDiff > zDiff) {
-                    rx = -ry - rz;
-                } else if (yDiff > zDiff) {
-                    ry = -rx - rz;
-                } else {
-                    rz = -rx - ry;
-                }
-                return new Cube((int) rx, (int) ry, (int) rz);
+            if (xDiff > yDiff && xDiff > zDiff) {
+                rx = -ry - rz;
+            } else if (yDiff > zDiff) {
+                ry = -rx - rz;
+            } else {
+                rz = -rx - ry;
             }
+            return new Cube((int) rx, (int) ry, (int) rz);
         }
+    }
 
     // ------------------------------------------------------------------------
     // Corner (Vertex) and Edge calculations
@@ -215,6 +227,102 @@ public class HexGridUtil {
             corners[i] = new Point2D(x, y);
         }
         return corners;
+    }
+
+    public static List<Player> adjacentOwners(Tile tile, ActiveGameCache activeGameCache) {
+
+        int q = tile.x();
+        int r = tile.z();
+        // get all vertices
+        List<HexGridUtil.VertexKey> vertices =
+            HexGridUtil.enumerateAdjacentVertices(q, r);
+
+        // optimize comparison
+        Set<String> vertexKeyStrings = vertices.stream()
+            .map(v -> v.x() + "," + v.y() + "," + v.z() + "|" + v.side())
+            .collect(Collectors.toSet());
+
+        Set<String> ownerIds = new HashSet<>();
+
+        for (Building b : activeGameCache.getBuildings()) {
+            if (b.type() != BuildingEnum.SETTLEMENT &&
+                b.type() != BuildingEnum.CITY) {
+                continue;
+            }
+
+            // check canonical key of building vertex
+            String buildingVertexKey = canonicalVertexKey(b);
+
+            if (vertexKeyStrings.contains(buildingVertexKey)) {
+                ownerIds.add(b.owner()); // add owner to list
+            }
+        }
+
+        if (ownerIds.isEmpty()) {
+            return null; // there was no settlement or city
+        }
+
+        // make list of players
+
+        return activeGameCache.getPlayers().stream()
+            .filter(p -> ownerIds.contains(p.userId()))
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns the canonical key for a vertex (building) so it matches the representation used in
+     * {@link HexGridUtil.VertexKey}. A single physical vertex can be referenced by six different
+     * API side values (0,2,4,6,8,10).  The board topology list uses only sides 0 and 6 to describe
+     * vertices uniquely.  This helper therefore remaps the incoming coordinate (x,y,z,side) to the
+     * equivalent canonical tuple where {@code side ∈ {0,6}} and the {@code (x,y,z)} cube coordinate
+     * refers to the hex that owns that canonical side.
+     */
+    public static String canonicalVertexKey(Building b) {
+        if (b == null) {
+            return "";
+        }
+
+        int x = b.x();
+        int z = b.z();
+        int y = b.y();
+        int side = b.side();
+
+        // Helper to build key string
+        IntFunction<String> keyWithSide = canonSide ->
+            String.format("%d,%d,%d|%d", x, y, z, canonSide);
+
+        switch (Math.floorMod(side, 12)) {
+            case 0:
+                return keyWithSide.apply(0);
+            case 6:
+                return keyWithSide.apply(6);
+
+            case 2: { // upper-right corner → neighbour (q+1,r-1), side 6
+                int nx = x + 1;
+                int nz = z - 1;
+                int ny = -nx - nz;
+                return String.format("%d,%d,%d|6", nx, ny, nz);
+            }
+            case 4: { // lower-right corner → neighbour (q,r+1), side 0
+                int nz = z + 1;
+                int ny = -x - nz;
+                return String.format("%d,%d,%d|0", x, ny, nz);
+            }
+            case 8: { // lower-left corner → neighbour (q-1,r+1), side 0
+                int nx = x - 1;
+                int nz = z + 1;
+                int ny = -nx - nz;
+                return String.format("%d,%d,%d|0", nx, ny, nz);
+            }
+            case 10: { // upper-left corner → neighbour (q,r-1), side 6
+                int nz = z - 1;
+                int ny = -x - nz;
+                return String.format("%d,%d,%d|6", x, ny, nz);
+            }
+            default:
+                // Fallback – should not occur but keeps behaviour stable if server sends odd side
+                return String.format("%d,%d,%d|%d", x, y, z, side);
+        }
     }
 
     /**
@@ -305,20 +413,6 @@ public class HexGridUtil {
      * cover every physical corner exactly once across the whole board.
      */
     public static java.util.List<VertexKey> enumerateAdjacentVertices(int q, int r) {
-        /*
-         * Liefert alle sechs physischen Vertexe (Ecken) der Kachel in ihrer kanonischen
-         * Repräsentation.  „Kanonisch“ bedeutet:
-         *   • Der Side-Wert ist immer 0 (12-Uhr-Ecke) oder 6 (6-Uhr-Ecke).
-         *   • Für Seiten 2,4,8,10 wird der Referenz-Hex so verschoben, dass der obige Punkt erfüllt
-         *     ist.  Dadurch existiert jede Ecke des gesamten Boards exakt einmal und die
-         *     Platzhalter-Liste kann ohne weitere Dubletten-Prüfung verwendet werden.
-         *
-         * Diese Vorgehensweise entspricht der Methode enumerateAdjacentRoads() (dort wird jede der
-         * sechs Kanten genau einmal geliefert) und behebt den bisherigen Rand-Bug: die 6-Uhr-Ecken
-         * der untersten drei Hexes – side 6 auf dem gleichen Hex – waren schlicht nicht Teil der
-         * Rückgabe­liste und erhielten deshalb keine Hitbox.
-         */
-
         java.util.Set<String> seen = new java.util.LinkedHashSet<>(6);
         java.util.List<VertexKey> result = new java.util.ArrayList<>(6);
 
@@ -345,14 +439,12 @@ public class HexGridUtil {
                 vk = new VertexKey(xx, yy, zz, 0);
             }
             case 2 -> {
-                // obere-rechte Ecke ⇒ Nachbar (q+1,r-1)  mit side 6
                 int xx = q + 1;
                 int zz = r - 1;
                 int yy = -xx - zz;
                 vk = new VertexKey(xx, yy, zz, 6);
             }
             case 4 -> {
-                // untere-rechte Ecke ⇒ Nachbar (q, r+1)  mit side 0
                 int xx = q;
                 int zz = r + 1;
                 int yy = -xx - zz;
@@ -365,14 +457,12 @@ public class HexGridUtil {
                 vk = new VertexKey(xx, yy, zz, 6);
             }
             case 8 -> {
-                // untere-linke Ecke ⇒ Nachbar (q-1, r+1)  mit side 0
                 int xx = q - 1;
                 int zz = r + 1;
                 int yy = -xx - zz;
                 vk = new VertexKey(xx, yy, zz, 0);
             }
             case 10 -> {
-                // obere-linke Ecke ⇒ Nachbar (q, r-1)  mit side 6
                 int xx = q;
                 int zz = r - 1;
                 int yy = -xx - zz;
@@ -425,10 +515,6 @@ public class HexGridUtil {
      * <pre>
      * (q,r) → [(q+1,r-1,s7), (q,r,s3), (q,r-1,s11), (q,r,s7), (q-1,r,s3), (q,r,s11)]
      * </pre>
-     * Jede physische Straße erscheint exakt einmal im gesamten Board: Die Kante wird immer dem
-     * jenigen der beiden angrenzenden Hexes zugeordnet, dessen Cube-Koordinaten in numerischer
-     * lexikografischer Ordnung (x → y → z) nicht größer sind.  Dadurch entfallen Dubletten und die
-     * fragwürdige „side-7-Verschiebung“.
      */
     public static List<RoadKey> enumerateAdjacentRoads(int q, int r) {
         // compute the cube‐coordinates for each axial pair
@@ -702,8 +788,8 @@ public class HexGridUtil {
     }
 
     /**
-     * Returns the rotation angle (degrees) for a given edge index so that a horizontal line (local
-     * X-Achse) aligns with the road direction.
+     * Returns the rotation angle (degrees) for a given edge index so that a horizontal line aligns
+     * with the road direction.
      */
     public static double roadOrientationDeg(int edgeIdx) {
         return switch (Math.floorMod(edgeIdx, 6)) {

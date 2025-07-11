@@ -42,7 +42,8 @@ public class TestGameMembersRepository implements GameMembersRepository {
                 GAME_1._id(),
                 USER_2._id(),
                 updateMemberDto.ready(),
-                updateMemberDto.color() != null ? updateMemberDto.color() : GAME_1_MEMBER_1.color()
+                updateMemberDto.color() != null ? updateMemberDto.color() : GAME_1_MEMBER_1.color(),
+                false
             ));
         }
         return Observable.just(GAME_1_MEMBER_1);

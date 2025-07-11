@@ -2,22 +2,31 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
+import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
+import de.uniks.stp25.settletp.controller.menu.components.SettingsSliderComponent;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.GameSetting;
+import de.uniks.stp25.settletp.model.GameSettings;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.GameCache;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -69,7 +78,11 @@ public class GameLobbyController extends SimpleController {
     public TokenProvider tokenProvider;
     @Inject
     public Subscriber subscriber;
+    @Inject
+    public SoundService soundService;
 
+    @FXML
+    public VBox settingsBox;
     @FXML
     private CheckBox toggleSoundButton;
     @FXML
@@ -106,8 +119,19 @@ public class GameLobbyController extends SimpleController {
     public GameCache gameCache;
     public Member ownMember;
 
+    private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
+        GameSetting.MAP_RADIUS, new SettingsSliderComponent(),
+        GameSetting.VICTORY_POINTS, new SettingsSliderComponent()
+    );
+
+    private GameSettings gameSettings = new GameSettings(2, 10);
+
     // Regular expression pattern for valid CSS hex color code
     private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
+
+    public Boolean isHost() {
+        return game.owner().equals(tokenProvider.getCurrentUser()._id());
+    }
 
     /**
      * Set color of own user and call update
@@ -138,7 +162,7 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        toggleSoundButton.setSelected(tokenProvider.isMuted());
+        toggleSoundButton.setSelected(soundService.isMuted());
         toggleSoundButton.setOnAction(this::handleSoundButton);
         //app.stage().setMaximized(true);
 
@@ -148,38 +172,69 @@ public class GameLobbyController extends SimpleController {
          * users can **only** choose from the predefined palette.  We hide the node right
          * after the popup becomes visible.
          */
-        /*
-         * Entferne (deaktiviere) “Benutzerdefinierte Farbe …” Link --------------------------------
-         * Rein mit CSS (opacity 0) lassen wir das Element zwar sichtbar, aber die Benutzer können
-         * immer noch darauf klicken, weil die Klick-Fläche erhalten bleibt.  Deshalb wird der Link
-         * hier zusätzlich programmatisch deaktiviert.  Dadurch bleibt das Layout stabil und – im
-         * Gegensatz zum früheren Ansatz, das Element ganz zu entfernen – tritt der Doppel-Klick
-         * Effekt nicht mehr auf.
-         */
         if (colorPicker != null) {
-            // Keine manuelle Toggle-Logik – Standardverhalten bleibt erhalten.
 
             colorPicker.showingProperty().addListener((obs, wasShowing, isShowing) -> {
                 if (isShowing) {
                     javafx.application.Platform.runLater(() -> {
                         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
                             if (window instanceof javafx.stage.PopupWindow popup) {
-                                if (popup.getScene() != null && popup.getScene().getRoot() != null &&
+                                if (popup.getScene() != null && popup.getScene().getRoot() != null
+                                    &&
                                     popup.getScene().getRoot().lookup(".color-palette") != null) {
 
-                                    popup.getScene().getRoot().lookupAll(".hyperlink").forEach(node -> {
-                                        if (node instanceof javafx.scene.control.Hyperlink hl) {
-                                            hl.setOpacity(0);
-                                            hl.setFocusTraversable(false);
-                                            hl.setOnAction(Event::consume);
-                                        }
-                                    });
+                                    popup.getScene().getRoot().lookupAll(".hyperlink")
+                                        .forEach(node -> {
+                                            if (node instanceof javafx.scene.control.Hyperlink hl) {
+                                                hl.setOpacity(0);
+                                                hl.setFocusTraversable(false);
+                                                hl.setOnAction(Event::consume);
+                                            }
+                                        });
                                 }
                             }
                         }
                     });
                 }
             });
+        }
+    }
+
+    @OnRender
+    public void renderGameSettingsSlider() {
+        final Supplier<Boolean> isHost = this::isHost;
+        this.settingsBox.getChildren()
+            .add(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
+                GameSetting.MAP_RADIUS, "setValue",
+                (Consumer<Integer>) v -> {
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints());
+                    updateGameSettings();
+                }, "isHost", isHost))
+            );
+        this.settingsBox.getChildren()
+            .add(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
+                Map.of("setting",
+                    GameSetting.VICTORY_POINTS, "setValue",
+                    (Consumer<Integer>) v -> {
+                        this.gameSettings = new GameSettings(gameSettings.mapRadius(), v);
+                        updateGameSettings();
+                    }, "isHost", isHost))
+            );
+    }
+
+    private void updateGameSettings() {
+        subscriber.subscribe(
+            this.gameService.updateGame(game._id(), null, null, null, false, gameSettings)
+        );
+        BoardGeometryService.BOARD_RADIUS = gameSettings.mapRadius();
+    }
+
+    private void updateGameSettingsSliders(GameSettings newSettings) {
+        if (newSettings != null) {
+            gameSettings = newSettings;
+            settingsController.get(GameSetting.MAP_RADIUS).setSliderValue(newSettings.mapRadius());
+            settingsController.get(GameSetting.VICTORY_POINTS)
+                .setSliderValue(newSettings.victoryPoints());
         }
     }
 
@@ -209,6 +264,7 @@ public class GameLobbyController extends SimpleController {
                 addEvt -> {
                     if (!playerList.contains(addEvt.data())) {
                         playerList.add(addEvt.data());
+                        soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
                     }
                 },
                 updateEvt -> {
@@ -232,6 +288,7 @@ public class GameLobbyController extends SimpleController {
                             .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
                         app.show("/login/mainLobby");
                     }
+                    soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
                 },
                 error -> {
                     log.error("GameLobby",
@@ -256,6 +313,13 @@ public class GameLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler)
                 .subscribe(
                     evt -> {
+                        GameSettings newSettings = evt.data().settings();
+                        if (newSettings != null && (
+                            newSettings.mapRadius() != gameSettings.mapRadius()
+                                || newSettings.victoryPoints() != gameSettings.victoryPoints())) {
+                            toggleReady(false);
+                        }
+                        updateGameSettingsSliders(newSettings);
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
                             app.show("/login/mainLobby/gameLobby/inGame",
@@ -274,7 +338,7 @@ public class GameLobbyController extends SimpleController {
 
     private void handleSoundButton(ActionEvent event) {
         boolean muted = toggleSoundButton.isSelected();
-        tokenProvider.setMuted(muted);
+        soundService.setMuted(muted);
         log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
@@ -351,17 +415,17 @@ public class GameLobbyController extends SimpleController {
                                     : m.color();
                             if (usedColor == null || usedColor.isBlank()) {
                                 log.warn("GameLobbyController",
-                                    "Kein gültiger Farbwert für Member-Patch, überspringe Update");
+                                    "Invalid color value");
                                 return;
                             }
                             disposables.subscribe(
                                 gameMembersService.updateGameMember(
                                         newVal._id(),
                                         currentUserId,
-                                        new UpdateMemberDto(true, usedColor)
+                                        new UpdateMemberDto(true, usedColor, null)
                                     )
                                     .subscribe(
-                                        updated -> {/* noop – wird per WebSocket-Event aktualisiert */},
+                                        updated -> {/* noop */},
                                         ErrorHandler.create()::handle
                                     )
                             );
@@ -414,7 +478,7 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
-            } else if(playerList.size() < 2) {
+            } else if (playerList.size() < 2 && !Constants.DEV_MODE) {
                 readyErrorLabel.setText("Cannot start with less than 2 players.");
                 readyErrorLabel.setVisible(true);
             } else {
@@ -424,7 +488,7 @@ public class GameLobbyController extends SimpleController {
                 subscriber.subscribe(
                     gameService
                         .updateGame(
-                            game._id(), null, null, null, true)
+                            game._id(), null, null, null, true, null)
                         .observeOn(fx_Scheduler)
                         .subscribe(
                             g -> log.info(
@@ -481,7 +545,7 @@ public class GameLobbyController extends SimpleController {
                 app.show("/login/mainLobby");
 
                 disposables.subscribe(
-                    gameService.updateGame(gameId, null, newOwnerId, null, game.started())
+                    gameService.updateGame(gameId, null, newOwnerId, null, game.started(), null)
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
                         .subscribe(
                             x -> log.info("GameLobby", "Host left – ownership transferred"),
@@ -522,12 +586,15 @@ public class GameLobbyController extends SimpleController {
             // get ready-state of ownMember
             boolean isReady = ownMember.ready();
 
-            // rest call to update player color
-            UpdateMemberDto update = new UpdateMemberDto(isReady, this.color);
-            disposables.subscribe(
-                gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(), update)
-                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
-                        err -> log.error("GameLobby", "Error updating member color", err)));
+            if (this.color != null && !this.color.equals("null")) {
+                // rest call to update player color
+                UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
+                disposables.subscribe(
+                    gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
+                            update)
+                        .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
+                            err -> log.error("GameLobby", "Error updating member color", err)));
+            }
         }
     }
 
@@ -615,11 +682,15 @@ public class GameLobbyController extends SimpleController {
     public void onReadyClicked() {
         boolean newReady = !ownMember.ready();
         // only send update if color is set correctly, because player can only be ready if color is set to
+        toggleReady(newReady);
+    }
+
+    private void toggleReady(boolean newReady) {
         if (this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(
                         gameCache.get()._id(), ownMember.userId(),
-                        new UpdateMemberDto(newReady, this.color)
+                        new UpdateMemberDto(newReady, this.color, null)
                     )
                     .observeOn(FulibFxApp.FX_SCHEDULER)
                     .subscribe(
