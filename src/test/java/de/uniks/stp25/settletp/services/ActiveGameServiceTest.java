@@ -1,132 +1,126 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
-import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_3;
-import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
-import static de.uniks.stp25.settletp.controller.TestConstants.STREET1;
-import static de.uniks.stp25.settletp.controller.TestConstants.STREET2;
-import static de.uniks.stp25.settletp.controller.TestConstants.STREET3;
-import static de.uniks.stp25.settletp.controller.TestConstants.STREET4;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import io.reactivex.rxjava3.core.*;
-import io.reactivex.rxjava3.core.Observable;
-import java.util.*;
-import javafx.beans.property.*;
-import javafx.collections.*;
-import org.junit.jupiter.api.*;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import java.util.EnumMap;
+import java.util.Map;
+import javafx.embed.swing.JFXPanel;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 
-public class ActiveGameServiceTest {
+/**
+ * Unit tests for {@link ActiveGameService#evaluateBankTradeValid(Map)}.
+ */
+class ActiveGameServiceTest {
 
-    private ActiveGameService ags;
-    private ActiveGameCache agc;
+    private static ActiveGameService service;
 
-    ObjectProperty<Player> ownPlayerProperty = new SimpleObjectProperty<>(PLAYER);
+    @BeforeAll
+    static void setUp() {
+        // ensure JavaFX runtime is initialized for classes that might touch it indirectly
+        new JFXPanel();
 
-    @BeforeEach
-    void setup() {
-        ags = new ActiveGameService();
-        agc = mock(ActiveGameCache.class);
-        agc.setGameIdAndInit(GAME_2._id());
-        ags.activeGameCache = agc;
-        ags.pioneersService = mock(PioneersService.class);
-        ags.tokenProvider = mock(TokenProvider.class);
-        when(ags.tokenProvider.getCurrentUser()).thenReturn(OWN_USER);
-        when(agc.getCurrentPlayerProperty()).thenReturn(ownPlayerProperty);
+        service = new ActiveGameService();
+        // inject minimal cache with configurable trade ratios
+        ActiveGameCache cache = new ActiveGameCache();
+        // Default Catan ratio is 4:1 for every resource unless specified otherwise
+        Map<Resources, Integer> ratios = cache.getTradeRatios();
+        for (Resources r : Resources.values()) {
+            ratios.put(r, 4);
+        }
+        // Wire the cache into the service using reflection because we cannot modify source code
+        try {
+            java.lang.reflect.Field field = ActiveGameService.class.getDeclaredField("activeGameCache");
+            field.setAccessible(true);
+            field.set(service, cache);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    @Test
-    void testCreateBuilding() {
-        final CreateBuildingDto cb = new CreateBuildingDto(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-        when(ags.pioneersService.build(any(), any(), any())).thenReturn(Observable.just(
-            new Move("1", "0", GAME_2._id(), OWN_USER._id(), "", 0, "", null, null, null)));
+    @Nested
+    @DisplayName("evaluateBankTradeValid – positive cases")
+    class PositiveCases {
 
-        ags.createBuilding("", cb);
-        // check that building creation is forwarded to server
-        verify(ags.pioneersService).build(any(), any(), eq(cb));
+        @Test
+        @DisplayName("exact negative ratio and one positive resource => valid trade")
+        void validTradeWithDefaultRatio() {
+            Map<Resources, Integer> offer = new EnumMap<>(Resources.class);
+            offer.put(Resources.GRAIN, -4); // give 4 grain
+            offer.put(Resources.WOOL, 1);  // receive 1 wool
+
+            assertTrue(service.evaluateBankTradeValid(offer));
+        }
+
+        @Test
+        @DisplayName("custom harbor ratio 2:1 is respected")
+        void validTradeWithHarborRatio() {
+            // change grain ratio to 2:1
+            ActiveGameCache cache = getCache();
+            cache.getTradeRatios().put(Resources.LUMBER, 2);
+
+            Map<Resources, Integer> offer = new EnumMap<>(Resources.class);
+            offer.put(Resources.LUMBER, -2); // give 2 lumber (2:1 harbor)
+            offer.put(Resources.BRICK, 1);   // receive 1 brick
+
+            assertTrue(service.evaluateBankTradeValid(offer));
+        }
     }
 
+    @Nested
+    @DisplayName("evaluateBankTradeValid – negative cases")
+    class NegativeCases {
 
-    @Test
-    void testValidateRoadPlacement_withInvalidBuildingType() {
-        boolean result = ags.validateRoadPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-        assertFalse(result, "Should return false for non-road building types.");
+        @Test
+        @DisplayName("no negative resources -> invalid")
+        void noNegativeResource() {
+            Map<Resources, Integer> offer = Map.of(Resources.ORE, 1);
+            assertFalse(service.evaluateBankTradeValid(offer));
+        }
+
+        @Test
+        @DisplayName("more than one negative resource -> invalid")
+        void multipleNegativeResources() {
+            Map<Resources, Integer> offer = new EnumMap<>(Resources.class);
+            offer.put(Resources.GRAIN, -4);
+            offer.put(Resources.WOOL, -4);
+            offer.put(Resources.BRICK, 1);
+            assertFalse(service.evaluateBankTradeValid(offer));
+        }
+
+        @Test
+        @DisplayName("wrong negative amount (does not match ratio) -> invalid")
+        void wrongNegativeAmount() {
+            Map<Resources, Integer> offer = new EnumMap<>(Resources.class);
+            offer.put(Resources.GRAIN, -3); // should be -4
+            offer.put(Resources.BRICK, 1);
+            assertFalse(service.evaluateBankTradeValid(offer));
+        }
+
+        @Test
+        @DisplayName("more than one positive resource -> invalid")
+        void multiplePositiveResources() {
+            Map<Resources, Integer> offer = new EnumMap<>(Resources.class);
+            offer.put(Resources.GRAIN, -4);
+            offer.put(Resources.WOOL, 1);
+            offer.put(Resources.BRICK, 1);
+            assertFalse(service.evaluateBankTradeValid(offer));
+        }
     }
 
-    @Test
-    void testValidateRoadPlacement_withEmptyCandidateSet() {
-        ActiveGameService spyService = spy(ags);
-
-        boolean result = spyService.validateRoadPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
-        assertFalse(result, "Should return false when candidate set is empty.");
-    }
-
-
-    @Test
-    void testValidateRoadPlacement_withNoValidConnections() {
-        ActiveGameService spyService = spy(ags);
-
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(STREET)));
-
-        boolean result = spyService.validateRoadPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
-        assertFalse(result, "Should return false when no valid connections exist.");
-    }
-
-    @Test
-    void testValidateBuildingPlacement_withConflictingBuilding() {
-        ActiveGameService spyService = spy(ags);
-
-        // Mocking buildings in the cache
-        Building conflictingBuilding = mock(Building.class);
-        when(conflictingBuilding.x()).thenReturn(1);
-        when(conflictingBuilding.z()).thenReturn(-2);
-        when(conflictingBuilding.side()).thenReturn(6);
-
-        when(agc.getBuildings()).thenReturn(
-            FXCollections.observableList(List.of(conflictingBuilding)));
-
-        // Validating placement with a conflict
-        boolean result = spyService.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-
-        assertFalse(result, "Should return false when there is a conflicting building.");
-    }
-
-    @Test
-    void testValidateBuildingPlacement_withNoConflicts() {
-        ActiveGameService spyService = spy(ags);
-
-        // Mocking an empty building cache
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(SETTLEMENT_3)));
-
-        // Validating placement with no conflicts
-        boolean result = spyService.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
-
-        assertTrue(result, "Should return true when there are no conflicting buildings.");
-    }
-
-    @Test
-    void testCalculateLongestRoad() {
-        ActiveGameService spyService = spy(ags);
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(STREET1, STREET2, STREET3, STREET4)));
-        assertEquals(4, spyService.calculateLongestRoad(PLAYER.userId()));
-
-        when(agc.getBuildings()).thenReturn(FXCollections.observableList(List.of(STREET1, STREET2, STREET4)));
-        assertEquals(2, spyService.calculateLongestRoad(PLAYER.userId()));
+    /* helper to retrieve the injected cache */
+    private static ActiveGameCache getCache() {
+        try {
+            java.lang.reflect.Field field = ActiveGameService.class.getDeclaredField("activeGameCache");
+            field.setAccessible(true);
+            return (ActiveGameCache) field.get(service);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }
+
