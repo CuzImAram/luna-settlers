@@ -1125,7 +1125,6 @@ public class ActiveGameService {
      * this method is for cleanup and disposal of this object
      */
     public void clean() {
-        // TODO: do cleanup / this method is called by the burger menu while leaving a active match
         activeGameCache.getBuildings().removeListener(ownBuildingAddedListener);
         activeGameCache.getPlayers().removeListener(playerAddedListener);
         this.subscriber.dispose();

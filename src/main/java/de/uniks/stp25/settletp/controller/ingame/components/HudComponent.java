@@ -1306,7 +1306,6 @@ public class HudComponent extends HBox {
         return keys;
     }
 
-    //TODO: remove, because of what the fuck???
     private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
         int s = Math.floorMod(side, 12);
         return switch (s) {

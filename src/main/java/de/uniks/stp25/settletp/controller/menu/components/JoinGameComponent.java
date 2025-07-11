@@ -1,21 +1,27 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import io.reactivex.rxjava3.disposables.*;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.services.rest.GameMembersService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
-import javafx.fxml.*;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.util.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
-import org.fulib.fx.controller.*;
-import retrofit2.*;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import javax.inject.Inject;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
+import retrofit2.HttpException;
 
 @Component(view = "JoinGameComponent.fxml")
 public class JoinGameComponent extends VBox {
@@ -79,7 +85,7 @@ public class JoinGameComponent extends VBox {
         String password = passwordField.getText();
         // For the prototype we join using a fixed member colour so that the board can render roads
         // and buildings in the same colour right away.
-        String chosenColor = "#0000FF"; // TODO: replace by colour picker in UI
+        String chosenColor = "#0000FF";
 
         Disposable dis = gameMembersService.createGameMember(game._id(), false, password,
                 chosenColor, false)
