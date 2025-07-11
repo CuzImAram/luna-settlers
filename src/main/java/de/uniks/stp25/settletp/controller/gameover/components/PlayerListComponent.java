@@ -44,7 +44,7 @@ public class PlayerListComponent extends HBox {
 
     @OnRender
     public void renderPlayers() {
-        SortedList<Player> sortedList = new SortedList<>(gameOverCache.getPlayers(), Comparator.comparing(Player::victoryPoints));
+        SortedList<Player> sortedList = new SortedList<>(gameOverCache.getPlayers(), Comparator.comparing(Player::victoryPoints).reversed());
 
         playerListView.setItems(sortedList);
 

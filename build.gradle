@@ -159,7 +159,7 @@ test {
     systemProperties.putAll(monocleProps)
 
     // extra JVM args für mehr Heap
-    jvmArgs = ['-Xshare:off', '-Xmx1g']
+    jvmArgs = ['-Xshare:off', '-Xmx4g']
     // Allow TestFX to access JavaFX modules under JPMS
     jvmArgs += [
             '--add-opens=javafx.graphics/javafx.scene=ALL-UNNAMED',

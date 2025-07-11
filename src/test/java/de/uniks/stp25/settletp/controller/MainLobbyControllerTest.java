@@ -12,9 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -22,12 +27,16 @@ import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
+import de.uniks.stp25.settletp.controller.menu.components.JoinGameComponent;
+import de.uniks.stp25.settletp.mocking.MockingUtil;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import io.reactivex.rxjava3.core.Observable;
 import de.uniks.stp25.settletp.services.SoundService;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
@@ -36,6 +45,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -43,6 +53,9 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.testfx.matcher.base.NodeMatchers;
+import static org.testfx.api.FxAssert.verifyThat;
+
 
 @ExtendWith(MockitoExtension.class)
 public class MainLobbyControllerTest extends ControllerTest {
@@ -77,6 +90,46 @@ public class MainLobbyControllerTest extends ControllerTest {
             .messageEvents(any());
 
         // ---------------------------------------------------------------------------------------------
+
+        // --- Start of Reflection Injection for GameMembersService ---
+        try {
+            // Get the real GameMembersService instance
+            de.uniks.stp25.settletp.services.rest.GameMembersService realGameMembersService = testComponent.gameMembersService();
+            // Get the mocked GameMembersRepository instance
+            de.uniks.stp25.settletp.network.repositories.GameMembersRepository mockedGameMembersRepository = testComponent.gameMembersRepository();
+
+            // Use reflection to get the private field
+            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameMembersService.class.getDeclaredField("gameMembersRepository");
+            repoField.setAccessible(true); // Make it accessible
+
+            // Inject the mocked repository into the real service instance
+            repoField.set(realGameMembersService, mockedGameMembersRepository);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            // Handle reflection errors, e.g., log them or rethrow as a test failure
+            System.err.println("Reflection injection failed: " + e.getMessage());
+            throw new RuntimeException("Failed to inject mock repository into service", e);
+        }
+        // --- End of Reflection Injection ---
+
+        // --- Start of Reflection Injection for GameService ---
+        try {
+            // Get the real GameService instance
+            de.uniks.stp25.settletp.services.rest.GameService realGameService = testComponent.gamesService();
+            // Get the mocked GamesRepository instance
+            de.uniks.stp25.settletp.network.repositories.GamesRepository mockedGamesRepository = testComponent.gamesRepository();
+
+            // Use reflection to get the private field
+            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameService.class.getDeclaredField("gamesRepository");
+            repoField.setAccessible(true); // Make it accessible
+
+            // Inject the mocked repository into the real service instance
+            repoField.set(realGameService, mockedGamesRepository);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            // Handle reflection errors, e.g., log them or rethrow as a test failure
+            System.err.println("Reflection injection for GameService failed: " + e.getMessage());
+            throw new RuntimeException("Failed to inject mock repository into GameService", e);
+        }
+        // --- End of Reflection Injection ---
 
         stage.setMaxWidth(900);
         stage.setMaxHeight(600);
@@ -331,6 +384,39 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
+    public void testSearchGame() {
+        // ensure there's a game to find
+        interact(() -> mainLobbyController.gamesList.add(GAME_1));
+        waitForFxEvents();
+
+        // click search icon
+        clickOn("#searchButton");
+        waitForFxEvents();
+
+        verifyThat("#searchField", NodeMatchers.isVisible());
+
+        // search for the game
+        TextField searchField = lookup("#searchField").query();
+        interact(() -> searchField.setText("Game 1"));
+        waitForFxEvents();
+
+        // check if the game is in the list
+        assertEquals(GAME_1.name(), mainLobbyController.openGamesListView.getItems().getFirst().name());
+
+        // search for something that doesn't exist
+        interact(() -> searchField.setText("nonexistent game"));
+        waitForFxEvents();
+
+        // clear search
+        interact(() -> searchField.setText(""));
+        waitForFxEvents();
+
+        // toggle search off
+        clickOn("#searchButton");
+        waitForFxEvents();
+    }
+
+    @Test
     public void testBurgerMenuFriendListRendering() throws Exception {
         // locate burger menu component
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
@@ -409,6 +495,88 @@ public class MainLobbyControllerTest extends ControllerTest {
         Game firstGame = mainLobbyController.openGamesListView.getItems().get(0);
         assertEquals("newgame", firstGame.name());
     }
+
+    @Test
+    public void testCreateGameComponent_CancelAndCreate() {
+        // --- Start of Reflection Injection for GameService ---
+        try {
+            // Get the real GameService instance
+            de.uniks.stp25.settletp.services.rest.GameService realGameService = testComponent.gamesService();
+            // Get the mocked GamesRepository instance
+            de.uniks.stp25.settletp.network.repositories.GamesRepository mockedGamesRepository = testComponent.gamesRepository();
+
+            // Use reflection to get the private field
+            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameService.class.getDeclaredField("gamesRepository");
+            repoField.setAccessible(true); // Make it accessible
+
+            // Inject the mocked repository into the real service instance
+            repoField.set(realGameService, mockedGamesRepository);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            // Handle reflection errors, e.g., log them or rethrow as a test failure
+            System.err.println("Reflection injection for GameService failed: " + e.getMessage());
+            throw new RuntimeException("Failed to inject mock repository into GameService", e);
+        }
+        // --- End of Reflection Injection ---
+
+        // 1. Open CreateGameComponent
+        clickOn("#createGameButton");
+        waitForFxEvents();
+
+        // 2. Click Cancel
+        clickOn("Cancel");
+        waitForFxEvents();
+
+        // 3. Open again
+        clickOn("#createGameButton");
+        waitForFxEvents();
+
+        // 4. Fill fields and create
+        clickOn((TextField) lookup("#gameNameField").query()).write("My New Game");
+        clickOn((Button) lookup("#togglePasswordButton").query());
+        waitForFxEvents();
+        clickOn((Button) lookup("#togglePasswordButton").query());
+        waitForFxEvents();
+        clickOn((TextField) lookup("#passwordField").query()).write("secret");
+        clickOn("Create");
+        waitForFxEvents();
+    }
+    
+    @Test
+    public void testJoinGameComponent_CancelAndJoinWithErrors() {
+        // Ensure GAME_1 is in the open games list
+        Platform.runLater(() -> mainLobbyController.gamesList.add(GAME_1));
+        waitForFxEvents();
+
+        // 1. Explicitly instantiate and render JoinGameComponent
+        JoinGameComponent joinGameComponent = app.initAndRender(
+            testComponent.joinGameComponent().get(),
+            java.util.Map.of("game", GAME_1)
+        );
+        Platform.runLater(() -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
+        waitForFxEvents();
+        Node joinGamePane = joinGameComponent; // The component itself is the pane
+        assertTrue(joinGamePane.isVisible());
+
+        // 2. Click Cancel
+        clickOn("Cancel");
+        Platform.runLater(() -> mainLobbyController.overlayPane.getChildren().remove(joinGameComponent));
+        waitForFxEvents();
+        // 3. Re-open (by making it visible again, as it's already instantiated)
+        Platform.runLater(() -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
+        waitForFxEvents();
+
+        // 4. Test password visibility toggle
+        clickOn((Button) lookup("#passwordVisibleButton").query());
+        waitForFxEvents();
+        clickOn((Button) lookup("#passwordVisibleButton").query());
+        waitForFxEvents();
+
+        // 6. Test successful join
+        clickOn((TextField) lookup("#passwordField").query()).eraseText(20).write("correct_password");
+        clickOn("Join");
+        waitForFxEvents();
+    }
+
 
     @Disabled("too complicated")
     @Test

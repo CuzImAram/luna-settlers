@@ -9,6 +9,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Map;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -45,6 +46,8 @@ public class TradeBackToOriginComponent extends StackPane {
     public Button revokeTradeButton;
     @FXML
     public Button acceptTradeButton;
+    @FXML
+    public Label counterOfferLabel;
     @FXML
     public Label resourceCountFood;
     @FXML
@@ -154,6 +157,16 @@ public class TradeBackToOriginComponent extends StackPane {
             }
         }
         this.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        // initialize resource count labels
+        Platform.runLater(() -> {
+            var offer = activeGameCache.getCurrentTradeOffer();
+            updateResourceCountLabel(resourceCountFood, offer.getOrDefault(Resources.GRAIN, 0));
+            updateResourceCountLabel(resourceCountBiofiber, offer.getOrDefault(Resources.WOOL, 0));
+            updateResourceCountLabel(resourceCountCarbonfiber,
+                offer.getOrDefault(Resources.LUMBER, 0));
+            updateResourceCountLabel(resourceCountAlloys, offer.getOrDefault(Resources.BRICK, 0));
+            updateResourceCountLabel(resourceCountHelium, offer.getOrDefault(Resources.ORE, 0));
+        });
     }
 
 
@@ -208,7 +221,8 @@ public class TradeBackToOriginComponent extends StackPane {
                     tradeStatusComponent,
                     Map.of(
                         "player", player,
-                        "user", user
+                        "user", user,
+                        "parent", this
                     )
                 );
                 // Update selectedPartner when this entry is clicked
@@ -229,8 +243,9 @@ public class TradeBackToOriginComponent extends StackPane {
                     if (!styles.contains("player-box-selected")) {
                         styles.add("player-box-selected");
                     }
-                    // Update resource count labels based on selected player's previous trade offer
+                    // init resource counts based on initial trade offer
                     var offer = Resources.invert(player.previousTradeOffer());
+                    log.debug("TBTOC", "Offer: {}", offer.toString());
                     updateResourceCountLabel(resourceCountFood,
                         offer.getOrDefault(Resources.GRAIN, 0));
                     updateResourceCountLabel(resourceCountBiofiber,
@@ -243,6 +258,12 @@ public class TradeBackToOriginComponent extends StackPane {
                         offer.getOrDefault(Resources.ORE, 0));
                     // Enable/disable accept button based on affordability
                     updateAcceptButtonState(offer);
+                    // Show or hide counter‑offer label depending on this player's trade status
+                    if (player.tradeStatus() == 3) {
+                        counterOfferLabel.setVisible(true);
+                    } else {
+                        counterOfferLabel.setVisible(false);
+                    }
                 });
                 return node;
             },

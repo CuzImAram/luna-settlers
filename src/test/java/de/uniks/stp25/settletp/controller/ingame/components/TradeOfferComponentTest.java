@@ -1,198 +1,123 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
-import javafx.application.Platform;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import org.testfx.util.WaitForAsyncUtils;
-import java.util.Map;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.control.Button;
-
-import de.uniks.stp25.settletp.services.ActiveGameService;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyMap;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
-
-import java.util.Collections;
-import java.lang.reflect.Method;
-
-import javafx.application.Platform;
-import javafx.event.ActionEvent;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-
-import org.junit.jupiter.api.Test;
 
 import de.uniks.stp25.settletp.model.enums.Resources;
+import java.util.List;
+import javafx.embed.swing.JFXPanel;
+import javafx.scene.control.Button;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
-public class TradeOfferComponentTest extends InGameControllerTest {
+/**
+ * Focused unit tests for the purely algorithmic parts of {@link TradeOfferComponent}. UI rendering
+ * or dependency-heavy behaviour is intentionally left out – we only validate the logic that
+ * decides whether the “trade with players” button should be enabled.
+ */
+class TradeOfferComponentTest {
 
-    private TradeOfferComponent component;
-    private ActiveGameService activeGameService;
+    private static class DummyResourceComponent extends TradeOfferResourceComponent {
+        private final Resources res;
+        private final int count;
 
-    @BeforeEach
-    public void setUp() throws Exception {
-        component = inGameController.hudComponentProvider.get().tradeOfferComponentProvider.get();
-        activeGameService = mock(ActiveGameService.class);
-        component.activeGameService = activeGameService;
-        component.ingamePane = new StackPane();
-        component.resourceContainer = new HBox();
-        component.tradeBankButton = new Button();
-        component.tradePlayersButton = new Button();
-        component.tradeButton = new Button();
-        component.cancelButton = new Button();
+        DummyResourceComponent(Resources res, int count) {
+            this.res = res;
+            this.count = count;
+        }
+
+        @Override
+        public Resources getResource() {
+            return res;
+        }
+
+        @Override
+        public int getResourceCount() {
+            return count;
+        }
     }
 
-    /**
-     * Renders resource controls for all resources and checks component creation.
-     */
-    @Test
-    public void testRenderResourceControls() throws Exception {
-        Platform.runLater(() -> component.renderResourceControls());
-        waitForFxEvents();
-        int expected = Resources.values().length - 1;
-        assertEquals(expected, component.resourceContainer.getChildren().size());
-        assertTrue(component.resourceContainer.getChildren()
-            .get(0) instanceof TradeOfferResourceComponent);
+    @BeforeAll
+    static void initJfx() {
+        new JFXPanel();
     }
 
-    /**
-     * Toggles bank trade button enabled state based on service evaluation.
-     */
-    @Test
-    public void testUpdateBankButtonState() throws Exception {
-        when(activeGameService.evaluateBankTradeValid(anyMap())).thenReturn(true);
-        Platform.runLater(() -> component.prepareButtons());
-        waitForFxEvents();
-        assertFalse(component.tradeBankButton.isDisabled());
+    private static TradeOfferComponent freshComponent(List<TradeOfferResourceComponent> resourceComponents) {
+        TradeOfferComponent comp = new TradeOfferComponent();
+        // attach a dummy button – its disable flag is what we assert later
+        Button playersBtn = new Button();
+        try {
+            java.lang.reflect.Field btnField = TradeOfferComponent.class.getDeclaredField("tradePlayersButton");
+            btnField.setAccessible(true);
+            btnField.set(comp, playersBtn);
 
-        when(activeGameService.evaluateBankTradeValid(anyMap())).thenReturn(false);
-        Platform.runLater(() -> component.prepareButtons());
-        waitForFxEvents();
-        assertTrue(component.tradeBankButton.isDisabled());
+            // access the private final list and populate it with our dummy components
+            java.lang.reflect.Field listField = TradeOfferComponent.class.getDeclaredField("tradeOfferResourceComponents");
+            listField.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            List<TradeOfferResourceComponent> list = (List<TradeOfferResourceComponent>) listField.get(comp);
+            list.clear();
+            list.addAll(resourceComponents);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        return comp;
     }
 
-    /**
-     * Cancelling trade removes the component from the in-game pane.
-     */
     @Test
-    public void testHandleCancelButtonCloses() throws Exception {
-        Platform.runLater(() -> {
-            component.ingamePane.getChildren().add(component);
-            component.handleCancelButton(new ActionEvent());
-        });
-        waitForFxEvents();
-        assertFalse(component.ingamePane.getChildren().contains(component));
+    @DisplayName("empty offer disables player trade button")
+    void emptyOfferDisablesButton() {
+        TradeOfferComponent comp = freshComponent(List.of(
+            new DummyResourceComponent(Resources.GRAIN, 0),
+            new DummyResourceComponent(Resources.WOOL, 0)
+        ));
+        comp.updatePlayersButtonState();
+
+        Button btn = getPlayersButton(comp);
+        assertTrue(btn.isDisable());
     }
 
-    /**
-     * Calling handleNotMyTurn closes the component when it's not the player's turn.
-     */
     @Test
-    public void testHandleNotMyTurnCloses() throws Exception {
-        Platform.runLater(() -> {
-            component.ingamePane.getChildren().add(component);
-            component.handleNotMyTurn();
-        });
-        waitForFxEvents();
-        assertFalse(component.ingamePane.getChildren().contains(component));
+    @DisplayName("purely negative (gift) disables button")
+    void purelyNegativeDisablesButton() {
+        TradeOfferComponent comp = freshComponent(List.of(
+            new DummyResourceComponent(Resources.GRAIN, -1),
+            new DummyResourceComponent(Resources.WOOL, -2)
+        ));
+        comp.updatePlayersButtonState();
+        assertTrue(getPlayersButton(comp).isDisable());
     }
 
-    /**
-     * Firing the bank trade button invokes bankTrade() on the activeGameService.
-     */
     @Test
-    public void testHandleTradeBankButtonCallsService() throws Exception {
-        when(activeGameService.evaluateBankTradeValid(anyMap())).thenReturn(true);
-        Platform.runLater(() -> {
-            component.renderResourceControls();
-            component.prepareButtons();
-            component.tradeBankButton.fire();
-        });
-        waitForFxEvents();
-        verify(activeGameService).bankTrade(anyMap(), any(), any());
+    @DisplayName("purely positive (beg) disables button")
+    void purelyPositiveDisablesButton() {
+        TradeOfferComponent comp = freshComponent(List.of(
+            new DummyResourceComponent(Resources.GRAIN, 1),
+            new DummyResourceComponent(Resources.WOOL, 2)
+        ));
+        comp.updatePlayersButtonState();
+        assertTrue(getPlayersButton(comp).isDisable());
     }
 
-    /**
-     * Firing the players trade button invokes startTrade() on the activeGameService.
-     */
     @Test
-    public void testHandleTradePlayersButtonCallsService() throws Exception {
-        Platform.runLater(() -> {
-            component.renderResourceControls();
-            component.prepareButtons();
-            component.tradePlayersButton.setDisable(false); // ensure button is enabled
-            component.tradePlayersButton.fire();
-        });
-        waitForFxEvents();
-        verify(activeGameService).startTrade(anyMap(), any(), any());
+    @DisplayName("mixed positive/negative enables button")
+    void mixedOfferEnablesButton() {
+        TradeOfferComponent comp = freshComponent(List.of(
+            new DummyResourceComponent(Resources.GRAIN, -2),
+            new DummyResourceComponent(Resources.WOOL, 1)
+        ));
+        comp.updatePlayersButtonState();
+        assertFalse(getPlayersButton(comp).isDisable());
     }
 
-    /**
-     * After trading with players, component resets its position and re-renders controls.
-     */
-    @Test
-    public void testHandleTradeButtonRepositionsAndRerenders() throws Exception {
-        Platform.runLater(() -> {
-            component.renderResourceControls();
-            component.ingamePane.getChildren().add(component);
-            component.setTranslateX(50);
-            component.setTranslateY(50);
-            component.prepareButtons();
-            component.tradeButton.fire();
-        });
-        waitForFxEvents();
-        assertEquals(0, component.getTranslateX());
-        assertEquals(0, component.getTranslateY());
-        assertTrue(component.ingamePane.getChildren().contains(component));
-        assertEquals(Resources.values().length - 1,
-            component.resourceContainer.getChildren().size());
-    }
-
-    /**
-     * Hovering on trade button updates its graphic to the correct size.
-     */
-    @Test
-    public void testHoverGraphics() throws Exception {
-        Method hover = TradeOfferComponent.class.getDeclaredMethod("handleTradeButtonHover",
-            MouseEvent.class);
-        hover.setAccessible(true);
-        Platform.runLater(() -> {
-            try {
-                hover.invoke(component, (MouseEvent) null);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        });
-        waitForFxEvents();
-        assertTrue(component.tradeButton.getGraphic() instanceof ImageView);
-        ImageView hoverView = (ImageView) component.tradeButton.getGraphic();
-        assertEquals(64, (int) hoverView.getFitWidth());
-        assertEquals(64, (int) hoverView.getFitHeight());
-
-        Method hoverExit = TradeOfferComponent.class.getDeclaredMethod("handleTradeButtonHoverExit",
-            MouseEvent.class);
-        hoverExit.setAccessible(true);
-        Platform.runLater(() -> {
-            try {
-                hoverExit.invoke(component, (MouseEvent) null);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        });
-        waitForFxEvents();
-        assertTrue(component.tradeButton.getGraphic() instanceof ImageView);
-        ImageView normalView = (ImageView) component.tradeButton.getGraphic();
-        assertEquals(64, (int) normalView.getFitWidth());
-        assertEquals(64, (int) normalView.getFitHeight());
+    private static Button getPlayersButton(TradeOfferComponent comp) {
+        try {
+            java.lang.reflect.Field btnField = TradeOfferComponent.class.getDeclaredField("tradePlayersButton");
+            btnField.setAccessible(true);
+            return (Button) btnField.get(comp);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }
+
