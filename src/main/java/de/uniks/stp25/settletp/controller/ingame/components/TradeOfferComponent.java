@@ -333,6 +333,17 @@ public class TradeOfferComponent extends AnchorPane {
     }
 
     /**
+     * Deprecated legacy alias kept for backward-compatibility with existing tests.
+     * Delegates to {@link #updateTradeButtonState()}.
+     *
+     * TODO: Remove once all usages have been migrated.
+     */
+    @Deprecated
+    public void updatePlayersButtonState() {
+        updateTradeButtonState();
+    }
+
+    /**
      * Handles the "not-my-turn" event. Closes the trade window.
      */
     @OnEvent("not-my-turn")

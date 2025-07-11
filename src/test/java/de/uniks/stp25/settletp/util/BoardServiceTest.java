@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import java.util.EnumMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +36,18 @@ class BoardServiceTest {
         // Case 2: player present but 0 remaining cities → also silent
         Map<BuildingEnum, Integer> remaining = new EnumMap<>(BuildingEnum.class);
         remaining.put(BuildingEnum.CITY, 0);
-        Player p = new Player("g", "u", "#fff", true, 0, Map.of(), remaining, 0, 0, null);
+        Player p = new Player(
+            "g",
+            "u",
+            "#fff",
+            true,
+            0,
+            Map.<Resources, Integer>of(),
+            remaining,
+            0,
+            0,
+            Map.<Resources, Integer>of(),
+            0);
         cache.getCurrentPlayerProperty().set(p);
 
         assertDoesNotThrow(bs::activateCityPreview);

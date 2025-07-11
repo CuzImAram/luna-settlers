@@ -68,8 +68,18 @@ class HudComponentTest {
         // Prepare player with sufficient resources and remaining buildings
         Map<Resources, Integer> resources = Map.of(Resources.GRAIN, 3);
         Map<BuildingEnum, Integer> remaining = Map.of(BuildingEnum.SETTLEMENT, 2);
-        Player player = new Player("game", "me", "#FF0000FF", true, 0,
-            resources, remaining, 0, 0, Map.of());
+        Player player = new Player(
+            "game",
+            "me",
+            "#FF0000FF",
+            true,
+            0,
+            resources,
+            remaining,
+            0,
+            0,
+            Map.<Resources, Integer>of(),
+            0);
 
         // ActiveGameCache with player and resource-image mapping
         ActiveGameCache cache = new ActiveGameCache();
@@ -93,8 +103,18 @@ class HudComponentTest {
         // Player only has 1 grain – requirement will be 2
         Map<Resources, Integer> resources = Map.of(Resources.GRAIN, 1);
         Map<BuildingEnum, Integer> remaining = Map.of(BuildingEnum.SETTLEMENT, 5);
-        Player player = new Player("game", "me", "#00FF00", true, 0,
-            resources, remaining, 0, 0, Map.of());
+        Player player = new Player(
+            "game",
+            "me",
+            "#00FF00",
+            true,
+            0,
+            resources,
+            remaining,
+            0,
+            0,
+            Map.<Resources, Integer>of(),
+            0);
 
         ActiveGameCache cache = new ActiveGameCache();
         cache.getCurrentPlayerProperty().set(player);
@@ -115,8 +135,18 @@ class HudComponentTest {
         ActiveGameCache cache = new ActiveGameCache();
 
         // Current player owning the road
-        Player player = new Player("game", "me", "#123456", true, 0,
-            Map.of(), Map.of(), 0, 0, Map.of());
+        Player player = new Player(
+            "game",
+            "me",
+            "#123456",
+            true,
+            0,
+            Map.<Resources,Integer>of(),
+            Map.of(),
+            0,
+            0,
+            Map.<Resources,Integer>of(),
+            0);
         cache.getCurrentPlayerProperty().set(player);
 
         // Existing road at (0,0,0) side 3 -> candidate (0,0,0,3) should be adjacent (same)
@@ -137,8 +167,18 @@ class HudComponentTest {
     @Test
     void testSetImage_fallbackToBaseImageWhenNoTint() throws Exception {
         // Player with invalid colour – regex will fail and base image must be kept
-        Player player = new Player("game", "me", "invalidColor", true, 0,
-            Map.of(), Map.of(), 0, 0, Map.of());
+        Player player = new Player(
+            "game",
+            "me",
+            "invalidColor",
+            true,
+            0,
+            Map.<Resources,Integer>of(),
+            Map.of(),
+            0,
+            0,
+            Map.<Resources,Integer>of(),
+            0);
 
         ActiveGameCache cache = new ActiveGameCache();
         cache.getCurrentPlayerProperty().set(player);
@@ -156,4 +196,3 @@ class HudComponentTest {
         assertSame(base, view.getImage(), "With invalid colour the base image must be used");
     }
 }
-

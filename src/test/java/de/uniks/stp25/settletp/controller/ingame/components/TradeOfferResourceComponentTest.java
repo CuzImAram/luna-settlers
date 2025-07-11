@@ -30,7 +30,18 @@ class TradeOfferResourceComponentTest {
         ActiveGameCache cache = new ActiveGameCache();
         Map<Resources, Integer> resMap = new EnumMap<>(Resources.class);
         resMap.put(res, playerHas);
-        Player player = new Player("g","u","#fff",true,0,resMap,new EnumMap<>(BuildingEnum.class),0,0,null);
+        Player player = new Player(
+            "g",
+            "u",
+            "#fff",
+            true,
+            0,
+            resMap,
+            new EnumMap<>(BuildingEnum.class),
+            0,
+            0,
+            Map.<Resources,Integer>of(),
+            0);
         cache.getCurrentPlayerProperty().set(player);
 
         // reflection injections
@@ -146,4 +157,3 @@ class TradeOfferResourceComponentTest {
         m.invoke(target);
     }
 }
-
