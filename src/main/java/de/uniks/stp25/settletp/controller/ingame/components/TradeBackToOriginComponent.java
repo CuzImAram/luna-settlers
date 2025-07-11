@@ -84,6 +84,16 @@ public class TradeBackToOriginComponent extends StackPane {
     /* __________ Helpers __________ */
 
     /**
+     * Exposes the list of TradeStatusComponents rendered inside this component. Tests can use this
+     * to inspect or simulate interactions.
+     *
+     * @return an unmodifiable view of the rendered TradeStatusComponents
+     */
+    public java.util.List<TradeStatusComponent> getRenderedStatusComponents() {
+        return java.util.Collections.unmodifiableList(renderedStatusComponents);
+    }
+
+    /**
      * Checks whether the current player has sufficient resources to honor the negative part of a
      * trade offer (resources they must give away).
      */
@@ -205,11 +215,12 @@ public class TradeBackToOriginComponent extends StackPane {
             acceptTradeButton.setDisable(true);
             return;
         }
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
         configureListView(
             app,
             tradeStatusList,
             players.filtered(
-                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+                p -> !p.userId().equals(currentPlayer.userId())),
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {

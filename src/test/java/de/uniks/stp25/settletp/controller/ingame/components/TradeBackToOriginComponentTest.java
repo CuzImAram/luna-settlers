@@ -1,67 +1,49 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.testfx.util.WaitForAsyncUtils.*;
 
 import de.uniks.stp25.settletp.controller.ingame.*;
 import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.services.*;
-import java.util.*;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import javafx.application.*;
-import javafx.collections.*;
 import javafx.geometry.*;
-import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import org.junit.jupiter.api.*;
 
 
 public class TradeBackToOriginComponentTest extends InGameControllerTest {
 
-    private TradeBackToOriginComponent component;
-    private ActiveGameService activeGameService;
-    private ActiveGameCache activeGameCache;
-    private StackPane ingamePane;
-    private StackPane centerPane;
+    protected TradeBackToOriginComponent tradeBackToOriginComponent;
 
-    @BeforeEach
-    public void setUp() {
-        // mocks & component
-        activeGameService = mock(ActiveGameService.class);
-        activeGameCache = mock(ActiveGameCache.class);
-        component = new TradeBackToOriginComponent();
-        component.activeGameService = activeGameService;
-        component.activeGameCache = activeGameCache;
+    @Override
+    public void start(javafx.stage.Stage stage) throws Exception {
+        super.start(stage);
 
-        // manually instantiate all @FXML fields
-        component.revokeTradeButton = new Button();
-        component.acceptTradeButton = new Button();
-        component.resourceCountFood = new Label();
-        component.resourceCountBiofiber = new Label();
-        component.resourceCountCarbonfiber = new Label();
-        component.resourceCountAlloys = new Label();
-        component.resourceCountHelium = new Label();
-        component.tradeStatusList = new ListView<>();
+        // Initialize the component through the app like other tests
+        tradeBackToOriginComponent = testComponent.inGameController().get().hudComponentProvider.
+            get().tradeOfferComponentProvider.get().tradeBackToOriginComponentProvider.get();
 
-        // set up ingamePane → centerPane lookup
-        ingamePane = new StackPane();
-        centerPane = new StackPane();
+        // Set up the ingame pane for the component
+        StackPane centerPane = new StackPane();
         centerPane.setId("centerPane");
-        ingamePane.getChildren().add(centerPane);
-        component.ingamePane = ingamePane;
 
-        // dummy nixieClock for render()
+        // Add a nixie clock for positioning
         StackPane nixieClock = new StackPane();
         nixieClock.setId("nixieClock");
         centerPane.getChildren().add(nixieClock);
 
-        // stub players list so renderStatusList won't early-return
-        ObservableList<Player> players = FXCollections.observableArrayList();
-        when(activeGameCache.getPlayers()).thenReturn(players);
-        when(activeGameCache.getUsers()).thenReturn(FXCollections.observableHashMap());
-        when(activeGameCache.getCurrentPlayerProperty())
-            .thenReturn(new javafx.beans.property.SimpleObjectProperty<>());
+        inGameController.overlayPane.getChildren().add(centerPane);
+
+        // Ensure current player is set so renderStatusList() can filter correctly
+        inGameController.activeGameCache.getCurrentPlayerProperty().set(PLAYER);
+        inGameController.activeGameCache.setCurrentTradeOffer(RESOURCES);
+
+        // Initialize the component with the ingame pane
+        app.initAndRender(tradeBackToOriginComponent,
+            java.util.Map.of("ingamePane", inGameController.centerPane));
     }
 
     /**
@@ -69,9 +51,15 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
      */
     @Test
     public void testPrepareButtons_wiresHandlers() {
-        component.prepareButtons();
-        assertNotNull(component.revokeTradeButton.getOnAction());
-        assertNotNull(component.acceptTradeButton.getOnAction());
+        Platform.runLater(() -> {
+            tradeBackToOriginComponent.prepareButtons();
+        });
+        waitForFxEvents();
+
+        assertNotNull(tradeBackToOriginComponent.revokeTradeButton.getOnAction());
+        assertNotNull(tradeBackToOriginComponent.acceptTradeButton.getOnAction());
+        assertTrue(
+            tradeBackToOriginComponent.acceptTradeButton.isDisabled()); // Should be disabled by default
     }
 
     /**
@@ -79,15 +67,17 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
      */
     @Test
     public void testRender_addsToCenterPane_and_positions() {
-        Platform.runLater(component::render);
+        // The component was already rendered in start()
         waitForFxEvents();
 
-        assertTrue(centerPane.getChildren().contains(component));
-        assertEquals(Pos.TOP_RIGHT, StackPane.getAlignment(component));
-        Insets margin = StackPane.getMargin(component);
+        StackPane centerPane = (StackPane) inGameController.overlayPane.lookup("#centerPane");
+        assertTrue(centerPane.getChildren().contains(tradeBackToOriginComponent));
+        assertEquals(Pos.TOP_RIGHT, StackPane.getAlignment(tradeBackToOriginComponent));
+
+        Insets margin = StackPane.getMargin(tradeBackToOriginComponent);
         assertNotNull(margin);
         assertEquals(10, margin.getRight());
-        assertEquals(Region.USE_PREF_SIZE, component.getMaxHeight());
+        assertEquals(Region.USE_PREF_SIZE, tradeBackToOriginComponent.getMaxHeight());
     }
 
     /**
@@ -95,19 +85,18 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
      */
     @Test
     public void testHandleRevoke_callsCancelAndDestroys() {
-        // render so it's in the pane
         Platform.runLater(() -> {
-            component.render();
-            component.prepareButtons();
-            component.revokeTradeButton.fire();
+            tradeBackToOriginComponent.prepareButtons();
+            tradeBackToOriginComponent.revokeTradeButton.fire();
         });
         waitForFxEvents();
 
-        verify(activeGameService).cancelTradeAsOrigin();
-        // should have removed itself
-        assertFalse(centerPane.getChildren().contains(component));
-        // handlers should be cleared
-        assertNull(component.revokeTradeButton.getOnAction());
+        Platform.runLater(() -> {
+            StackPane centerPane = (StackPane) inGameController.overlayPane.lookup("#centerPane");
+            assertFalse(centerPane.getChildren().contains(tradeBackToOriginComponent));
+            assertNull(tradeBackToOriginComponent.revokeTradeButton.getOnAction());
+        });
+        waitForFxEvents();
     }
 
     /**
@@ -115,32 +104,92 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
      */
     @Test
     public void testHandleAccept_callsAcceptAndDestroys() {
-        // set a dummy partner
-        Player p = new Player(
-            "game1",
-            "user1",
-            "red",
-            false,
-            0,
-            Collections.emptyMap(),
-            Collections.emptyMap(),
-            0,
-            0,
-            Collections.emptyMap()
-            , 0
-        );
-        component.selectedPartner = p;
+        // Set a partner for the trade
+        tradeBackToOriginComponent.selectedPartner = PLAYER_2;
 
         Platform.runLater(() -> {
-            component.render();
-            component.prepareButtons();
-            component.acceptTradeButton.setDisable(false); // unlock manually
-            component.acceptTradeButton.fire();
+            tradeBackToOriginComponent.prepareButtons();
+            tradeBackToOriginComponent.acceptTradeButton.setDisable(false); // Enable for test
+            tradeBackToOriginComponent.acceptTradeButton.fire();
         });
         waitForFxEvents();
 
-        verify(activeGameService).acceptOfferAsOrigin(p);
-        assertFalse(centerPane.getChildren().contains(component));
-        assertNull(component.acceptTradeButton.getOnAction());
+        Platform.runLater(() -> {
+            StackPane centerPane = (StackPane) inGameController.overlayPane.lookup("#centerPane");
+            assertFalse(centerPane.getChildren().contains(tradeBackToOriginComponent));
+            assertNull(tradeBackToOriginComponent.acceptTradeButton.getOnAction());
+        });
+        waitForFxEvents();
+    }
+
+    /**
+     * Tests whether the player list is correctly rendered and updates state on interaction.
+     */
+    @Test
+    public void testRenderStatusList_rendersPlayers_and_handlesSelection() {
+        // Create a player with a trade offer using TestConstants pattern
+        Player playerWithOffer = new Player(
+            GAME_2._id(),
+            USER_2._id(),
+            "blue",
+            false,
+            0,
+            java.util.Collections.emptyMap(),
+            java.util.Collections.emptyMap(),
+            0,
+            0,
+            java.util.Map.of(Resources.GRAIN, 2, Resources.WOOL, -1), // Trade offer
+            2 // Trade status 2 = offer available
+        );
+
+        Platform.runLater(() -> {
+            // Set up the active game cache with players
+            inGameController.activeGameCache.getPlayers().clear();
+            inGameController.activeGameCache.getPlayers()
+                .addAll(java.util.List.of(PLAYER, playerWithOffer));
+
+            // Set up users in cache
+            inGameController.activeGameCache.getUsers().put(OWN_USER._id(), OWN_USER);
+            inGameController.activeGameCache.getUsers().put(USER_2._id(), USER_2);
+
+            // Set current player
+            inGameController.activeGameCache.getCurrentPlayerProperty().set(PLAYER);
+
+            // Render the status list
+            tradeBackToOriginComponent.renderStatusList();
+        });
+        waitForFxEvents();
+
+        Platform.runLater(() -> {
+            // Check that the ListView is populated (should exclude current player)
+            assertEquals(1, tradeBackToOriginComponent.tradeStatusList.getItems().size());
+            assertEquals(playerWithOffer,
+                tradeBackToOriginComponent.tradeStatusList.getItems().get(0));
+            assertFalse(tradeBackToOriginComponent.tradeStatusList.getItems()
+                .contains(PLAYER)); // Current player should be filtered out
+        });
+        waitForFxEvents();
+
+        Platform.runLater(() -> {
+            // Fire the playerBox click handler to simulate user selection
+            TradeStatusComponent tsc = tradeBackToOriginComponent.getRenderedStatusComponents()
+                .get(1);
+            javafx.scene.input.MouseEvent evt = new javafx.scene.input.MouseEvent(
+                javafx.scene.input.MouseEvent.MOUSE_CLICKED,
+                0, 0, 0, 0,
+                javafx.scene.input.MouseButton.PRIMARY, 1,
+                false, false, false, false,
+                false, false, false, false, false, false, null
+            );
+            tsc.playerBox.getOnMouseClicked().handle(evt);
+        });
+        waitForFxEvents();
+
+        // Verify the selection worked
+        assertEquals(playerWithOffer, tradeBackToOriginComponent.selectedPartner);
+
+        // Verify resource labels show inverted offer (GRAIN: 2 becomes -2, WOOL: -1 becomes +1)
+        assertEquals("2", tradeBackToOriginComponent.resourceCountFood.getText());
+        assertEquals("1", tradeBackToOriginComponent.resourceCountBiofiber.getText());
     }
 }

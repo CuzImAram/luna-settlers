@@ -189,8 +189,8 @@ public class ActiveGameCache {
     }
 
     /**
-     * Sets the gameId without triggering cache initialization.
-     * Useful for tests or scenarios where initialization is not desired.
+     * Sets the gameId without triggering cache initialization. Useful for tests or scenarios where
+     * initialization is not desired.
      */
     public void setGameId(String gameId) {
         this.gameId = gameId;
@@ -533,7 +533,8 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    if (!(addEvt.data().action().equals("founding-roll") || addEvt.data().action().equals("offer")) || (moves.isEmpty())) {
+                    if (!(addEvt.data().action().equals("founding-roll") || addEvt.data().action()
+                        .equals("offer")) || (moves.isEmpty())) {
                         this.moves.add(addEvt.data());
                     }
 
@@ -666,15 +667,14 @@ public class ActiveGameCache {
     }
 
     /**
-     *
-     * @param gameId current gameId
+     * @param gameId   current gameId
      * @param playerId playerId that should return the player-object
      * @return Observable of the player
      */
     public Observable<Player> getPlayer(String gameId, String playerId) {
         return this.pioneersService
-                .getPlayer(gameId, playerId)
-                .observeOn(FulibFxApp.FX_SCHEDULER);
+            .getPlayer(gameId, playerId)
+            .observeOn(FulibFxApp.FX_SCHEDULER);
     }
 
     /**
@@ -1085,6 +1085,10 @@ public class ActiveGameCache {
 
     public java.util.Map<Resources, Integer> getCurrentTradeOffer() {
         return currentTradeOffer;
+    }
+
+    public void setCurrentTradeOffer(java.util.Map<Resources, Integer> currentTradeOffer) {
+        this.currentTradeOffer = currentTradeOffer;
     }
 
     public ObservableMap<Resources, Integer> getTradeRatios() {
