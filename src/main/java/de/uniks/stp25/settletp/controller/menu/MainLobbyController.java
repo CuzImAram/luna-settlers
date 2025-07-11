@@ -383,11 +383,16 @@ public class MainLobbyController extends SimpleController {
 
     @FXML
     public void handleCreateGameButton() {
+        disableCreateGameButton(true);
         createGameComponent = createGameComponentProvider.get();
-        app.initAndRender(createGameComponent);
+        app.initAndRender(createGameComponent, Map.of("mainLobbyController", this));
         overlayPane.getChildren().add(createGameComponent);
         // Ensure the new component gets keyboard focus
         Platform.runLater(createGameComponent.gameNameField::requestFocus);
+    }
+
+    public void disableCreateGameButton(boolean disable) {
+        createGameButton.setDisable(disable);
     }
 
     @OnDestroy
