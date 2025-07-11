@@ -1,12 +1,10 @@
 package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.network.Event;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.animation.FadeTransition;
@@ -268,7 +266,7 @@ public class ControllerUtil {
      * {@link Color}.  This is safe because the base textures are loaded once via
      * {@code FigureTextures.forType(…)} and then shared by all components.  If additional unique
      * {@code Image} instances are used elsewhere they will simply create their own cache entries.
-     *
+     * <p>
      * The cache keeps strong references to the tinted results because they are lightweight (PNG
      * with transparency, ~5–10 KB).  If memory ever becomes a concern this can easily be changed to
      * {@link java.lang.ref.SoftReference}s without touching the public API.

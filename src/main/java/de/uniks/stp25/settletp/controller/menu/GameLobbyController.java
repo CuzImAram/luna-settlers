@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.controller.menu;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
+import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
@@ -23,7 +24,6 @@ import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
-import de.uniks.stp25.settletp.Constants;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -172,16 +172,7 @@ public class GameLobbyController extends SimpleController {
          * users can **only** choose from the predefined palette.  We hide the node right
          * after the popup becomes visible.
          */
-        /*
-         * Entferne (deaktiviere) “Benutzerdefinierte Farbe …” Link --------------------------------
-         * Rein mit CSS (opacity 0) lassen wir das Element zwar sichtbar, aber die Benutzer können
-         * immer noch darauf klicken, weil die Klick-Fläche erhalten bleibt.  Deshalb wird der Link
-         * hier zusätzlich programmatisch deaktiviert.  Dadurch bleibt das Layout stabil und – im
-         * Gegensatz zum früheren Ansatz, das Element ganz zu entfernen – tritt der Doppel-Klick
-         * Effekt nicht mehr auf.
-         */
         if (colorPicker != null) {
-            // Keine manuelle Toggle-Logik – Standardverhalten bleibt erhalten.
 
             colorPicker.showingProperty().addListener((obs, wasShowing, isShowing) -> {
                 if (isShowing) {
@@ -424,7 +415,7 @@ public class GameLobbyController extends SimpleController {
                                     : m.color();
                             if (usedColor == null || usedColor.isBlank()) {
                                 log.warn("GameLobbyController",
-                                    "Kein gültiger Farbwert für Member-Patch, überspringe Update");
+                                    "Invalid color value");
                                 return;
                             }
                             disposables.subscribe(
@@ -434,7 +425,7 @@ public class GameLobbyController extends SimpleController {
                                         new UpdateMemberDto(true, usedColor, null)
                                     )
                                     .subscribe(
-                                        updated -> {/* noop – wird per WebSocket-Event aktualisiert */},
+                                        updated -> {/* noop */},
                                         ErrorHandler.create()::handle
                                     )
                             );

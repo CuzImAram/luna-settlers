@@ -34,7 +34,6 @@
       <Insets bottom="7.0" left="30.0" right="30.0" top="15.0"/>
     </padding>
 
-    <!-- Titel -->
     <HBox>
       <Label text="Sign In">
         <font>
@@ -79,20 +78,17 @@
         </VBox.margin>
       </Label>
       <StackPane>
-        <!-- Verdeckt -->
         <PasswordField fx:id="passwordField" maxHeight="-Infinity" minHeight="-Infinity"
           prefHeight="40.0" promptText="Password">
           <StackPane.margin>
             <Insets/>
           </StackPane.margin>
         </PasswordField>
-        <!-- Klartext -->
         <TextField fx:id="passwordVisibleField" managed="false" maxHeight="-Infinity"
           minHeight="-Infinity" prefHeight="40.0" promptText="Password" visible="false"/>
         <Button graphicTextGap="0.0" mnemonicParsing="false" onAction="#handleToggleVisibility"
           style="-fx-background-color: transparent;" StackPane.alignment="CENTER_RIGHT">
           <graphic>
-            <!-- Eye-Icon -->
             <ImageView fx:id="toggleEye" fitHeight="32.0" fitWidth="32.0" pickOnBounds="true"
               preserveRatio="true">
               <Image url="@../../assets/icons/password_eye.png"/>

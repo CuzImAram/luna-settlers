@@ -10,7 +10,6 @@
 
   <Label style="-fx-text-fill: lightgray;" text="Choose a player to steal a card"/>
 
-  <!-- Hier injiziert FXMLLoader die HBox in das @FXML-Feld -->
   <HBox fx:id="playerBox" alignment="CENTER" prefHeight="80" spacing="12"/>
 
   <Button fx:id="randomButton" style="-fx-text-fill: lightgray;" styleClass="plus-minus-button"

@@ -8,7 +8,6 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Point3D;
@@ -21,16 +20,16 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
+import io.reactivex.rxjava3.core.Observable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-
-import io.reactivex.rxjava3.core.Observable;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -85,9 +84,6 @@ public class ActiveGameCache {
     // calback for robber position updates
     private Runnable robberDrawCallback;
 
-    /**
-     * Setter, über den das Runnable hereinkommt
-     */
     public void setRobberDrawCallback(Runnable callback) {
         this.robberDrawCallback = callback;
     }
@@ -174,7 +170,7 @@ public class ActiveGameCache {
     }
 
     /**
-     * Active Game Cache setGameId upon setting the gameId the entire cache gets reinited
+     * Active Game Cache setGameId upon setting the gameId the entire cache gets reignited
      *
      * @param gameId the Id as a string
      */
@@ -189,8 +185,8 @@ public class ActiveGameCache {
     }
 
     /**
-     * Sets the gameId without triggering cache initialization.
-     * Useful for tests or scenarios where initialization is not desired.
+     * Sets the gameId without triggering cache initialization. Useful for tests or scenarios where
+     * initialization is not desired.
      */
     public void setGameId(String gameId) {
         this.gameId = gameId;
@@ -299,25 +295,16 @@ public class ActiveGameCache {
      * Populates the users map with User objects for all players in the current game.
      */
     private void populateUsersFromPlayers() {
-        /*
-         * Erst versuchen wir, alle User in einem Rutsch über /users abzurufen und in die Map
-         * einzutragen.  Erfahrungsgemäß liefert dieser End-Point jedoch nicht immer sämtliche
-         * Spieler-Accounts (z. B. wenn ein User gerade erst angelegt wurde oder sich das Paging
-         * ändert).  Um die daraus resultierende Race-Condition im InGameController zu vermeiden
-         * ziehen wir nach der ersten Befüllung alle noch fehlenden User einzeln nach.
-         */
         this.subscriber.subscribe(
             this.userService.getUsers()
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
                     userEvent -> {
-                        // 1) Bulk-Import aller gelieferten User
                         userEvent.stream()
                             .filter(u -> players.stream()
                                 .anyMatch(p -> p.userId().equals(u._id())))
                             .forEach(u -> this.users.put(u._id(), u));
 
-                        // 2) Fehlende User gezielt nachladen
                         players.stream()
                             .map(Player::userId)
                             .filter(id -> !users.containsKey(id) || users.get(id) == null)
@@ -541,7 +528,8 @@ public class ActiveGameCache {
                 moveEvent -> logger.info("AGC", "got moveEvent " + moveEvent.event()),
                 addEvt -> {
                     this.currentMove.set(addEvt.data());
-                    if (!(addEvt.data().action().equals("founding-roll") || addEvt.data().action().equals("offer")) || (moves.isEmpty())) {
+                    if (!(addEvt.data().action().equals("founding-roll") || addEvt.data().action()
+                        .equals("offer")) || (moves.isEmpty())) {
                         this.moves.add(addEvt.data());
                     }
 
@@ -677,15 +665,14 @@ public class ActiveGameCache {
     }
 
     /**
-     *
-     * @param gameId current gameId
+     * @param gameId   current gameId
      * @param playerId playerId that should return the player-object
      * @return Observable of the player
      */
     public Observable<Player> getPlayer(String gameId, String playerId) {
         return this.pioneersService
-                .getPlayer(gameId, playerId)
-                .observeOn(FulibFxApp.FX_SCHEDULER);
+            .getPlayer(gameId, playerId)
+            .observeOn(FulibFxApp.FX_SCHEDULER);
     }
 
     /**
