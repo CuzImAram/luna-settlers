@@ -69,6 +69,9 @@ public class BoardService {
     public final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
 
     private Pane boardPane;
+
+    // Flag to ensure destroy() is executed only once
+    private volatile boolean destroyed = false;
     private Game game;
 
     private Canvas boardCanvas; // created lazily once boardPane is ready
@@ -856,6 +859,62 @@ public class BoardService {
         }));
         activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
         this.robberService.drawRobber();
+    }
+
+    /**
+     * Releases all heavy-weight objects (JavaFX Nodes, listeners, caches) allocated by this
+     * BoardService instance. Should be invoked once when the user leaves the current game. The
+     * method is idempotent.
+     */
+    public void destroy() {
+        if (destroyed) {
+            return;
+        }
+        destroyed = true;
+
+        // ------------------------------------------------------------------
+        // 1) Detach listeners so ActiveGameCache can be garbage-collected.
+        // ------------------------------------------------------------------
+        if (tileChangeListener != null) {
+            activeGameCache.getTiles().removeListener(tileChangeListener);
+            tileChangeListener = null;
+        }
+        if (roadChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(roadChangeListener);
+            roadChangeListener = null;
+        }
+        if (vertexChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(vertexChangeListener);
+            vertexChangeListener = null;
+        }
+        if (boardReadyListener != null) {
+            activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
+            boardReadyListener = null;
+        }
+
+        // ------------------------------------------------------------------
+        // 2) Remove dynamically created JavaFX Nodes from the scene-graph so they can be GC’ed.
+        // ------------------------------------------------------------------
+        if (boardPane != null) {
+            boardPane.getChildren().remove(boardCanvas);
+            roadComponentsByKey.values().forEach(boardPane.getChildren()::remove);
+            vertexComponentsByKey.values().forEach(boardPane.getChildren()::remove);
+        }
+        roadComponentsByKey.clear();
+        vertexComponentsByKey.clear();
+
+        // ------------------------------------------------------------------
+        // 3) Tell RobberService to clean up its own resources.
+        // ------------------------------------------------------------------
+        if (robberService != null) {
+            robberService.destroy();
+        }
+
+        // Help GC by removing references
+        boardPane = null;
+        game = null;
+        boardCanvas = null;
+        tiles = null;
     }
 
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
