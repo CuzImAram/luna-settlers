@@ -51,77 +51,99 @@ public class WebSocketBus {
         //_______________ API V1 _______________
 
         APP_LOGGER.info("WS-Bus", "Initializing WebSocket connection...");
-        this.userEvents = webSocketClient.listen("users.*.*", User.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
+        boolean hasFxScheduler = FulibFxApp.FX_SCHEDULER != null;
+        io.reactivex.rxjava3.core.Scheduler fallbackScheduler =
+            io.reactivex.rxjava3.schedulers.Schedulers.trampoline();
+
+        var userSrc = webSocketClient.listen("users.*.*", User.class);
+        if (hasFxScheduler) {
+            userSrc = userSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.userEvents = userSrc
             .publish()
             .refCount();
         APP_LOGGER.info("WS-Bus", "Listening to user events: {}", this.userEvents);
 
-        this.messageEvents = webSocketClient.listen("groups.*.messages.*.*", Message.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
+        var messageSrc = webSocketClient.listen("groups.*.messages.*.*", Message.class);
+        if (hasFxScheduler) {
+            messageSrc = messageSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.messageEvents = messageSrc
             .publish()
             .refCount();
         APP_LOGGER.info("WS-Bus", "Listening to message events: {}", this.messageEvents);
 
-        this.friendEvents = webSocketClient.listen("users.*.friends.*.*", Friend.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
+        var friendSrc = webSocketClient.listen("users.*.friends.*.*", Friend.class);
+        if (hasFxScheduler) {
+            friendSrc = friendSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.friendEvents = friendSrc
             .publish()
             .refCount();
         APP_LOGGER.info("WS-Bus", "Listening to friend events: {}", this.friendEvents);
 
-        this.groupEvents = webSocketClient.listen("groups.*.*", Group.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var groupSrc = webSocketClient.listen("groups.*.*", Group.class);
+        if (hasFxScheduler) {
+            groupSrc = groupSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.groupEvents = groupSrc.publish().refCount();
 
         APP_LOGGER.info("WS-Bus", "Listening to group events: {}", this.groupEvents);
 
-        this.gameEvents = webSocketClient.listen("games.*.*", Game.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var gameSrc = webSocketClient.listen("games.*.*", Game.class);
+        if (hasFxScheduler) {
+            gameSrc = gameSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.gameEvents = gameSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to game events: {}", this.gameEvents);
 
-        this.memberEvents = webSocketClient.listen("games.*.members.*.*", Member.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var memberSrc = webSocketClient.listen("games.*.members.*.*", Member.class);
+        if (hasFxScheduler) {
+            memberSrc = memberSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.memberEvents = memberSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to member events: {}", this.memberEvents);
 
-        this.gameMessageEvents = webSocketClient.listen("games.*.messages.*.*", Message.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var gameMessageSrc = webSocketClient.listen("games.*.messages.*.*", Message.class);
+        if (hasFxScheduler) {
+            gameMessageSrc = gameMessageSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.gameMessageEvents = gameMessageSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to group message events: {}", this.gameMessageEvents);
 
         //_______________ API V2 _______________
-        this.moveEvents = webSocketClient.listen("games.*.moves.*.created", Move.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var moveSrc = webSocketClient.listen("games.*.moves.*.created", Move.class);
+        if (hasFxScheduler) {
+            moveSrc = moveSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.moveEvents = moveSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to move events: {}", this.moveEvents);
 
-        this.mapEvents = webSocketClient.listen("games.*.map.*", Map.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var mapSrc = webSocketClient.listen("games.*.map.*", Map.class);
+        if (hasFxScheduler) {
+            mapSrc = mapSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.mapEvents = mapSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to map events: {}", this.mapEvents);
 
-        this.stateEvents = webSocketClient.listen("games.*.state.*", State.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var stateSrc = webSocketClient.listen("games.*.state.*", State.class);
+        if (hasFxScheduler) {
+            stateSrc = stateSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.stateEvents = stateSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to state events: {}", this.stateEvents);
-        this.playerEvents = webSocketClient.listen("games.*.players.*.*", Player.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var playerSrc = webSocketClient.listen("games.*.players.*.*", Player.class);
+        if (hasFxScheduler) {
+            playerSrc = playerSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.playerEvents = playerSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to map events: {}", this.playerEvents);
 
-        this.buildingEvents = webSocketClient.listen("games.*.buildings.*.*", Building.class)
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .publish()
-            .refCount();
+        var buildingSrc = webSocketClient.listen("games.*.buildings.*.*", Building.class);
+        if (hasFxScheduler) {
+            buildingSrc = buildingSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.buildingEvents = buildingSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to map events: {}", this.buildingEvents);
 
         subscriber.subscribe(userEvents);
