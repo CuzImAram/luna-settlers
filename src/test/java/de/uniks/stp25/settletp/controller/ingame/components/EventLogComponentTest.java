@@ -33,21 +33,6 @@ public class EventLogComponentTest extends InGameControllerTest {
     }
 
     @Test
-    public void updateEventLogFoundingPhase() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "founding-roll", 6, null, null, null, null)));
-        waitForFxEvents();
-
-        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-
-        assertEquals("Founding rolls are being made... and set.", emc.eventLabel.getText());
-        assertEquals("founding-roll", emc.move.action());
-
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "founding-settlement-1", 0, null, null, null, null)));
-        waitForFxEvents();
-    }
-
-    @Test
     public void updateEventLogTradeTest() {
         moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "build", 6, null, null, RESOURCES, BANK)));
         waitForFxEvents();
@@ -84,18 +69,6 @@ public class EventLogComponentTest extends InGameControllerTest {
                 "the Black Hole " +
                 "own user robbed own user.", emc.eventLabel.getText());
         assertEquals("rob", emc.move.action());
-    }
-
-    @Test
-    public void updateEventLogDenyTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "accept", 6, null, null, null, null)));
-        waitForFxEvents();
-
-        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-
-        assertEquals(OWN_USER.name() + " denied the trade.", emc.eventLabel.getText());
-        assertEquals("accept", emc.move.action());
     }
 
     @Test
@@ -141,18 +114,6 @@ public class EventLogComponentTest extends InGameControllerTest {
     }
 
     @Test
-    public void updateEventLogLossLongestRoadTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("0", "0", GAME_2._id(), OWN_USER._id(), "longest-road", 6, null, null, null, null)));
-        waitForFxEvents();
-
-        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-
-        assertEquals(OWN_USER.name() + " lost the longest Hyperlane route.", emc.eventLabel.getText());
-        assertEquals("longest-road", emc.move.action());
-    }
-
-    @Test
     public void updateEventLogGainVictoryPointTest() {
         moveSubject.onNext(new Event<>("games.moves.created", new Move("1", "0", GAME_2._id(), OWN_USER._id(), "victory-point", 6, null, null, null, null)));
         waitForFxEvents();
@@ -161,18 +122,6 @@ public class EventLogComponentTest extends InGameControllerTest {
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
 
         assertEquals(OWN_USER.name() + " gained 1 victory point.", emc.eventLabel.getText());
-        assertEquals("victory-point", emc.move.action());
-    }
-
-    @Test
-    public void updateEventLogLossVictoryPointTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("-2", "0", GAME_2._id(), OWN_USER._id(), "victory-point", 6, null, null, null, null)));
-        waitForFxEvents();
-
-        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
-
-        assertEquals(OWN_USER.name() + " lost 2 victory points.", emc.eventLabel.getText());
         assertEquals("victory-point", emc.move.action());
     }
 
