@@ -119,6 +119,10 @@ public class GameOverController extends SimpleController {
         if (gameOverCache.getState() != null) {
             gameOverCache.getState().removeListener(currentStateListener);
         }
+
+        app.stage().setMaximized(false);
+        app.stage().setFullScreen(false);
+
         logger.info("GameOverController", "Destroyed");
         dispose();
     }
