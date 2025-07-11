@@ -802,6 +802,25 @@ public class BoardService {
         });
     }
 
+    /* ---------------------------------------------------------------------
+     *  Cached harbour assets
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Lazy loaded, application wide singleton for the harbour edge texture (trading platform).
+     * The class-initialisation-on-demand holder idiom guarantees thread-safe lazy initialisation
+     * without the need for explicit synchronisation.
+     */
+    private static final class HarborEdgeHolder {
+        private static final Image IMAGE;
+
+        static {
+            InputStream in = BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png");
+            IMAGE = in == null ? null : new Image(in);
+        }
+    }
+
     public void drawTilesOnCanvas(double hexSize) {
         if (boardCanvas == null || tiles.isEmpty()) {
             return;
@@ -812,9 +831,14 @@ public class BoardService {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
         });
-        Image harborEdgeTexture = new Image(
-            Objects.requireNonNull(BoardService.class.getResourceAsStream(
-                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        // ------------------------------------------------------------------
+        // Draw harbor edges. Loading the PNG on every render pass quickly
+        // exhausts the Java heap for large maps because every Image keeps its
+        // pixel buffer until the next GC cycle.  Cache the decoded Image so
+        // we only pay the allocation cost once per application session.
+        // ------------------------------------------------------------------
+
+        Image harborEdgeTexture = java.util.Objects.requireNonNull(HarborEdgeHolder.IMAGE);
         activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
             Point2D center = c.getRenderPosition(hexSize,
                 new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
