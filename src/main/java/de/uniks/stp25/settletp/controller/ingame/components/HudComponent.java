@@ -273,7 +273,7 @@ public class HudComponent extends HBox {
      *
      * @param player The current player whose data is displayed
      */
-    private void updateResourcesAndStructures(Player player) {
+    public void updateResourcesAndStructures(Player player) {
         Platform.runLater(() -> {
             if (player != null && player.resources() != null
                 && player.remainingBuildings() != null) {
@@ -360,7 +360,7 @@ public class HudComponent extends HBox {
         });
     }
 
-    private void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
+    public void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
         checkAndShowChangeTooltip(resourceHeliumLabel,
             newResources.getOrDefault(Resources.ORE, 0),
             previousResources.getOrDefault(Resources.ORE, 0));
@@ -378,7 +378,7 @@ public class HudComponent extends HBox {
             previousResources.getOrDefault(Resources.GRAIN, 0));
     }
 
-    private void updateResources(Map<Resources, Integer> newResources) {
+    public void updateResources(Map<Resources, Integer> newResources) {
         resourceHeliumLabel.setText(
             String.valueOf(newResources.getOrDefault(Resources.ORE, 0)));
         resourceBiofiberLabel.setText(
@@ -411,7 +411,7 @@ public class HudComponent extends HBox {
      * @param newAmount The new value
      * @param oldAmount The previous value
      */
-    private void checkAndShowChangeTooltip(Label label, int newAmount, int oldAmount) {
+    public void checkAndShowChangeTooltip(Label label, int newAmount, int oldAmount) {
         int change = newAmount - oldAmount;
         if (change != 0) {
             showChangeTooltip(label, change);
@@ -424,7 +424,7 @@ public class HudComponent extends HBox {
      * @param targetLabel  The label to show the tooltip for
      * @param changeAmount The amount of change to display
      */
-    private void showChangeTooltip(Label targetLabel, int changeAmount) {
+    public void showChangeTooltip(Label targetLabel, int changeAmount) {
         Tooltip changeTooltip = new Tooltip((changeAmount > 0 ? "+" : "") + changeAmount);
         changeTooltip.getStyleClass().add("tooltip-resources");
 
@@ -1338,5 +1338,12 @@ public class HudComponent extends HBox {
     public void onAcceptButtonClicked() {
         log.info("HUD", "Accept button clicked, closing chat popup if open.");
         isClickable = true;
+    }
+
+    /**
+     * Ermöglicht Testklassen das Setzen von previousResources.
+     */
+    void setPreviousResources(Map<Resources, Integer> previousResources) {
+        this.previousResources = previousResources;
     }
 }
