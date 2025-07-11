@@ -25,15 +25,11 @@ import javax.inject.Singleton;
 @Singleton
 public final class BoardGeometryService {
 
-    // Vorberechnete Axial-Koordinaten für das aktuelle BOARD_RADIUS. Da sich die Radius-Größe zur
-    // Laufzeit nicht ändert, kann die Liste einmalig erzeugt und anschließend für alle weiteren
-    // Geometry-Rechnungen wiederverwendet werden.  Bei einer späteren Änderung von BOARD_RADIUS
-    // (Tests!) wird die Liste on-demand neu erstellt.
     private static int cachedRadius = Integer.MIN_VALUE;
     private static java.util.List<Axial> cachedAxials;
 
     /**
-     * Radius of the standard Settlers board (= number of hexes from centre to edge).
+     * number of hexes from centre to edge
      */
     public static int BOARD_RADIUS = 2;
 

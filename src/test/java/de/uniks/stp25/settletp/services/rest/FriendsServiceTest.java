@@ -26,7 +26,6 @@ class FriendsServiceTest {
     void setUp() {
         friendsRepository = mock(FriendsRepository.class);
         friendsService = new FriendsService();
-        // Manuelles Inject, da @Inject nur bei Dagger funktioniert
         friendsService.friendsRepository = friendsRepository;
     }
 
@@ -70,7 +69,6 @@ class FriendsServiceTest {
         Friend result = friendsService.answerRequest(userId, friendId, status).blockingFirst();
         assertEquals(mockFriend, result);
 
-        // Verifiziere, dass der richtige DTO übergeben wird
         verify(friendsRepository).updateFriendStatus(eq(userId), eq(friendId),
             argThat(dto -> status.equals(dto.status())));
     }
@@ -88,7 +86,6 @@ class FriendsServiceTest {
         verify(friendsRepository).deleteFriend(userId, friendId);
     }
 
-    // Fehlerfälle (für Coverage von .error())
     @Test
     void sendFriendRequest_errorPropagates() {
         when(friendsRepository.requestFriend(anyString(), anyString()))

@@ -8,7 +8,6 @@ import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -16,14 +15,9 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.animation.PauseTransition;
-import javafx.beans.binding.ObjectBinding;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -164,7 +158,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
 
         originalOffer = Resources.invert(activeGameCache.getCurrentTradeOffer());
         if (originalOffer.isEmpty()) {
-            log.error("TradeOfferFromOriginComponent","TradeOfferFromOriginComponent initialized without an active trade offer.");
+            log.error("TradeOfferFromOriginComponent",
+                "TradeOfferFromOriginComponent initialized without an active trade offer.");
             destroy();
             return;
         }
@@ -193,12 +188,13 @@ public class TradeOfferFromOriginComponent extends StackPane {
         final ListChangeListener<ExpectedMove> expectedMovesListener = c -> {
             String tradingPartnerUserId = activeGameCache.getTradeOriginUserId().get();
 
-            if(c.next() && c.getList().isEmpty()) {
+            if (c.next() && c.getList().isEmpty()) {
                 return;
             }
 
             boolean acceptMoveFound = c.getList().stream()
-                .anyMatch(move -> "accept".equals(move.action()) && move.players().contains(tradingPartnerUserId));
+                .anyMatch(move -> "accept".equals(move.action()) && move.players()
+                    .contains(tradingPartnerUserId));
 
             if (!acceptMoveFound) {
                 destroy();
@@ -207,7 +203,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
 
         activeGameCache.getExpectedMoves().addListener(expectedMovesListener);
         disposables.add(
-            Disposable.fromAction(() -> activeGameCache.getExpectedMoves().removeListener(expectedMovesListener)));
+            Disposable.fromAction(
+                () -> activeGameCache.getExpectedMoves().removeListener(expectedMovesListener)));
 
         overlayPane.getChildren().add(this);
         startAutoDeclineTimer();
@@ -318,7 +315,8 @@ public class TradeOfferFromOriginComponent extends StackPane {
             avatarName.setText(user.name());
             if (user.avatar() != null) {
                 try {
-                    avatarImage.setImage(AvatarCache.get(user.avatar(), 64, 64)); // true for background loading
+                    avatarImage.setImage(
+                        AvatarCache.get(user.avatar(), 64, 64)); // true for background loading
                 } catch (Exception e) {
                     log.error("TradeOfferFromOriginComponent",
                         "Failed to load avatar image from URL: " + user.avatar());

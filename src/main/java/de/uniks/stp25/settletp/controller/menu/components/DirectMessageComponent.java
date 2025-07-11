@@ -4,7 +4,6 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
 import de.uniks.stp25.settletp.*;
 import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.network.*;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.model.token.*;
 import de.uniks.stp25.settletp.network.websocket.*;

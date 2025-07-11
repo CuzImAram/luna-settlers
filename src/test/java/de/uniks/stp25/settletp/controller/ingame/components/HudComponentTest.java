@@ -1,6 +1,9 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Player;
@@ -12,7 +15,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
-import javafx.application.Platform;
 import javafx.embed.swing.JFXPanel;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -23,8 +25,8 @@ import org.mockito.Mockito;
 
 /**
  * Unit-tests for several private helper methods of {@link HudComponent}. The logic is covered via
- * reflection because the public API of the component is tightly coupled to JavaFX and Dagger.
- * Only pure logic branches are exercised – no UI is rendered.
+ * reflection because the public API of the component is tightly coupled to JavaFX and Dagger. Only
+ * pure logic branches are exercised – no UI is rendered.
  */
 class HudComponentTest {
 
@@ -78,7 +80,7 @@ class HudComponentTest {
             remaining,
             0,
             0,
-            Map.<Resources, Integer>of(),
+            Map.of(),
             0);
 
         // ActiveGameCache with player and resource-image mapping
@@ -113,7 +115,7 @@ class HudComponentTest {
             remaining,
             0,
             0,
-            Map.<Resources, Integer>of(),
+            Map.of(),
             0);
 
         ActiveGameCache cache = new ActiveGameCache();
@@ -141,11 +143,11 @@ class HudComponentTest {
             "#123456",
             true,
             0,
-            Map.<Resources,Integer>of(),
+            Map.of(),
             Map.of(),
             0,
             0,
-            Map.<Resources,Integer>of(),
+            Map.of(),
             0);
         cache.getCurrentPlayerProperty().set(player);
 
@@ -173,11 +175,11 @@ class HudComponentTest {
             "invalidColor",
             true,
             0,
-            Map.<Resources,Integer>of(),
+            Map.of(),
             Map.of(),
             0,
             0,
-            Map.<Resources,Integer>of(),
+            Map.of(),
             0);
 
         ActiveGameCache cache = new ActiveGameCache();

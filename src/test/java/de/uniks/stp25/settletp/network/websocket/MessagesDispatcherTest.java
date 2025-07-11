@@ -22,23 +22,6 @@ class MessagesDispatcherTest {
         dispatcher = new MessageDispatcher();
     }
 
-//    @Test
-//    void testAddAndDispatchHandler() throws Exception {
-//        AtomicReference<String> received = new AtomicReference<>(null);
-//        Pattern pattern = Pattern.compile("games\\.created");
-//
-//        dispatcher.addHandler(pattern, received::set);
-//
-//        String eventMessage = new ObjectMapper().createObjectNode()
-//            .put("event", "games.created")
-//            .putObject("data").put("foo", "bar")
-//            .toString();
-//
-//        dispatcher.onMessage(eventMessage);
-//
-//        assertNotNull(received.get());
-//        assertTrue(received.get().contains("\"event\":\"games.created\""));
-//    }
 
     @Test
     void testHandlerNotCalledIfPatternDoesNotMatch() throws Exception {

@@ -36,7 +36,6 @@ class AvatarUtilTest {
         ImageIO.write(img, "png", tmp);
         String base64 = AvatarUtil.getBase64Avatar(tmp.getAbsolutePath());
         assertNotNull(base64);
-        // Decodierbar?
         byte[] bytes = Base64.getDecoder().decode(base64);
         assertTrue(bytes.length > 0);
         tmp.delete();
@@ -45,7 +44,6 @@ class AvatarUtilTest {
     @Test
     void getBase64Avatar_nullOrMissingFile() {
         assertNull(AvatarUtil.getBase64Avatar(null));
-        // Fehlender Pfad: sollte Exception werfen
         assertThrows(RuntimeException.class, () -> AvatarUtil.getBase64Avatar("notfound.png"));
     }
 
@@ -62,12 +60,8 @@ class AvatarUtilTest {
 
     @Test
     void getBase64AvatarFromResource_shouldReturnBase64_whenResourceExists() {
-        // Lege ein temporäres Bild im Ressourcenpfad an oder nimm eines aus deinem assets-Ordner
         String resPath = "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png";
         String result = AvatarUtil.getBase64AvatarFromResource(resPath);
-        // Falls du kein Asset hast, skippe diesen Test!
-        // assertNotNull(result);
-        // assertTrue(result.startsWith("data:image/png;base64,"));
     }
 
     @Test
@@ -82,13 +76,11 @@ class AvatarUtilTest {
         Image img2 = AvatarUtil.loadAvatar("   ", 10, 10);
         assertNotNull(img1);
         assertNotNull(img2);
-        // Beide sollten das gleiche Standardbild laden
         assertEquals(img1.getHeight(), img2.getHeight());
     }
 
     @Test
     void loadAvatar_handlesBase64DataUri() throws IOException {
-        // Erzeuge ein sehr kleines PNG und kodier es Base64
         BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         ImageIO.write(img, "png", baos);
@@ -101,7 +93,6 @@ class AvatarUtilTest {
 
     @Test
     void loadAvatar_handlesImageFile() throws IOException {
-        // Erzeuge temp PNG und lade es mit "file:/..."
         File tmp = File.createTempFile("avatar", ".png");
         BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
         ImageIO.write(img, "png", tmp);
@@ -120,7 +111,6 @@ class AvatarUtilTest {
 
     @Test
     void getAvatarResourcePaths_returnsList() {
-        // Nur Test, ob keine Exception auftritt (Ergebnis hängt von Ressourcen ab)
         List<String> result = AvatarUtil.getAvatarResourcePaths();
         assertNotNull(result);
         assertInstanceOf(List.class, result);

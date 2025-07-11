@@ -1,41 +1,68 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.controller.menu.components.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.network.websocket.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.services.annotation.*;
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexGridUtil.*;
-import io.reactivex.rxjava3.core.*;
-import java.util.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.ResourceDetail;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.SoundService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.AvatarCache;
+import de.uniks.stp25.settletp.util.AvatarUtil;
+import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import io.reactivex.rxjava3.core.Scheduler;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.function.*;
-import javafx.animation.*;
-import javafx.application.*;
-import javafx.beans.value.*;
-import javafx.collections.*;
-import javafx.event.*;
-import javafx.fxml.*;
-import javafx.geometry.*;
-import javafx.scene.*;
-import javafx.scene.control.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.stage.*;
-import javafx.util.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
-import org.fulib.fx.controller.*;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.collections.MapChangeListener;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.stage.Popup;
+import javafx.util.Duration;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "HudComponent.fxml")
 public class HudComponent extends HBox {
@@ -1235,7 +1262,7 @@ public class HudComponent extends HBox {
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b == null || !me.equals(b.owner())) {
-                continue;  // nur eigene Gebäude betrachten
+                continue;
             }
 
             if (b.type() == BuildingEnum.ROAD) {
@@ -1279,13 +1306,11 @@ public class HudComponent extends HBox {
         return keys;
     }
 
-    //TODO: remove, because of what the fuck???
     private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
         int s = Math.floorMod(side, 12);
         return switch (s) {
             case 0 -> new RoadKey(x, y, z, 0);
             case 6 -> new RoadKey(x, y, z, 6);
-            // … edge‐midpoints wie gehabt …
             case 3 ->
                 // NE corner → keep on this hex as side 0
                 new RoadKey(x, y, z, 0);
@@ -1293,7 +1318,7 @@ public class HudComponent extends HBox {
                 // SW corner → keep on this hex as side 6
                 new RoadKey(x, y, z, 6);
             case 11 ->
-                // **NW corner → map to side 6 statt 0**
+                // **NW corner → map to side 6 instead 0**
                 new RoadKey(x, y, z, 6);
             // … rest …
             default -> throw new IllegalArgumentException("Invalid side: " + s);
@@ -1340,9 +1365,6 @@ public class HudComponent extends HBox {
         isClickable = true;
     }
 
-    /**
-     * Ermöglicht Testklassen das Setzen von previousResources.
-     */
     void setPreviousResources(Map<Resources, Integer> previousResources) {
         this.previousResources = previousResources;
     }

@@ -5,7 +5,6 @@ import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.network.repositories.*;
-import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.*;
 import javax.inject.*;
@@ -48,14 +47,16 @@ public class PioneersService {
         return this.pioneersRepository.getBuildings(gameId);
     }
 
-    public Observable<Move> move(String gameId, String action, CreateBuildingDto building, RobDto rob, java.util.Map<Resources, Integer> resources, String partner) {
+    public Observable<Move> move(String gameId, String action, CreateBuildingDto building,
+        RobDto rob, java.util.Map<Resources, Integer> resources, String partner) {
         CreateMoveDto createMoveDto = new CreateMoveDto(action, building, rob, resources, partner);
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
 
     // action needed, because founding roll does not use "build"
     public Observable<Move> build(String gameId, String action, CreateBuildingDto building) {
-        return this.pioneersRepository.move(gameId, new CreateMoveDto(action, building, null, null, null));
+        return this.pioneersRepository.move(gameId,
+            new CreateMoveDto(action, building, null, null, null));
     }
 
     public Observable<Move> rob(String gameId, RobDto rob) {
@@ -63,16 +64,17 @@ public class PioneersService {
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
 
-    public Observable<Move> trade(String gameId, String action, java.util.Map<Resources, Integer> resources, String partner) {
+    public Observable<Move> trade(String gameId, String action,
+        java.util.Map<Resources, Integer> resources, String partner) {
         CreateMoveDto createMoveDto = new CreateMoveDto(action, null, null, resources, partner);
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
 
-    public Observable<Move> drop(String gameId, String action, java.util.Map<Resources, Integer> resources) {
+    public Observable<Move> drop(String gameId, String action,
+        java.util.Map<Resources, Integer> resources) {
         CreateMoveDto createMoveDto = new CreateMoveDto(action, null, null, resources, null);
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
-
 
 
     public Observable<List<Move>> getMoves(String gameId) {
