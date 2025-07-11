@@ -36,8 +36,12 @@ class ActiveGameServiceTest {
 
     @BeforeAll
     static void initToolkit() {
-        Platform.startup(() -> {
-        });
+        try {
+            Platform.startup(() -> {
+            }); // only if not already running
+        } catch (IllegalStateException e) {
+            // Already initialized, ignore
+        }
     }
 
     @BeforeEach
