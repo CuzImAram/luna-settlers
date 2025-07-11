@@ -65,8 +65,8 @@ public class BoardService {
     App app;
 
     // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
-    private final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
-    private final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
+    public final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
+    public final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
 
     private Pane boardPane;
     private Game game;
@@ -632,7 +632,7 @@ public class BoardService {
      * Helper that returns the canonical key for a road position so both ActiveGameCache and
      * InGameController use identical key strings.
      */
-    private static String canonicalRoadKey(HexGridUtil.RoadKey rk) {
+    public static String canonicalRoadKey(HexGridUtil.RoadKey rk) {
         return ActiveGameCache.canonicalRoadKey(
             new Building(
                 rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
@@ -1545,7 +1545,6 @@ public class BoardService {
         boolean foundingMode = currentFoundingAction != null &&
             currentFoundingAction.startsWith("founding");
 
-        int enabled = 0;
         for (BuildingComponent bc : vertexComponentsByKey.values()) {
             if (!bc.isEmpty()) {
                 continue; // already built
@@ -1639,7 +1638,6 @@ public class BoardService {
                 evt.consume();
             });
 
-            enabled++;
         }
     }
 

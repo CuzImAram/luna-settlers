@@ -383,11 +383,16 @@ public class MainLobbyController extends SimpleController {
 
     @FXML
     public void handleCreateGameButton() {
+        disableCreateGameButton(true);
         createGameComponent = createGameComponentProvider.get();
-        app.initAndRender(createGameComponent);
+        app.initAndRender(createGameComponent, Map.of("mainLobbyController", this));
         overlayPane.getChildren().add(createGameComponent);
         // Ensure the new component gets keyboard focus
         Platform.runLater(createGameComponent.gameNameField::requestFocus);
+    }
+
+    public void disableCreateGameButton(boolean disable) {
+        createGameButton.setDisable(disable);
     }
 
     @OnDestroy
@@ -448,19 +453,6 @@ public class MainLobbyController extends SimpleController {
                 error -> Dialog.error(error, "updating friends failed")
             )
         );
-    }
-
-    /**
-     * returns true if the provided user has a requested or accepted friend-request with the
-     * player.
-     */
-    public boolean isFriend(User user) {
-        for (Friend friend : friendList) {
-            if (user._id().equals(friend.to()) || user._id().equals(friend.from())) {
-                return true;
-            }
-        }
-        return false;
     }
 
 
