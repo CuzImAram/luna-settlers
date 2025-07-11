@@ -94,7 +94,11 @@ public class EventMessageComponent extends VBox {
                         }
                     }
                 } else if (move.resources() != null) {
-                    buildTradeString();
+                    if ("684072366f72202b72406465".equals((move.partner()))) {
+                        buildTradeString(move.resources());
+                    } else {
+                        eventLabel.setText(playerName + " wants to trade with other players.");
+                    }
                 } else {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
@@ -110,7 +114,7 @@ public class EventMessageComponent extends VBox {
             }
             case "longest-road" -> {
                 String gainOrLoss = Integer.parseInt(move._id()) == 1 ? "gained" : "lost";
-                eventLabel.setText(playerName + " " + gainOrLoss + " the longest \nHyperlane route.");
+                eventLabel.setText(playerName + " " + gainOrLoss + " the longest Hyperlane route.");
             }
             case "drop" -> {
                 // For each player that dropped a resource eventLog displays how many resources they dropped
@@ -140,8 +144,8 @@ public class EventMessageComponent extends VBox {
                         }
                     }
                 }
+                log.debug("EMC", move.toString());
 
-                // In case there was a targeted robbery the message should also show which player was robbed
                 String finalResource = resource;
 
                 if (move.rob().target() == null) {
@@ -150,15 +154,17 @@ public class EventMessageComponent extends VBox {
                     userService.getUserById(move.rob().target())
                             .subscribe(user -> {
                                 eventLabel.setText(playerName + " placed the robber on " + finalResource +
-                                        " " + playerName + " robbed " + user.name() + ".");
+                                        " " + playerName + " robbed " + activeGameCache.getUsers().get(move.rob().target()).name() + ".");
                             });
                 }
             }
-            case "offer" -> {
-                eventLabel.setText(playerName + " wants to trade with other players.");
-            }
             case "accept" -> {
-                eventLabel.setText(playerName + " accepted the trade.");
+                if (move.partner() != null) {
+                    buildTradeString(activeGameCache.getTradePartnerOffer());
+                } else {
+                    eventLabel.setText(playerName + " denied the trade.");
+                }
+                log.debug("EMC", move.toString());
             }
             case "dropping" -> {
                 // In case players need to discard their cards this notifier is also shown
@@ -175,8 +181,7 @@ public class EventMessageComponent extends VBox {
         eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));
     }
 
-    private void buildTradeString() {
-        Map<Resources, Integer> resources = move.resources();
+    private void buildTradeString(Map<Resources, Integer> resources) {
         List<String> given = new ArrayList<>();
         List<String> received = new ArrayList<>();
 
