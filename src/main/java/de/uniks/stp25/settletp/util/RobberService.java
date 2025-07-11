@@ -201,12 +201,44 @@ public class RobberService {
     /**
      * set robber to random desert at start or to 0 0 0 if no desert could be found
      */
-    @OnEvent("founding-settlement-1")
+    @OnEvent("founding-roll")
     private void initRobberToDesert() {
-        activeGameCache.getTiles().stream().filter(t -> t.type() == TileType.DESERT).findFirst()
-            .ifPresentOrElse(desert -> activeGameCache.setLastRob(
-                    new Point3D(desert.x(), desert.y(), desert.z())),
-                () -> activeGameCache.setLastRob(new Point3D(0, 0, 0)));
+
+        // check if desert exists
+        Tile desert = activeGameCache.getTiles().stream()
+            .filter(t -> t.type() == TileType.DESERT)
+            .findFirst()
+            .orElse(null);
+
+        if (desert != null) {
+            // found desert
+            activeGameCache.setLastRob(new Point3D(desert.x(), desert.y(), desert.z()));
+            return;
+        }
+
+        // place robber temporarely to 0 0 0
+        activeGameCache.setLastRob(new Point3D(0, 0, 0));
+
+        // subscribe to map changes
+        javafx.collections.ListChangeListener<Tile> desertListener = new javafx.collections.ListChangeListener<>() {
+            @Override
+            public void onChanged(Change<? extends Tile> change) {
+                while (change.next()) {
+                    if (change.wasAdded()) {
+                        for (Tile t : change.getAddedSubList()) {
+                            if (t.type() == TileType.DESERT) {
+                                // found desert set robber and unsubscribe
+                                activeGameCache.setLastRob(new Point3D(t.x(), t.y(), t.z()));
+                                activeGameCache.getTiles().removeListener(this);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        activeGameCache.getTiles().addListener(desertListener);
     }
 
     private void initRobberPopup(List<Player> candidates) {
