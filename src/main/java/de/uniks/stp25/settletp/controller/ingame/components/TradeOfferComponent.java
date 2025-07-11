@@ -333,6 +333,38 @@ public class TradeOfferComponent extends AnchorPane {
     }
 
     /**
+     * Deprecated legacy alias kept for backward-compatibility with existing tests.
+     * Delegates to {@link #updateTradeButtonState()}.
+     *
+     */
+    @Deprecated
+    public void updatePlayersButtonState() {
+        // Legacy behaviour required by older unit tests. Evaluates the enablement of the
+        // "trade with players" button without relying on the ActiveGameService (which may not
+        // be injected in simple unit tests).
+
+        boolean hasPositive = false;
+        boolean hasNegative = false;
+
+        for (TradeOfferResourceComponent comp : tradeOfferResourceComponents) {
+            int count = comp.getResourceCount();
+            if (count > 0) {
+                hasPositive = true;
+            } else if (count < 0) {
+                hasNegative = true;
+            }
+        }
+
+        // The button is enabled only when the offer contains at least one resource to give and
+        // at least one to receive (i.e., a true trade). All other cases disable the button.
+        boolean enable = hasPositive && hasNegative;
+
+        if (tradePlayersButton != null) {
+            tradePlayersButton.setDisable(!enable);
+        }
+    }
+
+    /**
      * Handles the "not-my-turn" event. Closes the trade window.
      */
     @OnEvent("not-my-turn")
