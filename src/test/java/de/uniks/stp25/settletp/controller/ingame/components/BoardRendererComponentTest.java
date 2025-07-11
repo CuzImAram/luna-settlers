@@ -219,7 +219,7 @@ public class BoardRendererComponentTest extends InGameControllerTest {
         VertexKey vk = new VertexKey(0, 0, 0, 0);
         String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
         // Check that Preview exists
-        assertNotNull(inGameController.boardService.roadComponentsByKey.get(key));
+        assertNotNull(inGameController.boardService.vertexComponentsByKey.get(key));
 
         moveTo(inGameController.boardService.vertexComponentsByKey.get(key));
         waitForFxEvents();
