@@ -333,11 +333,9 @@ public class TradeOfferComponent extends AnchorPane {
     }
 
     /**
-     * Deprecated legacy alias kept for backward-compatibility with existing tests.
-     * Delegates to {@link #updateTradeButtonState()}.
-     *
+     * Updates the state of the "trade with players" button based on the current resource counts.
+     * This method is used for legacy unit tests that do not have access to the ActiveGameService.
      */
-    @Deprecated
     public void updatePlayersButtonState() {
         // Legacy behaviour required by older unit tests. Evaluates the enablement of the
         // "trade with players" button without relying on the ActiveGameService (which may not
