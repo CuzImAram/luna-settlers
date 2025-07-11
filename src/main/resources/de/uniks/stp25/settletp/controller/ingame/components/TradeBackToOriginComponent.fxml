@@ -17,7 +17,7 @@
     <children>
         <VBox spacing="5.0">
             <children>
-                <HBox spacing="30.0">
+                <HBox alignment="CENTER">
                     <children>
                         <Button fx:id="revokeTradeButton" mnemonicParsing="false" styleClass="default-button">
                             <graphic>
@@ -29,6 +29,8 @@
                             </graphic>
                         </Button>
                         <Region HBox.hgrow="ALWAYS" />
+                  <Label fx:id="counterOfferLabel" alignment="CENTER" styleClass="label-outline" text="Changed Offer" visible="false" />
+                  <Region HBox.hgrow="ALWAYS" />
                         <Button fx:id="acceptTradeButton" mnemonicParsing="false" styleClass="default-button">
                             <graphic>
                                 <ImageView fitHeight="48" fitWidth="48" styleClass="default-button">

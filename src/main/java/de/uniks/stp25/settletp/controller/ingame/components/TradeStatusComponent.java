@@ -55,6 +55,8 @@ public class TradeStatusComponent extends StackPane {
     Player player;
     @Param("user")
     User user;
+    @Param("parent")
+    TradeBackToOriginComponent parent;
 
     /* __________ Vars __________ */
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
