@@ -185,6 +185,14 @@ public class ActiveGameCache {
         initStats();
     }
 
+    /**
+     * Sets the gameId without triggering cache initialization.
+     * Useful for tests or scenarios where initialization is not desired.
+     */
+    public void setGameId(String gameId) {
+        this.gameId = gameId;
+    }
+
     private void initStats() {
         rounds = 0;
         robbersMoved = 0;
