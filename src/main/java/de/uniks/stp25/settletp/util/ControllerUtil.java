@@ -260,10 +260,35 @@ public class ControllerUtil {
      * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
      * the original texture remains untouched.
      */
+    /**
+     * Returns a tinted variant of the supplied image. The calculation is expensive because all
+     * pixels have to be processed individually. To avoid repeating the same work over and over –
+     * e.g. every time the mouse hovers a vertex hit-box – the results are cached in memory. The
+     * cache is keyed by the *identity* of the source {@link Image} instance and the requested
+     * {@link Color}.  This is safe because the base textures are loaded once via
+     * {@code FigureTextures.forType(…)} and then shared by all components.  If additional unique
+     * {@code Image} instances are used elsewhere they will simply create their own cache entries.
+     *
+     * The cache keeps strong references to the tinted results because they are lightweight (PNG
+     * with transparency, ~5–10 KB).  If memory ever becomes a concern this can easily be changed to
+     * {@link java.lang.ref.SoftReference}s without touching the public API.
+     */
+    private static final java.util.Map<Image, java.util.Map<Color, Image>> TINT_CACHE =
+        java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
     public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
             return src;
         }
+
+        // Fast path: check if we have already created the tinted version
+        java.util.Map<Color, Image> inner = TINT_CACHE.computeIfAbsent(src,
+            k -> new java.util.concurrent.ConcurrentHashMap<>());
+        Image cached = inner.get(tint);
+        if (cached != null) {
+            return cached;
+        }
+
         int width = (int) src.getWidth();
         int height = (int) src.getHeight();
         WritableImage dest = new WritableImage(width, height);
@@ -285,6 +310,9 @@ public class ControllerUtil {
                 writer.setColor(x, y, newC);
             }
         }
+
+        // Store in cache for subsequent calls
+        inner.put(tint, dest);
         return dest;
     }
 

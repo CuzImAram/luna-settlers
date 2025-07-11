@@ -370,6 +370,18 @@ public class RoadComponent extends BoardElementComponent {
             event.consume();
         });
 
+        // Delegiere denselben Click-Handler zusätzlich auf die gesamte Komponente, damit ein
+        // Klick irgendwo innerhalb der (ggf. transparenten) Hitbox ausreichend ist – der Nutzer
+        // muss nicht exakt den später sichtbaren Road-Strich treffen.
+        if (getOnMouseClicked() == null) {
+            setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+        }
+
         // ------------- auto relayout -----------------------------------------------
         updatePosition();
         attachListenersIfNeeded();

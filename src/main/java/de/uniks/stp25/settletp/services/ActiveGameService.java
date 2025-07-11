@@ -443,6 +443,7 @@ public class ActiveGameService {
         // performed). We create a minimal Building record with a locally generated ID so it can
         // be replaced seamlessly by the authoritative update later.
 
+        final Building[] optimisticHolder = new Building[1];
         try {
             Building optimistic = new Building(
                 (int) building.x(),
@@ -454,6 +455,7 @@ public class ActiveGameService {
                 activeGameCache.getGameId(),
                 tokenProvider.getCurrentUser() != null ? tokenProvider.getCurrentUser()._id() : null
             );
+            optimisticHolder[0] = optimistic;
             activeGameCache.getBuildings().add(optimistic);
             // The subsequent WebSocket "created" event will arrive with the official ID and will
             // therefore replace this optimistic entry automatically via the cache's listener.
@@ -461,21 +463,42 @@ public class ActiveGameService {
             // Optimistic update failed – continue without it (UI will update on WS event)
             log.warn("AGS", "Unable to apply optimistic building update: {}", ex.getMessage());
         }
-
+            
         this.pioneersService.build(
-            this.activeGameCache.getGameId(),
-            action,
-            building
-        ).blockingSubscribe(
-            move -> {
-                log.info("AGS", "Building created successfully");
-                //Dialog.success("Building", "Building created successfully: {}", building);
-            },
-            throwable -> {
-                log.error("AGS", "Error creating building: {}", throwable);
-                Dialog.error(throwable, "Error creating building: " + building);
-            }
-        );
+                this.activeGameCache.getGameId(),
+                action,
+                building
+            )
+            // Ergebnis auf JavaFX-Thread liefern, damit Dialoge sicher geöffnet werden können
+            .observeOn(FulibFxApp.FX_SCHEDULER)
+            .subscribe(
+                move -> {
+                    log.info("AGS", "Building created successfully");
+                    if (optimisticHolder[0] != null) {
+                        // Ersetze Platzhalter durch Objekt mit korrekter ID, damit es sichtbar
+                        // bleibt und keine Lücke entsteht.
+                        Building tmp = optimisticHolder[0];
+                        Building replaced = new Building(
+                            tmp.x(), tmp.y(), tmp.z(),
+                            move.building(), // vom Server gelieferte id
+                            tmp.side(), tmp.type(), tmp.gameId(), tmp.owner()
+                        );
+                        int idx = activeGameCache.getBuildings().indexOf(tmp);
+                        if (idx >= 0) {
+                            activeGameCache.getBuildings().set(idx, replaced);
+                            optimisticHolder[0] = replaced; // für evtl. Fehler-Rollback
+                        }
+                    }
+                },
+                throwable -> {
+                    log.error("AGS", "Error creating building: {}", throwable);
+                    // Rollback optimistic entry bei Fehler
+                    if (optimisticHolder[0] != null) {
+                        activeGameCache.getBuildings().remove(optimisticHolder[0]);
+                    }
+                    Dialog.error(throwable, "Error creating building: " + building);
+                }
+            );
     }
 
     /**

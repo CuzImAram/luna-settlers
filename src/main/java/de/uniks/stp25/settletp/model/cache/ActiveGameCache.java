@@ -456,13 +456,21 @@ public class ActiveGameCache {
                             buildings.add(buildingEvent.data());
                         }
                         if (buildingEvent.event().endsWith("updated")) {
+                            // Safely remove the building with the same id (ids may be null
+                            // for freshly created client-side objects). Using
+                            // Objects.equals prevents a NullPointerException when either id
+                            // is null.
                             buildings.removeIf(
-                                building -> building._id().equals(buildingEvent.data()._id()));
+                                building -> java.util.Objects.equals(
+                                    building._id(),
+                                    buildingEvent.data()._id()));
                             buildings.add(buildingEvent.data());
                         }
                         if (buildingEvent.event().endsWith("deleted")) {
                             buildings.removeIf(
-                                building -> building._id().equals(buildingEvent.data()._id()));
+                                building -> java.util.Objects.equals(
+                                    building._id(),
+                                    buildingEvent.data()._id()));
                         }
                     }
                 )
@@ -564,11 +572,14 @@ public class ActiveGameCache {
 
                 },
                 updateEvt -> {
-                    moves.removeIf(existing -> existing._id().equals(updateEvt.data()._id()));
+                    // Replace the move with the same id. Protect against null ids.
+                    moves.removeIf(existing -> java.util.Objects.equals(
+                        existing._id(), updateEvt.data()._id()));
                     moves.add(updateEvt.data());
                 },
                 removeEvt -> moves.removeIf(
-                    existing -> existing._id().equals(removeEvt.data()._id())),
+                    existing -> java.util.Objects.equals(
+                        existing._id(), removeEvt.data()._id())),
                 error -> logger.error(
                     "AGC",
                     "Error fetching move update for game " + this.gameId,
