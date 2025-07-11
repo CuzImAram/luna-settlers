@@ -205,16 +205,20 @@ public class BoardService {
             double boardWidth = boardPane.getBoundsInLocal().getWidth() * scale;
             double boardHeight = boardPane.getBoundsInLocal().getHeight() * scale;
 
-            // Adjust boundaries based on screen dimensions and scaled board dimensions
-            double horizontalMargin = screenWidth * 0.15 * scale; // Scale the margin with the zoom
-            double minX = horizontalOffset - horizontalMargin;
-            double maxX = screenWidth - boardWidth + horizontalOffset + horizontalMargin;
+            double baseMarginX = screenWidth / 2; // How far outside the visible area you can drag
+            double scaledMarginX = max(baseMarginX * pow(scale, 1 / 8f),
+                screenWidth / 1.5);
 
-            double verticalMargin = screenHeight * 0.15 * scale; // Scale the margin with the zoom
-            double minY = verticalOffset - verticalMargin;
-            double maxY = screenHeight - boardHeight + verticalOffset + verticalMargin;
+            double baseMarginY = screenHeight / 2; // How far outside the visible area you can drag
+            double scaledMarginY = max(baseMarginY * pow(scale, 1 / 8f),
+                screenHeight / 1.5);
 
-            // Clamp translations within boundaries
+            double minX = screenWidth - boardWidth * 0.9 - scaledMarginX;
+            double maxX = screenWidth - boardWidth + min(scaledMarginX * 0.7, boardWidth / 3);
+
+            double minY = screenHeight - boardHeight * 0.9 - scaledMarginY;
+            double maxY = screenHeight - boardHeight + min(scaledMarginY * 0.7, boardHeight / 3);
+
             translateX = Math.max(minX, Math.min(maxX, tentativeTranslateX));
             translateY = Math.max(minY, Math.min(maxY, tentativeTranslateY));
 
@@ -240,18 +244,20 @@ public class BoardService {
                 if (newScale >= MIN_SCALE && newScale <= MAX_SCALE) {
                     scale = newScale;
 
-                    // Adjust translate to center on mouse pointer
-                    double mouseXInCanvas = e.getX();
-                    double mouseYInCanvas = e.getY();
-
-                    translateX -= (mouseXInCanvas - translateX) * (delta - 1);
-                    translateY -= (mouseYInCanvas - translateY) * (delta - 1);
-
+                    // Simply apply the new scale without modifying translation
                     scaleTransform.setX(scale);
                     scaleTransform.setY(scale);
+
                     translateTransform.setX(translateX);
                     translateTransform.setY(translateY);
                 }
+                double boardWidth = boardPane.getBoundsInLocal().getWidth();
+                double boardHeight = boardPane.getBoundsInLocal().getHeight();
+
+                translateX = (screenWidth - boardWidth * scale) / 2 + horizontalOffset;
+                translateY = (screenHeight - boardHeight * scale) / 2 + verticalOffset;
+                translateTransform.setX(translateX);
+                translateTransform.setY(translateY);
 
                 e.consume();
             }
