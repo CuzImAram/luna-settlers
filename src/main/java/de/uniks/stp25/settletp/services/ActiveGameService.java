@@ -270,7 +270,7 @@ public class ActiveGameService {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
                     ObservableList<Move> moves = activeGameCache.getMoves();
                     moves.add(new Move((difference + ""), "42", activeGameCache.getGameId(),
-                        tokenProvider.getCurrentUser()._id(), "victory-point", 0, null, null, null,
+                        player.userId(), "victory-point", 0, null, null, null,
                         null));
                 }
             }
@@ -287,7 +287,7 @@ public class ActiveGameService {
                 longestRoad = null;
                 ObservableList<Move> moves = activeGameCache.getMoves();
                 moves.add(new Move("0", "42", activeGameCache.getGameId(),
-                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    player.userId(), "longest-road", 0, null, null, null,
                     null));
             }
         }
@@ -297,7 +297,7 @@ public class ActiveGameService {
                 longestRoad = player.userId();
                 ObservableList<Move> moves = activeGameCache.getMoves();
                 moves.add(new Move("0", "42", activeGameCache.getGameId(),
-                    tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
+                    player.userId(), "longest-road", 0, null, null, null,
                     null));
             }
         }
