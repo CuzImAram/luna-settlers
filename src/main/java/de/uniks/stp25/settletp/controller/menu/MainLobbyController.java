@@ -156,10 +156,6 @@ public class MainLobbyController extends SimpleController {
                 throwable -> log.error("Login", "Failed to update user", throwable)));
     }
 
-    public void disableCreateGameButton(boolean disable) {
-        createGameButton.setDisable(disable);
-    }
-
     @OnRender
     public void render() {
         app.stage().setResizable(true);
@@ -387,9 +383,8 @@ public class MainLobbyController extends SimpleController {
 
     @FXML
     public void handleCreateGameButton() {
-        disableCreateGameButton(true);
         createGameComponent = createGameComponentProvider.get();
-        app.initAndRender(createGameComponent, Map.of("mainLobbyController", this));
+        app.initAndRender(createGameComponent);
         overlayPane.getChildren().add(createGameComponent);
         // Ensure the new component gets keyboard focus
         Platform.runLater(createGameComponent.gameNameField::requestFocus);

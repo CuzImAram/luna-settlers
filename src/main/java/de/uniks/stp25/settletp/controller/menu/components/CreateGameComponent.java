@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.util.Dialog;
@@ -21,7 +20,6 @@ import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 import retrofit2.HttpException;
 
@@ -37,9 +35,6 @@ public class CreateGameComponent extends VBox {
     Scheduler fx;
     @Inject
     FulibFxApp app;
-
-    @Param("mainLobbyController")
-    MainLobbyController mainLobbyController;
 
     @FXML
     private Button settingsButton;
@@ -112,7 +107,6 @@ public class CreateGameComponent extends VBox {
 
     @FXML
     private void handleCancelButton() {
-        mainLobbyController.disableCreateGameButton(false);
         // close component, nothing to do
         close();
     }
