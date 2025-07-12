@@ -79,7 +79,6 @@ class WebSocketClientTest {
 
     @Test
     void testListen_messageWithoutEventIsIgnored() throws Exception {
-        // Unbedingt explizit auf false setzen!
         System.setProperty("testfx.headless", "false");
 
         client = new WebSocketClient();

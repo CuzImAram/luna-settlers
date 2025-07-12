@@ -39,8 +39,6 @@ import org.fulib.fx.controller.Subscriber;
 @Singleton
 public class ActiveGameService {
 
-    // TODO: AGS und AGC auf Race conditions prüfen und mögliche Flags setzen
-    // TODO: Testen der Validierung von Gebäude- und Straßenplatzierungen -> warten auf Map fixes
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
     @Inject
     public PioneersService pioneersService;
@@ -158,22 +156,22 @@ public class ActiveGameService {
 
         switch (s) {
             case 3 -> {
-                // "NE–SW" road: verbindet die NW- und NE-Ecken dieses Tiles
+                // "NE–SW" road
                 addEndpoint(result, x + 1, z - 1, /*canonicalSide=*/6);
                 addEndpoint(result, x, z + 1, /*canonicalSide=*/0);
             }
             case 7 -> {
-                // "NW–SE" road: verbindet die SE-Ecke dieses Tiles mit der NW-Ecke des südlichen Nachbarn
+                // "NW–SE" road
                 addEndpoint(result, x, z,     /*canonicalSide=*/6);
                 addEndpoint(result, x - 1, z + 1, /*canonicalSide=*/0);
             }
             case 11 -> {
-                // "E–W" road: verbindet die West-Ecke dieses Tiles mit der Ost-Ecke des östlichen Nachbarn
+                // "E–W" road
                 addEndpoint(result, x, z - 1, /*canonicalSide=*/6);
                 addEndpoint(result, x, z, /*canonicalSide=*/0);
             }
             default -> {
-                // alle anderen Seiten sind in diesem Schema ungültig für Roads
+
             }
         }
 
@@ -181,8 +179,7 @@ public class ActiveGameService {
     }
 
     /**
-     * Convenience helper to compute y aus x,z und fügt den Schlüssel "x,y,z|canonicalSide" zur
-     * Menge hinzu.
+     * Convenience helper to compute y aus x,z
      */
     private static void addEndpoint(Set<String> set, int x, int z, int canonicalSide) {
         int y = -x - z;
@@ -463,36 +460,32 @@ public class ActiveGameService {
             // Optimistic update failed – continue without it (UI will update on WS event)
             log.warn("AGS", "Unable to apply optimistic building update: {}", ex.getMessage());
         }
-            
+
         this.pioneersService.build(
                 this.activeGameCache.getGameId(),
                 action,
                 building
             )
-            // Ergebnis auf JavaFX-Thread liefern, damit Dialoge sicher geöffnet werden können
             .observeOn(FulibFxApp.FX_SCHEDULER)
             .subscribe(
                 move -> {
                     log.info("AGS", "Building created successfully");
                     if (optimisticHolder[0] != null) {
-                        // Ersetze Platzhalter durch Objekt mit korrekter ID, damit es sichtbar
-                        // bleibt und keine Lücke entsteht.
                         Building tmp = optimisticHolder[0];
                         Building replaced = new Building(
                             tmp.x(), tmp.y(), tmp.z(),
-                            move.building(), // vom Server gelieferte id
+                            move.building(),
                             tmp.side(), tmp.type(), tmp.gameId(), tmp.owner()
                         );
                         int idx = activeGameCache.getBuildings().indexOf(tmp);
                         if (idx >= 0) {
                             activeGameCache.getBuildings().set(idx, replaced);
-                            optimisticHolder[0] = replaced; // für evtl. Fehler-Rollback
+                            optimisticHolder[0] = replaced;
                         }
                     }
                 },
                 throwable -> {
                     log.error("AGS", "Error creating building: {}", throwable);
-                    // Rollback optimistic entry bei Fehler
                     if (optimisticHolder[0] != null) {
                         activeGameCache.getBuildings().remove(optimisticHolder[0]);
                     }
@@ -1132,7 +1125,6 @@ public class ActiveGameService {
      * this method is for cleanup and disposal of this object
      */
     public void clean() {
-        // TODO: do cleanup / this method is called by the burger menu while leaving a active match
         activeGameCache.getBuildings().removeListener(ownBuildingAddedListener);
         activeGameCache.getPlayers().removeListener(playerAddedListener);
         this.subscriber.dispose();

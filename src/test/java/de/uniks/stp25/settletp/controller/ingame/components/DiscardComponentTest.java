@@ -14,9 +14,7 @@ import de.uniks.stp25.settletp.util.EventDispatcher;
 import java.util.*;
 import java.util.Map;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.*;
 import javafx.scene.control.*;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import org.junit.jupiter.api.*;
 import javax.inject.Provider;
@@ -76,7 +74,8 @@ public class DiscardComponentTest extends InGameControllerTest {
             Map.of(Resources.GRAIN, 3, Resources.WOOL, 7),
             Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
 
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Create mock resource components
         DiscardResourceComponent grainComponent = mock(DiscardResourceComponent.class);
@@ -110,15 +109,18 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Manually setup the component state to avoid JavaFX issues
         try {
             // Set the resourcesToDiscardCount directly
-            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField("resourcesToDiscardCount");
+            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField(
+                "resourcesToDiscardCount");
             resourcesToDiscardField.setAccessible(true);
             resourcesToDiscardField.set(component, 5); // 10 resources / 2 = 5 to discard
 
             // Add mock components to the resource components list directly
-            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(component);
+            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(
+                component);
             resourceComponents.add(grainComponent);
             resourceComponents.add(woolComponent);
         } catch (Exception e) {
@@ -203,7 +205,8 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Step 5: Click 3 times on shuffle button
         // We need to actually call the onRandomShuffle method to trigger setCount calls
         try {
-            java.lang.reflect.Method onRandomShuffleMethod = DiscardComponent.class.getDeclaredMethod("onRandomShuffle");
+            java.lang.reflect.Method onRandomShuffleMethod = DiscardComponent.class.getDeclaredMethod(
+                "onRandomShuffle");
             onRandomShuffleMethod.setAccessible(true);
 
             // Call it 3 times as requested
@@ -233,7 +236,8 @@ public class DiscardComponentTest extends InGameControllerTest {
             Map.of(Resources.GRAIN, 4, Resources.WOOL, 6),
             Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
 
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Create mock resource components
         DiscardResourceComponent grainComponent = mock(DiscardResourceComponent.class);
@@ -244,14 +248,17 @@ public class DiscardComponentTest extends InGameControllerTest {
 
         // Setup component state
         try {
-            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField("resourcesToDiscardCount");
+            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField(
+                "resourcesToDiscardCount");
             resourcesToDiscardField.setAccessible(true);
             resourcesToDiscardField.set(component, 5); // 10 resources / 2 = 5 to discard
 
-            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(component);
+            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(
+                component);
             resourceComponents.add(grainComponent);
             resourceComponents.add(woolComponent);
         } catch (Exception e) {
@@ -260,7 +267,8 @@ public class DiscardComponentTest extends InGameControllerTest {
 
         // Test random shuffle by calling the actual method
         try {
-            java.lang.reflect.Method onRandomShuffleMethod = DiscardComponent.class.getDeclaredMethod("onRandomShuffle");
+            java.lang.reflect.Method onRandomShuffleMethod = DiscardComponent.class.getDeclaredMethod(
+                "onRandomShuffle");
             onRandomShuffleMethod.setAccessible(true);
             onRandomShuffleMethod.invoke(component);
         } catch (Exception e) {
@@ -283,21 +291,25 @@ public class DiscardComponentTest extends InGameControllerTest {
             Map.of(Resources.GRAIN, 2, Resources.WOOL, 4),
             Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
 
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         DiscardResourceComponent grainComponent = mock(DiscardResourceComponent.class);
         when(grainComponent.getResource()).thenReturn(Resources.GRAIN);
         when(grainComponent.getCount()).thenReturn(2); // At maximum for grain
 
         try {
-            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField("resourcesToDiscardCount");
+            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField(
+                "resourcesToDiscardCount");
             resourcesToDiscardField.setAccessible(true);
             resourcesToDiscardField.set(component, 3); // Need to discard 3
 
-            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(component);
+            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(
+                component);
             resourceComponents.add(grainComponent);
         } catch (Exception e) {
             fail("Failed to setup component state: " + e.getMessage());
@@ -319,7 +331,8 @@ public class DiscardComponentTest extends InGameControllerTest {
     public void testDiscardButtonEnabledWhenExactAmountSelected() {
         // Setup component state
         try {
-            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField("resourcesToDiscardCount");
+            java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField(
+                "resourcesToDiscardCount");
             resourcesToDiscardField.setAccessible(true);
             resourcesToDiscardField.set(component, 3);
         } catch (Exception e) {
@@ -330,10 +343,12 @@ public class DiscardComponentTest extends InGameControllerTest {
         when(mockComponent.getCount()).thenReturn(3); // Exactly the required amount
 
         try {
-            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(component);
+            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(
+                component);
             resourceComponents.add(mockComponent);
         } catch (Exception e) {
             fail("Failed to setup component state: " + e.getMessage());
@@ -357,10 +372,12 @@ public class DiscardComponentTest extends InGameControllerTest {
         when(component2.getCount()).thenReturn(3);
 
         try {
-            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = DiscardComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(component);
+            List<DiscardResourceComponent> resourceComponents = (List<DiscardResourceComponent>) field.get(
+                component);
             resourceComponents.add(component1);
             resourceComponents.add(component2);
         } catch (Exception e) {

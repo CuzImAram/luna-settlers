@@ -9,17 +9,14 @@ import static de.uniks.stp25.settletp.controller.TestConstants.PENDING;
 import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.testfx.api.FxAssert.verifyThat;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
@@ -28,24 +25,19 @@ import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
 import de.uniks.stp25.settletp.controller.menu.components.JoinGameComponent;
-import de.uniks.stp25.settletp.mocking.MockingUtil;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import io.reactivex.rxjava3.core.Observable;
 import de.uniks.stp25.settletp.services.SoundService;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
-import java.util.*;
+import java.util.List;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -54,7 +46,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.testfx.matcher.base.NodeMatchers;
-import static org.testfx.api.FxAssert.verifyThat;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -99,7 +90,8 @@ public class MainLobbyControllerTest extends ControllerTest {
             de.uniks.stp25.settletp.network.repositories.GameMembersRepository mockedGameMembersRepository = testComponent.gameMembersRepository();
 
             // Use reflection to get the private field
-            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameMembersService.class.getDeclaredField("gameMembersRepository");
+            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameMembersService.class.getDeclaredField(
+                "gameMembersRepository");
             repoField.setAccessible(true); // Make it accessible
 
             // Inject the mocked repository into the real service instance
@@ -119,7 +111,8 @@ public class MainLobbyControllerTest extends ControllerTest {
             de.uniks.stp25.settletp.network.repositories.GamesRepository mockedGamesRepository = testComponent.gamesRepository();
 
             // Use reflection to get the private field
-            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameService.class.getDeclaredField("gamesRepository");
+            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameService.class.getDeclaredField(
+                "gamesRepository");
             repoField.setAccessible(true); // Make it accessible
 
             // Inject the mocked repository into the real service instance
@@ -268,7 +261,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(initial + 1, mainLobbyController.overlayPane.getChildren().size());
         Node comp = mainLobbyController.overlayPane.getChildren().get(initial);
-        assertTrue(comp instanceof CreateGameComponent);
+        assertInstanceOf(CreateGameComponent.class, comp);
     }
 
     @Test
@@ -401,7 +394,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         // check if the game is in the list
-        assertEquals(GAME_1.name(), mainLobbyController.openGamesListView.getItems().getFirst().name());
+        assertEquals(GAME_1.name(),
+            mainLobbyController.openGamesListView.getItems().getFirst().name());
 
         // search for something that doesn't exist
         interact(() -> searchField.setText("nonexistent game"));
@@ -506,7 +500,8 @@ public class MainLobbyControllerTest extends ControllerTest {
             de.uniks.stp25.settletp.network.repositories.GamesRepository mockedGamesRepository = testComponent.gamesRepository();
 
             // Use reflection to get the private field
-            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameService.class.getDeclaredField("gamesRepository");
+            java.lang.reflect.Field repoField = de.uniks.stp25.settletp.services.rest.GameService.class.getDeclaredField(
+                "gamesRepository");
             repoField.setAccessible(true); // Make it accessible
 
             // Inject the mocked repository into the real service instance
@@ -540,7 +535,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         clickOn("Create");
         waitForFxEvents();
     }
-    
+
     @Test
     public void testJoinGameComponent_CancelAndJoinWithErrors() {
         // Ensure GAME_1 is in the open games list
@@ -552,17 +547,20 @@ public class MainLobbyControllerTest extends ControllerTest {
             testComponent.joinGameComponent().get(),
             java.util.Map.of("game", GAME_1)
         );
-        Platform.runLater(() -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
+        Platform.runLater(
+            () -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
         waitForFxEvents();
         Node joinGamePane = joinGameComponent; // The component itself is the pane
         assertTrue(joinGamePane.isVisible());
 
         // 2. Click Cancel
         clickOn("Cancel");
-        Platform.runLater(() -> mainLobbyController.overlayPane.getChildren().remove(joinGameComponent));
+        Platform.runLater(
+            () -> mainLobbyController.overlayPane.getChildren().remove(joinGameComponent));
         waitForFxEvents();
         // 3. Re-open (by making it visible again, as it's already instantiated)
-        Platform.runLater(() -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
+        Platform.runLater(
+            () -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
         waitForFxEvents();
 
         // 4. Test password visibility toggle
@@ -572,7 +570,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         // 6. Test successful join
-        clickOn((TextField) lookup("#passwordField").query()).eraseText(20).write("correct_password");
+        clickOn((TextField) lookup("#passwordField").query()).eraseText(20)
+            .write("correct_password");
         clickOn("Join");
         waitForFxEvents();
     }

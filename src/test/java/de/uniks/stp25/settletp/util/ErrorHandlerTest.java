@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp.util;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;

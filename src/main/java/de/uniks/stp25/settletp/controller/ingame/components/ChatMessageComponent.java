@@ -4,7 +4,6 @@ import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.token.*;
 import de.uniks.stp25.settletp.network.websocket.*;
 import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
 import de.uniks.stp25.settletp.util.Dialog;
 import java.time.*;
 import java.time.format.*;

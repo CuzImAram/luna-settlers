@@ -25,9 +25,6 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 import retrofit2.HttpException;
 
-/**
- * JavaFX-Komponente für das Erstellen eines neuen Spiels.
- */
 @Component(view = "CreateGameComponent.fxml")
 public class CreateGameComponent extends VBox {
 
@@ -67,12 +64,10 @@ public class CreateGameComponent extends VBox {
 
     @Inject
     public CreateGameComponent() {
-        // Standardkonstruktor
     }
 
     @OnRender
     public void initialize() {
-        // Sichtbares Passwort-Feld ausblenden
         passwordVisibleField.setVisible(false);
         passwordVisibleField.setManaged(false);
 
@@ -83,7 +78,6 @@ public class CreateGameComponent extends VBox {
             .addListener((observable, oldValue, newValue) -> updateCreateButton());
         passwordField.textProperty()
             .addListener((observable, oldValue, newValue) -> updateCreateButton());
-        // Container hat feste Größe (aus FXML) und wird in prepare() zentriert
     }
 
     /**
@@ -151,9 +145,6 @@ public class CreateGameComponent extends VBox {
         Dialog.error(e, "Validation failed");
     }
 
-    /**
-     * Schließt diese Komponente.
-     */
     public void close() {
         this.setVisible(false);
         this.setManaged(false);
