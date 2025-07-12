@@ -1,19 +1,31 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static de.uniks.stp25.settletp.util.BoardService.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_3;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_4;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_5;
+import static de.uniks.stp25.settletp.controller.TestConstants.SETTLEMENT_6;
+import static de.uniks.stp25.settletp.controller.TestConstants.STREET;
+import static de.uniks.stp25.settletp.services.BoardService.canonicalRoadKey;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.network.*;
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexGridUtil.*;
-import java.util.*;
-import javafx.scene.input.*;
-import javafx.scene.transform.*;
-import org.junit.jupiter.api.*;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.services.BoardService;
+import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
+import java.util.List;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
+import javafx.scene.transform.Transform;
+import org.junit.jupiter.api.Test;
 
 public class BoardRendererComponentTest extends InGameControllerTest {
 

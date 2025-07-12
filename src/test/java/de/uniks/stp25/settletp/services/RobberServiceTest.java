@@ -13,7 +13,6 @@ import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.util.HexGridUtil;
-import de.uniks.stp25.settletp.util.RobberService;
 import java.util.concurrent.CountDownLatch;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleDoubleProperty;
