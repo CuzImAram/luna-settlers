@@ -1,28 +1,18 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.Constants;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Enumeration;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.util.*;
+import java.awt.*;
+import java.awt.image.*;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.*;
+import java.util.*;
 import java.util.List;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
-import de.uniks.stp25.settletp.util.LruCache;
+import java.util.jar.*;
+import javafx.scene.image.*;
 import javafx.scene.image.Image;
-import javax.imageio.ImageIO;
+import javax.imageio.*;
 
 /**
  * Utility class for handling avatar images.
@@ -201,10 +191,15 @@ public class AvatarUtil {
         }
     }
 
+    public static void clearCache() {
+        AvatarCacheHolder.CACHE.clear();
+    }
+
     /**
      * Lazy-initialized holder for the avatar cache to avoid class-loading cycles.
      */
     private static class AvatarCacheHolder {
+
         // 128 distinct size/variant combinations should be more than enough; older entries are
         // evicted automatically.
         private static final java.util.Map<String, Image> CACHE =
