@@ -1,24 +1,14 @@
 package de.uniks.stp25.settletp.util;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.util.Base64;
-import java.util.List;
-import javafx.embed.swing.JFXPanel;
-import javafx.scene.image.Image;
-import javax.imageio.ImageIO;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
+import java.awt.image.*;
+import java.io.*;
+import java.util.*;
+import javafx.embed.swing.*;
+import javafx.scene.image.*;
+import javax.imageio.*;
+import org.junit.jupiter.api.*;
 
 class AvatarUtilTest {
 
@@ -26,6 +16,8 @@ class AvatarUtilTest {
     static void initJFX() {
         // Init JavaFX Toolkit for Image loading
         new JFXPanel();
+
+        AvatarUtil.clearCache();
     }
 
     @Test

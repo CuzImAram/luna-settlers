@@ -83,15 +83,24 @@ public enum Resources {
         });
     }
 
+    private static final Map<Resources, Image> HARBOR_TEXTURES = new EnumMap<>(Resources.class);
+
+    /**
+     * Returns the harbour trading-station texture for the specified resource type. The decoded
+     * {@link Image} instance is cached so repeated calls do not allocate additional heap memory.
+     */
     public static Image getHarborTexture(Resources resources) {
-        String path =
-            "/de/uniks/stp25/settletp/assets/map/harbors/trading_station_" + (resources != null
-                ? resources.name().toLowerCase() : "general") + ".png";
-        InputStream in = InGameController.class.getResourceAsStream(path);
-        if (in == null) {
-            return null;
-        }
-        return new Image(in);
+        // The harbour for "general" trades uses a null key internally. Map#computeIfAbsent cannot
+        // cope with null keys, therefore we normalise the value to UNKNOWN which is never used as
+        // a real resource in harbour contexts but still provides us with a unique, non-null key.
+        Resources key = resources == null ? UNKNOWN : resources;
+
+        return HARBOR_TEXTURES.computeIfAbsent(key, res -> {
+            String path = "/de/uniks/stp25/settletp/assets/map/harbors/trading_station_" +
+                (resources != null ? resources.name().toLowerCase() : "general") + ".png";
+            InputStream in = InGameController.class.getResourceAsStream(path);
+            return in == null ? null : new Image(in);
+        });
     }
 
     public static Map<Resources, Integer> invert(Map<Resources, Integer> resources) {

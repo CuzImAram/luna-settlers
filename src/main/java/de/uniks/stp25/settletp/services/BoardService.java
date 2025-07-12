@@ -1,64 +1,36 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
-import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
-import static java.lang.Math.max;
-import static java.lang.Math.min;
-import static java.lang.Math.pow;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.*;
+import static java.lang.Math.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Harbor;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.cache.GameOverCache;
-import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.BuildingType;
-import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import java.io.InputStream;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.util.*;
+import java.io.*;
+import java.util.*;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.collections.ListChangeListener;
-import javafx.geometry.Point2D;
-import javafx.geometry.Rectangle2D;
-import javafx.geometry.VPos;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.effect.BlurType;
-import javafx.scene.effect.DropShadow;
-import javafx.scene.image.Image;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.ScrollEvent;
-import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
-import javafx.scene.text.TextAlignment;
-import javafx.scene.transform.Scale;
-import javafx.scene.transform.Translate;
-import javafx.stage.Screen;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import javax.inject.Singleton;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import javafx.beans.value.*;
+import javafx.collections.*;
+import javafx.geometry.*;
+import javafx.scene.canvas.*;
+import javafx.scene.effect.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.text.*;
+import javafx.scene.transform.*;
+import javafx.stage.*;
+import javax.inject.*;
 
 @Singleton
 public class BoardService {
@@ -98,6 +70,9 @@ public class BoardService {
     private Pane boardPane;
     private Game game;
 
+    // Flag to ensure destroy() is executed only once
+    private volatile boolean destroyed = false;
+
     private Canvas boardCanvas; // created lazily once boardPane is ready
 
     /* -----------------------------------------------------------
@@ -119,7 +94,6 @@ public class BoardService {
     }
 
     private boolean boardRenderingSetupDone = false;
-    private boolean shouldRerenderTiles = true;
 
     private ChangeListener<Boolean> maximizedListener;
 
@@ -128,11 +102,6 @@ public class BoardService {
     private double translateX = 0, translateY = 0;
 
     private List<Tile> tiles;
-
-    public void renderHarborCorners() {
-        activeGameCache.getHarbors()
-            .forEach(h -> h.getCorners().forEach(c -> this.activateCityPreview()));
-    }
 
 
     public void initialize(Game game, Pane boardPane) {
@@ -157,7 +126,6 @@ public class BoardService {
 
             if (tileChangeListener == null) {
                 tileChangeListener = c -> {
-                    shouldRerenderTiles = true;
                     updateTileComponents();
                 };
                 activeGameCache.getTiles().addListener(tileChangeListener);
@@ -336,17 +304,12 @@ public class BoardService {
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 tiles = newVal.tiles();
-                shouldRerenderTiles = true;
                 renderBoard();
             }
         });
 
         // Re-render board whenever a building gets added/updated/removed so visuals stay in
         // sync with the authoritative game state.
-        activeGameCache.getBuildings()
-            .addListener((ListChangeListener<Building>) change -> {
-                Platform.runLater(this::renderBoard);
-            });
 
         if (activeGameCache.getMap().get() != null) {
             tiles = activeGameCache.getMap().get().tiles();
@@ -832,6 +795,26 @@ public class BoardService {
         });
     }
 
+    /* ---------------------------------------------------------------------
+     *  Cached harbour assets
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Lazy loaded, application wide singleton for the harbour edge texture (trading platform). The
+     * class-initialisation-on-demand holder idiom guarantees thread-safe lazy initialisation
+     * without the need for explicit synchronisation.
+     */
+    private static final class HarborEdgeHolder {
+
+        private static final Image IMAGE;
+
+        static {
+            InputStream in = BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png");
+            IMAGE = in == null ? null : new Image(in);
+        }
+    }
+
     public void drawTilesOnCanvas(double hexSize) {
         if (boardCanvas == null || tiles == null || tiles.isEmpty()) {
             return;
@@ -842,9 +825,14 @@ public class BoardService {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
         });
-        Image harborEdgeTexture = new Image(
-            Objects.requireNonNull(BoardService.class.getResourceAsStream(
-                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        // ------------------------------------------------------------------
+        // Draw harbor edges. Loading the PNG on every render pass quickly
+        // exhausts the Java heap for large maps because every Image keeps its
+        // pixel buffer until the next GC cycle.  Cache the decoded Image so
+        // we only pay the allocation cost once per application session.
+        // ------------------------------------------------------------------
+
+        Image harborEdgeTexture = java.util.Objects.requireNonNull(HarborEdgeHolder.IMAGE);
         activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
             Point2D center = c.getRenderPosition(hexSize,
                 new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
@@ -862,6 +850,62 @@ public class BoardService {
         }));
         activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
         this.robberService.drawRobber();
+    }
+
+    /**
+     * Releases all heavy-weight objects (JavaFX Nodes, listeners, caches) allocated by this
+     * BoardService instance. Should be invoked once when the user leaves the current game. The
+     * method is idempotent.
+     */
+    public void destroy() {
+        if (destroyed) {
+            return;
+        }
+        destroyed = true;
+
+        // ------------------------------------------------------------------
+        // 1) Detach listeners so ActiveGameCache can be garbage-collected.
+        // ------------------------------------------------------------------
+        if (tileChangeListener != null) {
+            activeGameCache.getTiles().removeListener(tileChangeListener);
+            tileChangeListener = null;
+        }
+        if (roadChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(roadChangeListener);
+            roadChangeListener = null;
+        }
+        if (vertexChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(vertexChangeListener);
+            vertexChangeListener = null;
+        }
+        if (boardReadyListener != null) {
+            activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
+            boardReadyListener = null;
+        }
+
+        // ------------------------------------------------------------------
+        // 2) Remove dynamically created JavaFX Nodes from the scene-graph so they can be GC’ed.
+        // ------------------------------------------------------------------
+        if (boardPane != null) {
+            boardPane.getChildren().remove(boardCanvas);
+            roadComponentsByKey.values().forEach(boardPane.getChildren()::remove);
+            vertexComponentsByKey.values().forEach(boardPane.getChildren()::remove);
+        }
+        roadComponentsByKey.clear();
+        vertexComponentsByKey.clear();
+
+        // ------------------------------------------------------------------
+        // 3) Tell RobberService to clean up its own resources.
+        // ------------------------------------------------------------------
+        if (robberService != null) {
+            robberService.destroy();
+        }
+
+        // Help GC by removing references
+        boardPane = null;
+        game = null;
+        boardCanvas = null;
+        tiles = null;
     }
 
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
@@ -905,7 +949,6 @@ public class BoardService {
         }
         gc.restore();
 
-        shouldRerenderTiles = false;
     }
 
 
