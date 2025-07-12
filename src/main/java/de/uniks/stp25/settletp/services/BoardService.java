@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.util;
+package de.uniks.stp25.settletp.services;
 
 import static de.uniks.stp25.settletp.model.enums.Resources.*;
 import static de.uniks.stp25.settletp.util.HexGridUtil.*;
@@ -12,7 +12,7 @@ import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
 import java.io.*;
 import java.util.*;
 import java.util.Map;
@@ -68,10 +68,10 @@ public class BoardService {
     public final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
 
     private Pane boardPane;
+    private Game game;
 
     // Flag to ensure destroy() is executed only once
     private volatile boolean destroyed = false;
-    private Game game;
 
     private Canvas boardCanvas; // created lazily once boardPane is ready
 
@@ -95,6 +95,7 @@ public class BoardService {
 
     private boolean boardRenderingSetupDone = false;
 
+    private ChangeListener<Boolean> maximizedListener;
 
     private double scale = 1.0;
     private double mouseX, mouseY;
@@ -258,10 +259,12 @@ public class BoardService {
             }
         });
 
-        app.stage().maximizedProperty().addListener((obs, wasMaximized, isNowMaximized) -> {
+        maximizedListener = (obs, wasMaximized, isNowMaximized) -> {
             updateHexSizeBinding();
             updateTileComponents();
-        });
+        };
+
+        app.stage().maximizedProperty().addListener(maximizedListener);
 
     }
 
@@ -331,7 +334,7 @@ public class BoardService {
             }
             double roadLen = hexSize;
 
-            for (HexGridUtil.RoadKey rk : activeGameCache.getRoadPositions()) {
+            for (RoadKey rk : activeGameCache.getRoadPositions()) {
                 // ---------------------------------------------------------------------
                 // DEBUG: limit road/hitbox generation to the central tile only
                 // ---------------------------------------------------------------------
@@ -813,7 +816,7 @@ public class BoardService {
     }
 
     public void drawTilesOnCanvas(double hexSize) {
-        if (boardCanvas == null || tiles.isEmpty()) {
+        if (boardCanvas == null || tiles == null || tiles.isEmpty()) {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
@@ -1882,6 +1885,10 @@ public class BoardService {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
+        }
+        if (maximizedListener != null) {
+            app.stage().maximizedProperty().removeListener(maximizedListener);
+            maximizedListener = null;
         }
 
         // Ensure all dynamically instantiated board elements release their listeners
