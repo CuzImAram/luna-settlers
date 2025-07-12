@@ -121,6 +121,7 @@ public class BoardService {
     private boolean boardRenderingSetupDone = false;
     private boolean shouldRerenderTiles = true;
 
+    private ChangeListener<Boolean> maximizedListener;
 
     private double scale = 1.0;
     private double mouseX, mouseY;
@@ -290,10 +291,12 @@ public class BoardService {
             }
         });
 
-        app.stage().maximizedProperty().addListener((obs, wasMaximized, isNowMaximized) -> {
+        maximizedListener = (obs, wasMaximized, isNowMaximized) -> {
             updateHexSizeBinding();
             updateTileComponents();
-        });
+        };
+
+        app.stage().maximizedProperty().addListener(maximizedListener);
 
     }
 
@@ -1839,6 +1842,10 @@ public class BoardService {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
+        }
+        if (maximizedListener != null) {
+            app.stage().maximizedProperty().removeListener(maximizedListener);
+            maximizedListener = null;
         }
 
         // Ensure all dynamically instantiated board elements release their listeners
