@@ -18,6 +18,7 @@ import java.util.*;
 import java.util.Map;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
+import javafx.application.*;
 import javafx.beans.value.*;
 import javafx.collections.*;
 import javafx.geometry.*;
@@ -260,8 +261,11 @@ public class BoardService {
         });
 
         maximizedListener = (obs, wasMaximized, isNowMaximized) -> {
-            updateHexSizeBinding();
-            updateTileComponents();
+            Platform.runLater(() -> {
+                    updateHexSizeBinding();
+                    updateTileComponents();
+                }
+            );
         };
 
         app.stage().maximizedProperty().addListener(maximizedListener);
@@ -1071,7 +1075,7 @@ public class BoardService {
         if (geometryService == null) {
             return;
         }
-        int radius = 2;
+        int radius = BoardGeometryService.BOARD_RADIUS;
         int cols = radius * 2 + 1;
 
         double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
