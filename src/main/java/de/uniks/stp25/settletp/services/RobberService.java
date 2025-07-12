@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.util;
+package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.components.RobberPopupComponent;
@@ -7,9 +7,10 @@ import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,7 +38,7 @@ public class RobberService {
     @Inject
     public Provider<RobberPopupComponent> robberPopupComponentProvider;
     @Inject
-    App app;
+    Provider<App> appProvider;
 
     private Pane boardPane;
     private boolean placeRobber = false;
@@ -124,7 +125,7 @@ public class RobberService {
 
         // calc tile from pixel with help of axial coordinates
         double hexSize = geometryService.hexSizeProperty().get();
-        HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(
+        Axial axial = HexGridUtil.pixelToAxial(
             new javafx.geometry.Point2D(boardX, boardY), hexSize);
 
         Tile clicked = activeGameCache.getTiles().stream()
@@ -244,19 +245,19 @@ public class RobberService {
     private void initRobberPopup(List<Player> candidates) {
         log.debug("RS", "Init RobberPopup with {}", candidates);
 
-        RobberPopupComponent robberPopupComponent = app.initAndRender(
+        RobberPopupComponent robberPopupComponent = appProvider.get().initAndRender(
             robberPopupComponentProvider.get(),
             Map.of("players", candidates));
 
         robberPopup.getContent().setAll(robberPopupComponent);
 
-        double x = app.stage().getX()
-            + (app.stage().getWidth() - robberPopupComponent.getWidth()) / 2.0;
-        double y = app.stage().getY()
-            + (app.stage().getHeight() - robberPopupComponent.getHeight()) / 2.0;
+        double x = appProvider.get().stage().getX()
+            + (appProvider.get().stage().getWidth() - robberPopupComponent.getWidth()) / 2.0;
+        double y = appProvider.get().stage().getY()
+            + (appProvider.get().stage().getHeight() - robberPopupComponent.getHeight()) / 2.0;
 
         robberPopup.setAutoHide(false);
-        robberPopup.show(app.stage(), x, y);
+        robberPopup.show(appProvider.get().stage(), x, y);
     }
 
     private void updateRobberPos() {
