@@ -830,7 +830,7 @@ public class BoardService {
     }
 
     public void drawTilesOnCanvas(double hexSize) {
-        if (boardCanvas == null || tiles.isEmpty()) {
+        if (boardCanvas == null || tiles == null || tiles.isEmpty()) {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
