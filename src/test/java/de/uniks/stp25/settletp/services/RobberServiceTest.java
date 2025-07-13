@@ -124,7 +124,7 @@ class RobberServiceTest {
 
     @Test
     void cleanDoesNotThrow() {
-        runOnFxAndWait(service::clean);
+        runOnFxAndWait(service::destroy);
     }
 
     /* ───────────────────────── helper: run on FX thread synchronously ──── */

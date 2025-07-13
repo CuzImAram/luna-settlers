@@ -108,38 +108,6 @@ public class RobberService {
     }
 
     /**
-     * Cleans up ImageViews, popup and event handlers so they can be garbage-collected. May be
-     * called multiple times safely.
-     */
-    public void destroy() {
-        if (boardPane != null) {
-            boardPane.removeEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
-            boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
-
-            // Remove ImageViews from scene graph
-            boardPane.getChildren().remove(robberView);
-            boardPane.getChildren().remove(highlightView);
-        }
-
-        // Hide and clear popup
-        if (robberPopup.isShowing()) {
-            robberPopup.hide();
-        }
-        robberPopup.getContent().clear();
-
-        // Unsubscribe from ActiveGameService event dispatcher
-        try {
-            activeGameService.removeDispatcher(this);
-        } catch (Exception ignored) {
-        }
-
-        // Null references to allow GC
-        robberView = null;
-        highlightView = null;
-        boardPane = null;
-    }
-
-    /**
      * Handle mouse click events for calculating the clicking of tiles
      *
      * @param e MouseEvent
@@ -413,12 +381,39 @@ public class RobberService {
         robberView.setVisible(true);
     }
 
-    public void clean() {
+    /**
+     * Cleans up ImageViews, popup and event handlers so they can be garbage-collected. May be
+     * called multiple times safely.
+     */
+    public void destroy() {
         log.info("RS", "Cleanup called");
-        activeGameService.removeDispatcher(this);
-        boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
-        boardPane.removeEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
         activeGameCache.setRobberDrawCallback(null);
+
+        if (boardPane != null) {
+            boardPane.removeEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
+            boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
+
+            // Remove ImageViews from scene graph
+            boardPane.getChildren().remove(robberView);
+            boardPane.getChildren().remove(highlightView);
+        }
+
+        // Hide and clear popup
+        if (robberPopup.isShowing()) {
+            robberPopup.hide();
+        }
+        robberPopup.getContent().clear();
+
+        // Unsubscribe from ActiveGameService event dispatcher
+        try {
+            activeGameService.removeDispatcher(this);
+        } catch (Exception ignored) {
+        }
+
+        // Null references to allow GC
+        robberView = null;
+        highlightView = null;
+        boardPane = null;
     }
 
 }
