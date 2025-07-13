@@ -452,6 +452,12 @@ public class HudComponent extends HBox {
      * @param changeAmount The amount of change to display
      */
     public void showChangeTooltip(Label targetLabel, int changeAmount) {
+
+        if (targetLabel.getScene() == null ||
+            targetLabel.getScene().getWindow() == null) {
+            return;
+        }
+
         Tooltip changeTooltip = new Tooltip((changeAmount > 0 ? "+" : "") + changeAmount);
         changeTooltip.getStyleClass().add("tooltip-resources");
 

@@ -15,7 +15,7 @@ import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.util.BoardService;
+import de.uniks.stp25.settletp.services.BoardService;
 import io.reactivex.rxjava3.core.Observable;
 import java.lang.reflect.Field;
 import java.util.List;

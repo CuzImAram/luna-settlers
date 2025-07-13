@@ -134,6 +134,15 @@ public class BuildingComponent extends BoardElementComponent {
     public BuildingComponent() {
         // Only count actual painted shapes for mouse pick, not the full bounding box
         setPickOnBounds(false);
+
+        // Ensure all vertex buildings (settlements, cities, outposts …) are rendered
+        // ABOVE any adjacent roads/hyperlanes by default.  We achieve this with the
+        // viewOrder property which is evaluated by JavaFX before the child-list order:
+        //  – Nodes with a LOWER viewOrder value are rendered ON TOP of nodes with a
+        //    higher value.
+        // Setting a small negative value guarantees that buildings stay in front even
+        // if other components call `toFront()` later (e.g. during road previews).
+        setViewOrder(-1.0);
     }
 
     /* --------------------------------------------------- public API ----------------------- */

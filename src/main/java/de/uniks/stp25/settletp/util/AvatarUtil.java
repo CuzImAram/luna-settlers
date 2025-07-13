@@ -1,27 +1,18 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.Constants;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Enumeration;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.util.*;
+import java.awt.*;
+import java.awt.image.*;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.*;
+import java.util.*;
 import java.util.List;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
+import java.util.jar.*;
+import javafx.scene.image.*;
 import javafx.scene.image.Image;
-import javax.imageio.ImageIO;
+import javax.imageio.*;
 
 /**
  * Utility class for handling avatar images.
@@ -157,7 +148,10 @@ public class AvatarUtil {
     }
 
     public static Image loadAvatar(String src, double width, double height) {
-        String key = (src == null ? "" : src) + "#" + (int) width + "x" + (int) height;
+        // Quantise dimensions to avoid thousands of slight variations (e.g. 231px,232px,...)
+        int qWidth = quantizeDim(width);
+        int qHeight = quantizeDim(height);
+        String key = (src == null ? "" : src) + "#" + qWidth + "x" + qHeight;
         try {
             // Re-use already loaded images to avoid flash/flicker when components are re-rendered.
             Image cached = AvatarCacheHolder.CACHE.get(key);
@@ -187,7 +181,7 @@ public class AvatarUtil {
                 }
             }
 
-            // store in cache (even fallback), then return
+            // store in cache (even fallback), then return – eviction handled by LruCache
             AvatarCacheHolder.CACHE.put(key, image);
             return image;
 
@@ -197,12 +191,33 @@ public class AvatarUtil {
         }
     }
 
+    public static void clearCache() {
+        AvatarCacheHolder.CACHE.clear();
+    }
+
     /**
      * Lazy-initialized holder for the avatar cache to avoid class-loading cycles.
      */
     private static class AvatarCacheHolder {
 
-        private static final java.util.Map<String, Image> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+        // 128 distinct size/variant combinations should be more than enough; older entries are
+        // evicted automatically.
+        private static final java.util.Map<String, Image> CACHE =
+            java.util.Collections.synchronizedMap(new LruCache<>(128));
+    }
+
+    private static int quantizeDim(double d) {
+        if (d <= 32) {
+            return 32;
+        } else if (d <= 64) {
+            return 64;
+        } else if (d <= 128) {
+            return 128;
+        } else if (d <= 256) {
+            return 256;
+        } else {
+            return 512;
+        }
     }
 
 }
