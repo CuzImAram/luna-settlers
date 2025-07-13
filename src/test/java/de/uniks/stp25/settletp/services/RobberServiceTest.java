@@ -18,16 +18,19 @@ import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.components.RobberPopupComponent;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.embed.swing.JFXPanel;
 import javafx.geometry.Point2D;
@@ -109,8 +112,8 @@ class RobberServiceTest {
 
         when(appProvider.get()).thenReturn(app);
         when(app.stage()).thenReturn(mock(Stage.class));
-        when(app.initAndRender(any(RobberPopupComponent.class), anyMap()))
-            .thenReturn(mock(RobberPopupComponent.class));
+        when(app.initAndRender(any(RobberPopupComponent.class), anyMap())).thenReturn(
+            mock(RobberPopupComponent.class));
 
         // generic popup instance so initRobberPopup() can run
         when(popupProvider.get()).thenReturn(mock(RobberPopupComponent.class));
@@ -165,21 +168,18 @@ class RobberServiceTest {
         Tile desert = cache.getTiles().get(0);
 
         try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
-            util.when(() -> HexGridUtil.adjacentOwners(eq(desert), any()))
-                .thenReturn(List.of());
+            util.when(() -> HexGridUtil.adjacentOwners(eq(desert), any())).thenReturn(List.of());
 
             BoardMappingService mapSpy = Mockito.spy(mapping);
             doReturn(desert).when(mapSpy).tileAtPixel(any(Point2D.class), any());
             set("mappingService", spy, mapSpy);
 
-            MouseEvent click = new MouseEvent(MouseEvent.MOUSE_CLICKED,
-                4, 4, 4, 4, MouseButton.PRIMARY, 1,
-                false, false, false, false,
-                true, false, false, true, false, false, null);
+            MouseEvent click = new MouseEvent(MouseEvent.MOUSE_CLICKED, 4, 4, 4, 4,
+                MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false,
+                false, null);
 
             spy.onBoardClick(click);
-            verify(agService).robPlayer(
-                isNull(), eq(desert.x()), eq(desert.y()), eq(desert.z()));
+            verify(agService).robPlayer(isNull(), eq(desert.x()), eq(desert.y()), eq(desert.z()));
         }
     }
 
@@ -196,20 +196,18 @@ class RobberServiceTest {
 
         /* ---- handleRobEvents() ----------------------- */
         when(cache.getLastRob()).thenReturn(new Point3D(1, -1, 0));
-        invokePrivate("handleRobEvents");
+        invokePrivate(robber, "handleRobEvents");
 
         /* ---- onMouseMove() --------------------------- */
         mapping.updateLayout(10, 0, 0);
-        MouseEvent mv = new MouseEvent(MouseEvent.MOUSE_MOVED,
-            0, 0, 0, 0, MouseButton.NONE, 1,
-            false, false, false, false,
-            false, false, false, false, false, false, null);
-        invokePrivate("onMouseMove", mv); // just run
+        MouseEvent mv = new MouseEvent(MouseEvent.MOUSE_MOVED, 0, 0, 0, 0, MouseButton.NONE, 1,
+            false, false, false, false, false, false, false, false, false, false, null);
+        invokePrivate(robber, "onMouseMove", mv);
 
         /* ---- initRobberToDesert() -------------------- */
         when(cache.getTiles()).thenReturn(javafx.collections.FXCollections.observableArrayList(
             new Tile(0, 0, 0, TileType.DESERT, 7)));
-        invokePrivate("initRobberToDesert");
+        invokePrivate(robber, "initRobberToDesert");
         verify(cache, atLeastOnce()).setLastRob(any(Point3D.class));
 
         /* ---- destroy() ------------------------------- */
@@ -256,8 +254,7 @@ class RobberServiceTest {
     void initRobberToDesert_fallbackAndListener() throws Exception {
 
         // 1. Observable list ohne Desert
-        var tiles = FXCollections.observableArrayList(
-            new Tile(1, -1, 0, TileType.FOREST, 4));
+        var tiles = FXCollections.observableArrayList(new Tile(1, -1, 0, TileType.FOREST, 4));
         when(cache.getTiles()).thenReturn(tiles);
 
         // 2. Spy, damit wir verify(setLastRob)
@@ -286,17 +283,92 @@ class RobberServiceTest {
         verify(cache).setLastRob(new Point3D(desert.x(), desert.y(), desert.z()));
     }
 
+    /* =====================================================================
+     * 6) moveRobberPos – only user itself adjacent  -> robPlayer(null,…)
+     * =================================================================== */
+    @Test
+    void moveRobberPos_onlyOwnPlayer_adjacent() throws Exception {
 
-    /* ---------------------- helper ------------------- */
-    private void invokePrivate(String name, Object... args) throws Exception {
-        // try to find a matching method where every declared parameter
-        // type is assignable from the runtime argument type
-        for (var m : robber.getClass().getDeclaredMethods()) {
+        // Spy so we can verify robPlayer()
+        RobberService spy = Mockito.spy(robber);
+        set("mappingService", spy, mapping);
+        set("activeGameCache", spy, cache);
+        set("placeRobber", spy, true);
+
+        set("highlightView", spy, new ImageView());
+        set("boardPane", spy, new Pane());
+
+        // tile that will be passed to the method
+        Tile target = new Tile(1, -1, 0, TileType.FIELDS, 5);
+
+        // current robber position somewhere else
+        set("robberPosX", spy, 5);
+        set("robberPosY", spy, -5);
+        set("robberPosZ", spy, 0);
+
+        // current player property
+        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, null, 0);
+        when(cache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(me));
+
+        // adjacentOwners returns ONLY the same player
+        Player same = new Player(null, "me", null, false, 0, null, null, 0, 0, null, 0);
+        try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
+            util.when(() -> HexGridUtil.adjacentOwners(eq(target), eq(cache)))
+                .thenReturn(new ArrayList<>(List.of(same)));  // mutable list
+
+            invokePrivate(spy, "moveRobberPos", target);
+
+            // robPlayer() must be called with null (no enemy to rob)
+            verify(agService).robPlayer(isNull(), eq(target.x()), eq(target.y()), eq(target.z()));
+        }
+    }
+
+    /* =====================================================================
+     * 7) moveRobberPos – exactly one foreign player adjacent
+     * =================================================================== */
+    @Test
+    void moveRobberPos_singleForeignPlayer() throws Exception {
+
+        RobberService spy = Mockito.spy(robber);
+        set("mappingService", spy, mapping);
+        set("activeGameCache", spy, cache);
+        set("placeRobber", spy, true);
+
+        set("highlightView", spy, new ImageView());
+        set("boardPane", spy, new Pane());
+
+        Tile target = new Tile(2, -2, 0, TileType.FIELDS, 4);
+        set("robberPosX", spy, 9);
+        set("robberPosY", spy, -9);
+        set("robberPosZ", spy, 0);
+
+        // own player
+        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, null, 0);
+        when(cache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(me));
+
+        // foreign player
+        Player enemy = new Player(null, "enemy", null, false, 0, null, null, 0, 0, null, 0);
+
+        try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
+            util.when(() -> HexGridUtil.adjacentOwners(eq(target), eq(cache)))
+                .thenReturn(new ArrayList<>(List.of(me, enemy))); // mutable list
+
+            invokePrivate(spy, "moveRobberPos", target);
+
+            // robPlayer() must be called with the enemy’s userId
+            verify(agService).robPlayer(eq("enemy"), eq(target.x()), eq(target.y()),
+                eq(target.z()));
+        }
+    }
+
+    /* ---------------- modified helper ------------------ */
+    private void invokePrivate(Object target, String name, Object... args) throws Exception {
+        for (var m : target.getClass().getDeclaredMethods()) {
             if (!m.getName().equals(name) || m.getParameterCount() != args.length) {
                 continue;
             }
-            Class<?>[] pts = m.getParameterTypes();
             boolean match = true;
+            Class<?>[] pts = m.getParameterTypes();
             for (int i = 0; i < pts.length; i++) {
                 if (!pts[i].isAssignableFrom(args[i].getClass())) {
                     match = false;
@@ -305,7 +377,7 @@ class RobberServiceTest {
             }
             if (match) {
                 m.setAccessible(true);
-                m.invoke(robber, args);
+                m.invoke(target, args);
                 return;
             }
         }
