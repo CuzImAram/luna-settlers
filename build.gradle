@@ -141,6 +141,11 @@ jacocoTestReport {
     reports.xml.required = true
 }
 
+tasks.withType(Test).configureEach {
+    forkEvery = 1          // Fork a new JVM for every test class
+    maxParallelForks = 4   // Optional: one test class at a time
+}
+
 test {
     useJUnitPlatform()
 
