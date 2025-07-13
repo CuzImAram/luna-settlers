@@ -2,7 +2,7 @@
 by LunaLindWorms
 =========================
 
-**Version:** 3.0.0
+**Version:** 3.1.0
 
 **Overview**
 
@@ -128,7 +128,7 @@ functionality.
 
 **Future Releases**
 
-While this release focuses on the ingame view, map, and game logic, future releases will implement the thief and trading system.
+While this release focuses on the trading-system, robber, habors, action sounds, game settings, game statistics the future release will feature a map editior and event - cards.
 Stay tuned for updates on new features and improvements!
 
 **Technical Details**
