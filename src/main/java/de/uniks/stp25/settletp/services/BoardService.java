@@ -85,6 +85,9 @@ public class BoardService {
     public Provider<BuildingComponent> buildingProvider;
 
     @Inject
+    BoardMappingService mappingService;
+
+    @Inject
     public RobberService robberService;
 
     @Inject
@@ -152,9 +155,7 @@ public class BoardService {
             // Tiles
 
             if (tileChangeListener == null) {
-                tileChangeListener = c -> {
-                    updateTileComponents();
-                };
+                tileChangeListener = c -> updateTileComponents();
                 activeGameCache.getTiles().addListener(tileChangeListener);
             }
 
@@ -286,13 +287,11 @@ public class BoardService {
             }
         });
 
-        maximizedListener = (obs, wasMaximized, isNowMaximized) -> {
-            Platform.runLater(() -> {
-                    updateHexSizeBinding();
-                    updateTileComponents();
-                }
-            );
-        };
+        maximizedListener = (obs, wasMaximized, isNowMaximized) -> Platform.runLater(() -> {
+                updateHexSizeBinding();
+                updateTileComponents();
+            }
+        );
 
         app.stage().maximizedProperty().addListener(maximizedListener);
 
@@ -741,7 +740,7 @@ public class BoardService {
             if (ud == null || ud.length < 4) {
                 return;
             }
-            int x = ud[0], y = ud[1], z = ud[2], side = ud[3];
+            int x = ud[0]/*, y = ud[1]*/, z = ud[2], side = ud[3];
 
             HexGridUtil.Axial axial =
                 new HexGridUtil.Axial(x, z);
@@ -764,8 +763,13 @@ public class BoardService {
         // Ensure built settlements/cities render above roads – bring vertex components forward
         vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
 
+        // update mappingService
+        double centerOffsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double centerOffsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+        mappingService.updateLayout(hexSize, centerOffsetX, centerOffsetY);
+
         // update robber scale
-        robberService.updateLayout(hexSize, offsetX, offsetY);
+        robberService.updateLayout(hexSize);
     }
 
 
@@ -914,7 +918,7 @@ public class BoardService {
         }
 
         // ------------------------------------------------------------------
-        // 2) Remove dynamically created JavaFX Nodes from the scene-graph so they can be GC’ed.
+        // 2) Remove dynamically created JavaFX Nodes from the scene-graph so they can be collected by the GC.
         // ------------------------------------------------------------------
         if (boardPane != null) {
             boardPane.getChildren().remove(boardCanvas);
@@ -1354,7 +1358,6 @@ public class BoardService {
             }
         }
 
-        int enabled = 0;
         // Determine founding-filter set similar to activateRoadPreview (if still relevant)
         if (foundingMode && foundingOriginVertex != null) {
             int fx = foundingOriginVertex[0];
@@ -1466,7 +1469,6 @@ public class BoardService {
                 foundingOriginVertex = null;
                 evt.consume();
             });
-            enabled++;
         }
     }
 
