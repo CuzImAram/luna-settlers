@@ -52,8 +52,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 /**
- * Consolidated test class for RobberService – covers all public / private branches mainly for
- * line-coverage purposes.
+ * Consolidated test class for RobberService
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -72,8 +71,6 @@ class RobberServiceTest {
     ActiveGameCache cache;
     @Mock
     ActiveGameService agService;
-    @Mock
-    BoardGeometryService geometryService;
     @Mock
     Provider<App> appProvider;
     @Mock
@@ -165,7 +162,7 @@ class RobberServiceTest {
         set("robberPosZ", spy, 0);
         set("activeGameCache", spy, cache);
 
-        Tile desert = cache.getTiles().get(0);
+        Tile desert = cache.getTiles().getFirst();
 
         try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
             util.when(() -> HexGridUtil.adjacentOwners(eq(desert), any())).thenReturn(List.of());
@@ -184,7 +181,7 @@ class RobberServiceTest {
     }
 
     /* =====================================================================
-     * 3) “Smoke” methods only for additional coverage
+     * 3) misc tests
      * =================================================================== */
     @Test
     void remainingMethods_smoke() throws Exception {
@@ -223,7 +220,7 @@ class RobberServiceTest {
 
         // create a spy so we can verify drawRobber()
         RobberService spy = Mockito.spy(robber);
-        set("mappingService", spy, mapping);      // inject real mapping
+        set("mappingService", spy, mapping); // inject real mapping
         set("boardPane", spy, new Pane());
         set("robberView", spy, new ImageView());
 
@@ -253,33 +250,27 @@ class RobberServiceTest {
     @Test
     void initRobberToDesert_fallbackAndListener() throws Exception {
 
-        // 1. Observable list ohne Desert
         var tiles = FXCollections.observableArrayList(new Tile(1, -1, 0, TileType.FOREST, 4));
         when(cache.getTiles()).thenReturn(tiles);
 
-        // 2. Spy, damit wir verify(setLastRob)
         RobberService spy = Mockito.spy(robber);
         set("activeGameCache", spy, cache);
 
-        // 3. Methode (privat) aufrufen
         var m = RobberService.class.getDeclaredMethod("initRobberToDesert");
         m.setAccessible(true);
         m.invoke(spy);
 
-        // 3a. Fallback: should place robber on (0,0,0)
         verify(cache, times(1)).setLastRob(new Point3D(0, 0, 0));
 
-        // 4. Jetzt Desert-Tile hinzufügen -> Listener soll feuern
         Tile desert = new Tile(2, -2, 0, TileType.DESERT, 7);
 
         CountDownLatch latch = new CountDownLatch(1);
-        Platform.runLater(() -> {           // listener läuft auf FX-Thread
+        Platform.runLater(() -> {
             tiles.add(desert);
             latch.countDown();
         });
         latch.await(200, TimeUnit.MILLISECONDS);
 
-        // 5. Listener hat Koordinaten gesetzt
         verify(cache).setLastRob(new Point3D(desert.x(), desert.y(), desert.z()));
     }
 
