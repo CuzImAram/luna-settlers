@@ -1,28 +1,23 @@
 package de.uniks.stp25.settletp.controller.gameover;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.gameover.components.PlayerListComponent;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.cache.GameOverCache;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.rest.GameManagementService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import javafx.beans.value.ChangeListener;
-import javafx.event.ActionEvent;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.layout.StackPane;
-import javafx.scene.text.Text;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.Title;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.controller.gameover.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import javafx.beans.value.*;
+import javafx.event.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
 
 @Controller
 @Title("SettleTP - Game Over")
@@ -116,6 +111,7 @@ public class GameOverController extends SimpleController {
             logger.warn("Logout", "Could not leave games: {}", e.getMessage());
         }
         // goto main lobby
+        app.stage().setFullScreen(false);
         app.show("/login/mainLobby");
     }
 
@@ -128,9 +124,6 @@ public class GameOverController extends SimpleController {
         if (gameOverCache.getState() != null) {
             gameOverCache.getState().removeListener(currentStateListener);
         }
-
-        app.stage().setMaximized(false);
-        app.stage().setFullScreen(false);
 
         logger.info("GameOverController", "Destroyed");
         dispose();
