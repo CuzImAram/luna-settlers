@@ -141,12 +141,10 @@ jacocoTestReport {
     reports.xml.required = true
 }
 
-tasks.withType(Test).configureEach {
-    forkEvery = 1          // Fork a new JVM for every test class
-    maxParallelForks = 2   // Optional: one test class at a time
-}
-
 test {
+    forkEvery = 1
+    maxParallelForks = 1
+
     useJUnitPlatform()
 
     // use big headless screen for TestFX
@@ -164,7 +162,15 @@ test {
     systemProperties.putAll(monocleProps)
 
     // extra JVM args für mehr Heap
-    jvmArgs = ['-Xshare:off', '-Xmx4g']
+    jvmArgs = ['-Xshare:off', '-Xmx4g',
+               '-Dtestfx.robot=glass',
+               '-Dtestfx.headless=true',
+               '-Dglass.platform=Monocle',
+               '-Dmonocle.platform=Headless',
+               '-Djava.awt.headless=true',
+               '-Dprism.order=sw',
+               '-Dprism.verbose=false'
+    ]
     // Allow TestFX to access JavaFX modules under JPMS
     jvmArgs += [
             '--add-opens=javafx.graphics/javafx.scene=ALL-UNNAMED',
