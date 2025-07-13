@@ -101,6 +101,11 @@ public class RoadComponent extends BoardElementComponent {
         // Allow StackPane itself to capture hover events across its bounding box so preview works
         // reliably. Clicks remain bound to the hitboxLine only.
         setPickOnBounds(true);
+
+        // Keep roads below vertex buildings by default so that settlements/outposts
+        // are never covered by thick stroke lines.  A non-negative viewOrder places
+        // them behind BuildingComponent instances which use -1.0.
+        setViewOrder(0.0);
     }
 
     public void setLength(double len) {
