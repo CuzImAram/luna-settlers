@@ -1,33 +1,40 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.disposables.Disposable;
-import java.util.Comparator;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import javafx.animation.FadeTransition;
-import javafx.application.Platform;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.SortedList;
-import javafx.geometry.Orientation;
-import javafx.scene.Node;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollBar;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
-import javafx.scene.paint.Color;
-import javafx.util.Duration;
-import org.fulib.fx.FulibFxApp;
+import io.reactivex.rxjava3.disposables.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.animation.*;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.collections.transformation.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.paint.*;
+import javafx.stage.*;
+import javafx.util.*;
+import org.fulib.fx.*;
 
 public class ControllerUtil {
 
+
+    public static void lockFullscreen(Stage stage) {
+        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        stage.setFullScreenExitHint("");
+        stage.setFullScreen(true);
+    }
+
+    public static void unlockFullscreen(Stage stage) {
+        stage.setFullScreen(false);
+        stage.setFullScreenExitKeyCombination(KeyCombination.valueOf("ESCAPE"));
+        stage.setFullScreenExitHint("Press ESC to exit full screen");
+    }
 
     /**
      * @param event    Event to subscribe changes
