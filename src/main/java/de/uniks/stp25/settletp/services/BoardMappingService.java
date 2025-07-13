@@ -7,6 +7,7 @@ import java.util.List;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Point2D;
+import javax.inject.Inject;
 import javax.inject.Singleton;
 
 @Singleton
@@ -23,6 +24,9 @@ public final class BoardMappingService {
         this.offsetY.set(offY);
     }
 
+    @Inject
+    public BoardMappingService() {
+    }
 
     /**
      * screen-pixel -> axial-coordinates
