@@ -17,17 +17,14 @@
         style="-fx-font-size: 100; -fx-stroke: black; -fx-stroke-width: 4;" text="Statistics"/>
     <HBox alignment="BOTTOM_CENTER" prefHeight="100.0" prefWidth="200.0" spacing="80.0"
         VBox.vgrow="ALWAYS">
-        <VBox alignment="TOP_CENTER" fillWidth="false" maxHeight="200.0" prefWidth="600.0"
+        <VBox alignment="CENTER" fillWidth="false" maxHeight="200.0" prefWidth="600.0"
             spacing="10.0" styleClass="dark-pane">
-            <padding>
-                <Insets bottom="15.0"/>
-            </padding>
             <Text strokeType="OUTSIDE" strokeWidth="0.0"
                 style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
                 text="Total Received Resources"/>
             <HBox fx:id="receivedStatisticsBox"/>
         </VBox>
-        <VBox alignment="TOP_CENTER" fillWidth="false" layoutX="10.0" layoutY="10.0" spacing="20.0"
+        <VBox alignment="CENTER" fillWidth="false" layoutX="10.0" layoutY="10.0" spacing="20.0"
             styleClass="dark-pane" HBox.hgrow="ALWAYS">
             <Text strokeType="OUTSIDE" strokeWidth="0.0"
                 style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
@@ -44,11 +41,8 @@
                 </yAxis>
             </BarChart>
         </VBox>
-        <VBox alignment="TOP_CENTER" fillWidth="false" layoutX="10.0" layoutY="186.0"
-            maxHeight="200.0" prefWidth="600.0" spacing="10.0" styleClass="dark-pane">
-            <padding>
-                <Insets bottom="15.0"/>
-            </padding>
+        <VBox alignment="CENTER" fillWidth="false" layoutX="10.0" layoutY="186.0" maxHeight="200.0"
+            prefWidth="600.0" spacing="10.0" styleClass="dark-pane">
             <Text strokeType="OUTSIDE" strokeWidth="0.0"
                 style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
                 text="Total Spent Resources"/>
@@ -57,20 +51,14 @@
     </HBox>
     <HBox alignment="CENTER" layoutX="10.0" layoutY="241.0" prefHeight="100.0" prefWidth="200.0"
         spacing="160.0" VBox.vgrow="ALWAYS">
-        <VBox fx:id="robberStatisticsBox" alignment="TOP_CENTER" fillWidth="false" maxHeight="200.0"
+        <VBox fx:id="robberStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0"
             prefWidth="400.0" spacing="10.0" styleClass="dark-pane">
-            <padding>
-                <Insets bottom="15.0"/>
-            </padding>
             <Text strokeType="OUTSIDE" strokeWidth="0.0"
                 style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
                 text="Robber Placements"/>
         </VBox>
-        <VBox fx:id="roundsStatisticsBox" alignment="TOP_CENTER" fillWidth="false" maxHeight="200.0"
+        <VBox fx:id="roundsStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0"
             minWidth="400.0" spacing="10.0" styleClass="dark-pane">
-            <padding>
-                <Insets bottom="15.0"/>
-            </padding>
             <Text strokeType="OUTSIDE" strokeWidth="0.0"
                 style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Rounds"/>
         </VBox>

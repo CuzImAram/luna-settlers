@@ -1,59 +1,36 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.Constants;
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
-import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
-import de.uniks.stp25.settletp.controller.menu.components.SettingsSliderComponent;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.GameSetting;
-import de.uniks.stp25.settletp.model.GameSettings;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
-import de.uniks.stp25.settletp.model.enums.SoundEnum;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.BoardGeometryService;
-import de.uniks.stp25.settletp.services.GameCache;
-import de.uniks.stp25.settletp.services.SoundService;
-import de.uniks.stp25.settletp.services.rest.GameMembersService;
-import de.uniks.stp25.settletp.services.rest.GameService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.ErrorHandler;
-import de.uniks.stp25.settletp.util.JavaFxUtil;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
+import de.uniks.stp25.settletp.controller.menu.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
-import javafx.event.Event;
-import javafx.fxml.FXML;
-import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.ColorPicker;
-import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.controlsfx.control.Notifications;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.Title;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.controller.Subscriber;
+import java.util.function.*;
+import javafx.collections.*;
+import javafx.event.*;
+import javafx.fxml.*;
+import javafx.geometry.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.util.*;
+import javax.inject.*;
+import org.controlsfx.control.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.controller.*;
 
 @Title("Luna Settlers")
 @Controller
@@ -478,9 +455,9 @@ public class GameLobbyController extends SimpleController {
             } else if (!allColor) {
                 readyErrorLabel.setText("Cannot start until all players have chosen their color.");
                 readyErrorLabel.setVisible(true);
-            } else if (playerList.size() < 2 && !Constants.DEV_MODE) {
-                readyErrorLabel.setText("Cannot start with less than 2 players.");
-                readyErrorLabel.setVisible(true);
+//            } else if (playerList.size() < 2 && !Constants.DEV_MODE) {
+//                readyErrorLabel.setText("Cannot start with less than 2 players.");
+//                readyErrorLabel.setVisible(true);
             } else {
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
