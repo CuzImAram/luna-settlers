@@ -148,7 +148,7 @@ public class TestModule {
             .build();
 
         return new Retrofit.Builder()
-            .baseUrl("https://pioneers.uniks.de/api/v1/")
+            .baseUrl("https://pioneers.uniks.de/api/v4/")
             .client(client)
             .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
             .addConverterFactory(GsonConverterFactory.create())
