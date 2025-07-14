@@ -271,7 +271,7 @@ public class ActiveGameService {
                     ObservableList<Move> moves = activeGameCache.getMoves();
                     moves.add(new Move((difference + ""), "42", activeGameCache.getGameId(),
                         tokenProvider.getCurrentUser()._id(), "victory-point", 0, null, null, null,
-                        null));
+                        null, null));
                 }
             }
         }
@@ -288,7 +288,7 @@ public class ActiveGameService {
                 ObservableList<Move> moves = activeGameCache.getMoves();
                 moves.add(new Move("0", "42", activeGameCache.getGameId(),
                     tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
-                    null));
+                    null, null));
             }
         }
 
@@ -298,7 +298,7 @@ public class ActiveGameService {
                 ObservableList<Move> moves = activeGameCache.getMoves();
                 moves.add(new Move("0", "42", activeGameCache.getGameId(),
                     tokenProvider.getCurrentUser()._id(), "longest-road", 0, null, null, null,
-                    null));
+                    null, null));
             }
         }
     }
@@ -370,7 +370,7 @@ public class ActiveGameService {
                         new Move("0", "0", activeGameCache.getGameId(),
                             tokenProvider.getCurrentUser()._id(), "dropping", 0, null,
                             null, null,
-                            null));
+                            null, null));
                 }
                 case "rob" -> {
                     log.info("AGS", "Robbing expected, robbing...");
@@ -763,6 +763,7 @@ public class ActiveGameService {
                 null,
                 null,
                 null,
+                null,
                 null
             ).subscribe(
                 move -> log.info("AGS", "Founding roll successful: {}", move),
@@ -779,6 +780,7 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "roll",
+                null,
                 null,
                 null,
                 null,
@@ -801,6 +803,7 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "build",
+                null,
                 null,
                 null,
                 null,

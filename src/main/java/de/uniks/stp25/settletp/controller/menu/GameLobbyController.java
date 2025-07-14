@@ -124,7 +124,7 @@ public class GameLobbyController extends SimpleController {
         GameSetting.VICTORY_POINTS, new SettingsSliderComponent()
     );
 
-    private GameSettings gameSettings = new GameSettings(2, 10);
+    private GameSettings gameSettings = new GameSettings(2, 10, true, 0);
 
     // Regular expression pattern for valid CSS hex color code
     private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
@@ -216,7 +216,7 @@ public class GameLobbyController extends SimpleController {
             .add(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
                 GameSetting.MAP_RADIUS, "setValue",
                 (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints());
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
                     updateGameSettings();
                 }, "isHost", isHost))
             );
@@ -225,7 +225,7 @@ public class GameLobbyController extends SimpleController {
                 Map.of("setting",
                     GameSetting.VICTORY_POINTS, "setValue",
                     (Consumer<Integer>) v -> {
-                        this.gameSettings = new GameSettings(gameSettings.mapRadius(), v);
+                        this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, true, 0);
                         updateGameSettings();
                     }, "isHost", isHost))
             );
