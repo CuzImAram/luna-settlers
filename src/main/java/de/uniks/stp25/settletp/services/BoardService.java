@@ -1,37 +1,49 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.*;
-import static de.uniks.stp25.settletp.util.HexGridUtil.*;
-import static java.lang.Math.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import static java.lang.Math.max;
+import static java.lang.Math.min;
+import static java.lang.Math.pow;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.util.*;
-import java.io.*;
-import java.util.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.ingame.components.BuildingComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.RoadComponent;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.*;
-import java.util.function.*;
-import javafx.application.*;
-import javafx.beans.value.*;
-import javafx.collections.*;
-import javafx.geometry.*;
-import javafx.scene.canvas.*;
-import javafx.scene.effect.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.text.*;
-import javafx.scene.transform.*;
-import javafx.stage.*;
-import javax.inject.*;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
+import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.transform.Scale;
+import javafx.scene.transform.Translate;
+import javafx.stage.Screen;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import javax.inject.Singleton;
 
 @Singleton
 public class BoardService {
@@ -713,7 +725,7 @@ public class BoardService {
             if (ud == null || ud.length < 4) {
                 return;
             }
-            int x = ud[0], y = ud[1], z = ud[2], side = ud[3];
+            int x = ud[0]/*, y = ud[1]*/, z = ud[2], side = ud[3];
 
             HexGridUtil.Axial axial =
                 new HexGridUtil.Axial(x, z);
@@ -736,8 +748,13 @@ public class BoardService {
         // Ensure built settlements/cities render above roads – bring vertex components forward
         vertexComponentsByKey.values().forEach(javafx.scene.Node::toFront);
 
+        // update mappingService
+        double centerOffsetX = (boardPane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
+        double centerOffsetY = (boardPane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+        mappingService.updateLayout(hexSize, centerOffsetX, centerOffsetY);
+
         // update robber scale
-        robberService.updateLayout(hexSize, offsetX, offsetY);
+        robberService.updateLayout(hexSize);
     }
 
 
