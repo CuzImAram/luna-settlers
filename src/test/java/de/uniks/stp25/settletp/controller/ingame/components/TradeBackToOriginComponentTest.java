@@ -127,7 +127,7 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
             0,
             0,
             Collections.emptyMap()
-            , 0
+            , null, 0
         );
         component.selectedPartner = p;
 

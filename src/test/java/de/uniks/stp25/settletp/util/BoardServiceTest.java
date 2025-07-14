@@ -46,7 +46,7 @@ class BoardServiceTest {
             remaining,
             0,
             0,
-            Map.<Resources, Integer>of(),
+            Map.<Resources, Integer>of(), null,
             0);
         cache.getCurrentPlayerProperty().set(p);
 

@@ -161,14 +161,14 @@ public class AppTest extends InGameControllerTest {
         // inject spy back if others hold reference
         inGameController.activeGameService.pioneersService = pioneersServiceSpy;
         Mockito.lenient()
-            .when(pioneersServiceSpy.move(any(), any(), any(), any(), any(), any()))
+            .when(pioneersServiceSpy.move(any(), any(), any(), any(), any(), any(), any()))
             .thenAnswer(inv -> {
                 // Rückgabe eines Dummy-Move, wichtige Werte übernommen
                 CreateBuildingDto dto =
                     inv.getArgument(2);
                 return Observable.just(new Move(
                     "m" + System.nanoTime(), "0", inGameController.game._id(), OWN_USER._id(),
-                    "build", 0, "", null, null, null));
+                    "build", 0, "", null, null, null, null));
             });
 
         // --- Straße bauen ---

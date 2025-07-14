@@ -57,7 +57,7 @@ public class TestPioneersRepository implements PioneersRepository {
     @Override
     public Observable<Move> move(String gameId, CreateMoveDto move) {
         return success(
-            new Move("1", "0", gameId, PLAYER.userId(), move.action(), 8, null, null, null, null));
+            new Move("1", "0", gameId, PLAYER.userId(), move.action(), 8, null, null, null, null, null));
     }
 
     @Override

@@ -79,7 +79,7 @@ class HudComponentTest {
             0,
             0,
             Map.<Resources, Integer>of(),
-            0);
+            null, 0);
 
         // ActiveGameCache with player and resource-image mapping
         ActiveGameCache cache = new ActiveGameCache();
@@ -114,7 +114,7 @@ class HudComponentTest {
             0,
             0,
             Map.<Resources, Integer>of(),
-            0);
+            null, 0);
 
         ActiveGameCache cache = new ActiveGameCache();
         cache.getCurrentPlayerProperty().set(player);
@@ -146,7 +146,7 @@ class HudComponentTest {
             0,
             0,
             Map.<Resources,Integer>of(),
-            0);
+            null, 0);
         cache.getCurrentPlayerProperty().set(player);
 
         // Existing road at (0,0,0) side 3 -> candidate (0,0,0,3) should be adjacent (same)
@@ -178,7 +178,7 @@ class HudComponentTest {
             0,
             0,
             Map.<Resources,Integer>of(),
-            0);
+            null, 0);
 
         ActiveGameCache cache = new ActiveGameCache();
         cache.getCurrentPlayerProperty().set(player);

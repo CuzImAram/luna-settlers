@@ -52,7 +52,7 @@ class RobberPopupComponentTest {
 
             // --- create component ---------------------------------------------------
             Player p = new Player("g1", "7", "00000", true,
-                0, null, null, 0, 0, null, 0);
+                0, null, null, 0, 0, null, null, 0);
 
             RobberPopupComponent comp = new RobberPopupComponent();
             comp.activeGameCache = cache;

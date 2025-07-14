@@ -41,7 +41,7 @@ class TradeOfferResourceComponentTest {
             0,
             0,
             Map.<Resources,Integer>of(),
-            0);
+            null, 0);
         cache.getCurrentPlayerProperty().set(player);
 
         // reflection injections

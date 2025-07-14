@@ -66,7 +66,7 @@ public class HudBarComponentTest extends InGameControllerTest {
                 Map.of(BuildingEnum.ROAD, 15,
                     BuildingEnum.SETTLEMENT, 5,
                     BuildingEnum.CITY, 4),
-                0, 0, Collections.emptyMap(), 0);
+                0, 0, Collections.emptyMap(), null, 0);
 
             try {
                 // Initialisiere die Ressourcen
