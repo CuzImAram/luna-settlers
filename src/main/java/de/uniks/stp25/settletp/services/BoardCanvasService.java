@@ -1,0 +1,293 @@
+package de.uniks.stp25.settletp.services;
+
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.*;
+import static java.lang.Math.*;
+
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.util.*;
+import java.io.*;
+import java.util.*;
+import javafx.geometry.*;
+import javafx.scene.canvas.*;
+import javafx.scene.effect.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.text.*;
+import javax.inject.*;
+
+public class BoardCanvasService {
+
+    private Canvas boardCanvas;
+
+    private Pane boardPane;
+
+    private List<Tile> tiles;
+
+    private List<Harbor> harbors;
+
+    @Inject
+    public BoardCanvasService() {
+    }
+
+    /* ---------------------------------------------------------------------
+     *  Canvas-based tile drawing
+     * ------------------------------------------------------------------ */
+
+    public void init(Pane parent, List<Tile> tiles, List<Harbor> harbors) {
+        destroy();
+        this.boardPane = parent;
+        this.tiles = tiles;
+        this.harbors = harbors;
+
+        boardCanvas = new Canvas();
+
+        // Keep canvas at the back so dynamic nodes render on top
+        this.boardPane.getChildren().addFirst(boardCanvas);
+
+        // Bind canvas size so it always matches boardPane
+        this.boardCanvas.widthProperty().bind(this.boardPane.widthProperty());
+        this.boardCanvas.heightProperty().bind(this.boardPane.heightProperty());
+    }
+
+    public void updateTiles(List<Tile> tiles) {
+        this.tiles = tiles;
+    }
+
+    public void updateHarbors(List<Harbor> harbors) {
+        this.harbors = harbors;
+    }
+
+    // Lazy loaded tile textures
+    private static final java.util.Map<TileType, Image> TILE_TEXTURES =
+        new java.util.EnumMap<>(TileType.class);
+
+    private static Image textureFor(TileType type) {
+        return TILE_TEXTURES.computeIfAbsent(type, t -> {
+            String path = "/de/uniks/stp25/settletp/assets/map/tiles/" + t.getAssetFileName();
+            InputStream in = InGameController.class.getResourceAsStream(path);
+            if (in == null) {
+                return null;
+            }
+            return new Image(in);
+        });
+    }
+
+    /* ---------------------------------------------------------------------
+     *  Cached harbour assets
+     * ------------------------------------------------------------------ */
+
+    public void redrawCanvas(double hexSize) {
+        if (tiles == null || tiles.isEmpty()) {
+            return;
+        }
+        GraphicsContext gc = boardCanvas.getGraphicsContext2D();
+        gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
+        tiles.forEach(t -> {
+            drawTile(t, gc, hexSize);
+            drawNumber(t, gc, hexSize);
+        });
+        // ------------------------------------------------------------------
+        // Draw harbor edges. Loading the PNG on every render pass quickly
+        // exhausts the Java heap for large maps because every Image keeps its
+        // pixel buffer until the next GC cycle.  Cache the decoded Image so
+        // we only pay the allocation cost once per application session.
+        // ------------------------------------------------------------------
+
+        harbors.forEach(h -> h.getCorners().forEach(c -> {
+            Point2D center = c.getRenderPosition(hexSize,
+                new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+            double imgW = Harbor.EDGE_IMAGE.getWidth();
+            double imgH = Harbor.EDGE_IMAGE.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize / 4;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(Harbor.EDGE_IMAGE, drawX, drawY, drawW, drawH);
+            }
+        }));
+        harbors.forEach(h -> drawHarbor(h, gc, hexSize));
+    }
+
+
+    private void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
+        Point2D center = harbor.getRenderPosition(hexSize,
+            new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+        center = new Point2D(center.getX(), center.getY() - hexSize / 4);
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(0);
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = getHarborTexture(harbor.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 1.5;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
+    }
+
+
+    private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
+        Point2D hexCoords = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(tile.x(), tile.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
+        // Hex corners in screen space
+        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+
+        double[] xs = new double[6];
+        double[] ys = new double[6];
+        for (int i = 0; i < 6; i++) {
+            xs[i] = corners[i].getX();
+            ys[i] = corners[i].getY();
+        }
+
+        // ---- draw textured fill --------------------------------------
+        gc.setLineWidth(BORDER_WIDTH_PX);
+        gc.setStroke(Color.web("#354351"));
+        gc.save();
+        gc.beginPath();
+        gc.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < 6; i++) {
+            gc.lineTo(xs[i], ys[i]);
+        }
+        gc.closePath();
+        gc.clip();
+
+        Image tex = textureFor(tile.type());
+        if (tex != null) {
+            double imgW = tex.getWidth();
+            double imgH = tex.getHeight();
+            if (imgW > 0 && imgH > 0) {
+                double box = hexSize * 2;
+                double scale = max(box / imgW, box / imgH);
+                double drawW = imgW * scale;
+                double drawH = imgH * scale;
+                double drawX = center.getX() - drawW / 2;
+                double drawY = center.getY() - drawH / 2;
+                gc.drawImage(tex, drawX, drawY, drawW, drawH);
+            }
+        }
+        gc.restore();
+
+        // stroke border
+        gc.strokePolygon(xs, ys, 6);
+    }
+
+    private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
+        Point2D hexCoords = HexGridUtil.axialToPixel(
+            new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
+            hexCoords.getY() + boardPane.getHeight() / 2);
+        if (t.numberToken() > 0 && t.numberToken() != 7) {
+            // Draw the number token value with white fill and a thin black outline so the
+            // text remains legible on every texture.  Stroke width scales with the font size.
+
+            // Font size scales with the size of the hexagon as before, however we switch from
+            // the regular BOLD weight to EXTRA_BOLD to gain a little more thickness of the
+            // glyphs themselves.  Together with the now slightly thicker stroke (below) this
+            // improves readability, especially for the small "2" and "12" tokens that are
+            // rendered with the smallest font size.
+
+            double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
+            gc.setFont(
+                javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setTextBaseline(VPos.CENTER);
+
+            /* -------------------------- Outline --------------- */
+            String numStr = String.valueOf(t.numberToken());
+
+            double outlinePx = max(scale * 0.06,
+                0.8); //
+
+            gc.setFill(Color.BLACK);
+            gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
+
+            for (int deg = 0; deg < 360; deg += 15) { // 24 Samples
+                double rad = Math.toRadians(deg);
+                double dx = Math.cos(rad) * outlinePx;
+                double dy = Math.sin(rad) * outlinePx;
+                gc.fillText(numStr, center.getX() + dx, center.getY() + dy);
+            }
+
+            /* -------------------------- Drop-Shadow ------------------------------- */
+            DropShadow ds = new DropShadow();
+
+            double dsRadius = scale * 0.22;
+            if (dsRadius < 1.5) {
+                dsRadius = 1.5;
+            }
+            ds.setRadius(dsRadius);
+            ds.setOffsetX(scale * 0.12);
+            ds.setOffsetY(scale * 0.12);
+            ds.setColor(Color.color(0, 0, 0, 1.0));
+            ds.setBlurType(BlurType.GAUSSIAN);
+            gc.setEffect(ds);
+
+            /* -------------------------- white text --------------------------- */
+            gc.setFill(Color.WHITE);
+            gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
+            gc.fillText(numStr, center.getX(), center.getY());
+
+            gc.setEffect(null);
+            gc.setLineWidth(1.0);
+        }
+    }
+
+    private static double calcNumber(int number) {
+        double p = Math.min(number - 1, 13 - number) / 36.0;
+        double pMin = 1.0 / 36.0;
+        double pMax = 5.0 / 36.0;
+        return 0.5 + (p - pMin) / (pMax - pMin) * 0.5;
+    }
+
+    public void destroy() {
+        if (boardPane != null) {
+            this.boardPane.getChildren().remove(boardCanvas);
+        }
+        if (boardCanvas != null) {
+            this.boardCanvas.getGraphicsContext2D()
+                .clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
+            this.boardCanvas.widthProperty().unbind();
+            this.boardCanvas.heightProperty().unbind();
+            this.boardCanvas = null;
+        }
+        this.boardPane = null;
+        this.tiles = null;
+        this.harbors = null;
+    }
+}
