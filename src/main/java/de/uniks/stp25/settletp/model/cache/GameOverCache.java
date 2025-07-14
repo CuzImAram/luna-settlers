@@ -1,9 +1,7 @@
 package de.uniks.stp25.settletp.model.cache;
 
 import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -45,29 +43,29 @@ public class GameOverCache {
 
     private void init() {
         this.subscriber.subscribe(
-                this.pioneersService.getPlayers(this.gameId)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(playerEvent -> {
-                            this.players.addAll(playerEvent);
+            this.pioneersService.getPlayers(this.gameId)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(playerEvent -> {
+                    this.players.addAll(playerEvent);
 
-                            logger.info("GOC", "Init player in game over cache");
-                        })
+                    logger.info("GOC", "Init player in game over cache");
+                })
         );
         this.subscriber.subscribe(
-                this.pioneersService.getState(this.gameId)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                                state -> {
-                                    logger.info("GOC", "Init state in game over cache: {}", state);
-                                    this.state.set(state);
+            this.pioneersService.getState(this.gameId)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    state -> {
+                        logger.info("GOC", "Init state in game over cache: {}", state);
+                        this.state.set(state);
 
-                                },
-                                throwable -> logger.error(
-                                        "GOC",
-                                        "Error fetching state for game {}" + this.gameId,
-                                        throwable
-                                )
-                        )
+                    },
+                    throwable -> logger.error(
+                        "GOC",
+                        "Error fetching state for game {}" + this.gameId,
+                        throwable
+                    )
+                )
         );
 
     }

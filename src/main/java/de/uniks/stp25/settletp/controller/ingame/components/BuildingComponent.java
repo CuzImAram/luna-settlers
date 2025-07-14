@@ -1,25 +1,30 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
-import java.util.concurrent.atomic.*;
-import java.util.function.*;
-import javafx.application.*;
-import javafx.beans.value.*;
-import javafx.event.*;
-import javafx.geometry.*;
-import javafx.scene.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.shape.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.param.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.BuildingType;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import java.util.Collection;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.event.EventHandler;
+import javafx.geometry.Point2D;
+import javafx.scene.Parent;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.StrokeType;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.param.Param;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -104,6 +109,10 @@ public class BuildingComponent extends BoardElementComponent {
      */
     private EventHandler<MouseEvent> interactHandler;
 
+    /* --------------------------------------------------- reused Node instances ----------- */
+    private Circle hitboxCircle;
+    private ImageView buildingImageView;
+
     /* ------------------------------------------------ geometry helpers --------------------- */
 
     @Inject
@@ -125,6 +134,15 @@ public class BuildingComponent extends BoardElementComponent {
     public BuildingComponent() {
         // Only count actual painted shapes for mouse pick, not the full bounding box
         setPickOnBounds(false);
+
+        // Ensure all vertex buildings (settlements, cities, outposts …) are rendered
+        // ABOVE any adjacent roads/hyperlanes by default.  We achieve this with the
+        // viewOrder property which is evaluated by JavaFX before the child-list order:
+        //  – Nodes with a LOWER viewOrder value are rendered ON TOP of nodes with a
+        //    higher value.
+        // Setting a small negative value guarantees that buildings stay in front even
+        // if other components call `toFront()` later (e.g. during road previews).
+        setViewOrder(-1.0);
     }
 
     /* --------------------------------------------------- public API ----------------------- */
@@ -152,10 +170,14 @@ public class BuildingComponent extends BoardElementComponent {
     public void setInteractHandler(
         EventHandler<MouseEvent> handler) {
         this.interactHandler = handler;
-        // Re-render so that the new handler gets attached to the (potentially newly created)
-        // hitbox shape.  Without this, handlers set *after* the last render call (e.g. by
-        // InGameController's preview setup) would never be invoked.
-        render();
+        if (hitboxCircle != null) {
+            hitboxCircle.setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+        }
     }
 
     public void setShowBuilding(boolean show) {
@@ -247,55 +269,58 @@ public class BuildingComponent extends BoardElementComponent {
 
     @Override
     public void render() {
-        getChildren().clear();
-
-        /* ------------------------------------------------ hitbox ------------------------- */
-        Circle hitbox = new Circle(baseSize);
-        // Place circle such that its centre is exactly at (0,0) of component
-        // keep circle centered at component origin
-        hitbox.setCenterX(0);
-        hitbox.setCenterY(0);
-        hitbox.setManaged(false);
-        hitbox.setFill(Color.TRANSPARENT);
-        if (showHitbox && !showBuilding) {
-            hitbox.setStroke(Color.WHITE);
-            hitbox.setStrokeWidth(3.5);
-            hitbox.setStrokeType(StrokeType.INSIDE);
-            hitbox.setOpacity(0.8);
-        } else {
-            // keep for picking but make invisible
-            hitbox.setStroke(Color.TRANSPARENT);
+        if (hitboxCircle == null) {
+            hitboxCircle = new Circle();
+            hitboxCircle.setCenterX(0);
+            hitboxCircle.setCenterY(0);
+            hitboxCircle.setManaged(false);
+            hitboxCircle.setFill(Color.TRANSPARENT);
+            // attach click handler to hitbox shape directly so only its area is clickable
+            hitboxCircle.setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+            getChildren().add(hitboxCircle);
         }
-        // StackPane will center; keep managed true
-        // circle that is always present (for picking & optional outline)
 
-        /* ------------------------------------------------ building visuals --------------- */
+        if (buildingImageView == null) {
+            buildingImageView = new ImageView();
+            buildingImageView.setPreserveRatio(true);
+            buildingImageView.setMouseTransparent(true);
+            buildingImageView.setManaged(false);
+            getChildren().add(0, buildingImageView); // unter Hitbox
+        }
+
+        hitboxCircle.setRadius(baseSize);
+        if (showHitbox && !showBuilding) {
+            hitboxCircle.setStroke(Color.WHITE);
+            hitboxCircle.setStrokeWidth(3.5);
+            hitboxCircle.setStrokeType(StrokeType.INSIDE);
+            hitboxCircle.setOpacity(0.8);
+        } else {
+            hitboxCircle.setStroke(Color.TRANSPARENT);
+        }
+
         if (showBuilding && type != BuildingType.NONE) {
             Image baseImg = FigureTextures.forType(type);
             if (baseImg != null) {
                 Image tinted = ControllerUtil.tintImage(baseImg, buildingColor);
-
                 double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
-                double size = baseSize * sizeFactor * 2; // baseSize is radius (diameter)
-
-                ImageView iv = new ImageView(tinted);
-                iv.setPreserveRatio(true);
-                iv.setFitWidth(size);
-                iv.setFitHeight(size);
-                iv.setTranslateX(-size / 2);
-                iv.setTranslateY(-size / 2);
-                iv.setMouseTransparent(true);
-                iv.setManaged(false);
-                // circle or rectangle – only present if showBuilding == true
-                getChildren().add(iv);
+                double size = baseSize * sizeFactor * 2;
+                buildingImageView.setImage(tinted);
+                buildingImageView.setFitWidth(size);
+                buildingImageView.setFitHeight(size);
+                buildingImageView.setTranslateX(-size / 2);
+                buildingImageView.setTranslateY(-size / 2);
+                buildingImageView.setVisible(true);
             }
+        } else {
+            buildingImageView.setVisible(false);
         }
 
-        // Add hitbox last so outline is visible on top of any building graphic
-        getChildren().add(hitbox);
-
-        // ensure hitbox is on top for interaction but remain invisible when building present
-        hitbox.toFront();
+        hitboxCircle.toFront();
 
         // Pref size for layout centre – needs to cover bigger of hitbox or image
         double pref = baseSize * 2;
@@ -305,14 +330,6 @@ public class BuildingComponent extends BoardElementComponent {
         }
         setPrefSize(pref, pref);
 
-        // attach click handler to hitbox shape directly so only its area is clickable
-        // Delegate click to external handler if provided
-        hitbox.setOnMouseClicked(event -> {
-            if (interactHandler != null) {
-                interactHandler.handle(event);
-            }
-            event.consume();
-        });
         // Reattach preview handlers after rendering to keep hover behavior active
         if (previewEnabled) {
             attachPreviewHandlers();
@@ -469,6 +486,9 @@ public class BuildingComponent extends BoardElementComponent {
     /* --------------------------------------------------- internal relayout logic ------------- */
 
     private void attachListenersIfNeeded() {
+        if (EXTERNAL_POSITIONING) {
+            return;
+        }
         if (listenersAttached) {
             return;
         }

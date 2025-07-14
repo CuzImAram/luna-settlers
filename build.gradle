@@ -10,7 +10,7 @@ plugins {
 }
 
 group 'de.uniks.stp25'
-version '2.0.1'
+version '3.0.0'
 
 build.dependsOn shadowJar
 
@@ -142,6 +142,9 @@ jacocoTestReport {
 }
 
 test {
+    forkEvery = 1
+    maxParallelForks = 4
+
     useJUnitPlatform()
 
     // use big headless screen for TestFX
@@ -159,7 +162,15 @@ test {
     systemProperties.putAll(monocleProps)
 
     // extra JVM args für mehr Heap
-    jvmArgs = ['-Xshare:off', '-Xmx4g']
+    jvmArgs = ['-Xshare:off', '-Xmx6g',
+               '-Dtestfx.robot=glass',
+               '-Dtestfx.headless=true',
+               '-Dglass.platform=Monocle',
+               '-Dmonocle.platform=Headless',
+               '-Djava.awt.headless=true',
+               '-Dprism.order=sw',
+               '-Dprism.verbose=false'
+    ]
     // Allow TestFX to access JavaFX modules under JPMS
     jvmArgs += [
             '--add-opens=javafx.graphics/javafx.scene=ALL-UNNAMED',
@@ -170,7 +181,7 @@ test {
     // Disable custom cursor in tests
     jvmArgs += ['-Dapp.disableCursor=true']
 
-    maxHeapSize = '4g'
+    maxHeapSize = '6g'
 
     testLogging {
         exceptionFormat = 'full'

@@ -1,4 +1,4 @@
-package de.uniks.stp25.settletp.util;
+package de.uniks.stp25.settletp.services;
 
 import static de.uniks.stp25.settletp.model.enums.Resources.*;
 import static de.uniks.stp25.settletp.util.HexGridUtil.*;
@@ -12,7 +12,7 @@ import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
 import java.io.*;
 import java.util.*;
 import java.util.Map;
@@ -71,6 +71,9 @@ public class BoardService {
     private Pane boardPane;
     private Game game;
 
+    // Flag to ensure destroy() is executed only once
+    private volatile boolean destroyed = false;
+
     private Canvas boardCanvas; // created lazily once boardPane is ready
 
     /* -----------------------------------------------------------
@@ -92,19 +95,14 @@ public class BoardService {
     }
 
     private boolean boardRenderingSetupDone = false;
-    private boolean shouldRerenderTiles = true;
 
+    private ChangeListener<Boolean> maximizedListener;
 
     private double scale = 1.0;
     private double mouseX, mouseY;
     private double translateX = 0, translateY = 0;
 
     private List<Tile> tiles;
-
-    public void renderHarborCorners() {
-        activeGameCache.getHarbors()
-            .forEach(h -> h.getCorners().forEach(c -> this.activateCityPreview()));
-    }
 
 
     public void initialize(Game game, Pane boardPane) {
@@ -129,7 +127,6 @@ public class BoardService {
 
             if (tileChangeListener == null) {
                 tileChangeListener = c -> {
-                    shouldRerenderTiles = true;
                     updateTileComponents();
                 };
                 activeGameCache.getTiles().addListener(tileChangeListener);
@@ -205,16 +202,20 @@ public class BoardService {
             double boardWidth = boardPane.getBoundsInLocal().getWidth() * scale;
             double boardHeight = boardPane.getBoundsInLocal().getHeight() * scale;
 
-            // Adjust boundaries based on screen dimensions and scaled board dimensions
-            double horizontalMargin = screenWidth * 0.15 * scale; // Scale the margin with the zoom
-            double minX = horizontalOffset - horizontalMargin;
-            double maxX = screenWidth - boardWidth + horizontalOffset + horizontalMargin;
+            double baseMarginX = screenWidth / 2; // How far outside the visible area you can drag
+            double scaledMarginX = max(baseMarginX * pow(scale, 1 / 8f),
+                screenWidth / 1.5);
 
-            double verticalMargin = screenHeight * 0.15 * scale; // Scale the margin with the zoom
-            double minY = verticalOffset - verticalMargin;
-            double maxY = screenHeight - boardHeight + verticalOffset + verticalMargin;
+            double baseMarginY = screenHeight / 2; // How far outside the visible area you can drag
+            double scaledMarginY = max(baseMarginY * pow(scale, 1 / 8f),
+                screenHeight / 1.5);
 
-            // Clamp translations within boundaries
+            double minX = screenWidth - boardWidth * 0.9 - scaledMarginX;
+            double maxX = screenWidth - boardWidth + min(scaledMarginX * 0.7, boardWidth / 3);
+
+            double minY = screenHeight - boardHeight * 0.9 - scaledMarginY;
+            double maxY = screenHeight - boardHeight + min(scaledMarginY * 0.7, boardHeight / 3);
+
             translateX = Math.max(minX, Math.min(maxX, tentativeTranslateX));
             translateY = Math.max(minY, Math.min(maxY, tentativeTranslateY));
 
@@ -240,27 +241,34 @@ public class BoardService {
                 if (newScale >= MIN_SCALE && newScale <= MAX_SCALE) {
                     scale = newScale;
 
-                    // Adjust translate to center on mouse pointer
-                    double mouseXInCanvas = e.getX();
-                    double mouseYInCanvas = e.getY();
-
-                    translateX -= (mouseXInCanvas - translateX) * (delta - 1);
-                    translateY -= (mouseYInCanvas - translateY) * (delta - 1);
-
+                    // Simply apply the new scale without modifying translation
                     scaleTransform.setX(scale);
                     scaleTransform.setY(scale);
+
                     translateTransform.setX(translateX);
                     translateTransform.setY(translateY);
                 }
+                double boardWidth = boardPane.getBoundsInLocal().getWidth();
+                double boardHeight = boardPane.getBoundsInLocal().getHeight();
+
+                translateX = (screenWidth - boardWidth * scale) / 2 + horizontalOffset;
+                translateY = (screenHeight - boardHeight * scale) / 2 + verticalOffset;
+                translateTransform.setX(translateX);
+                translateTransform.setY(translateY);
 
                 e.consume();
             }
         });
 
-        app.stage().maximizedProperty().addListener((obs, wasMaximized, isNowMaximized) -> {
-            updateHexSizeBinding();
-            updateTileComponents();
-        });
+        maximizedListener = (obs, wasMaximized, isNowMaximized) -> {
+            Platform.runLater(() -> {
+                    updateHexSizeBinding();
+                    updateTileComponents();
+                }
+            );
+        };
+
+        app.stage().maximizedProperty().addListener(maximizedListener);
 
     }
 
@@ -300,17 +308,12 @@ public class BoardService {
         activeGameCache.getMap().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 tiles = newVal.tiles();
-                shouldRerenderTiles = true;
                 renderBoard();
             }
         });
 
         // Re-render board whenever a building gets added/updated/removed so visuals stay in
         // sync with the authoritative game state.
-        activeGameCache.getBuildings()
-            .addListener((ListChangeListener<Building>) change -> {
-                Platform.runLater(this::renderBoard);
-            });
 
         if (activeGameCache.getMap().get() != null) {
             tiles = activeGameCache.getMap().get().tiles();
@@ -335,7 +338,7 @@ public class BoardService {
             }
             double roadLen = hexSize;
 
-            for (HexGridUtil.RoadKey rk : activeGameCache.getRoadPositions()) {
+            for (RoadKey rk : activeGameCache.getRoadPositions()) {
                 // ---------------------------------------------------------------------
                 // DEBUG: limit road/hitbox generation to the central tile only
                 // ---------------------------------------------------------------------
@@ -796,8 +799,28 @@ public class BoardService {
         });
     }
 
+    /* ---------------------------------------------------------------------
+     *  Cached harbour assets
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Lazy loaded, application wide singleton for the harbour edge texture (trading platform). The
+     * class-initialisation-on-demand holder idiom guarantees thread-safe lazy initialisation
+     * without the need for explicit synchronisation.
+     */
+    private static final class HarborEdgeHolder {
+
+        private static final Image IMAGE;
+
+        static {
+            InputStream in = BoardService.class.getResourceAsStream(
+                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png");
+            IMAGE = in == null ? null : new Image(in);
+        }
+    }
+
     public void drawTilesOnCanvas(double hexSize) {
-        if (boardCanvas == null || tiles.isEmpty()) {
+        if (boardCanvas == null || tiles == null || tiles.isEmpty()) {
             return;
         }
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
@@ -806,9 +829,14 @@ public class BoardService {
             drawTile(t, gc, hexSize);
             drawNumber(t, gc, hexSize);
         });
-        Image harborEdgeTexture = new Image(
-            Objects.requireNonNull(BoardService.class.getResourceAsStream(
-                "/de/uniks/stp25/settletp/assets/map/harbors/trading_platform.png")));
+        // ------------------------------------------------------------------
+        // Draw harbor edges. Loading the PNG on every render pass quickly
+        // exhausts the Java heap for large maps because every Image keeps its
+        // pixel buffer until the next GC cycle.  Cache the decoded Image so
+        // we only pay the allocation cost once per application session.
+        // ------------------------------------------------------------------
+
+        Image harborEdgeTexture = java.util.Objects.requireNonNull(HarborEdgeHolder.IMAGE);
         activeGameCache.getHarbors().forEach(h -> h.getCorners().forEach(c -> {
             Point2D center = c.getRenderPosition(hexSize,
                 new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
@@ -826,6 +854,62 @@ public class BoardService {
         }));
         activeGameCache.getHarbors().forEach(h -> drawHarbor(h, gc, hexSize));
         this.robberService.drawRobber();
+    }
+
+    /**
+     * Releases all heavy-weight objects (JavaFX Nodes, listeners, caches) allocated by this
+     * BoardService instance. Should be invoked once when the user leaves the current game. The
+     * method is idempotent.
+     */
+    public void destroy() {
+        if (destroyed) {
+            return;
+        }
+        destroyed = true;
+
+        // ------------------------------------------------------------------
+        // 1) Detach listeners so ActiveGameCache can be garbage-collected.
+        // ------------------------------------------------------------------
+        if (tileChangeListener != null) {
+            activeGameCache.getTiles().removeListener(tileChangeListener);
+            tileChangeListener = null;
+        }
+        if (roadChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(roadChangeListener);
+            roadChangeListener = null;
+        }
+        if (vertexChangeListener != null) {
+            activeGameCache.getBuildings().removeListener(vertexChangeListener);
+            vertexChangeListener = null;
+        }
+        if (boardReadyListener != null) {
+            activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
+            boardReadyListener = null;
+        }
+
+        // ------------------------------------------------------------------
+        // 2) Remove dynamically created JavaFX Nodes from the scene-graph so they can be GC’ed.
+        // ------------------------------------------------------------------
+        if (boardPane != null) {
+            boardPane.getChildren().remove(boardCanvas);
+            roadComponentsByKey.values().forEach(boardPane.getChildren()::remove);
+            vertexComponentsByKey.values().forEach(boardPane.getChildren()::remove);
+        }
+        roadComponentsByKey.clear();
+        vertexComponentsByKey.clear();
+
+        // ------------------------------------------------------------------
+        // 3) Tell RobberService to clean up its own resources.
+        // ------------------------------------------------------------------
+        if (robberService != null) {
+            robberService.destroy();
+        }
+
+        // Help GC by removing references
+        boardPane = null;
+        game = null;
+        boardCanvas = null;
+        tiles = null;
     }
 
     public void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
@@ -869,7 +953,6 @@ public class BoardService {
         }
         gc.restore();
 
-        shouldRerenderTiles = false;
     }
 
 
@@ -992,7 +1075,7 @@ public class BoardService {
         if (geometryService == null) {
             return;
         }
-        int radius = 2;
+        int radius = BoardGeometryService.BOARD_RADIUS;
         int cols = radius * 2 + 1;
 
         double maxHexSizeByWidth = boardPane.getWidth() / (Math.sqrt(3) * (cols - 0.5));
@@ -1806,6 +1889,10 @@ public class BoardService {
         if (boardReadyListener != null) {
             activeGameCache.boardReadyProperty().removeListener(boardReadyListener);
             boardReadyListener = null;
+        }
+        if (maximizedListener != null) {
+            app.stage().maximizedProperty().removeListener(maximizedListener);
+            maximizedListener = null;
         }
 
         // Ensure all dynamically instantiated board elements release their listeners

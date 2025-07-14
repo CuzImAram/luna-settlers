@@ -1,35 +1,40 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.disposables.Disposable;
-import java.util.Comparator;
-import java.util.Map;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import javafx.animation.FadeTransition;
-import javafx.application.Platform;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.SortedList;
-import javafx.geometry.Orientation;
-import javafx.scene.Node;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollBar;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
-import javafx.scene.paint.Color;
-import javafx.util.Duration;
-import org.fulib.fx.FulibFxApp;
+import io.reactivex.rxjava3.disposables.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.animation.*;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.collections.transformation.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.paint.*;
+import javafx.stage.*;
+import javafx.util.*;
+import org.fulib.fx.*;
 
 public class ControllerUtil {
 
+
+    public static void lockFullscreen(Stage stage) {
+        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        stage.setFullScreenExitHint("");
+        stage.setFullScreen(true);
+    }
+
+    public static void unlockFullscreen(Stage stage) {
+        stage.setFullScreen(false);
+        stage.setFullScreenExitKeyCombination(KeyCombination.valueOf("ESCAPE"));
+        stage.setFullScreenExitHint("Press ESC to exit full screen");
+    }
 
     /**
      * @param event    Event to subscribe changes
@@ -260,10 +265,35 @@ public class ControllerUtil {
      * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
      * the original texture remains untouched.
      */
+    /**
+     * Returns a tinted variant of the supplied image. The calculation is expensive because all
+     * pixels have to be processed individually. To avoid repeating the same work over and over –
+     * e.g. every time the mouse hovers a vertex hit-box – the results are cached in memory. The
+     * cache is keyed by the *identity* of the source {@link Image} instance and the requested
+     * {@link Color}.  This is safe because the base textures are loaded once via
+     * {@code FigureTextures.forType(…)} and then shared by all components.  If additional unique
+     * {@code Image} instances are used elsewhere they will simply create their own cache entries.
+     * <p>
+     * The cache keeps strong references to the tinted results because they are lightweight (PNG
+     * with transparency, ~5–10 KB).  If memory ever becomes a concern this can easily be changed to
+     * {@link java.lang.ref.SoftReference}s without touching the public API.
+     */
+    private static final java.util.Map<Image, java.util.Map<Color, Image>> TINT_CACHE =
+        java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
     public static Image tintImage(Image src, Color tint) {
         if (src == null || tint == null) {
             return src;
         }
+
+        // Fast path: check if we have already created the tinted version
+        java.util.Map<Color, Image> inner = TINT_CACHE.computeIfAbsent(src,
+            k -> new java.util.concurrent.ConcurrentHashMap<>());
+        Image cached = inner.get(tint);
+        if (cached != null) {
+            return cached;
+        }
+
         int width = (int) src.getWidth();
         int height = (int) src.getHeight();
         WritableImage dest = new WritableImage(width, height);
@@ -285,6 +315,9 @@ public class ControllerUtil {
                 writer.setColor(x, y, newC);
             }
         }
+
+        // Store in cache for subsequent calls
+        inner.put(tint, dest);
         return dest;
     }
 

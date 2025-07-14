@@ -1,6 +1,8 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -23,7 +25,8 @@ class TradeOfferResourceComponentTest {
         new JFXPanel();
     }
 
-    private static TradeOfferResourceComponent prepareComponent(Resources res, int resourceCount, int playerHas) {
+    private static TradeOfferResourceComponent prepareComponent(Resources res, int resourceCount,
+        int playerHas) {
         TradeOfferResourceComponent comp = new TradeOfferResourceComponent();
 
         // minimal ActiveGameCache with current player
@@ -40,32 +43,38 @@ class TradeOfferResourceComponentTest {
             new EnumMap<>(BuildingEnum.class),
             0,
             0,
-            Map.<Resources,Integer>of(),
-            null, 0);
+            Map.of(),
+            null,
+            0);
         cache.getCurrentPlayerProperty().set(player);
 
         // reflection injections
         try {
-            java.lang.reflect.Field fCache = TradeOfferResourceComponent.class.getDeclaredField("activeGameCache");
+            java.lang.reflect.Field fCache = TradeOfferResourceComponent.class.getDeclaredField(
+                "activeGameCache");
             fCache.setAccessible(true);
             fCache.set(comp, cache);
 
-            java.lang.reflect.Field fResource = TradeOfferResourceComponent.class.getDeclaredField("resource");
+            java.lang.reflect.Field fResource = TradeOfferResourceComponent.class.getDeclaredField(
+                "resource");
             fResource.setAccessible(true);
             fResource.set(comp, res);
 
-            java.lang.reflect.Field fCount = TradeOfferResourceComponent.class.getDeclaredField("resourceCount");
+            java.lang.reflect.Field fCount = TradeOfferResourceComponent.class.getDeclaredField(
+                "resourceCount");
             fCount.setAccessible(true);
             fCount.setInt(comp, resourceCount);
 
             // GUI fields
             Button subtractBtn = new Button();
-            java.lang.reflect.Field fSub = TradeOfferResourceComponent.class.getDeclaredField("subtractButton");
+            java.lang.reflect.Field fSub = TradeOfferResourceComponent.class.getDeclaredField(
+                "subtractButton");
             fSub.setAccessible(true);
             fSub.set(comp, subtractBtn);
 
             Label ratioLbl = new Label();
-            java.lang.reflect.Field fRatio = TradeOfferResourceComponent.class.getDeclaredField("ratioLabel");
+            java.lang.reflect.Field fRatio = TradeOfferResourceComponent.class.getDeclaredField(
+                "ratioLabel");
             fRatio.setAccessible(true);
             fRatio.set(comp, ratioLbl);
         } catch (Exception e) {

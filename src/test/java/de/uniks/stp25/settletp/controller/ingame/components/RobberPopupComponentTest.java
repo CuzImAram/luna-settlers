@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import de.uniks.stp25.settletp.model.*;

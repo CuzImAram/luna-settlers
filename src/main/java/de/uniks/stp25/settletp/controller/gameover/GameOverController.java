@@ -77,9 +77,13 @@ public class GameOverController extends SimpleController {
 
     public void renderGameLabel() {
         if (gameOverCache.getState().get().winner().equals(tokenProvider.getCurrentUser()._id())) {
-            gameLabel.setText("You won the game!");
+            if (gameLabel != null) {
+                gameLabel.setText("You won the game!");
+            }
         } else {
-            gameLabel.setText("Game Over!");
+            if (gameLabel != null) {
+                gameLabel.setText("Game Over!");
+            }
         }
     }
 
@@ -107,6 +111,7 @@ public class GameOverController extends SimpleController {
             logger.warn("Logout", "Could not leave games: {}", e.getMessage());
         }
         // goto main lobby
+        app.stage().setFullScreen(false);
         app.show("/login/mainLobby");
     }
 
@@ -119,9 +124,6 @@ public class GameOverController extends SimpleController {
         if (gameOverCache.getState() != null) {
             gameOverCache.getState().removeListener(currentStateListener);
         }
-
-        app.stage().setMaximized(false);
-        app.stage().setFullScreen(false);
 
         logger.info("GameOverController", "Destroyed");
         dispose();

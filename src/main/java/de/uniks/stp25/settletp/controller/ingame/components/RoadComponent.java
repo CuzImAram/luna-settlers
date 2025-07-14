@@ -1,25 +1,29 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.util.HexGridUtil.*;
+import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
-import javafx.application.*;
-import javafx.beans.value.*;
-import javafx.event.*;
-import javafx.geometry.*;
-import javafx.scene.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.shape.*;
-import javafx.scene.transform.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.param.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.event.EventHandler;
+import javafx.geometry.Point2D;
+import javafx.scene.Parent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Line;
+import javafx.scene.transform.Rotate;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.param.Param;
 
 /**
  * Road rendered as a line with adjustable length and orientation. A thick stroke visualizes road
@@ -97,6 +101,11 @@ public class RoadComponent extends BoardElementComponent {
         // Allow StackPane itself to capture hover events across its bounding box so preview works
         // reliably. Clicks remain bound to the hitboxLine only.
         setPickOnBounds(true);
+
+        // Keep roads below vertex buildings by default so that settlements/outposts
+        // are never covered by thick stroke lines.  A non-negative viewOrder places
+        // them behind BuildingComponent instances which use -1.0.
+        setViewOrder(0.0);
     }
 
     public void setLength(double len) {
@@ -369,6 +378,15 @@ public class RoadComponent extends BoardElementComponent {
             }
             event.consume();
         });
+
+        if (getOnMouseClicked() == null) {
+            setOnMouseClicked(event -> {
+                if (interactHandler != null) {
+                    interactHandler.handle(event);
+                }
+                event.consume();
+            });
+        }
 
         // ------------- auto relayout -----------------------------------------------
         updatePosition();

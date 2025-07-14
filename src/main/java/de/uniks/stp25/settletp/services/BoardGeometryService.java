@@ -25,8 +25,11 @@ import javax.inject.Singleton;
 @Singleton
 public final class BoardGeometryService {
 
+    private static int cachedRadius = Integer.MIN_VALUE;
+    private static java.util.List<Axial> cachedAxials;
+
     /**
-     * Radius of the standard Settlers board (= number of hexes from centre to edge).
+     * number of hexes from centre to edge
      */
     public static int BOARD_RADIUS = 2;
 
@@ -76,19 +79,25 @@ public final class BoardGeometryService {
     /* ---------------------------------------------------- internal helpers ---------- */
 
     private Geometry computeGeometry(double size) {
-        Map<Axial, Point2D> centres = new HashMap<>();
-
-        // iterate logical board coordinates (radius 2) – identical generation as before
-        for (int x = -BOARD_RADIUS; x <= BOARD_RADIUS; x++) {
-            for (int y = -BOARD_RADIUS; y <= BOARD_RADIUS; y++) {
-                int z = -x - y;
-                if (Math.abs(z) > BOARD_RADIUS) {
-                    continue;
+        if (cachedRadius != BOARD_RADIUS || cachedAxials == null) {
+            java.util.List<Axial> list = new java.util.ArrayList<>();
+            for (int x = -BOARD_RADIUS; x <= BOARD_RADIUS; x++) {
+                for (int y = -BOARD_RADIUS; y <= BOARD_RADIUS; y++) {
+                    int z = -x - y;
+                    if (Math.abs(z) > BOARD_RADIUS) {
+                        continue;
+                    }
+                    list.add(new Axial(x, z));
                 }
-                Axial axial = new Axial(x, z);
-                Point2D pixel = HexGridUtil.axialToPixel(axial, size);
-                centres.put(axial, pixel);
             }
+            cachedAxials = java.util.Collections.unmodifiableList(list);
+            cachedRadius = BOARD_RADIUS;
+        }
+
+        Map<Axial, Point2D> centres = new HashMap<>(cachedAxials.size());
+        for (Axial axial : cachedAxials) {
+            Point2D pixel = HexGridUtil.axialToPixel(axial, size);
+            centres.put(axial, pixel);
         }
         return new Geometry(Map.copyOf(centres));
     }

@@ -1,165 +1,165 @@
 .pane {
-    -fx-background-color: rgba(27, 71, 132, 0.15);
-    -fx-background-radius: 15;
-    -fx-border-radius: 15;
+  -fx-background-color: rgba(27, 71, 132, 0.15);
+  -fx-background-radius: 15;
+  -fx-border-radius: 15;
 
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-border-style: solid;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-border-style: solid;
 }
 
 .overlapping-pane {
-    -fx-background-color: rgba(27, 71, 132, 0.15);
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-border-radius: 15 15 0 0;
-    -fx-background-radius: 15 15 0 0;
+  -fx-background-color: rgba(27, 71, 132, 0.15);
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-border-radius: 15 15 0 0;
+  -fx-background-radius: 15 15 0 0;
 
-    -fx-background-insets: 0;
-    -fx-border-insets: -5; /* pull border outward */
-    -fx-padding: 0;
+  -fx-background-insets: 0;
+  -fx-border-insets: -5; /* pull border outward */
+  -fx-padding: 0;
 }
 
 .overlapping-pane-light {
-    -fx-background-color: rgba(27, 71, 132, 1);
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-border-radius: 15 15 0 0;
-    -fx-background-radius: 10 10 0 0;
+  -fx-background-color: rgba(27, 71, 132, 1);
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-border-radius: 15 15 0 0;
+  -fx-background-radius: 10 10 0 0;
 
-    -fx-background-insets: 0;
-    -fx-border-insets: -5; /* pull border outward */
-    -fx-padding: 0;
+  -fx-background-insets: 0;
+  -fx-border-insets: -5; /* pull border outward */
+  -fx-padding: 0;
 }
 
 .dark-pane {
-    -fx-background-color: rgba(0, 20, 48, 1);
-    -fx-background-radius: 15;
-    -fx-border-radius: 15;
+  -fx-background-color: rgba(0, 20, 48, 1);
+  -fx-background-radius: 15;
+  -fx-border-radius: 15;
 
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-border-style: solid;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-border-style: solid;
 }
 
 .dark-pane-friendlist {
-    -fx-background-color: rgba(0, 20, 48, 1);
-    -fx-background-radius: 0 0 0 15;
-    -fx-border-radius: 0 0 0 15;
+  -fx-background-color: rgba(0, 20, 48, 1);
+  -fx-background-radius: 0 0 0 15;
+  -fx-border-radius: 0 0 0 15;
 
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-border-style: solid;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-border-style: solid;
 }
 
 .list-cell {
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 }
 
 .list-view .scroll-bar {
-    -fx-opacity: 0;
-    -fx-max-width: 0;
-    -fx-max-height: 0;
+  -fx-opacity: 0;
+  -fx-max-width: 0;
+  -fx-max-height: 0;
 }
 
 .list-view .scroll-bar:horizontal {
-    -fx-opacity: 0; /* Hide scrollbar visually */
-    -fx-max-height: 0; /* Remove it from the layout */
+  -fx-opacity: 0; /* Hide scrollbar visually */
+  -fx-max-height: 0; /* Remove it from the layout */
 }
 
 .list-view .corner {
-    -fx-background-color: transparent; /* Make it transparent */
+  -fx-background-color: transparent; /* Make it transparent */
 }
 
 .list-view .virtual-flow {
-    -fx-overflow-x: hidden; /* Disable horizontal overflow */
+  -fx-overflow-x: hidden; /* Disable horizontal overflow */
 }
 
 .check-box {
-    -fx-padding: 0;
-    -fx-background-size: contain;
-    -fx-background-repeat: no-repeat;
+  -fx-padding: 0;
+  -fx-background-size: contain;
+  -fx-background-repeat: no-repeat;
 }
 
 .check-box .box {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
 }
 
 .check-box .mark {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
 }
 
 .check-box {
-    -fx-background-image: url("../assets/icons/checkbox-unchecked.png");
+  -fx-background-image: url("../assets/icons/checkbox-unchecked.png");
 }
 
 
 .check-box:selected {
-    -fx-background-image: url("../assets/icons/checkbox-checked.png");
+  -fx-background-image: url("../assets/icons/checkbox-checked.png");
 }
 
 .mute-Button {
-    -fx-background-image: url("../assets/icons/sound.png");
-    -fx-background-size: cover;
-    -fx-pref-width: 35px;
-    -fx-pref-height: 35px;
+  -fx-background-image: url("../assets/icons/sound.png");
+  -fx-background-size: cover;
+  -fx-pref-width: 35px;
+  -fx-pref-height: 35px;
 }
 
 .mute-Button:selected {
-    -fx-background-image: url("../assets/icons/mute_sound.png");
-    -fx-background-size: cover;
+  -fx-background-image: url("../assets/icons/mute_sound.png");
+  -fx-background-size: cover;
 }
 
 .password-field > .text-field {
 }
 
 .message-field > .text-field {
-    -fx-border-color: rgba(30, 52, 70, 1);
+  -fx-border-color: rgba(30, 52, 70, 1);
 }
 
 .text-field {
-    -fx-font-family: 'Orbitron';
+  -fx-font-family: 'Orbitron';
 
-    -fx-background-color: rgba(27, 71, 132, 0.3);
-    -fx-background-radius: 36;
-    -fx-border-radius: 36;
+  -fx-background-color: rgba(27, 71, 132, 0.3);
+  -fx-background-radius: 36;
+  -fx-border-radius: 36;
 
-    -fx-border-color: rgba(0, 8, 24, 0.3);
-    -fx-border-width: 1;
-    -fx-border-style: solid;
+  -fx-border-color: rgba(0, 8, 24, 0.3);
+  -fx-border-width: 1;
+  -fx-border-style: solid;
 
-    -fx-prompt-text-fill: rgba(255, 255, 255, 0.2);
-    -fx-text-fill: white;
-    -fx-padding: 0 0 0 16;
+  -fx-prompt-text-fill: rgba(255, 255, 255, 0.2);
+  -fx-text-fill: white;
+  -fx-padding: 0 0 0 16;
 }
 
 .searchField {
-    -fx-font-family: 'Orbitron';
+  -fx-font-family: 'Orbitron';
 
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 
-    -fx-border-style: none;
+  -fx-border-style: none;
 
-    -fx-font-size: 32;
+  -fx-font-size: 32;
 }
 
 @font-face {
-    font-family: "Orbitron";
-    src: url("../assets/fonts/Orbitron-VariableFont_wght.ttf");
+  font-family: "Orbitron";
+  src: url("../assets/fonts/Orbitron-VariableFont_wght.ttf");
 }
 
 .text,
 .label {
-    -fx-font-family: 'Orbitron';
-    -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-text-fill: white;
 }
 
 .label-outline {
-    -fx-font-family: 'Orbitron';
-    -fx-text-fill: white;
-    -fx-effect: dropshadow(one-pass-box, black, 5, 1, 0, 0);
+  -fx-font-family: 'Orbitron';
+  -fx-text-fill: white;
+  -fx-effect: dropshadow(one-pass-box, black, 5, 1, 0, 0);
 }
 
 /*
@@ -183,20 +183,20 @@
 
 .color-picker-popup,
 .color-palette {
-    -fx-background-color: #000C42; /* deep space blue */
+  -fx-background-color: #000C42; /* deep space blue */
 
-    /* Match the rest of the application look & feel */
-    -fx-background-radius: 15;
-    -fx-border-radius: 15;
-    -fx-border-color: rgba(30, 52, 70, 0.6); /* same grey as other boxes */
-    -fx-border-width: 5;
-    -fx-border-style: solid;
+  /* Match the rest of the application look & feel */
+  -fx-background-radius: 15;
+  -fx-border-radius: 15;
+  -fx-border-color: rgba(30, 52, 70, 0.6); /* same grey as other boxes */
+  -fx-border-width: 5;
+  -fx-border-style: solid;
 }
 
 /* Fallback for JavaFX versions that realise the popup as a generic ContextMenu
  * (The extra specificity ensures *only* colour picker menus are affected.) */
 .color-picker-popup .context-menu {
-    -fx-background-color: #000C42;
+  -fx-background-color: #000C42;
 }
 
 /*
@@ -210,244 +210,241 @@
 .color-picker-popup .custom-color-link,
 .color-picker-popup .custom-color-label,
 .color-picker-popup Hyperlink {
-    -fx-opacity: 0;
-    -fx-pref-height: 0;
-    -fx-min-height: 0;
-    -fx-max-height: 0;
-    -fx-padding: 0;
+  -fx-opacity: 0;
+  -fx-pref-height: 0;
+  -fx-min-height: 0;
+  -fx-max-height: 0;
+  -fx-padding: 0;
 }
 
 /* Alternative generic rule: hide any Hyperlink nested inside the Palette */
-/* Hyperlink bleibt im Layout, wird jedoch transparent dargestellt. */
 .color-palette .hyperlink {
-    -fx-opacity: 0;   /* Unsichtbar, aber Layout bleibt stabil -> kein Doppelklick-Bug */
-    -fx-text-fill: transparent;
+  -fx-opacity: 0;
+  -fx-text-fill: transparent;
 }
 
-/* Entfernt die horizontale Linie (Separator) unterhalb des Farbfeldes */
 .color-palette .separator {
-    -fx-opacity: 0;
-    -fx-pref-height: 0;
-    -fx-min-height: 0;
-    -fx-max-height: 0;
-    -fx-padding: 0;
-    -fx-border-width: 0;
+  -fx-opacity: 0;
+  -fx-pref-height: 0;
+  -fx-min-height: 0;
+  -fx-max-height: 0;
+  -fx-padding: 0;
+  -fx-border-width: 0;
 }
-
 
 
 .text {
-    -fx-font-family: 'Orbitron';
-    -fx-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-fill: white;
 }
 
 .message-box {
-    -fx-background-color: rgba(4, 35, 76, 1);
-    -fx-background-radius: 10;
+  -fx-background-color: rgba(4, 35, 76, 1);
+  -fx-background-radius: 10;
 
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-radius: 10;
-    -fx-border-width: 2;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-radius: 10;
+  -fx-border-width: 2;
 }
 
 .auth-button {
-    -fx-background-color: #000C42; /* deep space blue */
-    -fx-background-radius: 40;
+  -fx-background-color: #000C42; /* deep space blue */
+  -fx-background-radius: 40;
 
-    -fx-text-fill: white;
-    -fx-font-family: 'Orbitron';
-    -fx-font-size: 24px;
+  -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-font-size: 24px;
 
-    -fx-border-radius: 40;
-    -fx-border-color: rgba(255, 255, 255, 0.1);
-    -fx-border-width: 2;
-    -fx-padding: 8 20;
+  -fx-border-radius: 40;
+  -fx-border-color: rgba(255, 255, 255, 0.1);
+  -fx-border-width: 2;
+  -fx-padding: 8 20;
 }
 
 .auth-button-red {
-    -fx-background-color: #000C42; /* deep space blue */
-    -fx-background-radius: 40;
+  -fx-background-color: #000C42; /* deep space blue */
+  -fx-background-radius: 40;
 
-    -fx-text-fill: rgba(233, 76, 76, 1) !important;
-    -fx-font-family: 'Orbitron';
-    -fx-font-size: 24px;
+  -fx-text-fill: rgba(233, 76, 76, 1) !important;
+  -fx-font-family: 'Orbitron';
+  -fx-font-size: 24px;
 
-    -fx-border-radius: 40;
-    -fx-border-color: rgba(255, 255, 255, 0.1);
-    -fx-border-width: 2;
-    -fx-padding: 8 20;
+  -fx-border-radius: 40;
+  -fx-border-color: rgba(255, 255, 255, 0.1);
+  -fx-border-width: 2;
+  -fx-padding: 8 20;
 }
 
 
 .auth-button:hover {
-    -fx-border-color: rgba(255, 255, 255, 0.7);
+  -fx-border-color: rgba(255, 255, 255, 0.7);
 }
 
 .auth-button-red:hover {
-    -fx-border-color: rgba(255, 255, 255, 0.7);
+  -fx-border-color: rgba(255, 255, 255, 0.7);
 }
 
 .add-button {
-    -fx-background-color: #000C42; /* deep space blue */
-    -fx-background-radius: 40;
+  -fx-background-color: #000C42; /* deep space blue */
+  -fx-background-radius: 40;
 
-    -fx-text-fill: white;
-    -fx-font-family: 'Orbitron';
-    -fx-font-size: 16px;
+  -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-font-size: 16px;
 
 
-    -fx-border-radius: 30;
-    -fx-border-color: rgba(255, 255, 255, 0.1);
-    -fx-border-width: 2;
+  -fx-border-radius: 30;
+  -fx-border-color: rgba(255, 255, 255, 0.1);
+  -fx-border-width: 2;
 
 }
 
 .add-button:hover {
-    -fx-border-color: rgba(255, 255, 255, 0.7);
+  -fx-border-color: rgba(255, 255, 255, 0.7);
 }
 
 .burger-menu-button {
-    -fx-font-family: 'Orbitron';
-    -fx-font-size: 16px;
-    -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-font-size: 16px;
+  -fx-text-fill: white;
 
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 1 2 1 2;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 1 2 1 2;
 
-    -fx-background-color: rgba(0, 20, 48, 0.95);
+  -fx-background-color: rgba(0, 20, 48, 0.95);
 }
 
 .burger-menu-bottom-button {
-    -fx-font-family: 'Orbitron';
-    -fx-font-size: 16px;
-    -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-font-size: 16px;
+  -fx-text-fill: white;
 
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 1 2 2 2;
-    -fx-border-radius: 0 0 0 15;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 1 2 2 2;
+  -fx-border-radius: 0 0 0 15;
 
-    -fx-background-color: rgba(0, 20, 48, 0.95);
-    -fx-background-radius: 0 0 0 15;
+  -fx-background-color: rgba(0, 20, 48, 0.95);
+  -fx-background-radius: 0 0 0 15;
 
 }
 
 .burger-menu-bottom-button:hover {
-    -fx-border-color: rgba(255, 255, 255, 0.7);
+  -fx-border-color: rgba(255, 255, 255, 0.7);
 }
 
 .burger-menu-button:hover {
-    -fx-border-color: rgba(255, 255, 255, 0.7);
+  -fx-border-color: rgba(255, 255, 255, 0.7);
 }
 
 .message-bar .text {
-    -fx-font-family: 'Orbitron';
-    -fx-fill: rgba(233, 76, 76, 1);
+  -fx-font-family: 'Orbitron';
+  -fx-fill: rgba(233, 76, 76, 1);
 }
 
 .scroll-pane {
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 }
 
 .scroll-pane .viewport {
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 }
 
 
 Text {
-    -fx-font-family: 'Orbitron';
-    -fx-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-fill: white;
 }
 
 /* ControlsFX */
 
 /* Base background + border */
 .notification-bar > .pane {
-    -fx-background-color: rgba(0, 20, 48, 0.95); /* match your dark-pane */
-    -fx-background-radius: 15;
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-border-radius: 15;
-    -fx-padding: 10;
+  -fx-background-color: rgba(0, 20, 48, 0.95); /* match your dark-pane */
+  -fx-background-radius: 15;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-border-radius: 15;
+  -fx-padding: 10;
 }
 
 /* Title text */
 .notification-bar > .pane .title {
-    -fx-font-family: 'Orbitron';
-    -fx-font-size: 16px;
-    -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-font-size: 16px;
+  -fx-text-fill: white;
 }
 
 /* Body text */
 .notification-bar > .pane .label {
-    -fx-font-family: 'Orbitron';
-    -fx-text-fill: white; /* match your message-bar color */
+  -fx-font-family: 'Orbitron';
+  -fx-text-fill: white; /* match your message-bar color */
 }
 
 /* Close button */
 .notification-bar > .pane .close-button {
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 }
 
 .notification-bar > .pane .close-button:hover {
-    -fx-background-color: white;
+  -fx-background-color: white;
 }
 
 .header-panel {
-    -fx-background-color: rgba(0, 20, 48, 1);
-    -fx-border-color: transparent transparent rgba(30, 52, 70, 0.6) transparent;
-    -fx-border-width: 0 0 3px 0;
+  -fx-background-color: rgba(0, 20, 48, 1);
+  -fx-border-color: transparent transparent rgba(30, 52, 70, 0.6) transparent;
+  -fx-border-width: 0 0 3px 0;
 }
 
 .dialog-pane {
-    -fx-background-color: rgba(0, 20, 48, 1);
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-padding: 0;
+  -fx-background-color: rgba(0, 20, 48, 1);
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-padding: 0;
 }
 
 .dialog-pane > * {
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 }
 
 .dialog-pane .content {
-    -fx-background-color: transparent;
+  -fx-background-color: transparent;
 }
 
 .confirm-popup {
-    -fx-background-color: rgba(0, 20, 48, 1);
-    -fx-background-radius: 15;
-    -fx-border-radius: 15;
+  -fx-background-color: rgba(0, 20, 48, 1);
+  -fx-background-radius: 15;
+  -fx-border-radius: 15;
 
-    -fx-border-color: rgba(30, 52, 70, 0.6);
-    -fx-border-width: 5;
-    -fx-padding: 15;
-    -fx-border-style: solid;
+  -fx-border-color: rgba(30, 52, 70, 0.6);
+  -fx-border-width: 5;
+  -fx-padding: 15;
+  -fx-border-style: solid;
 }
 
 .game-lobby-player-label-ready {
-    -fx-font-family: 'Orbitron';
-    -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-text-fill: white;
 
-    -fx-background-color: rgba(1, 45, 48, 0.8); /* deep space green */
-    -fx-background-radius: 40;
+  -fx-background-color: rgba(1, 45, 48, 0.8); /* deep space green */
+  -fx-background-radius: 40;
 
-    -fx-border-radius: 40;
-    -fx-border-color: rgba(255, 255, 255, 0.1);
-    -fx-border-width: 10;
-    -fx-padding: 8 20;
+  -fx-border-radius: 40;
+  -fx-border-color: rgba(255, 255, 255, 0.1);
+  -fx-border-width: 10;
+  -fx-padding: 8 20;
 }
 
 .game-lobby-player-label-unready {
-    -fx-font-family: 'Orbitron';
-    -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-text-fill: white;
 
-    -fx-background-color: rgba(1, 30, 48, 0.65); /* deep space grey */
-    -fx-background-radius: 40;
+  -fx-background-color: rgba(1, 30, 48, 0.65); /* deep space grey */
+  -fx-background-radius: 40;
 
-    -fx-border-radius: 40;
-    -fx-border-color: rgba(255, 255, 255, 0.1);
-    -fx-border-width: 10;
-    -fx-padding: 8 20;
+  -fx-border-radius: 40;
+  -fx-border-color: rgba(255, 255, 255, 0.1);
+  -fx-border-width: 10;
+  -fx-padding: 8 20;
 }
 
 .search-button {
@@ -457,16 +454,16 @@ Text {
 }
 
 .search-button:selected {
-    -fx-background-image: url("../assets/icons/magnifying_glass_select.png");
-    -fx-pref-width: 35px;
-    -fx-pref-height: 35px;
+  -fx-background-image: url("../assets/icons/magnifying_glass_select.png");
+  -fx-pref-width: 35px;
+  -fx-pref-height: 35px;
 }
 
 .size-16 {
-    -fx-font-size: 16px
+  -fx-font-size: 16px
 }
 
 .size-24 {
-    -fx-font-size: 24px
+  -fx-font-size: 24px
 }
 

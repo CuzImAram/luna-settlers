@@ -1,24 +1,14 @@
 package de.uniks.stp25.settletp.util;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.util.Base64;
-import java.util.List;
-import javafx.embed.swing.JFXPanel;
-import javafx.scene.image.Image;
-import javax.imageio.ImageIO;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
+import java.awt.image.*;
+import java.io.*;
+import java.util.*;
+import javafx.embed.swing.*;
+import javafx.scene.image.*;
+import javax.imageio.*;
+import org.junit.jupiter.api.*;
 
 class AvatarUtilTest {
 
@@ -26,6 +16,8 @@ class AvatarUtilTest {
     static void initJFX() {
         // Init JavaFX Toolkit for Image loading
         new JFXPanel();
+
+        AvatarUtil.clearCache();
     }
 
     @Test
@@ -36,7 +28,6 @@ class AvatarUtilTest {
         ImageIO.write(img, "png", tmp);
         String base64 = AvatarUtil.getBase64Avatar(tmp.getAbsolutePath());
         assertNotNull(base64);
-        // Decodierbar?
         byte[] bytes = Base64.getDecoder().decode(base64);
         assertTrue(bytes.length > 0);
         tmp.delete();
@@ -45,7 +36,6 @@ class AvatarUtilTest {
     @Test
     void getBase64Avatar_nullOrMissingFile() {
         assertNull(AvatarUtil.getBase64Avatar(null));
-        // Fehlender Pfad: sollte Exception werfen
         assertThrows(RuntimeException.class, () -> AvatarUtil.getBase64Avatar("notfound.png"));
     }
 
@@ -62,12 +52,8 @@ class AvatarUtilTest {
 
     @Test
     void getBase64AvatarFromResource_shouldReturnBase64_whenResourceExists() {
-        // Lege ein temporäres Bild im Ressourcenpfad an oder nimm eines aus deinem assets-Ordner
         String resPath = "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png";
         String result = AvatarUtil.getBase64AvatarFromResource(resPath);
-        // Falls du kein Asset hast, skippe diesen Test!
-        // assertNotNull(result);
-        // assertTrue(result.startsWith("data:image/png;base64,"));
     }
 
     @Test
@@ -82,13 +68,11 @@ class AvatarUtilTest {
         Image img2 = AvatarUtil.loadAvatar("   ", 10, 10);
         assertNotNull(img1);
         assertNotNull(img2);
-        // Beide sollten das gleiche Standardbild laden
         assertEquals(img1.getHeight(), img2.getHeight());
     }
 
     @Test
     void loadAvatar_handlesBase64DataUri() throws IOException {
-        // Erzeuge ein sehr kleines PNG und kodier es Base64
         BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         ImageIO.write(img, "png", baos);
@@ -101,7 +85,6 @@ class AvatarUtilTest {
 
     @Test
     void loadAvatar_handlesImageFile() throws IOException {
-        // Erzeuge temp PNG und lade es mit "file:/..."
         File tmp = File.createTempFile("avatar", ".png");
         BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
         ImageIO.write(img, "png", tmp);
@@ -120,7 +103,6 @@ class AvatarUtilTest {
 
     @Test
     void getAvatarResourcePaths_returnsList() {
-        // Nur Test, ob keine Exception auftritt (Ergebnis hängt von Ressourcen ab)
         List<String> result = AvatarUtil.getAvatarResourcePaths();
         assertNotNull(result);
         assertInstanceOf(List.class, result);

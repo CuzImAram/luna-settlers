@@ -52,7 +52,6 @@ class PasswordResponseTest {
 
     @Test
     void testValidPassword() {
-        // Mindestens 8 Zeichen, ein Großbuchstabe, ein Kleinbuchstabe, eine Zahl, ein Sonderzeichen, kein Leerzeichen
         assertNull(PasswordResponse.getFailedResponse("Abcdef1!"));
     }
 

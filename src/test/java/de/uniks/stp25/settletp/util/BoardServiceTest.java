@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.services.BoardService;
 import java.util.EnumMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -42,11 +43,12 @@ class BoardServiceTest {
             "#fff",
             true,
             0,
-            Map.<Resources, Integer>of(),
+            Map.of(),
             remaining,
             0,
             0,
-            Map.<Resources, Integer>of(), null,
+            Map.<Resources, Integer>of(),
+            null,
             0);
         cache.getCurrentPlayerProperty().set(p);
 

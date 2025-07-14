@@ -1,24 +1,33 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import de.uniks.stp25.settletp.controller.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.network.*;
-import io.reactivex.rxjava3.schedulers.*;
-import io.reactivex.rxjava3.subjects.*;
-import javafx.application.*;
-import javafx.scene.*;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.stage.*;
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.extension.*;
-import org.mockito.junit.jupiter.*;
+import de.uniks.stp25.settletp.controller.ControllerTest;
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.network.Event;
+import io.reactivex.rxjava3.schedulers.Schedulers;
+import io.reactivex.rxjava3.subjects.BehaviorSubject;
+import io.reactivex.rxjava3.subjects.Subject;
+import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Tests for the BurgerMenuComponent covering open/close behavior, logout, status change, status
@@ -28,7 +37,7 @@ import org.mockito.junit.jupiter.*;
 public class BurgerMenuComponentTest extends ControllerTest {
 
     private BurgerMenuComponent burger;
-    private Subject<Event<User>> statusSubject = BehaviorSubject.create();
+    private final Subject<Event<User>> statusSubject = BehaviorSubject.create();
     private final Subject<Event<Message>> messageSubject = BehaviorSubject.create();
 
     @Override
@@ -72,11 +81,6 @@ public class BurgerMenuComponentTest extends ControllerTest {
                 "button", menuButton
             )
         );
-        // RxJava-Scheduler in DI kann bei Mock-Injektion null sein. Ein Null-Scheduler führt bei
-        // jedem "observeOn"-Aufruf in der Produktionslogik zu einer NullPointerException und
-        // lässt den Test fehlschlagen (z. B. in prepareAvatarSelection).  Wir setzen deshalb
-        // explizit einen einfachen Trampoline-Scheduler, der sofort im aktuellen Thread
-        // ausführt.
         burger.fx_Scheduler = Schedulers.trampoline();
         // prepare component (setup visuals, listeners)
         Platform.runLater(burger::prepare);

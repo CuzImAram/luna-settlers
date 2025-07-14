@@ -118,15 +118,6 @@ public class TestModule {
     @Singleton
     WebSocketBus webSocketBus() {
         WebSocketBus bus = mock(WebSocketBus.class);
-        /*
-        when(bus.gameEvents(any(Predicate.class))).thenReturn(Observable.never());
-        when(bus.userEvents(any(Predicate.class))).thenReturn(Observable.never());
-        when(bus.friendEvents(any(Predicate.class))).thenReturn(Observable.never());
-        when(bus.groupEvents(any(Predicate.class))).thenReturn(Observable.never());
-        when(bus.gameMessageEvents(any(Predicate.class))).thenReturn(Observable.never());
-        when(bus.messageEvents(any(Predicate.class))).thenReturn(Observable.never());
-
-         */
         return bus;
     }
 

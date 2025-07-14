@@ -1,16 +1,20 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.updateResourceCountLabel;
+
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.Comparator;
 import java.util.Map;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
+import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -22,13 +26,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.beans.binding.Bindings;
 import javax.inject.Inject;
 import javax.inject.Provider;
-import java.util.Comparator;
-
-import static de.uniks.stp25.settletp.util.ControllerUtil.*;
-
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
@@ -82,6 +81,16 @@ public class TradeBackToOriginComponent extends StackPane {
     private final java.util.List<TradeStatusComponent> renderedStatusComponents = new java.util.ArrayList<>();
 
     /* __________ Helpers __________ */
+
+    /**
+     * Exposes the list of TradeStatusComponents rendered inside this component. Tests can use this
+     * to inspect or simulate interactions.
+     *
+     * @return an unmodifiable view of the rendered TradeStatusComponents
+     */
+    public java.util.List<TradeStatusComponent> getRenderedStatusComponents() {
+        return java.util.Collections.unmodifiableList(renderedStatusComponents);
+    }
 
     /**
      * Checks whether the current player has sufficient resources to honor the negative part of a
@@ -205,11 +214,12 @@ public class TradeBackToOriginComponent extends StackPane {
             acceptTradeButton.setDisable(true);
             return;
         }
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
         configureListView(
             app,
             tradeStatusList,
             players.filtered(
-                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
+                p -> !p.userId().equals(currentPlayer.userId())),
             player -> {
                 var user = activeGameCache.getUsers().get(player.userId());
                 if (user == null) {
@@ -259,11 +269,7 @@ public class TradeBackToOriginComponent extends StackPane {
                     // Enable/disable accept button based on affordability
                     updateAcceptButtonState(offer);
                     // Show or hide counter‑offer label depending on this player's trade status
-                    if (player.tradeStatus() == 3) {
-                        counterOfferLabel.setVisible(true);
-                    } else {
-                        counterOfferLabel.setVisible(false);
-                    }
+                    counterOfferLabel.setVisible(player.tradeStatus() == 3);
                 });
                 return node;
             },

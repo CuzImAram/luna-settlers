@@ -5,7 +5,6 @@ import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.dto.*;
 import de.uniks.stp25.settletp.model.enums.*;
 import de.uniks.stp25.settletp.network.repositories.*;
-import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.*;
 import javax.inject.*;

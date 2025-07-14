@@ -66,7 +66,6 @@ class WebSocketBusTest {
         bus.webSocketClient = webSocketClient;
         bus.subscriber = subscriber;
 
-        // Realistische Objekte für alle Typen
         when(webSocketClient.listen(anyString(), eq(User.class)))
             .thenReturn(Observable.just(new Event<>("users.created",
                 new User("id", "Hans", "online", "now", "now", "avatar.png"))));
@@ -133,7 +132,7 @@ class WebSocketBusTest {
 
         System.out.println("FX_SCHEDULER: " + org.fulib.fx.FulibFxApp.FX_SCHEDULER);
         System.out.println("UserEvents observable: " + bus.userEvents(e -> true));
-        bus.initConnection(); // 2. Aufruf: darf nichts doppelt machen
+        bus.initConnection();
 
         verify(subscriber, times(12)).subscribe(any(io.reactivex.rxjava3.core.Observable.class));
         bus.dispose();
