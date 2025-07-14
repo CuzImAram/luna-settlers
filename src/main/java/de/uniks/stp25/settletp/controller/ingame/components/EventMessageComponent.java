@@ -83,18 +83,7 @@ public class EventMessageComponent extends VBox {
             case "build" -> {
 
                 if (move.building() != null) {
-                    for (Building building : activeGameCache.getBuildings()) {
-                        if (building._id().equals(move.building())) {
-                            switch (building.type()) {
-                                case BuildingEnum.SETTLEMENT ->
-                                    eventLabel.setText(playerName + " build an Outpost.");
-                                case BuildingEnum.ROAD ->
-                                    eventLabel.setText(playerName + " build a Hyperlane.");
-                                case BuildingEnum.CITY ->
-                                    eventLabel.setText(playerName + " build a Starbase.");
-                            }
-                        }
-                    }
+                    placeBuildingString();
                 } else if (move.resources() != null && move.developmentCard() == null) {
                     if ("684072366f72202b72406465".equals((move.partner()))) {
                         buildTradeString(move.resources());
@@ -102,30 +91,7 @@ public class EventMessageComponent extends VBox {
                         eventLabel.setText(playerName + " wants to trade with other players.");
                     }
                 } else if (move.developmentCard() != null) {
-                    switch (move.developmentCard()) {
-                        case "new" ->
-                            eventLabel.setText(playerName + " purchased a development card.");
-                        case "knight" ->
-                            eventLabel.setText(playerName + " used a Alien Invasion card.");
-                        case "road-building" ->
-                            eventLabel.setText(playerName + " used a Hyperlane Building card.");
-                        case "monopoly" -> {
-                            if (move.resources() == null || move.resources().isEmpty()) {
-                                return;
-                            }
-                            String resource = move.resources().entrySet().stream()
-                                .filter(entry -> entry.getValue() > 0)
-                                .map(Map.Entry::getKey)
-                                .findFirst()
-                                .map(Resources::name)
-                                .orElse("unknown resource");
-                            eventLabel.setText(
-                                playerName + " Hans played a Monopoly card \nand took all "
-                                    + resource + ".");
-                        }
-                        case "year-of-plenty" ->
-                            eventLabel.setText(playerName + " used a Year of the Plenty card.");
-                    }
+                    developmentCardString(move);
                 } else {
                     eventLabel.setText(playerName + " ended their turn.");
                 }
@@ -154,38 +120,7 @@ public class EventMessageComponent extends VBox {
                 eventLabel.setText(playerName + " dropped " + totalLost + " resources.");
             }
             case "rob" -> {
-                Point3D lastRob = activeGameCache.getLastRob();
-                ObservableList<Tile> tiles = activeGameCache.getTiles();
-                String resource = "";
-
-                for (Tile tile : tiles) {
-                    if (lastRob.x() == tile.x() && lastRob.y() == tile.y()
-                        && lastRob.z() == tile.z()) {
-                        switch (tile.type()) {
-                            case HILLS -> resource = "the Asteroid Field";
-                            case DESERT -> resource = "the Black Hole";
-                            case FIELDS -> resource = "the Gaia Planet";
-                            case FOREST -> resource = "the Carbon Nebula";
-                            case PASTURE -> resource = "the Space Whales";
-                            case MOUNTAINS -> resource = "the Moon";
-                        }
-                    }
-                }
-                log.debug("EMC", move.toString());
-
-                String finalResource = resource;
-
-                if (move.rob().target() == null) {
-                    eventLabel.setText(playerName + " placed the robber on " + finalResource + ".");
-                } else {
-                    userService.getUserById(move.rob().target())
-                        .subscribe(user -> {
-                            eventLabel.setText(
-                                playerName + " placed the robber on " + finalResource +
-                                    " " + playerName + " robbed " + activeGameCache.getUsers()
-                                    .get(move.rob().target()).name() + ".");
-                        });
-                }
+                robString();
             }
             case "accept" -> {
                 if (move.partner() != null) {
@@ -209,6 +144,83 @@ public class EventMessageComponent extends VBox {
         }
 
         eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));
+    }
+
+    private void placeBuildingString() {
+        for (Building building : activeGameCache.getBuildings()) {
+            if (building._id().equals(move.building())) {
+                switch (building.type()) {
+                    case BuildingEnum.SETTLEMENT ->
+                        eventLabel.setText(playerName + " build an Outpost.");
+                    case BuildingEnum.ROAD ->
+                        eventLabel.setText(playerName + " build a Hyperlane.");
+                    case BuildingEnum.CITY ->
+                        eventLabel.setText(playerName + " build a Starbase.");
+                }
+            }
+        }
+    }
+
+    private void robString() {
+        Point3D lastRob = activeGameCache.getLastRob();
+        ObservableList<Tile> tiles = activeGameCache.getTiles();
+        String resource = "";
+
+        for (Tile tile : tiles) {
+            if (lastRob.x() == tile.x() && lastRob.y() == tile.y()
+                && lastRob.z() == tile.z()) {
+                switch (tile.type()) {
+                    case HILLS -> resource = "the Asteroid Field";
+                    case DESERT -> resource = "the Black Hole";
+                    case FIELDS -> resource = "the Gaia Planet";
+                    case FOREST -> resource = "the Carbon Nebula";
+                    case PASTURE -> resource = "the Space Whales";
+                    case MOUNTAINS -> resource = "the Moon";
+                }
+            }
+        }
+        log.debug("EMC", move.toString());
+
+        String finalResource = resource;
+
+        if (move.rob().target() == null) {
+            eventLabel.setText(playerName + " placed the robber on " + finalResource + ".");
+        } else {
+            userService.getUserById(move.rob().target())
+                .subscribe(user -> {
+                    eventLabel.setText(
+                        playerName + " placed the robber on " + finalResource +
+                            " " + playerName + " robbed " + activeGameCache.getUsers()
+                            .get(move.rob().target()).name() + ".");
+                });
+        }
+    }
+
+    private void developmentCardString(Move move){
+        switch (move.developmentCard()) {
+            case "new" ->
+                eventLabel.setText(playerName + " purchased a development card.");
+            case "knight" ->
+                robString();
+            case "road-building" ->
+                eventLabel.setText(playerName + " used a Hyperlane Building card.");
+            case "monopoly" -> {
+                if (move.resources() == null || move.resources().isEmpty()) {
+                    return;
+                }
+                String resource = move.resources().entrySet().stream()
+                    .filter(entry -> entry.getValue() > 0)
+                    .map(Map.Entry::getKey)
+                    .findFirst()
+                    .map(Resources::name)
+                    .orElse("unknown resource");
+                eventLabel.setText(
+                    playerName + " Hans played a Monopoly card \nand took all "
+                        + resource + ".");
+            }
+            case "year-of-plenty" ->
+                eventLabel.setText(playerName + " used a Year of the Plenty card.");
+        }
     }
 
     private void buildTradeString(Map<Resources, Integer> resources) {
@@ -245,3 +257,4 @@ public class EventMessageComponent extends VBox {
             + " for " + String.join(",", received) + "with " + tradePartnerName + ".");
     }
 }
+
