@@ -46,7 +46,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
             0,
             0,
             Collections.emptyMap()
-            , 0
+            , null, 0
         );
 
         component.player = player;
@@ -104,7 +104,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
         component.player = new Player(player.gameId(), player.userId(), player.color(),
             player.active(),
             player.foundingRoll(), player.resources(), player.remainingBuildings(),
-            player.victoryPoints(), player.longestRoad(), player.previousTradeOffer(), 3);
+            player.victoryPoints(), player.longestRoad(), player.previousTradeOffer(), null, 3);
         var m = TradeStatusComponent.class.getDeclaredMethod("updateStatusStyle");
         m.setAccessible(true);
 

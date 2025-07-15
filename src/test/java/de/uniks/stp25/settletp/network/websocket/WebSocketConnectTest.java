@@ -45,7 +45,7 @@ class WebSocketConnectTest {
             verify(container, atLeastOnce()).connectToServer(
                 eq(ws),
                 any(ClientEndpointConfig.class),
-                eq(URI.create("wss://pioneers.uniks.de/ws/v3/events"))
+                eq(URI.create("wss://pioneers.uniks.de/ws/v4/events"))
             );
         }
     }

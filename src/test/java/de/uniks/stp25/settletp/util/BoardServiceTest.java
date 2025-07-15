@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.BoardService;
 import java.util.EnumMap;
 import java.util.Map;
@@ -46,7 +47,8 @@ class BoardServiceTest {
             remaining,
             0,
             0,
-            Map.of(),
+            Map.<Resources, Integer>of(),
+            null,
             0);
         cache.getCurrentPlayerProperty().set(p);
 
