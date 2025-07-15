@@ -70,7 +70,7 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public Label welcomeLabel;
     @FXML
-    public CheckBox toggleSoundButton;
+    public Button openSetingsButton;
     @FXML
     public Button createGameButton;
     @FXML
@@ -163,8 +163,6 @@ public class MainLobbyController extends SimpleController {
             app.stage().setMaximized(true);
 
         }
-        toggleSoundButton.setOnAction(this::handleSoundButton);
-        toggleSoundButton.setSelected(soundService.isMuted());
     }
 
     @OnRender
@@ -374,10 +372,10 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
-    private void handleSoundButton(ActionEvent event) {
-        boolean muted = toggleSoundButton.isSelected();
-        soundService.setMuted(muted);
-        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
+    @FXML
+    private void openSettingsButtonAction() {
+        log.info("MLC", "Open Settings");
+        app.show("/menu/settings");
     }
 
 
