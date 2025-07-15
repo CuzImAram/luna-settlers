@@ -305,18 +305,6 @@ public class ActiveGameCache {
                                 .anyMatch(p -> p.userId().equals(u._id())))
                             .forEach(u -> this.users.put(u._id(), u));
 
-                        players.stream()
-                            .map(Player::userId)
-                            .filter(id -> !users.containsKey(id) || users.get(id) == null)
-                            .forEach(missingId -> this.subscriber.subscribe(
-                                this.userService.getUserById(missingId)
-                                    .observeOn(FulibFxApp.FX_SCHEDULER)
-                                    .subscribe(single -> users.put(single._id(), single),
-                                        throwable -> logger.error(
-                                            "AGC", "Failed to fetch missing user {}", missingId,
-                                            throwable))
-                            ));
-
                         logger.info("AGC", "Init Users in active game cache ({} / {} players)",
                             users.size(), players.size());
                     }
@@ -1095,5 +1083,18 @@ public class ActiveGameCache {
 
     public java.util.Map<Resources, Integer> getTradePartnerOffer() {
         return tradePartnerOffer;
+    }
+
+    public User getUserById(String s) {
+        return users.computeIfAbsent(s, userId -> {
+            try {
+                User user = userService.getUserById(userId).blockingFirst();
+                users.put(userId, user);
+                return user;
+            } catch (Exception e) {
+                logger.error("AGC", "Error fetching user by id: " + userId, e);
+                return null;
+            }
+        });
     }
 }

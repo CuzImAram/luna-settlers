@@ -82,7 +82,7 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesInsufficientResources() {
         // Setup player with insufficient resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 0), Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
+            Map.of(Resources.GRAIN, 0), Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
 
         // Mock resource components that require more resources than player has
@@ -107,7 +107,7 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesEmptyCounterOffer() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
+            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
 
         // Mock original offer to be non-empty so offer is not original
@@ -141,7 +141,7 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesGiftResources() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
+            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
 
         // Mock original offer to be different so offer is not original
@@ -175,7 +175,7 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesRequestGift() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
+            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
 
         // Mock original offer to be different so offer is not original
@@ -209,7 +209,7 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesValidCounterOffer() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10, Resources.WOOL, 5), Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
+            Map.of(Resources.GRAIN, 10, Resources.WOOL, 5), Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
 
         // Mock original offer to be different so offer is not original
@@ -255,7 +255,7 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         // Setup player with sufficient resources
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 10, Resources.LUMBER, 10),
-            Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
+            Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
 
         when(activeGameCache.getCurrentTradeOffer()).thenReturn(initialOffer);
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));

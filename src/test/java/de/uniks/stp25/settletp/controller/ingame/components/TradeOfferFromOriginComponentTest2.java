@@ -126,7 +126,7 @@ public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
     @Test
     public void testPlayerHasEnoughResources() {
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 5), Collections.emptyMap(), 0, 0, Collections.emptyMap(), 0);
+            Map.of(Resources.GRAIN, 5), Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
 
         try {

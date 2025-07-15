@@ -14,7 +14,8 @@ public record Move(
     String building,
     RobDto rob,
     Map<Resources, Integer> resources,
-    String partner
+    String partner,
+    String developmentCard
 ) {
 
 }
