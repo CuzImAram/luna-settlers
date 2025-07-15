@@ -64,7 +64,7 @@ public class App extends FulibFxApp {
     public void start(Stage primaryStage) {
 
         // optional: show on second monitor if available
-        //moveStageToSecondMonitor(primaryStage, false);
+        moveStageToSecondMonitor(primaryStage, false);
 
         // inject dependencies if not already set (e.g., by tests)
         if (this.component == null) {
@@ -123,9 +123,9 @@ public class App extends FulibFxApp {
                                     "Could not set status to ONLINE: {}", err.getMessage())
                         )
                 );
-                show("login/mainLobby");
+                show("edit/map"); //TODO: remove
             } else {
-                show("login/login");
+                show("edit/map"); //TODO: remove
             }
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);
