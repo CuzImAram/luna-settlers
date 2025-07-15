@@ -94,7 +94,7 @@ class WebSocketBusTest {
             .thenReturn(Observable.just(new Event<>("moves.created",
                 new Move("id", "now", "gameId", "Hans", "build",
                     5, "buildingId", null,
-                    java.util.Map.of(Resources.BRICK, 2), "Moritz"))));
+                    java.util.Map.of(Resources.BRICK, 2), "Moritz", null))));
 
         when(webSocketClient.listen(anyString(), eq(de.uniks.stp25.settletp.model.Map.class)))
             .thenReturn(Observable.just(new Event<>("map.updated",
@@ -111,7 +111,7 @@ class WebSocketBusTest {
                 new Player("gameId", "Hans", "blue", true,
                     4, java.util.Map.of(Resources.BRICK, 2),
                     java.util.Map.of(BuildingEnum.SETTLEMENT, 1), 5, 3,
-                    java.util.Map.of(Resources.BRICK, -1), 0))));
+                    java.util.Map.of(Resources.BRICK, -1), null, 0))));
 
         when(webSocketClient.listen(anyString(), eq(Building.class)))
             .thenReturn(Observable.just(new Event<>("buildings.updated",

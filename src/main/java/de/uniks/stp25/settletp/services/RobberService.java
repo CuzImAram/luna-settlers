@@ -39,12 +39,12 @@ public class RobberService {
     public Provider<RobberPopupComponent> robberPopupComponentProvider;
     @Inject
     Provider<App> appProvider;
+    @Inject
+    BoardMappingService mappingService;
 
     private Pane boardPane;
     private boolean placeRobber = false;
     private int robberPosX, robberPosY, robberPosZ;
-    private double offsetX = 0;
-    private double offsetY = 0;
     private ImageView robberView;
     private ImageView highlightView;
     private boolean hoverActive;
@@ -108,66 +108,20 @@ public class RobberService {
     }
 
     /**
-     * Cleans up ImageViews, popup and event handlers so they can be garbage-collected. May be
-     * called multiple times safely.
-     */
-    public void destroy() {
-        if (boardPane != null) {
-            boardPane.removeEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
-            boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
-
-            // Remove ImageViews from scene graph
-            boardPane.getChildren().remove(robberView);
-            boardPane.getChildren().remove(highlightView);
-        }
-
-        // Hide and clear popup
-        if (robberPopup.isShowing()) {
-            robberPopup.hide();
-        }
-        robberPopup.getContent().clear();
-
-        // Unsubscribe from ActiveGameService event dispatcher
-        try {
-            activeGameService.removeDispatcher(this);
-        } catch (Exception ignored) {
-        }
-
-        // Null references to allow GC
-        robberView = null;
-        highlightView = null;
-        boardPane = null;
-    }
-
-    /**
      * Handle mouse click events for calculating the clicking of tiles
      *
      * @param e MouseEvent
      */
     public void onBoardClick(MouseEvent e) {
+        log.debug("RS", "Click received on position :" + e.getX() + "," + e.getY());
 
-        // get coordinates from mouse click
-        double localX = e.getX();
-        double localY = e.getY();
-        log.debug("RS", "Click received on position :" + localX + "," + localY);
-
-        // remove centering
-        double boardX = localX - boardPane.getWidth() / 2.0;
-        double boardY = localY - boardPane.getHeight() / 2.0;
-
-        // calc tile from pixel with help of axial coordinates
-        double hexSize = geometryService.hexSizeProperty().get();
-        Axial axial = HexGridUtil.pixelToAxial(
-            new javafx.geometry.Point2D(boardX, boardY), hexSize);
-
-        Tile clicked = activeGameCache.getTiles().stream()
-            .filter(t -> t.x() == axial.q() && t.z() == axial.r()).findFirst().orElse(null);
+        Point2D click = new Point2D(e.getX(), e.getY());
+        Tile clicked = mappingService.tileAtPixel(click, activeGameCache.getTiles());
 
         if (clicked != null) {
-            log.debug("RS", "Hex hit: ({},{},{})  type={} number={}", clicked.x(), clicked.y(),
-                clicked.z(), clicked.type(), clicked.numberToken());
+            log.debug("RS", "Hex hit: ({},{},{})", clicked.x(), clicked.y(), clicked.z());
             // place robber if allowed
-            this.moveRobberPos(clicked);
+            moveRobberPos(clicked);
         }
     }
 
@@ -198,36 +152,28 @@ public class RobberService {
     }
 
 
-    private void onMouseMove(MouseEvent mouseEvent) {
+    private void onMouseMove(MouseEvent e) {
         if (!hoverActive) {
             boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
             return;
         }
 
-        double boardX = mouseEvent.getX() - boardPane.getWidth() / 2.0;
-        double boardY = mouseEvent.getY() - boardPane.getHeight() / 2.0;
-
-        double hexSize = geometryService.hexSizeProperty().get();
-        HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(
-            new Point2D(boardX, boardY), hexSize);
-
-        Tile hovered = activeGameCache.getTiles().stream()
-            .filter(t -> t.x() == axial.q() && t.z() == axial.r()).findFirst().orElse(null);
+        // calculate tile from screen position
+        Point2D mouse = new Point2D(e.getX(), e.getY());
+        Tile hovered = mappingService.tileAtPixel(mouse, activeGameCache.getTiles());
 
         if (hovered == null) {
+            // no tile is highlighted
             highlightView.setVisible(false);
             return;
         }
-
+        // show highlight
         highlightView.setVisible(true);
-
-        Point2D centre = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(hovered.x(), hovered.z()), hexSize);
-
-        highlightView.setLayoutX(
-            centre.getX() + offsetX - highlightView.getFitWidth() / 2.0);
-        highlightView.setLayoutY(
-            centre.getY() + offsetY - highlightView.getFitHeight() / 2.0);
+        // move to correct position
+        Point2D centre = mappingService.axialToPixel(
+            new Axial(hovered.x(), hovered.z()));
+        highlightView.setLayoutX(centre.getX() - highlightView.getFitWidth() / 2.0);
+        highlightView.setLayoutY(centre.getY() - highlightView.getFitHeight() / 2.0);
     }
 
 
@@ -249,7 +195,7 @@ public class RobberService {
             return;
         }
 
-        // place robber temporarely to 0 0 0
+        // place robber temporarily to 0 0 0
         activeGameCache.setLastRob(new Point3D(0, 0, 0));
 
         // subscribe to map changes
@@ -376,12 +322,7 @@ public class RobberService {
      * Called once per resize from BoardService.  Keeps sprite in sync with current hex-size and
      * board offsets.
      */
-    public void updateLayout(double hexSize, double offX, double offY) {
-
-        // remember offsets for later re-use
-        this.offsetX = offX;
-        this.offsetY = offY;
-
+    public void updateLayout(double hexSize) {
         // scale robber sprite
         double robberSize = hexSize * 14;
         robberView.setFitWidth(robberSize);
@@ -400,25 +341,48 @@ public class RobberService {
      * redraw the position of the robber this function will completely re-render the map
      */
     public void drawRobber() {
+        Point2D centre = mappingService.axialToPixel(
+            new Axial(robberPosX, robberPosZ));
 
-        double hexSize = geometryService.hexSizeProperty().get();
-
-        Point2D rel = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(this.robberPosX, this.robberPosZ), hexSize);
-
-        // centre sprite on hex midpoint using stored offsets
-        robberView.setLayoutX(rel.getX() + offsetX - robberView.getFitWidth() / 2.0);
-        robberView.setLayoutY(rel.getY() + offsetY - robberView.getFitHeight() / 2.0);
-
+        // centre sprite on hex midpoint
+        robberView.setLayoutX(centre.getX() - robberView.getFitWidth() / 2.0);
+        robberView.setLayoutY(centre.getY() - robberView.getFitHeight() / 2.0);
         robberView.setVisible(true);
     }
 
-    public void clean() {
+    /**
+     * Cleans up ImageViews, popup and event handlers so they can be garbage-collected. May be
+     * called multiple times safely.
+     */
+    public void destroy() {
         log.info("RS", "Cleanup called");
-        activeGameService.removeDispatcher(this);
-        boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
-        boardPane.removeEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
         activeGameCache.setRobberDrawCallback(null);
+
+        if (boardPane != null) {
+            boardPane.removeEventHandler(MouseEvent.MOUSE_CLICKED, this::onBoardClick);
+            boardPane.removeEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMove);
+
+            // Remove ImageViews from scene graph
+            boardPane.getChildren().remove(robberView);
+            boardPane.getChildren().remove(highlightView);
+        }
+
+        // Hide and clear popup
+        if (robberPopup.isShowing()) {
+            robberPopup.hide();
+        }
+        robberPopup.getContent().clear();
+
+        // Unsubscribe from ActiveGameService event dispatcher
+        try {
+            activeGameService.removeDispatcher(this);
+        } catch (Exception ignored) {
+        }
+
+        // Null references to allow GC
+        robberView = null;
+        highlightView = null;
+        boardPane = null;
     }
 
 }

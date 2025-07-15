@@ -80,7 +80,8 @@ class HudComponentTest {
             remaining,
             0,
             0,
-            Map.of(),
+            Map.<Resources, Integer>of(),
+            null,
             0);
 
         // ActiveGameCache with player and resource-image mapping
@@ -115,7 +116,8 @@ class HudComponentTest {
             remaining,
             0,
             0,
-            Map.of(),
+            Map.<Resources, Integer>of(),
+            null,
             0);
 
         ActiveGameCache cache = new ActiveGameCache();
@@ -148,6 +150,7 @@ class HudComponentTest {
             0,
             0,
             Map.of(),
+            null,
             0);
         cache.getCurrentPlayerProperty().set(player);
 
@@ -180,6 +183,7 @@ class HudComponentTest {
             0,
             0,
             Map.of(),
+            null,
             0);
 
         ActiveGameCache cache = new ActiveGameCache();

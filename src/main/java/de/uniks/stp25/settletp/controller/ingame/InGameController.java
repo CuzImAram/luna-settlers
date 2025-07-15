@@ -174,11 +174,14 @@ public class InGameController extends SimpleController {
         boardService.setupBoardRendering();
     }
 
-    @OnRender(1)
+   @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
             move -> app.initAndRender(eventMessageComponentProvider.get(),
-                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+                Map.of(
+                    "move", move
+                )
+            )
         );
         activeGameCache.getMoves().addListener(moveAddedListener);
     }

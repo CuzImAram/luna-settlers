@@ -139,6 +139,7 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
             0,
             0,
             java.util.Map.of(Resources.GRAIN, 2, Resources.WOOL, -1), // Trade offer
+            null,
             2 // Trade status 2 = offer available
         );
 
