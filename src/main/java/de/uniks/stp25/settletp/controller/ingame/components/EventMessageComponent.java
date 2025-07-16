@@ -64,7 +64,7 @@ public class EventMessageComponent extends VBox {
     public void renderEventMessage() {
         user = activeGameCache.getUserById(move.userId());
         actionType = move.action();
-        playerName = activeGameCache.getUsers().get(move.userId()).name();
+        playerName = user.name();
 
         switch (move.action()) {
             case "roll" -> {
