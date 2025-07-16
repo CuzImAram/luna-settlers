@@ -33,6 +33,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import javax.swing.event.ChangeListener;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
@@ -60,6 +61,7 @@ public class ActiveGameService {
         checkNewVictoryPoint();
         checkNewLongestRoad();
     };
+
     @Inject
     Subscriber subscriber;
     @Inject
@@ -268,7 +270,7 @@ public class ActiveGameService {
                     ObservableList<Move> moves = activeGameCache.getMoves();
                     moves.add(new Move((difference + ""), "42", activeGameCache.getGameId(),
                         player.userId(), "victory-point", 0, null, null, null,
-                        null));
+                        null, null));
                 }
             }
         }
@@ -278,24 +280,28 @@ public class ActiveGameService {
      * Sends a message to the eventlog, if a player gains or loses the longest road
      */
     void checkNewLongestRoad() {
+        if(activeGameCache.getState().get() == null) return;
+        String longestRoadHolder = activeGameCache.getState().get().longestRoadHolder();
+        longestRoadHolder = longestRoadHolder == null ? "" : longestRoadHolder;
         ObservableList<Player> players = activeGameCache.getPlayers();
         for (Player player : players) {
-            if (player.userId().equals(longestRoad) && player.longestRoad() == 0) {
+            if (player.userId().equals(longestRoad) && !longestRoadHolder.equals(player.userId())) {
                 longestRoad = null;
                 ObservableList<Move> moves = activeGameCache.getMoves();
                 moves.add(new Move("0", "42", activeGameCache.getGameId(),
                     player.userId(), "longest-road", 0, null, null, null,
-                    null));
+                    null, null));
             }
         }
 
         for (Player player : players) {
-            if (player.longestRoad() > 4 && !player.userId().equals(longestRoad)) {
+            if (longestRoadHolder.equals(player.userId())
+                && !player.userId().equals(longestRoad)) {
                 longestRoad = player.userId();
                 ObservableList<Move> moves = activeGameCache.getMoves();
-                moves.add(new Move("0", "42", activeGameCache.getGameId(),
+                moves.add(new Move("1", "42", activeGameCache.getGameId(),
                     player.userId(), "longest-road", 0, null, null, null,
-                    null));
+                    null, null));
             }
         }
     }
@@ -367,7 +373,7 @@ public class ActiveGameService {
                         new Move("0", "0", activeGameCache.getGameId(),
                             tokenProvider.getCurrentUser()._id(), "dropping", 0, null,
                             null, null,
-                            null));
+                            null, null));
                 }
                 case "rob" -> {
                     log.info("AGS", "Robbing expected, robbing...");

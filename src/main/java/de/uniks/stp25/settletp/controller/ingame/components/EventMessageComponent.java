@@ -43,8 +43,8 @@ public class EventMessageComponent extends VBox {
     @Param("move")
     public Move move;
 
-    @Param("user")
-    public User user;
+//    @Param("user")
+//    public User user;
 
     @Inject
     ActiveGameCache activeGameCache;
@@ -61,7 +61,7 @@ public class EventMessageComponent extends VBox {
     @OnRender
     public void renderEventMessage() {
         actionType = move.action();
-        playerName = user.name();
+        playerName = activeGameCache.getUsers().get(move.userId()).name();
 
         switch (move.action()) {
             case "roll" -> {

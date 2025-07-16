@@ -135,7 +135,7 @@ public class AppTest extends InGameControllerTest {
                     inv.getArgument(2);
                 return Observable.just(new Move(
                     "m" + System.nanoTime(), "0", inGameController.game._id(), OWN_USER._id(),
-                    "build", 0, "", null, null, null));
+                    "build", 0, "", null, null, null, null));
             });
 
         java.util.function.Consumer<Runnable> runFx = run -> {

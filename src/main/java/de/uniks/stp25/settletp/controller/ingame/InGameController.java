@@ -178,7 +178,7 @@ public class InGameController extends SimpleController {
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
             move -> app.initAndRender(eventMessageComponentProvider.get(),
-                Map.of("move", move, "user", activeGameCache.getUsers().get(move.userId())))
+                Map.of("move", move/*, "user", activeGameCache.getUsers().get(move.userId())*/))
         );
         activeGameCache.getMoves().addListener(moveAddedListener);
     }
