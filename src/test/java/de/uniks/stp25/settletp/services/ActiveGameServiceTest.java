@@ -198,7 +198,7 @@ class ActiveGameServiceTest {
         when(ags.pioneersService.trade(any(), any(), any(), any())).thenReturn(
             Observable.just(
                 new Move(null, null, null, null, null, 0, null, null, null, null, null)));
-        when(ags.pioneersService.move(any(), any(), any(), any(), any(), any())).thenReturn(
+        when(ags.pioneersService.move(any(), any(), any(), any(), any(), any(), any())).thenReturn(
             Observable.just(
                 new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         ags.startTrade(Map.of(), null, null);

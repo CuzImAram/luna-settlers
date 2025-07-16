@@ -177,7 +177,7 @@ public class EventLogComponentTest extends InGameControllerTest {
     @Test
     public void updateEventLogEndedTurn() {
         moveSubject.onNext(new Event<>("games.moves.created",
-            new Move("-2", "0", GAME_2._id(), OWN_USER._id(), "build", 6, null, null, null, null,
+            new Move("-2", "0", GAME_2._id(), OWN_USER._id(), "victory-point", 6, null, null, null, null,
                 null)));
         waitForFxEvents();
 
