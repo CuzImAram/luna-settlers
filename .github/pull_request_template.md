@@ -1,11 +1,11 @@
-## Description
-
-Please describe the changes introduced by this pull request.
-
 ## Related Issues
 
-Closes #[issue-number]  
-(Related to #[other-issue])
+<!-- Add any issues this PR closes using "closes #<issue_number>" -->
+<!-- Example: closes #42, closes #17 -->
+
+## Description
+
+<!-- Describe your changes here -->
 
 ## Type of Change
 
@@ -17,7 +17,8 @@ Closes #[issue-number]
 
 ## How Has This Been Tested?
 
-Briefly describe the testing strategy or provide test cases.
+- [ ] Unit Test
+- [ ] Verified manually
 
 ## Checklist
 
@@ -25,4 +26,10 @@ Briefly describe the testing strategy or provide test cases.
 - [ ] Tests added or updated
 - [ ] UI changes verified manually
 - [ ] Documentation updated if necessary
-- [ ] All reviewers have been assigned
+
+## Actions:
+
+- [x] Delete branch after merge
+- [x] Request MoritzD04 for review
+
+<!-- These checkboxes trigger actions via GitHub Actions -->
