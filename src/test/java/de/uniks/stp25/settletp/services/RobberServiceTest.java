@@ -302,7 +302,7 @@ class RobberServiceTest {
         when(cache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(me));
 
         // adjacentOwners returns ONLY the same player
-        Player same = new Player(null, "me", null, false, 0, null, null, 0, 0, null, null,0);
+        Player same = new Player(null, "me", null, false, 0, null, null, 0, 0, null, null, 0);
         try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
             util.when(() -> HexGridUtil.adjacentOwners(eq(target), eq(cache)))
                 .thenReturn(new ArrayList<>(List.of(same)));  // mutable list
