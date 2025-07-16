@@ -44,6 +44,7 @@ class TradeOfferResourceComponentTest {
             0,
             0,
             Map.of(),
+            null,
             0);
         cache.getCurrentPlayerProperty().set(player);
 

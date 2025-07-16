@@ -55,7 +55,7 @@ class ActiveGameServiceTest {
 
         // Default current player for tests that need it
         ags.activeGameCache.getCurrentPlayerProperty().set(
-            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), 0)
+            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), null, 0)
         );
         when(ags.tokenProvider.getCurrentUser())
             .thenReturn(new User("me", "", "", "", "", null));
@@ -165,7 +165,7 @@ class ActiveGameServiceTest {
     @Test
     void testHandleExpectedMoves_AllCases() {
         ags.activeGameCache.getCurrentPlayerProperty().set(
-            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), 0)
+            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), null, 0)
         );
 
         var moves = List.of(
@@ -223,7 +223,7 @@ class ActiveGameServiceTest {
         ags.declineTradeAsPartner();
         ags.cancelTradeAsOrigin();
         ags.acceptOfferAsOrigin(
-            new Player("game", "partner", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), 0));
+            new Player("game", "partner", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), null,0));
         ags.acceptOfferAsTradePartner();
         ags.dropResources(Map.of(Resources.BRICK, 1));
         ags.robPlayer("target", 0, 0, 0);

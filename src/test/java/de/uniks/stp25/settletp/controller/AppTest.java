@@ -129,7 +129,7 @@ public class AppTest extends InGameControllerTest {
         // inject spy back if others hold reference
         inGameController.activeGameService.pioneersService = pioneersServiceSpy;
         Mockito.lenient()
-            .when(pioneersServiceSpy.move(any(), any(), any(), any(), any(), any()))
+            .when(pioneersServiceSpy.move(any(), any(), any(), any(), any(), any(), any()))
             .thenAnswer(inv -> {
                 CreateBuildingDto dto =
                     inv.getArgument(2);

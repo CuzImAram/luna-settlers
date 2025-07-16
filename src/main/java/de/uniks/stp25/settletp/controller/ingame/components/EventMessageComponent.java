@@ -17,12 +17,14 @@ import java.util.List;
 import java.util.Map;
 import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
+import javafx.collections.MapChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import javax.inject.Inject;
+import javax.swing.event.ChangeListener;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -42,10 +44,9 @@ public class EventMessageComponent extends VBox {
 
     @Param("move")
     public Move move;
-
+  
 //    @Param("user")
 //    public User user;
-
     @Inject
     ActiveGameCache activeGameCache;
 
@@ -53,6 +54,7 @@ public class EventMessageComponent extends VBox {
     ActiveGameService activeGameService;
     @Inject
     UserService userService;
+    private User user;
 
     @Inject
     public EventMessageComponent() {
@@ -60,6 +62,7 @@ public class EventMessageComponent extends VBox {
 
     @OnRender
     public void renderEventMessage() {
+        user = activeGameCache.getUserById(move.userId());
         actionType = move.action();
         playerName = activeGameCache.getUsers().get(move.userId()).name();
 

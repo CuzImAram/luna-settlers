@@ -269,8 +269,7 @@ public class ActiveGameService {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
                     ObservableList<Move> moves = activeGameCache.getMoves();
                     moves.add(new Move((difference + ""), "42", activeGameCache.getGameId(),
-                        player.userId(), "victory-point", 0, null, null, null,
-                        null, null));
+                        player.userId(), "victory-point", 0, null, null, null, null, null));
                 }
             }
         }
@@ -289,8 +288,7 @@ public class ActiveGameService {
                 longestRoad = null;
                 ObservableList<Move> moves = activeGameCache.getMoves();
                 moves.add(new Move("0", "42", activeGameCache.getGameId(),
-                    player.userId(), "longest-road", 0, null, null, null,
-                    null, null));
+                    player.userId(), "longest-road", 0, null, null, null, null, null));
             }
         }
 
@@ -300,8 +298,7 @@ public class ActiveGameService {
                 longestRoad = player.userId();
                 ObservableList<Move> moves = activeGameCache.getMoves();
                 moves.add(new Move("1", "42", activeGameCache.getGameId(),
-                    player.userId(), "longest-road", 0, null, null, null,
-                    null, null));
+                    player.userId(), "longest-road", 0, null, null, null, null, null));
             }
         }
     }
@@ -785,6 +782,7 @@ public class ActiveGameService {
                 null,
                 null,
                 null,
+                null,
                 null
             ).subscribe(
                 move -> log.info("AGS", "Founding roll successful: {}", move),
@@ -801,6 +799,7 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "roll",
+                null,
                 null,
                 null,
                 null,
@@ -823,6 +822,7 @@ public class ActiveGameService {
             this.pioneersService.move(
                 this.activeGameCache.getGameId(),
                 "build",
+                null,
                 null,
                 null,
                 null,
