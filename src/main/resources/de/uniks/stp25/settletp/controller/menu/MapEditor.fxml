@@ -4,6 +4,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Slider?>
 
 
 <StackPane fx:id="pane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
@@ -24,6 +25,11 @@
                      </children>
                   </HBox>
                   <Button fx:id="removeButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="Remove" />
+                  <HBox alignment="CENTER">
+                     <children>
+                        <Slider fx:id="numberTokenSlider" min="2.0" max="12.0" value="6.0" blockIncrement="1.0" majorTickUnit="1.0" minorTickCount="0" showTickLabels="true" showTickMarks="true" snapToTicks="true" prefWidth="300.0" />
+                     </children>
+                  </HBox>
                </children>
             </VBox>
          </children>

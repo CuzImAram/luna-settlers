@@ -44,6 +44,8 @@ public class MapEditorController extends SimpleController {
     public Button heliumTileButton;
     @FXML
     public Button removeButton;
+    @FXML
+    public javafx.scene.control.Slider numberTokenSlider;
 
     public Canvas boardCanvas;
 
@@ -75,6 +77,24 @@ public class MapEditorController extends SimpleController {
             app.stage().setWidth(1920);
             app.stage().setHeight(1080);
         });
+    }
+
+    /**
+     * Fill {@link #tiles} with a full hex grid of the given radius centred on (0,0).
+     * The created tiles are of type {@link TileType#SPACER} so that the editor starts
+     * with a visible board but can later be replaced by the user.
+     */
+    private void initializeDefaultGrid(int radius) {
+        tiles.clear();
+
+        for (int q = -radius; q <= radius; q++) {
+            int r1 = Math.max(-radius, -q - radius);
+            int r2 = Math.min(radius, -q + radius);
+            for (int r = r1; r <= r2; r++) {
+                int y = -q - r; // cube coordinate y (also called "s")
+                tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
+            }
+        }
     }
 
     @OnRender
@@ -135,10 +155,14 @@ public class MapEditorController extends SimpleController {
 
     @OnRender(1)
     public void renderCanvas() {
-        // Add an initial demo tile so the board is visible on start-up.
-        tiles.clear();
-        tiles.add(new Tile(0, 0, 0, TileType.DESERT, 8));
+        // Prepare the default board once. When the method is triggered again (e.g. because
+        // the controller is re-rendered) we do not want to wipe the user’s changes.
+        if (tiles.isEmpty()) {
+            initializeDefaultGrid(4);
+        }
 
+        // Shrink tiles so a radius-4 board fits comfortably on typical screens.
+        boardGeometryService.hexSizeProperty().set(60.0);
         double hexSize = boardGeometryService.hexSizeProperty().get();
 
         boardCanvasService.init(canvasBox, tiles, List.of());
@@ -167,18 +191,29 @@ public class MapEditorController extends SimpleController {
             log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
                 clickY, axial));
 
+            Tile existing = tiles.stream()
+                .filter(t -> t.x() == axial.q() && t.z() == axial.r())
+                .findFirst()
+                .orElse(null);
+
+            if (existing == null) {
+                // Clicked outside predefined grid – ignore.
+                return;
+            }
+
             if (mode == Mode.PLACE) {
-                boolean exists = tiles.stream()
-                    .anyMatch(t -> t.x() == axial.q() && t.z() == axial.r());
-                if (!exists) {
-                    int q = axial.q();
-                    int r = axial.r();
-                    int y = -q - r;
-                    Tile newTile = new Tile(q, y, r, selectedTileType, 0);
-                    tiles.add(newTile);
+                if (existing.type() == TileType.SPACER) {
+                    int token = (int) Math.round(numberTokenSlider.getValue());
+                    tiles.remove(existing);
+                    tiles.add(new Tile(existing.x(), existing.y(), existing.z(), selectedTileType,
+                        token));
                 }
             } else { // REMOVE mode
-                tiles.removeIf(t -> t.x() == axial.q() && t.z() == axial.r());
+                if (existing.type() != TileType.SPACER) {
+                    tiles.remove(existing);
+                    tiles.add(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER,
+                        0));
+                }
             }
 
             boardCanvasService.updateTiles(tiles);
