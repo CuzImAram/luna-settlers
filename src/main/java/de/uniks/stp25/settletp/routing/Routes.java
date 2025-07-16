@@ -15,7 +15,11 @@ public class Routes {
     @Inject
     public Provider<DirectMessageComponent> directMessageController;
 
-    @Route("login/mainLobby")
+    @Route("login/mainMenu")
+    @Inject
+    public Provider<MainMenuController> mainMenuController;
+
+    @Route("mainMenu/mainLobby")
     @Inject
     public Provider<MainLobbyController> mainLobbyController;
 

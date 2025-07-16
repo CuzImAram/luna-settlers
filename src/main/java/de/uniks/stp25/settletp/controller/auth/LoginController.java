@@ -192,7 +192,7 @@ public class LoginController extends SimpleController {
                         throwable))
         );
         webSocketBus.initConnection();
-        app.show("/login/mainLobby/");
+        app.show("/login/mainMenu/");
     }
 
     /**

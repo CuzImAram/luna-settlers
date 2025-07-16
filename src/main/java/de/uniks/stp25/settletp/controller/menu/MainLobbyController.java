@@ -74,7 +74,7 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public Button createGameButton;
     @FXML
-    public Button logoutButton;
+    public Button mainMenuButton;
     @FXML
     public Button burgerMenuButton;
     @FXML
@@ -403,22 +403,11 @@ public class MainLobbyController extends SimpleController {
     }
 
     /**
-     * logs the player out, when the logout button is pressed.
+     * shows the main menu, when the main menu button is pressed.
      */
     @FXML
-    public void handleLogoutButton() {
-        //will be done in future UserManagementService
-        JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
-        Disposable dis = authService.logout().observeOn(fx_Scheduler).subscribe(response -> {
-            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
-                .observeOn(fx_Scheduler)
-                .subscribe(response2 -> app.show("/login/login"), error2 -> {
-                    Dialog.error(error2, "set Offline failed");
-                    app.show("/login/login");
-                });
-            disposables.subscribe(dis2);
-        }, error -> Dialog.error(error, "logout failed"));
-        disposables.subscribe(dis);
+    public void handlemainMenuButton() {
+        app.show("/login/mainMenu");
     }
 
     /**
