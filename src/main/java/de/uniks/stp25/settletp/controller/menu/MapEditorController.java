@@ -43,6 +43,8 @@ public class MapEditorController extends SimpleController {
     @FXML
     public Button heliumTileButton;
     @FXML
+    public Button harborButton;
+    @FXML
     public Button removeButton;
     @FXML
     public javafx.scene.control.Slider numberTokenSlider;
@@ -51,12 +53,13 @@ public class MapEditorController extends SimpleController {
 
     // Mutable list that mirrors the current tile set shown on the canvas.
     private final java.util.List<Tile> tiles = new java.util.ArrayList<>();
+    private final java.util.List<de.uniks.stp25.settletp.model.Harbor> harbors = new java.util.ArrayList<>();
     private boolean tileButtonsConfigured = false;
 
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
 
-    private enum Mode { PLACE, REMOVE }
+    private enum Mode { PLACE, REMOVE, HARBOR }
 
     private Mode mode = Mode.PLACE;
 
@@ -86,6 +89,7 @@ public class MapEditorController extends SimpleController {
      */
     private void initializeDefaultGrid(int radius) {
         tiles.clear();
+        harbors.clear();
 
         for (int q = -radius; q <= radius; q++) {
             int r1 = Math.max(-radius, -q - radius);
@@ -95,6 +99,21 @@ public class MapEditorController extends SimpleController {
                 tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
             }
         }
+    }
+
+    // Check six neighbours of axial coordinate for non-spacer tile
+    private boolean hasNonSpacerNeighbour(int q, int r) {
+        int[][] dirs = {{1, 0}, {1, -1}, {0, -1}, {-1, 0}, {-1, 1}, {0, 1}};
+        for (int[] d : dirs) {
+            int nq = q + d[0];
+            int nr = r + d[1];
+            for (Tile t : tiles) {
+                if (t.x() == nq && t.z() == nr && t.type() != TileType.SPACER) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @OnRender
@@ -126,9 +145,10 @@ public class MapEditorController extends SimpleController {
             heliumTileButton, TileType.MOUNTAINS
         );
 
-        // List with ALL mode buttons (tile buttons + remove)
+        // List with ALL mode buttons (tile buttons + remove + harbor)
         java.util.List<Button> allButtons = new java.util.ArrayList<>();
         allButtons.addAll(placeMapping.keySet());
+        allButtons.add(harborButton);
         allButtons.add(removeButton);
 
         // --- place mode buttons
@@ -149,6 +169,14 @@ public class MapEditorController extends SimpleController {
             log.info("MapEditor", "Remove mode enabled");
         });
 
+        // --- harbor mode button
+        harborButton.setOnAction(evt -> {
+            mode = Mode.HARBOR;
+            allButtons.forEach(b -> b.setStyle(""));
+            harborButton.setStyle("-fx-border-color: #007bff; -fx-border-width: 3px;");
+            log.info("MapEditor", "Harbor placement mode enabled");
+        });
+
         // initial highlight
         foodTileButton.fire();
     }
@@ -165,7 +193,7 @@ public class MapEditorController extends SimpleController {
         boardGeometryService.hexSizeProperty().set(60.0);
         double hexSize = boardGeometryService.hexSizeProperty().get();
 
-        boardCanvasService.init(canvasBox, tiles, List.of());
+        boardCanvasService.init(canvasBox, tiles, harbors);
 
         Platform.runLater(() -> boardCanvasService.redrawCanvas(hexSize));
         this.boardCanvas = boardCanvasService.getBoardCanvas();
@@ -208,15 +236,51 @@ public class MapEditorController extends SimpleController {
                     tiles.add(new Tile(existing.x(), existing.y(), existing.z(), selectedTileType,
                         token));
                 }
-            } else { // REMOVE mode
+            } else if (mode == Mode.REMOVE) { // REMOVE mode
+                // Reset tile to spacer if not already
                 if (existing.type() != TileType.SPACER) {
                     tiles.remove(existing);
                     tiles.add(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER,
                         0));
                 }
+                // Remove any harbor located at this coordinate (irrespective of side)
+                harbors.removeIf(h -> h.x() == existing.x() && h.y() == existing.y() && h.z() == existing.z());
+            } else if (mode == Mode.HARBOR) {
+                int q = existing.x();
+                int r = existing.z();
+                int y = existing.y();
+
+                // Try to find any harbor at this tile (regardless of side) – max one expected.
+                de.uniks.stp25.settletp.model.Harbor harbor = harbors.stream()
+                    .filter(h -> h.x() == q && h.y() == y && h.z() == r)
+                    .findFirst()
+                    .orElse(null);
+
+                if (harbor == null) {
+                    // Tile itself must not be SPACER or DESERT
+                    if (existing.type() != TileType.SPACER && existing.type() != TileType.DESERT) {
+                        // Additionally require at least one neighbouring resource (non spacer)
+                        boolean hasResourceNeighbour = hasNonSpacerNeighbour(q, r);
+                        if (hasResourceNeighbour) {
+                            harbors.add(new de.uniks.stp25.settletp.model.Harbor(q, y, r, null, 1));
+                        }
+                    }
+                } else {
+                    // Rotate harbor side
+                    int[] sides = {1, 3, 5, 7, 9, 11};
+                    int idx = java.util.Arrays.binarySearch(sides, harbor.side());
+                    if (idx < 0) {
+                        idx = 0;
+                    }
+                    int newSide = sides[(idx + 1) % sides.length];
+                    harbors.remove(harbor);
+                    harbors.add(new de.uniks.stp25.settletp.model.Harbor(q, y, r, harbor.type(),
+                        newSide));
+                }
             }
 
             boardCanvasService.updateTiles(tiles);
+            boardCanvasService.updateHarbors(harbors);
             boardCanvasService.redrawCanvas(size);
         });
     }

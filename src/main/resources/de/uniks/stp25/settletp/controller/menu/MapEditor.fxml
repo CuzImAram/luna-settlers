@@ -16,14 +16,15 @@
                <children>
                   <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="80.0" prefWidth="80.0" text="Save" />
                   <HBox alignment="CENTER">
-                     <children>
+                    <children>
                         <Button fx:id="foodTileButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="Food" />
                         <Button fx:id="biofiberTileButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="Biofiber" />
                         <Button fx:id="carbonfiberTileButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="CF" />
                         <Button fx:id="alloysTileButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="Alloys" />
                         <Button fx:id="heliumTileButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="Helium" />
-                     </children>
-                  </HBox>
+                        <Button fx:id="harborButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="Harbor" />
+                    </children>
+                 </HBox>
                   <Button fx:id="removeButton" mnemonicParsing="false" prefHeight="60.0" prefWidth="60.0" text="Remove" />
                   <HBox alignment="CENTER">
                      <children>
