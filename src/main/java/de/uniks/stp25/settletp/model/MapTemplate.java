@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.model;
 
+import java.util.List;
+
 public record MapTemplate(
     String createdAt,
     String updatedAt,
@@ -8,8 +10,9 @@ public record MapTemplate(
     String icon,
     String description,
     String createdBy,
-    int votes
-
+    int votes,
+    List<MapTemplate> tiles,
+    List<HarborTemplate> harbors
 ) {
 
 }

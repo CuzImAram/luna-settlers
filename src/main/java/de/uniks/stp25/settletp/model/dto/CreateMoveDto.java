@@ -11,7 +11,7 @@ public record CreateMoveDto(
     RobDto rob,
     Map<Resources, Integer> resources,
     String partner,
-    DevelopmentCard developmentCard
+    String developmentCard
 ) {
 
 }
