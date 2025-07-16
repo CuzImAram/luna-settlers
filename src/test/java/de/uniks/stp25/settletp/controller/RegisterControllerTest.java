@@ -99,7 +99,7 @@ public class RegisterControllerTest extends ControllerTest {
         // perform
         clickOn("#signUpButton");
         WaitForAsyncUtils.waitForFxEvents();
-        verify(app).show("/login/mainMenu");
+        verify(app).show("/login/mainLobby");
     }
 
     @Test

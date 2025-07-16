@@ -66,8 +66,8 @@
             <Insets top="20.0"/>
           </VBox.margin>
           <Region/>
-          <Button fx:id="mainMenuButton" mnemonicParsing="false" onAction="#handlemainMenuButton"
-            styleClass="auth-button" text="Main Menu"/>
+          <Button fx:id="logoutButton" mnemonicParsing="false" onAction="#handleLogoutButton"
+            styleClass="auth-button" text="Logout"/>
           <Region/>
         </HBox>
       </VBox>
