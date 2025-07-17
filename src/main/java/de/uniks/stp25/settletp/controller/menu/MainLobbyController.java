@@ -157,8 +157,12 @@ public class MainLobbyController extends SimpleController {
             app.stage().setMaximized(true);
 
         }
+        // init setting popup
         this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSetingsButton,
             settingsComponentProvider, true);
+
+        // start continous music !!!
+        soundService.playMusic();
     }
 
     @OnRender

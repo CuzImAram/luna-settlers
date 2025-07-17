@@ -38,8 +38,8 @@
       GridPane.rowIndex="0" GridPane.rowSpan="5"/>
     <HBox GridPane.columnIndex="2">
       <CheckBox fx:id="silentMusicCheckBox" onAction="#silentMusicCheckBoxAction"/>
-      <Slider fx:id="volumeMusicSlider" maxWidth="200" onMouseReleased="#handleMusicVolumeChanged"
-        value="60"/>
+      <Slider fx:id="volumeMusicSlider" maxWidth="200" onMouseDragged="#handleMusicVolumeChanged"
+        value=".6" max="1"/>
     </HBox>
 
     <Label text="vfx" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
@@ -53,8 +53,8 @@
       GridPane.columnIndex="2" GridPane.rowIndex="3"/>
     <HBox GridPane.columnIndex="2" GridPane.rowIndex="1">
       <CheckBox fx:id="silentVFXCheckBox" onAction="#silentVFXCheckBoxAction"/>
-      <Slider fx:id="volumeVFXSlider" maxWidth="200" onMouseReleased="#handleVFXVolumeChanged"
-        value="60"/>
+      <Slider fx:id="volumeVFXSlider" maxWidth="200" onMouseDragged="#handleVFXVolumeChanged"
+        value=".6" max="1"/>
     </HBox>
 
     <rowConstraints>

@@ -106,9 +106,15 @@ public class SettingsComponent extends AnchorPane {
 
     public void update() {
         log.info("SC", "Settings popup updated");
-        silentMusicCheckBox.setSelected(soundService.isMuted());
-        silentVFXCheckBox.setSelected(soundService.isMuted());
+
+        silentMusicCheckBox.setSelected(soundService.isMusicMuted());
+        volumeMusicSlider.setValue(soundService.getMusicVolume());
+
+        silentVFXCheckBox.setSelected(soundService.isVFXMuted());
+        volumeVFXSlider.setValue(soundService.getVFXVolume());
+
         fullscreenCheckBox.setSelected(ControllerUtil.isFullscreenLocked(app.stage()));
+
         this.deleteButton.setVisible(this.showDeleteOption);
     }
 
@@ -125,25 +131,29 @@ public class SettingsComponent extends AnchorPane {
     @FXML
     private void silentVFXCheckBoxAction() {
         boolean muted = silentVFXCheckBox.isSelected();
-        soundService.setMuted(muted);
+        soundService.setVFXMuted(muted);
         log.info("SC", "Mute VFX switched to {}", muted);
     }
 
     @FXML
     private void silentMusicCheckBoxAction() {
         boolean muted = silentMusicCheckBox.isSelected();
-        soundService.setMuted(muted);
+        soundService.setMusicMuted(muted);
         log.info("SC", "Mute music switched to {}", muted);
     }
 
     @FXML
     private void handleVFXVolumeChanged() {
-        log.info("SC", "VFX Volume changed to {}", volumeVFXSlider.getValue());
+        double volume = this.volumeVFXSlider.getValue();
+        soundService.setVFXVolume(volume);
+        log.info("SC", "VFX Volume changed to {}", volume);
     }
 
     @FXML
     private void handleMusicVolumeChanged() {
-        log.info("SC", "Music volume changed to {}", volumeMusicSlider.getValue());
+        double volume = this.volumeMusicSlider.getValue();
+        soundService.setMusicVolume(volume);
+        log.info("SC", "Music volume changed to {}", volume);
     }
 
     @FXML
