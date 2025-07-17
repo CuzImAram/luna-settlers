@@ -5,9 +5,10 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.control.Slider?>
+<?import java.net.URL?>
 
 
-<StackPane fx:id="pane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
+<StackPane fx:id="pane" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
    <children>
       <VBox fx:id="canvasBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="1080.0" prefWidth="1820.0" />
       <VBox fx:id="buttonsBox" alignment="TOP_RIGHT" maxHeight="-Infinity" maxWidth="-Infinity" prefHeight="360.0" prefWidth="360.0">
@@ -35,5 +36,9 @@
             </VBox>
          </children>
       </VBox>
-   </children>
+  </children>
+   <stylesheets>
+      <URL value="@../../style/general.css" />
+      <URL value="@../../style/inGame.css" />
+   </stylesheets>
 </StackPane>

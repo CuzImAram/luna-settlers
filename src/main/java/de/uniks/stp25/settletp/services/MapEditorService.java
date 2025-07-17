@@ -4,6 +4,8 @@ import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.model.enums.Resources;
+
 import de.uniks.stp25.settletp.services.BoardCanvasService;
 import java.util.ArrayList;
 import java.util.List;
@@ -103,7 +105,7 @@ public class MapEditorService {
             .orElse(null);
     }
 
-    public void setHarborResource(Harbor harbor, de.uniks.stp25.settletp.model.enums.Resources res) {
+    public void setHarborResource(Harbor harbor, Resources res) {
         if (harbor == null) return;
         log.info("MapEditorService", String.format("Set harbor (%d,%d,%d) resource to %s", harbor.x(), harbor.y(), harbor.z(), res));
         harbors.remove(harbor);

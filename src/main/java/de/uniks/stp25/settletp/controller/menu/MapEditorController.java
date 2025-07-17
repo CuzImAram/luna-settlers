@@ -3,11 +3,13 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.MapEditorService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.List;
 import javafx.application.Platform;
+import de.uniks.stp25.settletp.util.HexGridUtil;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -51,7 +53,7 @@ public class MapEditorController extends SimpleController {
 
     public Canvas boardCanvas;
 
-    private javafx.scene.layout.HBox harborPopup;
+    private de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent harborPopup;
 
     // Mutable list that mirrors the current tile set shown on the canvas.
     @Inject
@@ -148,35 +150,16 @@ public class MapEditorController extends SimpleController {
         foodTileButton.fire();
     }
 
+
     private void initHarborPopup() {
-        if (harborPopup != null) return;
+        if (harborPopup != null) {
+            return;
+        }
 
-        harborPopup = new javafx.scene.layout.HBox(5);
-        harborPopup.setStyle("-fx-background-color: rgba(30,30,30,0.9); -fx-padding: 8px;");
-        harborPopup.setVisible(false);
-
-        java.util.Map<String, de.uniks.stp25.settletp.model.enums.Resources> options =
-            new java.util.LinkedHashMap<>();
-        options.put("General", null);
-        options.put("Grain", de.uniks.stp25.settletp.model.enums.Resources.GRAIN);
-        options.put("Wool", de.uniks.stp25.settletp.model.enums.Resources.WOOL);
-        options.put("Lumber", de.uniks.stp25.settletp.model.enums.Resources.LUMBER);
-        options.put("Brick", de.uniks.stp25.settletp.model.enums.Resources.BRICK);
-        options.put("Ore", de.uniks.stp25.settletp.model.enums.Resources.ORE);
-
-        options.forEach((label, res) -> {
-            Button btn = new Button(label);
-            btn.setOnAction(e -> {
-                Harbor target = currentPopupHarbor;
-                if (target != null) {
-                    editorService.setHarborResource(target, res);
-                    log.info("MapEditor", String.format("Harbor at (%d,%d,%d) set to %s", target.x(), target.y(), target.z(), res));
-                }
-                harborPopup.setVisible(false);
-                log.info("MapEditor", "Harbor popup closed");
-            });
-            harborPopup.getChildren().add(btn);
-        });
+        // create and render the popup component via FulibFX to enable DI
+        harborPopup = (de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent)
+            app.initAndRender(new de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent(),
+                java.util.Map.of());
 
         pane.getChildren().add(harborPopup);
         StackPane.setAlignment(harborPopup, Pos.CENTER);
@@ -209,8 +192,7 @@ public class MapEditorController extends SimpleController {
 
             // Convert the pixel position to the nearest axial coordinate.
             double size = boardGeometryService.hexSizeProperty().get();
-            de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
-                de.uniks.stp25.settletp.util.HexGridUtil.pixelToAxial(localPoint, size);
+            HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(localPoint, size);
 
             // Log click information
             log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
@@ -225,11 +207,10 @@ public class MapEditorController extends SimpleController {
             Harbor clickedHarbor = editorService.findHarborByDisplayTile(axial.q(), axial.r());
             if (clickedHarbor != null) {
                 currentPopupHarbor = clickedHarbor;
-                harborPopup.setVisible(true);
-                harborPopup.toFront();
+                harborPopup.showForHarbor(clickedHarbor, editorService);
                 log.info("MapEditor", String.format("Harbor at display tile %s clicked → popup opened", axial));
-            } else {
-                harborPopup.setVisible(false);
+            } else if (harborPopup != null) {
+                harborPopup.hidePopup();
                 log.info("MapEditor", "Clicked tile has no harbor – popup hidden");
             }
         });
