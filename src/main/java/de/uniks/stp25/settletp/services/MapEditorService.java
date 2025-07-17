@@ -95,15 +95,27 @@ public class MapEditorService {
             .orElse(null);
 
         if (harbor == null) {
+            // Create a new harbor only on land tiles (not Spacer or Desert) that are adjacent to at
+            // least one sea (Spacer) tile.
             if (centreTile.type() != TileType.SPACER && centreTile.type() != TileType.DESERT &&
-                hasNonSpacerNeighbour(q, r)) {
-                harbors.add(new Harbor(q, y, r, null, 1));
+                hasSpacerNeighbour(q, r)) {
+                harbors.add(new Harbor(q, y, r, null, findFirstValidSide(q, r, 1)));
             }
         } else {
+            // Rotate harbor but only onto sides that are adjacent to Spacer tiles.
             int[] sides = {1, 3, 5, 7, 9, 11};
             int idx = java.util.Arrays.binarySearch(sides, harbor.side());
             if (idx < 0) idx = 0;
-            int newSide = sides[(idx + 1) % sides.length];
+
+            int newSide = harbor.side();
+            for (int i = 1; i <= sides.length; i++) {
+                int candidate = sides[(idx + i) % sides.length];
+                if (isSideValid(q, r, candidate)) {
+                    newSide = candidate;
+                    break;
+                }
+            }
+
             harbors.remove(harbor);
             harbors.add(new Harbor(q, y, r, harbor.type(), newSide));
         }
@@ -121,6 +133,79 @@ public class MapEditorService {
             }
         }
         return false;
+    }
+
+    private boolean hasSpacerNeighbour(int q, int r) {
+        int[][] dirs = {{1, 0}, {1, -1}, {0, -1}, {-1, 0}, {-1, 1}, {0, 1}};
+        for (int[] d : dirs) {
+            int nq = q + d[0];
+            int nr = r + d[1];
+            for (Tile t : tiles) {
+                if (t.x() == nq && t.z() == nr && t.type() == TileType.SPACER) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks whether the neighbour that corresponds to the given side is a Spacer tile.
+     */
+    private boolean isSideValid(int q, int r, int side) {
+        // Use the same direction mapping that Harbor.toAxial() uses.
+        int nq = q, nr = r;
+        switch (side) {
+            case 1 -> {
+                nq = q + 1;
+                nr = r - 1;
+            }
+            case 3 -> {
+                nq = q + 1;
+                nr = r;
+            }
+            case 5 -> {
+                nq = q;
+                nr = r + 1;
+            }
+            case 7 -> {
+                nq = q - 1;
+                nr = r + 1;
+            }
+            case 9 -> {
+                nq = q - 1;
+                nr = r;
+            }
+            case 11 -> {
+                nq = q;
+                nr = r - 1;
+            }
+            default -> {
+                return false;
+            }
+        }
+        for (Tile t : tiles) {
+            if (t.x() == nq && t.z() == nr) {
+                return t.type() == TileType.SPACER;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Finds the first side starting from the given preferred side that is valid (neighbour is Spacer).
+     */
+    private int findFirstValidSide(int q, int r, int preferredSide) {
+        int[] sides = {1, 3, 5, 7, 9, 11};
+        int idx = java.util.Arrays.binarySearch(sides, preferredSide);
+        if (idx < 0) idx = 0;
+        for (int i = 0; i < sides.length; i++) {
+            int candidate = sides[(idx + i) % sides.length];
+            if (isSideValid(q, r, candidate)) {
+                return candidate;
+            }
+        }
+        return preferredSide;
     }
 
     private void initializeDefaultGrid(int radius) {
