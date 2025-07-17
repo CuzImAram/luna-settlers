@@ -158,7 +158,7 @@ public class MainLobbyController extends SimpleController {
 
         }
         this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSetingsButton,
-            settingsComponentProvider);
+            settingsComponentProvider, true);
     }
 
     @OnRender

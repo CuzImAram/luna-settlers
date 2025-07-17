@@ -9,7 +9,6 @@ import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Popup;
@@ -37,11 +36,7 @@ public class SettingsComponent extends AnchorPane {
     @FXML
     private CheckBox fullscreenCheckBox;
     @FXML
-    private Label deleteLabel;
-    @FXML
     private Button deleteButton;
-    @FXML
-    private Button backButton;
 
     @Inject
     public SoundService soundService;
@@ -52,15 +47,19 @@ public class SettingsComponent extends AnchorPane {
     private static ChangeListener<Number> stageWidthListener;
     private static ChangeListener<Number> stageHeightListener;
 
+    private boolean showDeleteOption = false;
+
     @Inject // for dagger
     public SettingsComponent() {
     }
 
     public static Popup getSettingsPopup(FulibFxApp app, Button openSettingsButton,
-        Provider<SettingsComponent> settingsComponentProvider) {
+        Provider<SettingsComponent> settingsComponentProvider, boolean showDeleteOption) {
 
         SettingsComponent settingsComponent =
             app.initAndRender(settingsComponentProvider.get());
+
+        settingsComponent.showDeleteOption = showDeleteOption;
 
         if (SETTINGS_POPUP.getContent().isEmpty()) {
             SETTINGS_POPUP.setAutoHide(true);
@@ -110,6 +109,7 @@ public class SettingsComponent extends AnchorPane {
         silentMusicCheckBox.setSelected(soundService.isMuted());
         silentVFXCheckBox.setSelected(soundService.isMuted());
         fullscreenCheckBox.setSelected(ControllerUtil.isFullscreenLocked(app.stage()));
+        this.deleteButton.setVisible(this.showDeleteOption);
     }
 
     public void destroy() {

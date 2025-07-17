@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
@@ -33,7 +34,6 @@ import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.MapChangeListener;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -41,7 +41,6 @@ import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
@@ -105,7 +104,7 @@ public class HudComponent extends HBox {
     @FXML
     public ImageView chatIcon;
     @FXML
-    public CheckBox toggleSoundButton;
+    public Button openSettingsButton;
     @FXML
     public ImageView profileImage;
     @FXML
@@ -147,6 +146,8 @@ public class HudComponent extends HBox {
     // Store previous building values for diff tooltip
     private Map<BuildingEnum, Integer> previousBuildings;
 
+    private Popup settingsPopup;
+
     // _______ Injects _____________
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -172,6 +173,8 @@ public class HudComponent extends HBox {
     public BuildingComponent buildingComponent;
     @Inject
     public SoundService soundService;
+    @Inject
+    public Provider<SettingsComponent> settingsComponentProvider;
 
     // _______ Params _____________
     @Param("parentOverlay")
@@ -257,19 +260,8 @@ public class HudComponent extends HBox {
      */
     @OnRender(2)
     public void renderSoundToggle() {
-        toggleSoundButton.setSelected(soundService.isMuted());
-        toggleSoundButton.setOnAction(this::handleSoundButton);
-    }
-
-    /**
-     * Handles the action of the sound toggle button. Updates the mute state in the token provider.
-     *
-     * @param event The action event from the sound toggle button.
-     */
-    private void handleSoundButton(ActionEvent event) {
-        boolean muted = toggleSoundButton.isSelected();
-        soundService.setMuted(muted);
-        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
+        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSettingsButton,
+            settingsComponentProvider, false);
     }
 
     // _____ Resource and Building Display Logic _____
