@@ -36,7 +36,6 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -99,8 +98,6 @@ public class MainLobbyController extends SimpleController {
     @Inject
     public Provider<CreateGameComponent> createGameComponentProvider;
     @Inject
-    public Provider<SettingsComponent> settingsControllerProvider;
-    @Inject
     public FulibFxApp app;
     @Inject
     Provider<DirectMessageComponent> directMessageComponentProvider;
@@ -126,6 +123,8 @@ public class MainLobbyController extends SimpleController {
     public Provider<GamesComponent> gamesComponentProvider;
     @Inject
     public Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    @Inject
+    public Provider<SettingsComponent> settingsComponentProvider;
 
     public final ObservableList<User> users = FXCollections.observableArrayList();
     public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
@@ -134,10 +133,7 @@ public class MainLobbyController extends SimpleController {
     BurgerMenuComponent burgerMenuComponent;
     CreateGameComponent createGameComponent;
 
-    private final Popup settingsPopup = new Popup();
-    private SettingsComponent settingsComponent;
-    private javafx.beans.value.ChangeListener<Number> stageWidthListener;
-    private javafx.beans.value.ChangeListener<Number> stageHeightListener;
+    private Popup settingsPopup;
 
     @Inject
     public MainLobbyController() {
@@ -161,6 +157,8 @@ public class MainLobbyController extends SimpleController {
             app.stage().setMaximized(true);
 
         }
+        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSetingsButton,
+            settingsComponentProvider);
     }
 
     @OnRender
@@ -370,39 +368,6 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
-    @OnRender()
-    public void openSettings() {
-        log.info("MLC", "Open Settings");
-
-        settingsComponent = app.initAndRender(settingsControllerProvider.get());
-        settingsPopup.getContent().add(settingsComponent);
-
-        // set popup size to 40% screen width and height
-        settingsComponent.setPrefWidth(app.stage().getWidth() * 0.4);
-        settingsComponent.setPrefHeight(app.stage().getHeight() * 0.4);
-
-        // update automatically – store listeners so they can be removed later
-        stageWidthListener = (obs, oldVal, newVal) -> settingsComponent.setPrefWidth(
-            newVal.doubleValue() * 0.4);
-        stageHeightListener = (obs, oldVal, newVal) -> settingsComponent.setPrefHeight(
-            newVal.doubleValue() * 0.4);
-
-        app.stage().widthProperty().addListener(stageWidthListener);
-        app.stage().heightProperty().addListener(stageHeightListener);
-
-        // add button event for displaying chat
-        openSetingsButton.setOnAction(event -> {
-            Bounds bounds = openSetingsButton.localToScreen(openSetingsButton.getBoundsInLocal());
-            double x =
-                bounds.getMinX() + 2; // add two pixels so macOS can render the popup correctly
-            double y = bounds.getMaxY(); // directly below button
-            // set popup to auto disappear when opened by button
-            settingsPopup.setAutoHide(true);
-            // stop automatically vanishing the chat preview
-            settingsPopup.show(app.stage(), x, y);
-        });
-    }
-
 
     @FXML
     public void handleCreateGameButton() {
@@ -420,16 +385,8 @@ public class MainLobbyController extends SimpleController {
 
     @OnDestroy
     public void destroyController() {
-
         super.dispose();
         subscriber.dispose();
-        if (app != null && app.stage() != null && app.stage().widthProperty() != null
-            && app.stage().heightProperty() != null) {
-            app.stage().widthProperty().addListener(stageWidthListener);
-            app.stage().heightProperty().addListener(stageHeightListener);
-            stageHeightListener = null;
-            stageWidthListener = null;
-        }
     }
 
     /**

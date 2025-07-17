@@ -4,14 +4,19 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ControllerUtil;
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.AnchorPane;
+import javafx.stage.Popup;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import javax.inject.Singleton;
+import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 
@@ -43,18 +48,78 @@ public class SettingsComponent extends AnchorPane {
     @Inject
     public App app;
 
+    private static final Popup SETTINGS_POPUP = new Popup();
+    private static ChangeListener<Number> stageWidthListener;
+    private static ChangeListener<Number> stageHeightListener;
+
     @Inject // for dagger
     public SettingsComponent() {
     }
 
-//    public Popup getSettingsPopup()
+    public static Popup getSettingsPopup(FulibFxApp app, Button openSettingsButton,
+        Provider<SettingsComponent> settingsComponentProvider) {
+
+        SettingsComponent settingsComponent =
+            app.initAndRender(settingsComponentProvider.get());
+
+        if (SETTINGS_POPUP.getContent().isEmpty()) {
+            SETTINGS_POPUP.setAutoHide(true);
+            SETTINGS_POPUP.setHideOnEscape(true);
+        } else {
+            SETTINGS_POPUP.getContent().clear();
+        }
+        SETTINGS_POPUP.getContent().add(settingsComponent);
+
+        if (stageWidthListener != null) {
+            app.stage().widthProperty().removeListener(stageWidthListener);
+            app.stage().heightProperty().removeListener(stageHeightListener);
+        }
+
+        stageWidthListener = (obs, o, n) ->
+            settingsComponent.setPrefWidth(n.doubleValue() * 0.4);
+        stageHeightListener = (obs, o, n) ->
+            settingsComponent.setPrefHeight(n.doubleValue() * 0.4);
+
+        app.stage().widthProperty().addListener(stageWidthListener);
+        app.stage().heightProperty().addListener(stageHeightListener);
+
+        settingsComponent.setPrefWidth(app.stage().getWidth() * 0.4);
+        settingsComponent.setPrefHeight(app.stage().getHeight() * 0.4);
+
+        openSettingsButton.setOnAction(ev -> {
+            Bounds b = openSettingsButton.localToScreen(openSettingsButton.getBoundsInLocal());
+            double x = b.getMinX() + 2;           // 2 px Offset (macOS-bugfix)
+            double y = b.getMaxY();
+            SETTINGS_POPUP.show(app.stage(), x, y);
+            settingsComponent.update();
+        });
+
+        log.info("SC", "Settings popup prepared");
+
+        return SETTINGS_POPUP;
+    }
 
     @OnRender
     public void render() {
         // set if currently muted
+        update();
+    }
+
+    public void update() {
+        log.info("SC", "Settings popup updated");
         silentMusicCheckBox.setSelected(soundService.isMuted());
         silentVFXCheckBox.setSelected(soundService.isMuted());
         fullscreenCheckBox.setSelected(ControllerUtil.isFullscreenLocked(app.stage()));
+    }
+
+    public void destroy() {
+        if (app != null && app.stage() != null && app.stage().widthProperty() != null
+            && app.stage().heightProperty() != null) {
+            app.stage().widthProperty().removeListener(stageWidthListener);
+            app.stage().heightProperty().removeListener(stageHeightListener);
+            stageHeightListener = null;
+            stageWidthListener = null;
+        }
     }
 
     @FXML
@@ -100,5 +165,6 @@ public class SettingsComponent extends AnchorPane {
     @FXML
     private void backButtonAction() {
         log.info("SC", "Back button selected");
+        SettingsComponent.SETTINGS_POPUP.hide();
     }
 }
