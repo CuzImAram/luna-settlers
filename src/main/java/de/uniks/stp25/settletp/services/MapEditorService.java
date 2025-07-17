@@ -79,11 +79,32 @@ public class MapEditorService {
                 }
             }
             case REMOVE -> {
-                if (existing.type() != TileType.SPACER) {
-                    tiles.remove(existing);
-                    tiles.add(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER, 0));
+                // Determine if the clicked display tile currently shows a harbor icon. In that
+                // case we want to remove ONLY the harbor but keep the underlying land tile.
+
+                boolean harborDisplayedOnTile = harbors.stream().anyMatch(h -> {
+                    HexGridUtil.Axial disp = h.toAxial();
+                    return disp.q() == existing.x() && disp.r() == existing.z();
+                });
+
+                if (harborDisplayedOnTile) {
+                    // Remove all harbors rendered on this display tile (there can only be one but
+                    // use removeIf for completeness). Do NOT touch the tile itself.
+                    harbors.removeIf(h -> {
+                        HexGridUtil.Axial disp = h.toAxial();
+                        return disp.q() == existing.x() && disp.r() == existing.z();
+                    });
+                } else {
+                    // Regular tile removal logic
+                    if (existing.type() != TileType.SPACER) {
+                        tiles.remove(existing);
+                        tiles.add(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER, 0));
+                    }
+                    // Remove possible harbor anchored on the centre tile (rare but keep previous
+                    // behaviour)
+                    harbors.removeIf(h -> h.x() == existing.x() && h.y() == existing.y() &&
+                        h.z() == existing.z());
                 }
-                harbors.removeIf(h -> h.x() == existing.x() && h.y() == existing.y() && h.z() == existing.z());
             }
             case HARBOR -> processHarbor(existing);
         }
