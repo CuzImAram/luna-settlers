@@ -166,7 +166,7 @@ public class TradeBackToOriginComponent extends StackPane {
             }
         }
         this.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        // initialize resource count labels
+        // render resource count labels
         Platform.runLater(() -> {
             var offer = activeGameCache.getCurrentTradeOffer();
             updateResourceCountLabel(resourceCountFood, offer.getOrDefault(Resources.GRAIN, 0));
