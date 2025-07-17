@@ -130,6 +130,11 @@
                </image>
             </ImageView>
          </graphic></Button>
+      <ImageView fx:id="devCardImage" fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true">
+         <image>
+            <Image url="@../../../assets/devCards/getDevCard.png" />
+         </image>
+      </ImageView>
         <Region prefWidth="80.0" HBox.hgrow="ALWAYS" />
         <HBox spacing="10.0">
             <children>
@@ -178,12 +183,6 @@
             </children>
         </HBox>
         <Region HBox.hgrow="ALWAYS" />
-      <ImageView fx:id="getDevCardImage" fitHeight="64.0" fitWidth="64.0" pickOnBounds="true" preserveRatio="true">
-         <image>
-            <Image url="@../../../assets/devCards/getDevCard.png" />
-         </image>
-      </ImageView>
-      <Region />
         <Button fx:id="burgerMenuButton" maxHeight="50.0" maxWidth="50.0" minHeight="50.0" minWidth="50.0" mnemonicParsing="false" prefHeight="50.0" prefWidth="50.0" style="-fx-background-color: transparent;">
             <graphic>
                 <ImageView fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">

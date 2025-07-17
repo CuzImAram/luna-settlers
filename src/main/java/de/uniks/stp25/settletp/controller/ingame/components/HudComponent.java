@@ -139,7 +139,7 @@ public class HudComponent extends HBox {
     @FXML
     public HBox structureStarbaseHbox;
     @FXML
-    public ImageView getDevCardImage;
+    public ImageView devCardImage;
 
     // Store Tooltip instances for dynamic updates
     private Tooltip outpostTooltip;
@@ -884,7 +884,7 @@ public class HudComponent extends HBox {
             Tooltip.uninstall(structureStarbaseHbox, starbaseTooltip);
         }
         if (devCardTooltip != null) {
-            Tooltip.uninstall(getDevCardImage, devCardTooltip);
+            Tooltip.uninstall(devCardImage, devCardTooltip);
         }
 
         log.info("HUD", "Destroyed");
@@ -1134,7 +1134,7 @@ public class HudComponent extends HBox {
     }
 
     private void setupDevCard() {
-        devCardImageNormal = getDevCardImage.getImage();
+        devCardImageNormal = devCardImage.getImage();
 
         List<ResourceDetail> devCardResources = activeGameCache.getDevCardResourcesCache();
 
@@ -1156,26 +1156,26 @@ public class HudComponent extends HBox {
                 "-fx-font-size: 24;"
         );
 
-        Tooltip.install(getDevCardImage, devCardTooltip);
+        Tooltip.install(devCardImage, devCardTooltip);
 
         devCardTooltip.setOnShowing(e -> ControllerUtil.fadeInTooltip(devCardTooltip));
         devCardTooltip.setOnHiding(e -> ControllerUtil.fadeOutTooltip(devCardTooltip, null));
 
-        getDevCardImage.setOnMouseClicked(event -> {
+        devCardImage.setOnMouseClicked(event -> {
             if (!isDevCardLocked) {
                 activeGameService.requestNewCard();
             }
         });
 
-        getDevCardImage.setOnMouseEntered(event -> {
+        devCardImage.setOnMouseEntered(event -> {
             if (!isDevCardLocked) {
-                setImage(getDevCardImage, getDevCardImage.getImage());
+                setImage(devCardImage, devCardImage.getImage());
             }
         });
 
-        getDevCardImage.setOnMouseExited(event -> {
+        devCardImage.setOnMouseExited(event -> {
             if (!isDevCardLocked) {
-                resetImageViewToNormal(getDevCardImage, devCardImageNormal);
+                resetImageViewToNormal(devCardImage, devCardImageNormal);
             }
         });
 
@@ -1185,9 +1185,9 @@ public class HudComponent extends HBox {
     private void updateDevCardState(Player player) {
         boolean hasEnough = activeGameService.requestNewCardCheck();
         isDevCardLocked = !hasEnough;
-        getDevCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
+        devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
         if(!hasEnough) {
-            getDevCardImage.setImage(devCardImageNormal);
+            devCardImage.setImage(devCardImageNormal);
         }
         updateDevCardTooltipStyle(player);
     }
@@ -1461,6 +1461,7 @@ public class HudComponent extends HBox {
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
         tradeButton.setDisable(true);
+        devCardImage.setDisable(true);
     }
 
     @OnEvent("build")
@@ -1468,6 +1469,7 @@ public class HudComponent extends HBox {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
         tradeButton.setDisable(false);
+        devCardImage.setDisable(false);
         isClickable = true;
     }
 
