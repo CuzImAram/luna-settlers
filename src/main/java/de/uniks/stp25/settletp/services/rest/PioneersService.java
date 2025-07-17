@@ -77,7 +77,6 @@ public class PioneersService {
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
 
-
     public Observable<List<Move>> getMoves(String gameId) {
         return this.pioneersRepository.getMoves(gameId);
     }

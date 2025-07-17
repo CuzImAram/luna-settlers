@@ -136,6 +136,8 @@ public class HudComponent extends HBox {
     public HBox structureHyperlaneHbox;
     @FXML
     public HBox structureStarbaseHbox;
+    @FXML
+    public Button getDevCardButton;
 
     // Store Tooltip instances for dynamic updates
     private Tooltip outpostTooltip;
