@@ -1,10 +1,9 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.services.BoardCanvasService;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.services.MapEditorService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.List;
 import javafx.application.Platform;
@@ -52,8 +51,8 @@ public class MapEditorController extends SimpleController {
     public Canvas boardCanvas;
 
     // Mutable list that mirrors the current tile set shown on the canvas.
-    private final java.util.List<Tile> tiles = new java.util.ArrayList<>();
-    private final java.util.List<de.uniks.stp25.settletp.model.Harbor> harbors = new java.util.ArrayList<>();
+    @Inject
+    public de.uniks.stp25.settletp.services.MapEditorService editorService;
     private boolean tileButtonsConfigured = false;
 
     // Currently selected tile type (defaults to FIELDS = Food)
@@ -63,8 +62,6 @@ public class MapEditorController extends SimpleController {
 
     private Mode mode = Mode.PLACE;
 
-    @Inject
-    public BoardCanvasService boardCanvasService;
     @Inject
     public BoardGeometryService boardGeometryService;
 
@@ -82,39 +79,6 @@ public class MapEditorController extends SimpleController {
         });
     }
 
-    /**
-     * Fill {@link #tiles} with a full hex grid of the given radius centred on (0,0).
-     * The created tiles are of type {@link TileType#SPACER} so that the editor starts
-     * with a visible board but can later be replaced by the user.
-     */
-    private void initializeDefaultGrid(int radius) {
-        tiles.clear();
-        harbors.clear();
-
-        for (int q = -radius; q <= radius; q++) {
-            int r1 = Math.max(-radius, -q - radius);
-            int r2 = Math.min(radius, -q + radius);
-            for (int r = r1; r <= r2; r++) {
-                int y = -q - r; // cube coordinate y (also called "s")
-                tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
-            }
-        }
-    }
-
-    // Check six neighbours of axial coordinate for non-spacer tile
-    private boolean hasNonSpacerNeighbour(int q, int r) {
-        int[][] dirs = {{1, 0}, {1, -1}, {0, -1}, {-1, 0}, {-1, 1}, {0, 1}};
-        for (int[] d : dirs) {
-            int nq = q + d[0];
-            int nr = r + d[1];
-            for (Tile t : tiles) {
-                if (t.x() == nq && t.z() == nr && t.type() != TileType.SPACER) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
     @OnRender
     public void render() {
@@ -183,20 +147,14 @@ public class MapEditorController extends SimpleController {
 
     @OnRender(1)
     public void renderCanvas() {
-        // Prepare the default board once. When the method is triggered again (e.g. because
-        // the controller is re-rendered) we do not want to wipe the user’s changes.
-        if (tiles.isEmpty()) {
-            initializeDefaultGrid(4);
-        }
-
         // Shrink tiles so a radius-4 board fits comfortably on typical screens.
         boardGeometryService.hexSizeProperty().set(60.0);
-        double hexSize = boardGeometryService.hexSizeProperty().get();
 
-        boardCanvasService.init(canvasBox, tiles, harbors);
-
-        Platform.runLater(() -> boardCanvasService.redrawCanvas(hexSize));
-        this.boardCanvas = boardCanvasService.getBoardCanvas();
+        // Initialise editor service on first call
+        if (boardCanvas == null) {
+            editorService.initialize(canvasBox);
+            this.boardCanvas = editorService.canvasService.getBoardCanvas();
+        }
         boardCanvas.setOnMouseClicked(mouseEvent -> {
             double clickX = mouseEvent.getX();
             double clickY = mouseEvent.getY();
@@ -219,69 +177,9 @@ public class MapEditorController extends SimpleController {
             log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
                 clickY, axial));
 
-            Tile existing = tiles.stream()
-                .filter(t -> t.x() == axial.q() && t.z() == axial.r())
-                .findFirst()
-                .orElse(null);
-
-            if (existing == null) {
-                // Clicked outside predefined grid – ignore.
-                return;
-            }
-
-            if (mode == Mode.PLACE) {
-                if (existing.type() == TileType.SPACER) {
-                    int token = (int) Math.round(numberTokenSlider.getValue());
-                    tiles.remove(existing);
-                    tiles.add(new Tile(existing.x(), existing.y(), existing.z(), selectedTileType,
-                        token));
-                }
-            } else if (mode == Mode.REMOVE) { // REMOVE mode
-                // Reset tile to spacer if not already
-                if (existing.type() != TileType.SPACER) {
-                    tiles.remove(existing);
-                    tiles.add(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER,
-                        0));
-                }
-                // Remove any harbor located at this coordinate (irrespective of side)
-                harbors.removeIf(h -> h.x() == existing.x() && h.y() == existing.y() && h.z() == existing.z());
-            } else if (mode == Mode.HARBOR) {
-                int q = existing.x();
-                int r = existing.z();
-                int y = existing.y();
-
-                // Try to find any harbor at this tile (regardless of side) – max one expected.
-                de.uniks.stp25.settletp.model.Harbor harbor = harbors.stream()
-                    .filter(h -> h.x() == q && h.y() == y && h.z() == r)
-                    .findFirst()
-                    .orElse(null);
-
-                if (harbor == null) {
-                    // Tile itself must not be SPACER or DESERT
-                    if (existing.type() != TileType.SPACER && existing.type() != TileType.DESERT) {
-                        // Additionally require at least one neighbouring resource (non spacer)
-                        boolean hasResourceNeighbour = hasNonSpacerNeighbour(q, r);
-                        if (hasResourceNeighbour) {
-                            harbors.add(new de.uniks.stp25.settletp.model.Harbor(q, y, r, null, 1));
-                        }
-                    }
-                } else {
-                    // Rotate harbor side
-                    int[] sides = {1, 3, 5, 7, 9, 11};
-                    int idx = java.util.Arrays.binarySearch(sides, harbor.side());
-                    if (idx < 0) {
-                        idx = 0;
-                    }
-                    int newSide = sides[(idx + 1) % sides.length];
-                    harbors.remove(harbor);
-                    harbors.add(new de.uniks.stp25.settletp.model.Harbor(q, y, r, harbor.type(),
-                        newSide));
-                }
-            }
-
-            boardCanvasService.updateTiles(tiles);
-            boardCanvasService.updateHarbors(harbors);
-            boardCanvasService.redrawCanvas(size);
+            int token = (int) Math.round(numberTokenSlider.getValue());
+            editorService.handleCanvasClick(mouseEvent.getX(), mouseEvent.getY(),
+                MapEditorService.Mode.valueOf(mode.name()), selectedTileType, token);
         });
     }
 
