@@ -23,6 +23,9 @@ public class MapEditorService {
     private final List<Tile> tiles = new ArrayList<>();
     private final List<Harbor> harbors = new ArrayList<>();
 
+    public static final de.uniks.stp25.settletp.util.AppLogger log =
+        de.uniks.stp25.settletp.util.AppLogger.of(MapEditorService.class);
+
     @Inject
     BoardGeometryService geometryService;
 
@@ -84,6 +87,28 @@ public class MapEditorService {
         }
 
         canvasService.updateTiles(tiles);
+        canvasService.updateHarbors(harbors);
+        canvasService.redrawCanvas(size);
+    }
+
+    /* ------------------------------------------------- public harbour API ------------- */
+
+    public Harbor findHarborByDisplayTile(int displayQ, int displayR) {
+        return harbors.stream()
+            .filter(h -> {
+                HexGridUtil.Axial a = h.toAxial();
+                return a.q() == displayQ && a.r() == displayR;
+            })
+            .findFirst()
+            .orElse(null);
+    }
+
+    public void setHarborResource(Harbor harbor, de.uniks.stp25.settletp.model.enums.Resources res) {
+        if (harbor == null) return;
+        log.info("MapEditorService", String.format("Set harbor (%d,%d,%d) resource to %s", harbor.x(), harbor.y(), harbor.z(), res));
+        harbors.remove(harbor);
+        harbors.add(new Harbor(harbor.x(), harbor.y(), harbor.z(), res, harbor.side()));
+        double size = geometryService.hexSizeProperty().get();
         canvasService.updateHarbors(harbors);
         canvasService.redrawCanvas(size);
     }

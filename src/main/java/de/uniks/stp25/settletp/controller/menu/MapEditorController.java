@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.MapEditorService;
@@ -49,6 +50,8 @@ public class MapEditorController extends SimpleController {
     public javafx.scene.control.Slider numberTokenSlider;
 
     public Canvas boardCanvas;
+
+    private javafx.scene.layout.HBox harborPopup;
 
     // Mutable list that mirrors the current tile set shown on the canvas.
     @Inject
@@ -145,6 +148,42 @@ public class MapEditorController extends SimpleController {
         foodTileButton.fire();
     }
 
+    private void initHarborPopup() {
+        if (harborPopup != null) return;
+
+        harborPopup = new javafx.scene.layout.HBox(5);
+        harborPopup.setStyle("-fx-background-color: rgba(30,30,30,0.9); -fx-padding: 8px;");
+        harborPopup.setVisible(false);
+
+        java.util.Map<String, de.uniks.stp25.settletp.model.enums.Resources> options =
+            new java.util.LinkedHashMap<>();
+        options.put("General", null);
+        options.put("Grain", de.uniks.stp25.settletp.model.enums.Resources.GRAIN);
+        options.put("Wool", de.uniks.stp25.settletp.model.enums.Resources.WOOL);
+        options.put("Lumber", de.uniks.stp25.settletp.model.enums.Resources.LUMBER);
+        options.put("Brick", de.uniks.stp25.settletp.model.enums.Resources.BRICK);
+        options.put("Ore", de.uniks.stp25.settletp.model.enums.Resources.ORE);
+
+        options.forEach((label, res) -> {
+            Button btn = new Button(label);
+            btn.setOnAction(e -> {
+                Harbor target = currentPopupHarbor;
+                if (target != null) {
+                    editorService.setHarborResource(target, res);
+                    log.info("MapEditor", String.format("Harbor at (%d,%d,%d) set to %s", target.x(), target.y(), target.z(), res));
+                }
+                harborPopup.setVisible(false);
+                log.info("MapEditor", "Harbor popup closed");
+            });
+            harborPopup.getChildren().add(btn);
+        });
+
+        pane.getChildren().add(harborPopup);
+        StackPane.setAlignment(harborPopup, Pos.CENTER);
+    }
+
+    private Harbor currentPopupHarbor;
+
     @OnRender(1)
     public void renderCanvas() {
         // Shrink tiles so a radius-4 board fits comfortably on typical screens.
@@ -180,6 +219,19 @@ public class MapEditorController extends SimpleController {
             int token = (int) Math.round(numberTokenSlider.getValue());
             editorService.handleCanvasClick(mouseEvent.getX(), mouseEvent.getY(),
                 MapEditorService.Mode.valueOf(mode.name()), selectedTileType, token);
+
+            // Harbor popup handling
+            initHarborPopup();
+            Harbor clickedHarbor = editorService.findHarborByDisplayTile(axial.q(), axial.r());
+            if (clickedHarbor != null) {
+                currentPopupHarbor = clickedHarbor;
+                harborPopup.setVisible(true);
+                harborPopup.toFront();
+                log.info("MapEditor", String.format("Harbor at display tile %s clicked → popup opened", axial));
+            } else {
+                harborPopup.setVisible(false);
+                log.info("MapEditor", "Clicked tile has no harbor – popup hidden");
+            }
         });
     }
 
