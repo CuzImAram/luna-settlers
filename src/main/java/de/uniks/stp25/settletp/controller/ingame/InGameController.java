@@ -6,8 +6,8 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.DevelopmentCardMenuComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.DiscardComponent;
-import de.uniks.stp25.settletp.controller.ingame.components.DevelopementCradMenuComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.PlayerComponent;
@@ -115,7 +115,7 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<TradeOfferFromOriginComponent> tradeOfferFromOriginComponentProvider;
     @Inject
-    public Provider<DevelopementCradMenuComponent> developementCradMenuComponentProvider;
+    public Provider<DevelopmentCardMenuComponent> developementCardMenuComponentProvider;
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
@@ -146,7 +146,7 @@ public class InGameController extends SimpleController {
     private TimeDiceComponent timeDiceComponent;
     private DiscardComponent discardMenuComponent;
     private TradeOfferFromOriginComponent tradeOfferFromOriginComponent;
-    private DevelopementCradMenuComponent developementCradMenuComponent;
+    private DevelopmentCardMenuComponent developmentCardMenuComponent;
     private final Pane overlayPaneDim = new Pane();
 
     @Inject
@@ -265,8 +265,8 @@ public class InGameController extends SimpleController {
 
     @OnRender(5)
     public void renderDevCardMenu() {
-        developementCradMenuComponent = developementCradMenuComponentProvider.get();
-        app.initAndRender(developementCradMenuComponent, Map.of(
+        developmentCardMenuComponent = developementCardMenuComponentProvider.get();
+        app.initAndRender(developmentCardMenuComponent, Map.of(
             "parentOverlay", overlayPane
         ));
     }
@@ -487,8 +487,8 @@ public class InGameController extends SimpleController {
         if (tradeOfferFromOriginComponent != null) {
             tradeOfferFromOriginComponent.destroy();
         }
-        if (developementCradMenuComponent != null) {
-            developementCradMenuComponent.destroy();
+        if (developmentCardMenuComponent != null) {
+            developmentCardMenuComponent.destroy();
         }
 
         log.info("InGameController", "Destroyed");

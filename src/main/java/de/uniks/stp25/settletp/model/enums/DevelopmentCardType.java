@@ -1,16 +1,18 @@
 package de.uniks.stp25.settletp.model.enums;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.google.gson.annotations.SerializedName;
 import java.util.EnumMap;
 import java.util.Map;
 
 public enum DevelopmentCardType {
     NEW("new"),
-    KNIGHT("knight"),
+    VICTORY_POINT("victoryPoint"),
+    @SerializedName("knight")
+    KNIGHT("alien"),
     ROAD_BUILDING("roadBuilding"),
     YEAR_OF_PLENTY("yearOfPlenty"),
     MONOPOLY("monopoly"),
-    VICTORY_POINT("victoryPoint"),
     UNKNOWN("unknown");
 
     private final String type;

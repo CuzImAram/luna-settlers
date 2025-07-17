@@ -14,8 +14,8 @@ import org.fulib.fx.annotation.param.Param;
 
 import javax.inject.Inject;
 
-@Component(view = "DevelopementCradMenuComponent.fxml")
-public class DevelopementCradMenuComponent extends StackPane {
+@Component(view = "DevelopmentCardMenuComponent.fxml")
+public class DevelopmentCardMenuComponent extends StackPane {
 
     @FXML
     private StackPane menuStackPane;
@@ -38,7 +38,7 @@ public class DevelopementCradMenuComponent extends StackPane {
     };
 
     @Inject
-    public DevelopementCradMenuComponent() {
+    public DevelopmentCardMenuComponent() {
     }
 
     @OnRender
