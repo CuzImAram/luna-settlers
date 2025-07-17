@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent
 import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GamesComponent;
 import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
+import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.User;
@@ -35,6 +36,7 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -42,6 +44,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
+import javafx.stage.Popup;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -91,24 +94,20 @@ public class MainLobbyController extends SimpleController {
 
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
-
     @Inject
     public Provider<FriendListComponent> friendListComponentProvider;
-
     @Inject
     public Provider<CreateGameComponent> createGameComponentProvider;
-
+    @Inject
+    public Provider<SettingsComponent> settingsControllerProvider;
     @Inject
     public FulibFxApp app;
     @Inject
     Provider<DirectMessageComponent> directMessageComponentProvider;
-
     @Inject
     public TokenProvider tokenProvider;
-
     @Inject
     public Subscriber subscriber;
-
     @Inject
     public GameService gameService;
     @Inject
@@ -121,25 +120,24 @@ public class MainLobbyController extends SimpleController {
     public SoundService soundService;
     @Inject
     WebSocketBus webSocketBus;
-
-    public final ObservableList<User> users = FXCollections.observableArrayList();
-
-    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
-
-
-    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
-
     @Inject
     AuthService authService;
     @Inject
     public Provider<GamesComponent> gamesComponentProvider;
-
     @Inject
     public Provider<MainLobbyPlayersComponent> playersComponentProvider;
 
-    BurgerMenuComponent burgerMenuComponent;
+    public final ObservableList<User> users = FXCollections.observableArrayList();
+    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
+    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
 
+    BurgerMenuComponent burgerMenuComponent;
     CreateGameComponent createGameComponent;
+
+    private final Popup settingsPopup = new Popup();
+    private SettingsComponent settingsComponent;
+    private javafx.beans.value.ChangeListener<Number> stageWidthListener;
+    private javafx.beans.value.ChangeListener<Number> stageHeightListener;
 
     @Inject
     public MainLobbyController() {
@@ -372,10 +370,37 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
-    @FXML
-    private void openSettingsButtonAction() {
+    @OnRender()
+    public void openSettings() {
         log.info("MLC", "Open Settings");
-        app.show("/menu/settings");
+
+        settingsComponent = app.initAndRender(settingsControllerProvider.get());
+        settingsPopup.getContent().add(settingsComponent);
+
+        // set popup size to 40% screen width and height
+        settingsComponent.setPrefWidth(app.stage().getWidth() * 0.4);
+        settingsComponent.setPrefHeight(app.stage().getHeight() * 0.4);
+
+        // update automatically – store listeners so they can be removed later
+        stageWidthListener = (obs, oldVal, newVal) -> settingsComponent.setPrefWidth(
+            newVal.doubleValue() * 0.4);
+        stageHeightListener = (obs, oldVal, newVal) -> settingsComponent.setPrefHeight(
+            newVal.doubleValue() * 0.4);
+
+        app.stage().widthProperty().addListener(stageWidthListener);
+        app.stage().heightProperty().addListener(stageHeightListener);
+
+        // add button event for displaying chat
+        openSetingsButton.setOnAction(event -> {
+            Bounds bounds = openSetingsButton.localToScreen(openSetingsButton.getBoundsInLocal());
+            double x =
+                bounds.getMinX() + 2; // add two pixels so macOS can render the popup correctly
+            double y = bounds.getMaxY(); // directly below button
+            // set popup to auto disappear when opened by button
+            settingsPopup.setAutoHide(true);
+            // stop automatically vanishing the chat preview
+            settingsPopup.show(app.stage(), x, y);
+        });
     }
 
 
@@ -398,6 +423,13 @@ public class MainLobbyController extends SimpleController {
 
         super.dispose();
         subscriber.dispose();
+        if (app != null && app.stage() != null && app.stage().widthProperty() != null
+            && app.stage().heightProperty() != null) {
+            app.stage().widthProperty().addListener(stageWidthListener);
+            app.stage().heightProperty().addListener(stageHeightListener);
+            stageHeightListener = null;
+            stageWidthListener = null;
+        }
     }
 
     /**

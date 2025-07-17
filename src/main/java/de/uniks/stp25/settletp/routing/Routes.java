@@ -7,7 +7,6 @@ import de.uniks.stp25.settletp.controller.gameover.StatisticsController;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
-import de.uniks.stp25.settletp.controller.menu.SettingsController;
 import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -20,10 +19,6 @@ public class Routes {
     @Route("menu/directMessage")
     @Inject
     public Provider<DirectMessageComponent> directMessageController;
-
-    @Route("menu/settings")
-    @Inject
-    public Provider<SettingsController> settingsController;
 
     @Route("login/mainLobby")
     @Inject

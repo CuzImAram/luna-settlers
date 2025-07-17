@@ -824,8 +824,6 @@ public class HudComponent extends HBox {
             log.debug("HC", "InGame chat clicked");
         };
         this.chatPopup.getScene().addEventFilter(MouseEvent.MOUSE_CLICKED, chatPopupClickHandler);
-
-
     }
 
     // ___ Destroy Logic ___
