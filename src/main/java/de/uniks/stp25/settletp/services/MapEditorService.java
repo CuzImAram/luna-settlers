@@ -61,7 +61,13 @@ public class MapEditorService {
 
         switch (mode) {
             case PLACE -> {
-                if (existing.type() == TileType.SPACER) {
+                boolean harborOnDisplayedTile = harbors.stream().anyMatch(h -> {
+                    // Harbor is visually rendered on the neighbour that Harbor.toAxial() returns
+                    HexGridUtil.Axial a = h.toAxial();
+                    return a.q() == existing.x() && a.r() == existing.z();
+                });
+
+                if (!harborOnDisplayedTile && existing.type() == TileType.SPACER) {
                     tiles.remove(existing);
                     tiles.add(new Tile(existing.x(), existing.y(), existing.z(), selectedType,
                         numberToken));
@@ -99,7 +105,10 @@ public class MapEditorService {
             // least one sea (Spacer) tile.
             if (centreTile.type() != TileType.SPACER && centreTile.type() != TileType.DESERT &&
                 hasSpacerNeighbour(q, r)) {
-                harbors.add(new Harbor(q, y, r, null, findFirstValidSide(q, r, 1)));
+                int side = findFirstAvailableSide(q, r, 1, null);
+                if (side != -1) {
+                    harbors.add(new Harbor(q, y, r, null, side));
+                }
             }
         } else {
             // Rotate harbor but only onto sides that are adjacent to Spacer tiles.
@@ -110,7 +119,7 @@ public class MapEditorService {
             int newSide = harbor.side();
             for (int i = 1; i <= sides.length; i++) {
                 int candidate = sides[(idx + i) % sides.length];
-                if (isSideValid(q, r, candidate)) {
+                if (isSideValid(q, r, candidate) && !isDisplayTileOccupied(q, r, candidate, harbor)) {
                     newSide = candidate;
                     break;
                 }
@@ -196,16 +205,46 @@ public class MapEditorService {
      * Finds the first side starting from the given preferred side that is valid (neighbour is Spacer).
      */
     private int findFirstValidSide(int q, int r, int preferredSide) {
+        return findFirstAvailableSide(q, r, preferredSide, null);
+    }
+
+    /**
+     * Like findFirstValidSide but also ensures that the display tile is not already occupied by
+     * another harbour (optionally ignoring a given harbour e.g. during rotation).
+     */
+    private int findFirstAvailableSide(int q, int r, int preferredSide, Harbor ignore) {
         int[] sides = {1, 3, 5, 7, 9, 11};
         int idx = java.util.Arrays.binarySearch(sides, preferredSide);
         if (idx < 0) idx = 0;
         for (int i = 0; i < sides.length; i++) {
             int candidate = sides[(idx + i) % sides.length];
-            if (isSideValid(q, r, candidate)) {
+            if (isSideValid(q, r, candidate) && !isDisplayTileOccupied(q, r, candidate, ignore)) {
                 return candidate;
             }
         }
-        return preferredSide;
+        return -1;
+    }
+
+    private boolean isDisplayTileOccupied(int q, int r, int side, Harbor ignore) {
+        // Determine where the harbour would be displayed
+        int dq = 0, dr = 0;
+        switch (side) {
+            case 1 -> { dq = 1; dr = -1; }
+            case 3 -> { dq = 1; dr = 0; }
+            case 5 -> { dq = 0; dr = 1; }
+            case 7 -> { dq = -1; dr = 1; }
+            case 9 -> { dq = -1; dr = 0; }
+            case 11 -> { dq = 0; dr = -1; }
+            default -> {}
+        }
+        int targetQ = q + dq;
+        int targetR = r + dr;
+        return harbors.stream()
+            .filter(h -> h != ignore)
+            .anyMatch(h -> {
+                HexGridUtil.Axial a = h.toAxial();
+                return a.q() == targetQ && a.r() == targetR;
+            });
     }
 
     private void initializeDefaultGrid(int radius) {
