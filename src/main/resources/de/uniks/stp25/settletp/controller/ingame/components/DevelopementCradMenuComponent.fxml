@@ -15,7 +15,7 @@
                   <Image url="@../../../assets/devCards/bar.png" />
                </image>
             </ImageView>
-            <HBox fx:id="devCardContainer" alignment="CENTER" StackPane.alignment="CENTER">
+            <HBox fx:id="devCardContainer" alignment="CENTER" spacing="3.0" StackPane.alignment="CENTER">
                <children>
                   <Button fx:id="acceptButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
                      <graphic>

@@ -6,6 +6,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -20,11 +21,21 @@ public class DevelopementCradMenuComponent extends StackPane {
     private StackPane menuStackPane;
     @FXML
     private Button openMenuButton;
+    @FXML
+    public HBox devCardContainer;
+    @FXML
+    public Button acceptButton;
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
 
-    private EventHandler<MouseEvent> closeMenuHandler;
+    private final EventHandler<MouseEvent> closeMenuHandler = event -> {
+        // If the menu is visible and the click was outside of this component
+        if (menuStackPane.isVisible() && !this.getBoundsInParent().contains(event.getX(), event.getY())) {
+            menuStackPane.setVisible(false);
+            openMenuButton.setVisible(true);
+        }
+    };
 
     @Inject
     public DevelopementCradMenuComponent() {
@@ -32,23 +43,12 @@ public class DevelopementCradMenuComponent extends StackPane {
 
     @OnRender
     public void render() {
-        closeMenuHandler = event -> {
-            if (menuStackPane.isVisible()) {
-                menuStackPane.setVisible(false);
-                openMenuButton.setVisible(true);
-                parentOverlay.removeEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
-            }
-        };
-
-        openMenuButton.setOnMouseClicked(event -> {
+        openMenuButton.setOnAction(event -> {
             openMenuButton.setVisible(false);
             menuStackPane.setVisible(true);
-            parentOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
-            event.consume();
         });
 
-        // Prevent clicks on the menu from closing it
-        menuStackPane.setOnMouseClicked(MouseEvent::consume);
+        parentOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
 
         parentOverlay.getChildren().add(this);
         StackPane.setAlignment(this, Pos.BOTTOM_LEFT);
@@ -57,8 +57,6 @@ public class DevelopementCradMenuComponent extends StackPane {
 
     public void destroy() {
         parentOverlay.getChildren().remove(this);
-        if (closeMenuHandler != null) {
-            parentOverlay.removeEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
-        }
+        parentOverlay.removeEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
     }
 }
