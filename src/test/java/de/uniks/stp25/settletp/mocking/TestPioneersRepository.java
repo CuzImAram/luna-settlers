@@ -49,7 +49,7 @@ public class TestPioneersRepository implements PioneersRepository {
     public Observable<State> getState(String gameId) {
         return success(new State("0", gameId,
             List.of(new ExpectedMove("founding-roll", List.of(PLAYER.userId()))),
-            new Point3D(0, 0, 0), PLAYER.userId(), PLAYER.userId()));
+            new Point3D(0, 0, 0), PLAYER.userId(), null));
     }
 
     @Override

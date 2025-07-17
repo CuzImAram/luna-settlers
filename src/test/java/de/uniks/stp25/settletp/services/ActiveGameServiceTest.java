@@ -156,7 +156,8 @@ class ActiveGameServiceTest {
         ags.activeGameCache.setGameId("gameId");
         when(ags.pioneersService.build(any(), any(), any()))
             .thenReturn(
-                Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+                Observable.just(
+                    new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         ags.createBuilding("build", dto);
         assertFalse(ags.activeGameCache.getBuildings().isEmpty());
     }
@@ -195,9 +196,11 @@ class ActiveGameServiceTest {
     void testStartBankRollFinish() {
         when(ags.pioneersService.getPlayers(any())).thenReturn(Observable.just(List.of()));
         when(ags.pioneersService.trade(any(), any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         when(ags.pioneersService.move(any(), any(), any(), any(), any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         ags.startTrade(Map.of(), null, null);
         ags.bankTrade(Map.of(Resources.BRICK, 4), null, null);
         ags.rollDiceForFounding();
@@ -208,11 +211,14 @@ class ActiveGameServiceTest {
     @Test
     void testCounterDeclineCancelAcceptRobDropEtc() {
         when(ags.pioneersService.trade(any(), any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         when(ags.pioneersService.drop(any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         when(ags.pioneersService.rob(any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         ags.counterTradeFromOrigin(Map.of());
         ags.declineTradeAsPartner();
         ags.cancelTradeAsOrigin();
