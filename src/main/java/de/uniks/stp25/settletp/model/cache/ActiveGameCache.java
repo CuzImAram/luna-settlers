@@ -952,13 +952,15 @@ public class ActiveGameCache {
             return;
         }
         String currentUserId = currentUserFromToken._id();
-        players.stream()
-            .filter(p -> p.userId().equals(currentUserId))
-            .findFirst()
-            .ifPresentOrElse(
-                currentPlayer::set,
-                () -> currentPlayer.set(null)
-            );
+        Platform .runLater(() -> {
+            players.stream()
+                .filter(p -> p.userId().equals(currentUserId))
+                .findFirst()
+                .ifPresentOrElse(
+                    currentPlayer::set,
+                    () -> currentPlayer.set(null)
+                );
+        });
     }
 
     /**
