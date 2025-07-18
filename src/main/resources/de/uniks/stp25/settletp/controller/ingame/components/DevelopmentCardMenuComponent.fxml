@@ -10,18 +10,18 @@
    <children>
       <StackPane fx:id="menuStackPane" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" visible="false">
          <children>
-            <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true">
+            <ImageView fitHeight="166.0" fitWidth="374.0" pickOnBounds="true" preserveRatio="true">
                <image>
-                  <Image url="@../../../assets/devCards/bar.png" />
+                  <Image url="@../../../assets/devCards/card_bar.png" />
                </image>
             </ImageView>
             <HBox fx:id="devCardContainer" alignment="CENTER" spacing="3.0" StackPane.alignment="CENTER">
                <children>
                   <Button fx:id="acceptButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
                      <graphic>
-                        <ImageView fitHeight="29.0" fitWidth="29.0" pickOnBounds="true" preserveRatio="true">
+                        <ImageView fitHeight="49.0" fitWidth="49.0" pickOnBounds="true" preserveRatio="true">
                            <image>
-                              <Image url="@../../../assets/devCards/accept.png" />
+                              <Image url="@../../../assets/devCards/checkbox_unselected.png" />
                            </image>
                         </ImageView>
                      </graphic>
@@ -30,9 +30,9 @@
             </HBox>
          </children>
       </StackPane>
-      <Button fx:id="openMenuButton" mnemonicParsing="false" style="-fx-background-color: transparent;">
+      <Button fx:id="openMenuButton" maxHeight="70.0" maxWidth="70.0" minHeight="70.0" minWidth="70.0" mnemonicParsing="false" prefHeight="70.0" prefWidth="70.0" style="-fx-background-color: transparent;">
          <graphic>
-            <ImageView fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
+            <ImageView fitHeight="70.0" fitWidth="70.0" pickOnBounds="true" preserveRatio="true">
                <image>
                   <Image url="@../../../assets/devCards/devCardMenuButton.png" />
                </image>

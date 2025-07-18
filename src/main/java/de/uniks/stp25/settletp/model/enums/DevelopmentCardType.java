@@ -2,20 +2,25 @@ package de.uniks.stp25.settletp.model.enums;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.google.gson.annotations.SerializedName;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import java.io.InputStream;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
+import javafx.scene.image.Image;
 
 public enum DevelopmentCardType {
     NEW("new"),
-    VICTORY_POINT("victoryPoint"),
+    VICTORY_POINT("victory-point"),
     @SerializedName("knight")
     KNIGHT("alien"),
-    ROAD_BUILDING("roadBuilding"),
-    YEAR_OF_PLENTY("yearOfPlenty"),
+    ROAD_BUILDING("road-building"),
+    YEAR_OF_PLENTY("year-of-plenty"),
     MONOPOLY("monopoly"),
     UNKNOWN("unknown");
 
     private final String type;
+    private static final Map<String, Image> DEV_CARD_TEXTURES = new HashMap<>();
 
     DevelopmentCardType(String type) {
         this.type = type;
@@ -59,7 +64,36 @@ public enum DevelopmentCardType {
         return costMap;
     }
 
+    /**
+     * Returns the type of the development card.
+     *
+     * @return The type of the development card.
+     */
     public String getType() {
         return type;
+    }
+
+    /**
+     * Returns the texture for the given development card type and selection state.
+     * If the type is UNKNOWN, it returns a default image.
+     *
+     * @param type     The development card type.
+     * @param selected Whether the card is selected or not.
+     * @return The corresponding image for the development card.
+     */
+    public static Image textureFor(DevelopmentCardType type, boolean selected) {
+        String state = selected ? "selected" : "unselected";
+        String key;
+        if (type == UNKNOWN) {
+            key = "getDevCard.png";
+        } else {
+            key = type.getType() + "_" + state + ".png";
+        }
+
+        return DEV_CARD_TEXTURES.computeIfAbsent(key, k -> {
+            String path = "/de/uniks/stp25/settletp/assets/devCards/" + k;
+            InputStream in = InGameController.class.getResourceAsStream(path);
+            return in == null ? null : new Image(in);
+        });
     }
 }

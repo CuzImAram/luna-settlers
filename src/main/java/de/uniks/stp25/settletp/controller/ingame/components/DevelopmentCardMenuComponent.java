@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -13,6 +15,8 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
 import javax.inject.Inject;
+import javax.inject.Provider;
+import java.util.Map;
 
 @Component(view = "DevelopmentCardMenuComponent.fxml")
 public class DevelopmentCardMenuComponent extends StackPane {
@@ -28,6 +32,12 @@ public class DevelopmentCardMenuComponent extends StackPane {
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
+
+    @Inject
+    App app;
+
+    @Inject
+    Provider<DevCardComponent> devCardComponentProvider;
 
     private final EventHandler<MouseEvent> closeMenuHandler = event -> {
         // If the menu is visible and the click was outside of this component
@@ -53,6 +63,13 @@ public class DevelopmentCardMenuComponent extends StackPane {
         parentOverlay.getChildren().add(this);
         StackPane.setAlignment(this, Pos.BOTTOM_LEFT);
         StackPane.setMargin(this, new Insets(0, 0, 10, 10));
+
+        for (DevelopmentCardType type : DevelopmentCardType.values()) {
+            if (type != DevelopmentCardType.UNKNOWN && type != DevelopmentCardType.NEW) {
+                DevCardComponent component = devCardComponentProvider.get();
+                devCardContainer.getChildren().add(app.initAndRender(component, Map.of("cardType", type)));
+            }
+        }
     }
 
     public void destroy() {
