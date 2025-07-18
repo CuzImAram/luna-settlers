@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
@@ -24,6 +25,7 @@ import de.uniks.stp25.settletp.util.EventUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,7 +35,6 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import javax.swing.event.ChangeListener;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
@@ -1125,6 +1126,69 @@ public class ActiveGameService {
                     throwable.getMessage())
             )
         );
+    }
+
+    /**
+     * Checks if the current player has enough resources to request a new development card.
+     *
+     * @return {@code true} if the player has enough resources, {@code false} otherwise.
+     */
+    public boolean requestNewCardCheck() {
+        Player player = activeGameCache.getCurrentPlayerProperty().get();
+        if (player == null || player.resources() == null) {
+            return false;
+        }
+        Map<Resources, Integer> requiredResources = DevelopmentCardType.getCostCard();
+        for (Map.Entry<Resources, Integer> entry : requiredResources.entrySet()) {
+            int playerAmount = player.resources().getOrDefault(entry.getKey(), 0);
+            if (playerAmount < entry.getValue()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns a map of resources that the player is missing to request.
+     * If a resource is not missing, it won't be included in the map.
+     *
+     * @return Map of missing resources and their amounts
+     */
+    public Map<Resources, Integer> getMissingResources() {
+        Player player = activeGameCache.getCurrentPlayerProperty().get();
+        if (player == null || player.resources() == null) {
+            return DevelopmentCardType.getCostCard(); // All resources are missing
+        }
+
+        Map<Resources, Integer> missingResources = new EnumMap<>(Resources.class);
+        Map<Resources, Integer> requiredResources = DevelopmentCardType.getCostCard();
+
+        for (Map.Entry<Resources, Integer> entry : requiredResources.entrySet()) {
+            int playerAmount = player.resources().getOrDefault(entry.getKey(), 0);
+            int missingAmount = Math.max(0, entry.getValue() - playerAmount);
+            if (missingAmount > 0) {
+                missingResources.put(entry.getKey(), missingAmount);
+            }
+        }
+
+        return missingResources;
+    }
+
+    /**
+     * Requests a new development card from the server if the player has enough resources.
+     */
+    public void requestNewCard() {
+        if (requestNewCardCheck()) {
+            subscriber.subscribe(
+                this.pioneersService.developCard(
+                    this.activeGameCache.getGameId(),
+                    "new"
+                ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                    move -> log.info("AGS", "Development card requested successfully: {}", move),
+                    throwable -> log.error("AGS", "Error requesting development card: {}", throwable)
+                )
+            );
+        }
     }
 
     /**
