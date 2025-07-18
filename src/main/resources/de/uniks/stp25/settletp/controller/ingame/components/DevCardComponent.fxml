@@ -6,7 +6,7 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.StackPane?>
 
-<fx:root alignment="BOTTOM_RIGHT" stylesheets="@../../../style/inGame.css" type="javafx.scene.layout.StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.DevCardComponent">
+<fx:root alignment="BOTTOM_RIGHT" maxHeight="50.0" maxWidth="50.0" minHeight="50.0" minWidth="50.0" prefHeight="50.0" prefWidth="50.0" stylesheets="@../../../style/inGame.css" type="javafx.scene.layout.StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.ingame.components.DevCardComponent">
    <children>
       <Button fx:id="devCardButton" maxHeight="50.0" maxWidth="50.0" minHeight="50.0" minWidth="50.0" mnemonicParsing="false" prefHeight="50.0" prefWidth="50.0" style="-fx-background-color: transparent;">
          <graphic>

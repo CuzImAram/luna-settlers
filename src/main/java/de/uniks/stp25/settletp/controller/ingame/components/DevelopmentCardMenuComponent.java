@@ -16,6 +16,10 @@ import org.fulib.fx.annotation.param.Param;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 @Component(view = "DevelopmentCardMenuComponent.fxml")
@@ -28,7 +32,7 @@ public class DevelopmentCardMenuComponent extends StackPane {
     @FXML
     public HBox devCardContainer;
     @FXML
-    public Button acceptButton;
+    public Button checkBox;
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
@@ -60,14 +64,18 @@ public class DevelopmentCardMenuComponent extends StackPane {
 
         parentOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
 
+
         parentOverlay.getChildren().add(this);
         StackPane.setAlignment(this, Pos.BOTTOM_LEFT);
         StackPane.setMargin(this, new Insets(0, 0, 10, 10));
 
-        for (DevelopmentCardType type : DevelopmentCardType.values()) {
+        List<DevelopmentCardType> cardTypes = new ArrayList<>(Arrays.asList(DevelopmentCardType.values()));
+        Collections.reverse(cardTypes);
+
+        for (DevelopmentCardType type : cardTypes) {
             if (type != DevelopmentCardType.UNKNOWN && type != DevelopmentCardType.NEW) {
                 DevCardComponent component = devCardComponentProvider.get();
-                devCardContainer.getChildren().add(app.initAndRender(component, Map.of("cardType", type)));
+                devCardContainer.getChildren().addFirst(app.initAndRender(component, Map.of("cardType", type)));
             }
         }
     }

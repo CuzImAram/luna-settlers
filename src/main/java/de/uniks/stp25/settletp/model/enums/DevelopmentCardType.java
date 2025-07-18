@@ -12,11 +12,11 @@ import javafx.scene.image.Image;
 public enum DevelopmentCardType {
     NEW("new"),
     VICTORY_POINT("victory-point"),
+    MONOPOLY("monopoly"),
+    YEAR_OF_PLENTY("year-of-plenty"),
+    ROAD_BUILDING("road-building"),
     @SerializedName("knight")
     KNIGHT("alien"),
-    ROAD_BUILDING("road-building"),
-    YEAR_OF_PLENTY("year-of-plenty"),
-    MONOPOLY("monopoly"),
     UNKNOWN("unknown");
 
     private final String type;
