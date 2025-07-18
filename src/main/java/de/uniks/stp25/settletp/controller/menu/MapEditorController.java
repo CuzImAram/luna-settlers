@@ -49,6 +49,8 @@ public class MapEditorController extends SimpleController {
     @FXML
     public Button removeButton;
     @FXML
+    public javafx.scene.control.TextField mapNameField;
+    @FXML
     public javafx.scene.control.Slider numberTokenSlider;
 
     public Canvas boardCanvas;

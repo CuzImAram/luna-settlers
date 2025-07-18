@@ -6,10 +6,32 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.control.Slider?>
 <?import java.net.URL?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.geometry.Insets?>
 
 
 <StackPane fx:id="pane" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
    <children>
+      <!-- Top bar -->
+      <!-- Top bar styled like the in-game HUD bar -->
+      <HBox fx:id="topBar" styleClass="hudpane" alignment="CENTER_LEFT" spacing="10"
+            maxHeight="64.0" minHeight="64.0" prefHeight="64.0" StackPane.alignment="TOP_CENTER">
+         <padding>
+             <Insets left="20" right="20" />
+         </padding>
+         <children>
+            <StackPane alignment="CENTER_RIGHT">
+               <children>
+                  <TextField fx:id="mapNameField" promptText="Map name" prefWidth="300.0"
+                             style="-fx-background-color: rgba(16,19,36,0.95); -fx-text-fill: white;" />
+                  <Label text="X" style="-fx-text-fill: grey; -fx-font-size: 16; -fx-padding: 0 8 0 0;" />
+               </children>
+            </StackPane>
+         </children>
+      </HBox>
       <VBox fx:id="canvasBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="1080.0" prefWidth="1820.0" />
       <VBox fx:id="buttonsBox" alignment="TOP_RIGHT" maxHeight="-Infinity" maxWidth="-Infinity" prefHeight="360.0" prefWidth="360.0">
          <children>
