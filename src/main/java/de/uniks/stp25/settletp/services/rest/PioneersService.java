@@ -72,11 +72,10 @@ public class PioneersService {
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
 
-    public Observable<Move> developCard(String gameId, String action, String developmentCard) {
-        CreateMoveDto createMoveDto = new CreateMoveDto(action, null, null, null, null, developmentCard);
+    public Observable<Move> developCard(String gameId, String developmentCard) {
+        CreateMoveDto createMoveDto = new CreateMoveDto("build", null, null, null, null, developmentCard);
         return this.pioneersRepository.move(gameId, createMoveDto);
     }
-
 
     public Observable<List<Move>> getMoves(String gameId) {
         return this.pioneersRepository.getMoves(gameId);

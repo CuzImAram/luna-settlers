@@ -130,6 +130,11 @@
                </image>
             </ImageView>
          </graphic></Button>
+      <ImageView fx:id="devCardImage" fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true">
+         <image>
+            <Image url="@../../../assets/devCards/getDevCard.png" />
+         </image>
+      </ImageView>
         <Region prefWidth="80.0" HBox.hgrow="ALWAYS" />
         <HBox spacing="10.0">
             <children>

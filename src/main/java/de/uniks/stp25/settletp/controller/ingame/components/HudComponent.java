@@ -93,6 +93,8 @@ public class HudComponent extends HBox {
         getClass().getResourceAsStream(
             "/de/uniks/stp25/settletp/assets/hud/structure-starbase-bright.png")));
 
+    private Image devCardImageNormal;
+
     // _______ FXML Elements _____________
     @FXML
     public ImageView structureStarbaseImage;
@@ -136,11 +138,14 @@ public class HudComponent extends HBox {
     public HBox structureHyperlaneHbox;
     @FXML
     public HBox structureStarbaseHbox;
+    @FXML
+    public ImageView devCardImage;
 
     // Store Tooltip instances for dynamic updates
     private Tooltip outpostTooltip;
     private Tooltip hyperlaneTooltip;
     private Tooltip starbaseTooltip;
+    private Tooltip devCardTooltip;
 
     // Store previous resource values for diff tooltip
     private Map<Resources, Integer> previousResources;
@@ -190,6 +195,7 @@ public class HudComponent extends HBox {
     // _______ State Variables _____________
     private boolean isClickable;
     private ImageView selectedStructureImage = null;
+    private boolean isDevCardLocked = true;
 
     // --- Listeners added at runtime that must be removed in destroy() to avoid memory leaks ----
     private javafx.beans.value.ChangeListener<Number> stageWidthListener;
@@ -324,6 +330,7 @@ public class HudComponent extends HBox {
                             toolTipResourceCheckAll(newResources);
                             updateResources(newResources);
                             updateTooltipStyles(player);
+                            updateDevCardState(player);
                             previousResources = new HashMap<>(newResources);
                         });
                         pause.play();
@@ -331,6 +338,7 @@ public class HudComponent extends HBox {
                         updateResources(newResources);
                         toolTipResourceCheckAll(newResources);
                         updateTooltipStyles(player);
+                        updateDevCardState(player);
                         previousResources = new HashMap<>(newResources);
                     }
                 } else {
@@ -594,6 +602,7 @@ public class HudComponent extends HBox {
         setupStructuredTooltip(structureHyperlaneHbox,
             activeGameCache.getHyperlaneResourcesCache());
         setupStructuredTooltip(structureStarbaseHbox, activeGameCache.getStarbaseResourcesCache());
+        setupDevCard();
     }
 
     /**
@@ -874,6 +883,9 @@ public class HudComponent extends HBox {
         if (starbaseTooltip != null) {
             Tooltip.uninstall(structureStarbaseHbox, starbaseTooltip);
         }
+        if (devCardTooltip != null) {
+            Tooltip.uninstall(devCardImage, devCardTooltip);
+        }
 
         log.info("HUD", "Destroyed");
     }
@@ -1121,6 +1133,100 @@ public class HudComponent extends HBox {
         updatePreview(); // Add this call
     }
 
+    private void setupDevCard() {
+        devCardImageNormal = devCardImage.getImage();
+
+        List<ResourceDetail> devCardResources = activeGameCache.getDevCardResourcesCache();
+
+        HBox tooltipContent = new HBox(5);
+        tooltipContent.setPadding(new Insets(10));
+        for (ResourceDetail resource : devCardResources) {
+            tooltipContent.getChildren().add(createResourceHBox(resource.labelText(), resource.image()));
+        }
+
+        devCardTooltip = new Tooltip();
+        devCardTooltip.setGraphic(tooltipContent);
+        devCardTooltip.setShowDelay(Duration.millis(10));
+        devCardTooltip.setStyle(
+            "-fx-background-color: rgba(16, 19, 36, 0.95);" +
+                "-fx-border-color: rgba(255, 255, 255, 0.5);" +
+                "-fx-border-width: 1;" +
+                "-fx-border-radius: 5px;" +
+                "-fx-background-radius: 5px;" +
+                "-fx-font-size: 24;"
+        );
+
+        Tooltip.install(devCardImage, devCardTooltip);
+
+        devCardTooltip.setOnShowing(e -> ControllerUtil.fadeInTooltip(devCardTooltip));
+        devCardTooltip.setOnHiding(e -> ControllerUtil.fadeOutTooltip(devCardTooltip, null));
+
+        devCardImage.setOnMouseClicked(event -> {
+            if (!isDevCardLocked) {
+                activeGameService.requestNewCard();
+            }
+        });
+
+        devCardImage.setOnMouseEntered(event -> {
+            if (!isDevCardLocked) {
+                setImage(devCardImage, devCardImage.getImage());
+            }
+        });
+
+        devCardImage.setOnMouseExited(event -> {
+            if (!isDevCardLocked) {
+                resetImageViewToNormal(devCardImage, devCardImageNormal);
+            }
+        });
+
+        updateDevCardState(activeGameCache.getCurrentPlayerProperty().get());
+    }
+
+    private void updateDevCardState(Player player) {
+        boolean hasEnough = activeGameService.requestNewCardCheck();
+        isDevCardLocked = !hasEnough;
+        devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
+        if(!hasEnough) {
+            devCardImage.setImage(devCardImageNormal);
+        }
+        updateDevCardTooltipStyle(player);
+    }
+
+    private void updateDevCardTooltipStyle(Player player) {
+        if (devCardTooltip == null || devCardTooltip.getGraphic() == null) {
+            return;
+        }
+        if (!(devCardTooltip.getGraphic() instanceof HBox tooltipContentHBox)) {
+            return;
+        }
+
+        Map<Resources, Integer> missingResources = activeGameService.getMissingResources();
+
+        for (Node node : tooltipContentHBox.getChildren()) {
+            if (node instanceof HBox resourceBox) {
+                Label label = null;
+                Image image = null;
+
+                for (Node item : resourceBox.getChildren()) {
+                    if (item instanceof ImageView iv) {
+                        image = iv.getImage();
+                    } else if (item instanceof Label l) {
+                        label = l;
+                    }
+                }
+
+                if (label != null && image != null) {
+                    Resources resourceType = activeGameCache.getImageToResourceTypeMapCache().get(image);
+                    if (resourceType != null && missingResources.containsKey(resourceType)) {
+                        label.setStyle("-fx-text-fill: rgba(202, 16, 16, 1)"); // Red for missing
+                    } else {
+                        label.setStyle("-fx-text-fill: rgba(255, 255, 255, 0.8)"); // Default/white
+                    }
+                }
+            }
+        }
+    }
+
     private boolean hasEnoughResourcesAndBuildings(List<ResourceDetail> requiredResources,
         BuildingEnum buildingType) {
         Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
@@ -1355,6 +1461,7 @@ public class HudComponent extends HBox {
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
         tradeButton.setDisable(true);
+        devCardImage.setDisable(true);
     }
 
     @OnEvent("build")
@@ -1362,6 +1469,7 @@ public class HudComponent extends HBox {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
         tradeButton.setDisable(false);
+        devCardImage.setDisable(false);
         isClickable = true;
     }
 
