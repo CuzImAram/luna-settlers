@@ -356,7 +356,7 @@ public class InGameController extends SimpleController {
     private void handleFinishedGame() {
         if (activeGameCache.getState().get() != null
             && activeGameCache.getState().get().winner() != null) {
-            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
+            app.show("/login/mainMenu/mainLobby/gameLobby/inGame/gameOver");
         }
     }
 

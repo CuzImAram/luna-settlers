@@ -36,7 +36,7 @@ public class LoginControllerTest extends ControllerTest {
         clickOn("#signInButton");
         WaitForAsyncUtils.waitForFxEvents();
         // verify correct navigation call
-        verify(app).show("/login/mainLobby/");
+        verify(app).show("/login/mainMenu/");
     }
 
     @Test

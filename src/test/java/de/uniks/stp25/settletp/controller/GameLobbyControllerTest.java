@@ -194,7 +194,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         // check if switched to inGame
-        verify(app).show(eq("/login/mainLobby/gameLobby/inGame"), anyMap());
+        verify(app).show(eq("/login/mainMenu/mainLobby/gameLobby/inGame"), anyMap());
     }
 
     @Test
@@ -202,7 +202,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         membersSubject.onNext(new Event<>("games." + GAME_1._id() + ".members.deleted",
             TestConstants.GAME_1_MEMBER_1));
         waitForFxEvents();
-        verify(app).show("/login/mainLobby");
+        verify(app).show("/mainMenu/mainLobby");
     }
 
     @Test
@@ -212,7 +212,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         interact(() -> gameLobbyController.handleLeaveButton());
         waitForFxEvents();
-        verify(app).show("/login/mainLobby");
+        verify(app).show("/mainMenu/mainLobby");
     }
 
     @Test
@@ -229,7 +229,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         verify(testComponent.gamesRepository()).updateGame(eq(GAME_1._id()), any());
         verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(),
             OWN_USER._id());
-        verify(app).show("/login/mainLobby");
+        verify(app).show("/mainMenu/mainLobby");
     }
 
     @Test
@@ -239,7 +239,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> gameLobbyController.handleLeaveButton());
         waitForFxEvents();
         verify(testComponent.gameMembersRepository()).deleteGameMember(GAME_1._id(), USER_2._id());
-        verify(app).show("/login/mainLobby");
+        verify(app).show("/mainMenu/mainLobby");
     }
 
     @Test

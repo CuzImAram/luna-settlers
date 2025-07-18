@@ -112,11 +112,11 @@ public class GameOverController extends SimpleController {
         }
         // goto main lobby
         app.stage().setFullScreen(false);
-        app.show("/login/mainLobby");
+        app.show("/mainMenu/mainLobby");
     }
 
     public void handleShowStats(ActionEvent event) {
-        app.show("/login/mainLobby/gameLobby/inGame/gameOver/statistics");
+        app.show("/login/mainMenu/mainLobby/gameLobby/inGame/gameOver/statistics");
     }
 
     @OnDestroy
