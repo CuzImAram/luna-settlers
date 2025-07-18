@@ -78,6 +78,10 @@ public class GameLobbyController extends SimpleController {
     private Button readyButton;
     @FXML
     private ColorPicker colorPicker;
+    @FXML
+    public Button chooseMapButton;
+    @FXML
+    public VBox mapContainer;
 
     @FXML
     private VBox chatContainer;
@@ -181,21 +185,21 @@ public class GameLobbyController extends SimpleController {
     public void renderGameSettingsSlider() {
         final Supplier<Boolean> isHost = this::isHost;
         this.settingsBox.getChildren()
-            .add(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
-                GameSetting.MAP_RADIUS, "setValue",
-                (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
-                    updateGameSettings();
-                }, "isHost", isHost))
-            );
-        this.settingsBox.getChildren()
-            .add(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
+            .addFirst(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
                 Map.of("setting",
                     GameSetting.VICTORY_POINTS, "setValue",
                     (Consumer<Integer>) v -> {
                         this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, true, 0);
                         updateGameSettings();
                     }, "isHost", isHost))
+            );
+        this.settingsBox.getChildren()
+            .addFirst(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
+                GameSetting.MAP_RADIUS, "setValue",
+                (Consumer<Integer>) v -> {
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
+                    updateGameSettings();
+                }, "isHost", isHost))
             );
     }
 
@@ -626,6 +630,7 @@ public class GameLobbyController extends SimpleController {
         boolean isHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
         // Host button visible and enabled only if host and everyone ready
         startGameButton.setVisible(isHost);
+        chooseMapButton.setVisible(isHost);
         if (isHost) {
             // Always enable the button; show red background if not all players ready
             startGameButton.setDisable(false);
