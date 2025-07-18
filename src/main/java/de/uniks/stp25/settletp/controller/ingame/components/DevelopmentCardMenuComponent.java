@@ -54,6 +54,9 @@ public class DevelopmentCardMenuComponent extends StackPane {
         if (menuStackPane.isVisible() && !this.getBoundsInParent().contains(event.getX(), event.getY())) {
             menuStackPane.setVisible(false);
             openMenuButton.setVisible(true);
+            if (selectedComponent.get() != null) {
+                selectedComponent.set(null);
+            }
         }
     };
 

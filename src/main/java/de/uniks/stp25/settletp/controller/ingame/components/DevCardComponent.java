@@ -115,11 +115,12 @@ public class DevCardComponent extends StackPane {
             .toList();
 
         long totalCount = cardsOfType.size();
+        long unlockedCount = cardsOfType.stream().filter(card -> !card.locked()).count();
 
         devCardCountLabel.setText(String.valueOf(totalCount));
-        devCardButton.setDisable(totalCount <= 0);
+        devCardButton.setDisable(unlockedCount <= 0);
 
-        if (totalCount <= 0 && selected) {
+        if (unlockedCount <= 0 && selected) {
             setSelected(false);
             if (selection.get() != null && selection.get() == this) {
                 selection.set(null);
