@@ -37,8 +37,7 @@ public class MainMenuController extends SimpleController {
     public Button logoutButton;
     @FXML
     public Button closeButton;
-    @FXML
-    public Label welcomeLabel;
+
 
     @Inject
     public FulibFxApp app;
