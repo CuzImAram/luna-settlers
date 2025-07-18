@@ -9,6 +9,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -66,6 +67,11 @@ public class DevelopmentCardMenuComponent extends StackPane {
 
     @OnRender
     public void render() {
+        Tooltip acceptTooltip = new Tooltip("accept");
+        acceptTooltip.getStyleClass().add("trade-pane");
+        acceptTooltip.setShowDelay(javafx.util.Duration.seconds(0.5));
+        checkBox.setTooltip(acceptTooltip);
+
         openMenuButton.setOnAction(event -> {
             openMenuButton.setVisible(false);
             menuStackPane.setVisible(true);

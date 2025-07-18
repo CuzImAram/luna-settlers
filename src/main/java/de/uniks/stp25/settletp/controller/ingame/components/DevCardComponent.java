@@ -8,13 +8,13 @@ import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import java.util.List;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
@@ -44,17 +44,9 @@ public class DevCardComponent extends StackPane {
     @Inject
     ActiveGameCache activeGameCache;
 
-    private final ListChangeListener<DevelopmentCard> devCardListener = c -> updateDevCardCount(activeGameCache.getCurrentPlayerProperty().get());
-    private final ChangeListener<Player> playerChangeListener = (obs, oldPlayer, newPlayer) -> {
-        if (oldPlayer != null && oldPlayer.developmentCards() instanceof ObservableList) {
-            ((ObservableList<DevelopmentCard>) oldPlayer.developmentCards()).removeListener(devCardListener);
-        }
-        if (newPlayer != null && newPlayer.developmentCards() instanceof ObservableList) {
-            ((ObservableList<DevelopmentCard>) newPlayer.developmentCards()).addListener(devCardListener);
-        }
-        updateDevCardCount(newPlayer);
-    };
+    private final ChangeListener<Player> playerChangeListener = (obs, oldPlayer, newPlayer) -> updateDevCardCount(newPlayer);
     private boolean selected = false;
+    private Tooltip devCardTooltip;
 
     @Inject
     public DevCardComponent() {
@@ -62,15 +54,17 @@ public class DevCardComponent extends StackPane {
 
     @OnRender
     public void render() {
+        devCardTooltip = new Tooltip();
+        devCardTooltip.getStyleClass().add("trade-pane");
+        devCardTooltip.setShowDelay(Duration.seconds(0.5));
+        devCardButton.setTooltip(devCardTooltip);
+        setButtonDisabled(true);
+
         activeGameCache.getCurrentPlayerProperty().addListener(playerChangeListener);
-        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        if (currentPlayer != null && currentPlayer.developmentCards() instanceof ObservableList) {
-            ((ObservableList<DevelopmentCard>) currentPlayer.developmentCards()).addListener(devCardListener);
-        }
-        updateDevCardCount(currentPlayer);
+        updateDevCardCount(activeGameCache.getCurrentPlayerProperty().get());
 
         devCardButton.setOnMouseClicked(event -> {
-            if (devCardButton.isDisabled()) return;
+            if (devCardButton.getOpacity() != 1.0) return; // Manually check for "disabled" state
             setSelected(!selected);
             if (selected) {
                 selection.set(this);
@@ -82,7 +76,7 @@ public class DevCardComponent extends StackPane {
         });
 
         devCardButton.hoverProperty().addListener((obs, oldVal, newVal) -> {
-            if (devCardButton.isDisabled()) return;
+            if (devCardButton.getOpacity() != 1.0) return; // Manually check for "disabled" state
             if (newVal) {
                 hovered.set(this);
             } else {
@@ -104,9 +98,11 @@ public class DevCardComponent extends StackPane {
     }
 
     private void updateDevCardCount(Player player) {
+        String tooltipText = cardType.getDescriptionToolTip();
         if (player == null || player.developmentCards() == null) {
             devCardCountLabel.setText("0");
-            devCardButton.setDisable(true);
+            setButtonDisabled(true);
+            devCardTooltip.setText(tooltipText);
             return;
         }
 
@@ -118,7 +114,12 @@ public class DevCardComponent extends StackPane {
         long unlockedCount = cardsOfType.stream().filter(card -> !card.locked()).count();
 
         devCardCountLabel.setText(String.valueOf(totalCount));
-        devCardButton.setDisable(unlockedCount <= 0);
+        setButtonDisabled(unlockedCount <= 0);
+
+        if (unlockedCount <= 0 && totalCount > 0) {
+            tooltipText += " Can’t be played out.";
+        }
+        devCardTooltip.setText(tooltipText);
 
         if (unlockedCount <= 0 && selected) {
             setSelected(false);
@@ -126,6 +127,10 @@ public class DevCardComponent extends StackPane {
                 selection.set(null);
             }
         }
+    }
+
+    private void setButtonDisabled(boolean disabled) {
+        devCardButton.setOpacity(disabled ? 0.5 : 1.0);
     }
 
     public void setSelected(boolean selected) {
@@ -146,9 +151,5 @@ public class DevCardComponent extends StackPane {
     @OnDestroy
     public void destroy() {
         activeGameCache.getCurrentPlayerProperty().removeListener(playerChangeListener);
-        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
-        if (currentPlayer != null && currentPlayer.developmentCards() instanceof ObservableList) {
-            ((ObservableList<DevelopmentCard>) currentPlayer.developmentCards()).removeListener(devCardListener);
-        }
     }
 }
