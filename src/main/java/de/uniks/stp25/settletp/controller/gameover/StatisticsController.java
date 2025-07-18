@@ -93,7 +93,7 @@ public class StatisticsController extends SimpleController {
         }
         // goto main lobby
         app.stage().setFullScreen(false);
-        app.show("/mainMenu/mainLobby");
+        app.show("/login/mainLobby");
     }
 
     @OnRender(1)

@@ -248,10 +248,10 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testHandleMainMenuButton() throws Exception {
-        Platform.runLater(() -> mainLobbyController.handlemainMenuButton());
+    public void testHandleLogoutButton() throws Exception {
+        Platform.runLater(() -> mainLobbyController.handleLogoutButton());
         waitForFxEvents();
-        verify(app).show("/login/mainMenu");
+        verify(app).show("/login/login");
     }
 
     @Test
