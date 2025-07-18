@@ -130,7 +130,7 @@ public class CreateGameComponent extends VBox {
 
     private void handleSuccessCreateGame(Game game) {
         // switch to a game lobby of the created game
-        app.show("/login/mainLobby/gameLobby", Map.of("game", game));
+        app.show("/login/mainMenu/mainLobby/gameLobby", Map.of("game", game));
     }
 
     private void handleErrorTooManyRequests(HttpException e) {
