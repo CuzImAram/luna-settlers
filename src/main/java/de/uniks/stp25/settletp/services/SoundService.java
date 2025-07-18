@@ -46,10 +46,12 @@ public class SoundService {
         // load previous values or set to default
         Double savedMusicVol = persistenceManager.get(KEY_MUSIC_VOL, Double.class);
         musicVolume = savedMusicVol != null ? savedMusicVol : 0.6;
-        this.setMusicMuted(persistenceManager.get(KEY_MUSIC_MUTED, boolean.class));
+        Boolean savedMusicMuted = persistenceManager.get(KEY_MUSIC_MUTED, Boolean.class);
+        this.setMusicMuted(savedMusicMuted != null ? savedMusicMuted : false);
         Double savedVfxVol = persistenceManager.get(KEY_VFX_VOL, Double.class);
         vfxVolume = savedVfxVol != null ? savedVfxVol : 0.6;
-        this.setVFXMuted(persistenceManager.get(KEY_VFX_MUTED, boolean.class));
+        Boolean savedVfxMuted = persistenceManager.get(KEY_VFX_MUTED, Boolean.class);
+        this.setVFXMuted(savedVfxMuted != null ? savedVfxMuted : false);
     }
 
     public void playSoundEffect(SoundEnum effect) {

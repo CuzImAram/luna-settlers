@@ -14,7 +14,6 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Objects;
 import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -98,8 +97,14 @@ public class SettingsComponent extends AnchorPane {
             app.stage().heightProperty().removeListener(stageHeightListener);
         }
 
-        stageWidthListener = (obs, o, n) -> settingsComponent.setPrefWidth(n.doubleValue() * 0.4);
-        stageHeightListener = (obs, o, n) -> settingsComponent.setPrefHeight(n.doubleValue() * 0.4);
+        stageWidthListener = (obs, o, n) -> {
+            settingsComponent.setPrefWidth(n.doubleValue() * 0.4);
+            SettingsComponent.SETTINGS_POPUP.setAnchorX(app.stage().getX() + 2);
+        };
+        stageHeightListener = (obs, o, n) -> {
+            settingsComponent.setPrefHeight(n.doubleValue() * 0.4);
+            SettingsComponent.SETTINGS_POPUP.setAnchorY(app.stage().getY() + 2);
+        };
 
         app.stage().widthProperty().addListener(stageWidthListener);
         app.stage().heightProperty().addListener(stageHeightListener);
@@ -108,10 +113,7 @@ public class SettingsComponent extends AnchorPane {
         settingsComponent.setPrefHeight(app.stage().getHeight() * 0.4);
 
         openSettingsButton.setOnAction(ev -> {
-            Bounds b = openSettingsButton.localToScreen(openSettingsButton.getBoundsInLocal());
-            double x = b.getMinX() + 2;           // 2 px Offset (macOS-bugfix)
-            double y = b.getMaxY();
-            SETTINGS_POPUP.show(app.stage(), x, y);
+            SETTINGS_POPUP.show(app.stage(), app.stage().getX() + 2, app.stage().getY() + 2);
             settingsComponent.update();
         });
 
