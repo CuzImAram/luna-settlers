@@ -11,7 +11,6 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
