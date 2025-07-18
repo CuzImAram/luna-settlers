@@ -30,20 +30,27 @@ import org.fulib.fx.FulibFxApp;
 
 public class ControllerUtil {
 
+    private static final String KEY_FULLSCREEN = "fullscreen";
 
-    public static void lockFullscreen(Stage stage) {
-        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
-        stage.setFullScreenExitHint("");
-        stage.setFullScreen(true);
+    public static void setLockedFullscreen(Boolean isFullscreenLocked, Stage stage,
+        PersistenceManager persistenceManager) {
+        if (isFullscreenLocked) {
+            stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+            stage.setFullScreenExitHint("");
+        } else {
+            stage.setFullScreenExitKeyCombination(KeyCombination.valueOf("ESCAPE"));
+            stage.setFullScreenExitHint("Press ESC to exit full screen");
+        }
+        persistenceManager.put(KEY_FULLSCREEN, isFullscreenLocked);
+        stage.setFullScreen(isFullscreenLocked);
     }
 
-    public static void unlockFullscreen(Stage stage) {
-        stage.setFullScreen(false);
-        stage.setFullScreenExitKeyCombination(KeyCombination.valueOf("ESCAPE"));
-        stage.setFullScreenExitHint("Press ESC to exit full screen");
-    }
-
-    public static boolean isFullscreenLocked(Stage stage) {
+    public static boolean isFullscreenLocked(Stage stage, PersistenceManager persistenceManager) {
+        Boolean savedFullscreen = persistenceManager.get(KEY_FULLSCREEN, boolean.class);
+        if (savedFullscreen != null
+            && savedFullscreen != stage.isFullScreen()) { // sync program and save
+            setLockedFullscreen(savedFullscreen, stage, persistenceManager);
+        }
         return stage.isFullScreen();
     }
 

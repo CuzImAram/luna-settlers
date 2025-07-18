@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import java.awt.GraphicsEnvironment;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -23,6 +24,12 @@ public class SoundService {
     public static final AppLogger log = AppLogger.of(SoundService.class);
 
     private static final String soundsPath = "/de/uniks/stp25/settletp/assets/sounds/";
+    public static final String KEY_MUSIC_VOL = "musicVolume";
+    public static final String KEY_MUSIC_MUTED = "musicMuted";
+    public static final String KEY_VFX_VOL = "vfxVolume";
+    public static final String KEY_VFX_MUTED = "vfxMuted";
+
+    private final PersistenceManager persistenceManager;
 
     private static boolean mutedVFX;
     private static boolean mutedMusic;
@@ -30,11 +37,19 @@ public class SoundService {
     private MediaPlayer vfxPlayer;
     private MediaPlayer musicPlayer;
 
-    private double vfxVolume = .6;
-    private double musicVolume = .6;
+    private double vfxVolume;
+    private double musicVolume;
 
     @Inject
-    public SoundService() {
+    public SoundService(PersistenceManager persistenceManager) {
+        this.persistenceManager = persistenceManager;
+        // load previous values or set to default
+        Double savedMusicVol = persistenceManager.get(KEY_MUSIC_VOL, Double.class);
+        musicVolume = savedMusicVol != null ? savedMusicVol : 0.6;
+        this.setMusicMuted(persistenceManager.get(KEY_MUSIC_MUTED, boolean.class));
+        Double savedVfxVol = persistenceManager.get(KEY_VFX_VOL, Double.class);
+        vfxVolume = savedVfxVol != null ? savedVfxVol : 0.6;
+        this.setVFXMuted(persistenceManager.get(KEY_VFX_MUTED, boolean.class));
     }
 
     public void playSoundEffect(SoundEnum effect) {
@@ -132,6 +147,7 @@ public class SoundService {
 
     public void setVFXMuted(boolean muted) {
         SoundService.mutedVFX = muted;
+        persistenceManager.put(KEY_VFX_MUTED, muted);
     }
 
     public boolean isMusicMuted() {
@@ -140,6 +156,7 @@ public class SoundService {
 
     public void setMusicMuted(boolean muted) {
         SoundService.mutedMusic = muted;
+        persistenceManager.put(KEY_MUSIC_MUTED, muted);
         if (muted) {
             stopMusic();
         } else {
@@ -148,9 +165,12 @@ public class SoundService {
     }
 
     public void setVFXVolume(double volume) {
-        this.vfxVolume = volume;
-        if (vfxPlayer != null && volume > 0 && volume < 1) {
-            vfxPlayer.setVolume(volume);
+        if (volume >= 0 && volume <= 1) {
+            this.vfxVolume = volume;
+            if (vfxPlayer != null) {
+                vfxPlayer.setVolume(volume);
+            }
+            persistenceManager.put(KEY_VFX_VOL, volume);
         }
     }
 
@@ -159,9 +179,12 @@ public class SoundService {
     }
 
     public void setMusicVolume(double volume) {
-        this.musicVolume = volume;
-        if (musicPlayer != null && volume > 0 && volume < 1) {
-            musicPlayer.setVolume(this.musicVolume);
+        if (volume >= 0 && volume <= 1) {
+            this.musicVolume = volume;
+            if (musicPlayer != null) {
+                musicPlayer.setVolume(this.musicVolume);
+            }
+            persistenceManager.put(KEY_MUSIC_VOL, volume);
         }
     }
 

@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ControllerUtil;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Objects;
@@ -63,6 +64,8 @@ public class SettingsComponent extends AnchorPane {
     public UserService userService;
     @Inject
     public TokenProvider tokenProvider;
+    @Inject
+    public PersistenceManager persistenceManager;
 
     final Subscriber subscriber = new Subscriber();
     private static final Popup SETTINGS_POPUP = new Popup();
@@ -132,7 +135,8 @@ public class SettingsComponent extends AnchorPane {
         silentVFXCheckBox.setSelected(soundService.isVFXMuted());
         volumeVFXSlider.setValue(soundService.getVFXVolume());
 
-        fullscreenCheckBox.setSelected(ControllerUtil.isFullscreenLocked(app.stage()));
+        fullscreenCheckBox.setSelected(
+            ControllerUtil.isFullscreenLocked(app.stage(), persistenceManager));
 
         this.deleteButton.setVisible(this.showDeleteOption);
     }
@@ -180,11 +184,7 @@ public class SettingsComponent extends AnchorPane {
     @FXML
     private void fullscreenCheckBoxAction() {
         boolean fullscreen = fullscreenCheckBox.isSelected();
-        if (fullscreen) {
-            ControllerUtil.lockFullscreen(app.stage());
-        } else {
-            ControllerUtil.unlockFullscreen(app.stage());
-        }
+        ControllerUtil.setLockedFullscreen(fullscreen, app.stage(), persistenceManager);
         log.info("SC", "Fullscreen changed to {}", fullscreenCheckBox.isSelected());
     }
 
