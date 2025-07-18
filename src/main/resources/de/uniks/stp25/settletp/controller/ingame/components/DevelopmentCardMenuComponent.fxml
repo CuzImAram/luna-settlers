@@ -17,7 +17,7 @@
             </ImageView>
             <HBox fx:id="devCardContainer" alignment="CENTER" spacing="3.0" StackPane.alignment="CENTER">
                <children>
-                  <Button fx:id="checkBox" mnemonicParsing="false" style="-fx-background-color: transparent;">
+                  <Button fx:id="checkBox" disable="true" mnemonicParsing="false" style="-fx-background-color: transparent;">
                      <graphic>
                         <ImageView fitHeight="49.0" fitWidth="49.0" pickOnBounds="true" preserveRatio="true">
                            <image>

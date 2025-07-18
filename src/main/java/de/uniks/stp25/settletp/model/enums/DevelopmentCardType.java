@@ -15,8 +15,7 @@ public enum DevelopmentCardType {
     MONOPOLY("monopoly"),
     YEAR_OF_PLENTY("year-of-plenty"),
     ROAD_BUILDING("road-building"),
-    @SerializedName("knight")
-    KNIGHT("alien"),
+    KNIGHT("knight"),
     UNKNOWN("unknown");
 
     private final String type;
@@ -90,6 +89,22 @@ public enum DevelopmentCardType {
             key = type.getType() + "_" + state + ".png";
         }
 
+        return DEV_CARD_TEXTURES.computeIfAbsent(key, k -> {
+            String path = "/de/uniks/stp25/settletp/assets/devCards/" + k;
+            InputStream in = InGameController.class.getResourceAsStream(path);
+            return in == null ? null : new Image(in);
+        });
+    }
+
+    /**
+     * Returns the checkbox image for the given enabled state.
+     *
+     * @param enabled Whether the checkbox is enabled or not.
+     * @return The corresponding checkbox image.
+     */
+    public static Image getCheckboxImage(boolean enabled) {
+        String state = enabled ? "selected" : "unselected";
+        String key = "checkbox_" + state + ".png";
         return DEV_CARD_TEXTURES.computeIfAbsent(key, k -> {
             String path = "/de/uniks/stp25/settletp/assets/devCards/" + k;
             InputStream in = InGameController.class.getResourceAsStream(path);

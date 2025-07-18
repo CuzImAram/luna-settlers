@@ -2,11 +2,14 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -43,6 +46,9 @@ public class DevelopmentCardMenuComponent extends StackPane {
     @Inject
     Provider<DevCardComponent> devCardComponentProvider;
 
+    private final ObjectProperty<DevCardComponent> selectedComponent = new SimpleObjectProperty<>(null);
+    private final ObjectProperty<DevCardComponent> hoveredComponent = new SimpleObjectProperty<>(null);
+
     private final EventHandler<MouseEvent> closeMenuHandler = event -> {
         // If the menu is visible and the click was outside of this component
         if (menuStackPane.isVisible() && !this.getBoundsInParent().contains(event.getX(), event.getY())) {
@@ -75,9 +81,19 @@ public class DevelopmentCardMenuComponent extends StackPane {
         for (DevelopmentCardType type : cardTypes) {
             if (type != DevelopmentCardType.UNKNOWN && type != DevelopmentCardType.NEW) {
                 DevCardComponent component = devCardComponentProvider.get();
-                devCardContainer.getChildren().addFirst(app.initAndRender(component, Map.of("cardType", type)));
+                devCardContainer.getChildren().addFirst(app.initAndRender(component, Map.of(
+                    "cardType", type,
+                    "selection", selectedComponent,
+                    "hovered", hoveredComponent
+                )));
             }
         }
+
+        selectedComponent.addListener((obs, oldVal, newVal) -> {
+            boolean selected = newVal != null;
+            checkBox.setDisable(!selected);
+            ((ImageView) checkBox.getGraphic()).setImage(DevelopmentCardType.getCheckboxImage(selected));
+        });
     }
 
     public void destroy() {
