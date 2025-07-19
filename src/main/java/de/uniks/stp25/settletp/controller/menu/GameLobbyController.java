@@ -267,7 +267,7 @@ public class GameLobbyController extends SimpleController {
                             .hideAfter(Duration.seconds(5))
                             .text("The owner of the game: " + this.game.name() + " : kicked you")
                             .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
-                        app.show("/login/mainLobby");
+                        app.show("/mainMenu/mainLobby");
                     }
                     soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
                 },
@@ -303,7 +303,7 @@ public class GameLobbyController extends SimpleController {
                         updateGameSettingsSliders(newSettings);
                         if (evt.data().started()) {
                             log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainLobby/gameLobby/inGame",
+                            app.show("/login/mainMenu/mainLobby/gameLobby/inGame",
                                 Map.of("game", evt.data()));
                         }
                     },
@@ -416,7 +416,7 @@ public class GameLobbyController extends SimpleController {
                 updateStartButton();
             } else {
                 // Game was deleted – leave a lobby gracefully
-                app.show("/login/mainLobby");
+                app.show("/mainMenu/mainLobby");
             }
         });
         gameNameLabel.setText(game.name());
@@ -501,7 +501,7 @@ public class GameLobbyController extends SimpleController {
                     gameService.deleteGame(gameId)
                         .observeOn(FulibFxApp.FX_SCHEDULER)
                         .subscribe(
-                            g -> app.show("/login/mainLobby"),
+                            g -> app.show("/mainMenu/mainLobby"),
                             ErrorHandler.create()::handle
                         )
                 );
@@ -515,7 +515,7 @@ public class GameLobbyController extends SimpleController {
 
                 if (newOwnerId == null) {
                     // Fallback: should not happen but prevent NPE
-                    app.show("/login/mainLobby");
+                    app.show("/mainMenu/mainLobby");
                     return;
                 }
 
@@ -523,7 +523,7 @@ public class GameLobbyController extends SimpleController {
                 // background.  Tests verify both repository calls, therefore we still perform the
                 // requests, but the UI transition no longer waits for their completion.
 
-                app.show("/login/mainLobby");
+                app.show("/mainMenu/mainLobby");
 
                 disposables.subscribe(
                     gameService.updateGame(gameId, null, newOwnerId, null, game.started(), null)
@@ -540,7 +540,7 @@ public class GameLobbyController extends SimpleController {
                 gameMembersService.deleteGameMember(gameId, currentUser)
                     .observeOn(FulibFxApp.FX_SCHEDULER)
                     .subscribe(
-                        m -> app.show("/login/mainLobby"),
+                        m -> app.show("/mainMenu/mainLobby"),
                         ErrorHandler.create()::handle
                     )
             );

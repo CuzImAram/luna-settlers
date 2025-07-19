@@ -195,57 +195,68 @@ public class InGameController extends SimpleController {
 
     @OnRender(1)
     public void renderPlayerList() {
-        if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
-            log.info(
-                "InGameController", "Waiting for user data: {}/{}.",
-                activeGameCache.getUsers().size(), players.size()
-            );
-            return;
-        }
-        configureListView(
-            app,
-            playersList,
-            players.filtered(
-                p -> !p.userId().equals(activeGameCache.getCurrentPlayerProperty().get().userId())),
-            player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                if (user == null) {
-                    log.warn("InGameController", "User for player {} is null, skipping render.",
-                        player.userId());
-                    // fill with placeholder User until actual user is loaded
-                    user = new User(player.userId(), "", "online", "", "", null);
-                }
-                playerComponent = playerComponentProvider.get();
-                return app.initAndRender(
-                    playerComponent,
-                    Map.of(
-                        "player", player,
-                        "user", user
-                    )
+        activeGameCache.getCurrentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+            if (newPlayer == null) {
+                return;
+            }
+
+            if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
+                log.info(
+                    "InGameController", "Waiting for user data: {}/{}.",
+                    activeGameCache.getUsers().size(), players.size()
                 );
-            },
-            Comparator.comparing(player -> {
-                var user = activeGameCache.getUsers().get(player.userId());
-                String name = user != null ? user.name() : null;
-                return name != null ? name : "";
-            })
-        );
+                return;
+            }
+            configureListView(
+                app,
+                playersList,
+                players.filtered(
+                    p -> !p.userId().equals(newPlayer.userId())),
+                player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    if (user == null) {
+                        log.warn("InGameController", "User for player {} is null, skipping render.",
+                            player.userId());
+                        // fill with placeholder User until actual user is loaded
+                        user = new User(player.userId(), "", "online", "", "", null);
+                    }
+                    playerComponent = playerComponentProvider.get();
+                    return app.initAndRender(
+                        playerComponent,
+                        Map.of(
+                            "player", player,
+                            "user", user
+                        )
+                    );
+                },
+                Comparator.comparing(player -> {
+                    var user = activeGameCache.getUsers().get(player.userId());
+                    String name = user != null ? user.name() : null;
+                    return name != null ? name : "";
+                })
+            );
+        });
     }
 
     @OnRender(5)
     public void renderOwnPlayer() {
-        Platform.runLater(() -> {
-            User user = tokenProvider.getCurrentUser();
-            Player ownPlayer = activeGameCache.getCurrentPlayerProperty().get();
-            playerComponent = playerComponentProvider.get();
-            Parent render = app.initAndRender(
-                playerComponent,
-                Map.of(
-                    "player", ownPlayer,
-                    "user", user,
-                    "parentVBox", ownPlayerContainer
-                )
-            );
+        activeGameCache.getCurrentPlayerProperty().addListener((obs, oldPlayer, newPlayer) -> {
+            if (newPlayer == null) {
+                return;
+            }
+            Platform.runLater(() -> {
+                ownPlayerContainer.getChildren().clear();
+                User user = tokenProvider.getCurrentUser();
+                playerComponent = playerComponentProvider.get();
+                app.initAndRender(
+                    playerComponent,
+                    Map.of(
+                        "player", newPlayer,
+                        "user", user,
+                        "parentVBox", ownPlayerContainer
+                    )
+                );
+            });
         });
     }
 
@@ -345,7 +356,7 @@ public class InGameController extends SimpleController {
     private void handleFinishedGame() {
         if (activeGameCache.getState().get() != null
             && activeGameCache.getState().get().winner() != null) {
-            app.show("/login/mainLobby/gameLobby/inGame/gameOver");
+            app.show("/login/mainMenu/mainLobby/gameLobby/inGame/gameOver");
         }
     }
 

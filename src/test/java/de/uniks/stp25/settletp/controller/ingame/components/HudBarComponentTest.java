@@ -37,7 +37,7 @@ public class HudBarComponentTest extends InGameControllerTest {
 
         // verify that mainLobby is shown
         // Not that leaving the game on the Server is not possible once the game has started
-        verify(app).show(eq("/login/mainLobby"));
+        verify(app).show(eq("/mainMenu/mainLobby"));
     }
 
     @Test

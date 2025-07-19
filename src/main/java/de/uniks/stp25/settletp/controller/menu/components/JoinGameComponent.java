@@ -119,7 +119,7 @@ public class JoinGameComponent extends VBox {
      * joins the game when entering the password was successful
      */
     public void handleJoinGameSuccess(Member member) {
-        app.show("gameLobby", Map.of("game", game));
+        app.show("/login/mainMenu/mainLobby/gameLobby", Map.of("game", game));
         close();
     }
 
