@@ -71,6 +71,7 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
     public MapTemplateCache mapTemplateCache;
     @Param("mapTemplateList")
     public javafx.collections.ObservableList<MapTemplate> mapTemplateList;
+
     /* __________ Vars __________ */
     private final Image fallbackImage = new Image(Objects.requireNonNull(
         getClass().getResourceAsStream(
@@ -107,7 +108,7 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
     // ---------------------------------------------------------------------
 
     /**
-     * Called by fulibFx when this UI instance should display another Member. We refresh the UI
+     * Called by fulibFx when this UI instance should display another Map. We refresh the UI
      * based on the new data instead of creating a brand-new component – avoiding flicker and extra
      * allocations.
      */

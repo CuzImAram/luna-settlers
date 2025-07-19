@@ -777,7 +777,7 @@ public class GameLobbyController extends SimpleController {
             overlayPane.getChildren().remove(backgroundPane);
         });
 
-        // Size the map menu to 80% of the screen
+        // Size the map menu to 85% of the screen
         mapMenuComponent.prefWidthProperty().bind(overlayPane.widthProperty().multiply(0.85));
         mapMenuComponent.prefHeightProperty().bind(overlayPane.heightProperty().multiply(0.85));
         mapMenuComponent.setMaxWidth(Region.USE_PREF_SIZE);
