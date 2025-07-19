@@ -4,6 +4,8 @@ import de.uniks.stp25.settletp.model.MapTemplate;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.GameCache;
+import de.uniks.stp25.settletp.services.MapTemplateCache;
+import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
@@ -47,6 +49,8 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public Subscriber subscriber;
     @Param("gameCache")
     public GameCache gameCache;
+    @Param("mapTemplateCache")
+    public MapTemplateCache mapTemplateCache;
     @Param("mapTemplateList")
     public ObservableList<MapTemplate> mapTemplateList;
     /* __________ Vars __________ */
@@ -81,6 +85,7 @@ public class GameLobbyMapMenuComponent extends StackPane {
                         "overlayPane", overlayPane,
                         "gameCache", gameCache,
                         "subscriber", subscriber,
+                        "mapTemplateCache", mapTemplateCache,
                         "mapTemplateList", mapTemplateList
                     ),
                     (node, template) ->

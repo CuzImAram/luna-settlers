@@ -56,8 +56,6 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
     @Inject
     TokenProvider tokenProvider;
     @Inject
-    public MapTemplatesService mapTemplatesService;
-    @Inject
     public WebSocketBus webSocketBus;
 
     /* __________ Params __________ */
@@ -69,10 +67,11 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
     public Subscriber subscriber;
     @Param("mapTemplate")
     public MapTemplate mapTemplate;
+    @Param("mapTemplateCache")
+    public MapTemplateCache mapTemplateCache;
     @Param("mapTemplateList")
     public javafx.collections.ObservableList<MapTemplate> mapTemplateList;
     /* __________ Vars __________ */
-    public MapTemplateCache mapTemplateCache;
     private final Image fallbackImage = new Image(Objects.requireNonNull(
         getClass().getResourceAsStream(
             "/de/uniks/stp25/settletp/assets/icons/map_fallback.png")));
@@ -88,18 +87,14 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
     }
 
     /* __________ Methods __________ */
-    @OnInit
-    public void initMapTemplateCache() {
-        this.mapTemplateCache = new MapTemplateCache(
-            mapTemplatesService,
-            subscriber,
-            webSocketBus.mapTemplateEvents(mapTemplateEvent -> true));
-
-    }
 
     @OnRender(1)
     public void renderMapTemplate() {
-        log.info("GameLobby", "Render map for {}", mapTemplate._id());
+        if (mapTemplate != null) {
+            log.info("GameLobby", "Render map for {}", mapTemplate._id());
+        } else {
+            log.debug("GameLobby", "MapTemplate not yet initialized, skipping render");
+        }
     }
 
     @OnDestroy

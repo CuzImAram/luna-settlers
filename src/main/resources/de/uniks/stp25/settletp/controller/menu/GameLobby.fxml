@@ -45,7 +45,7 @@
                   <Insets bottom="20.0" right="10.0" top="40.0" />
                </VBox.margin>
                <children>
-                  <Button fx:id="chooseMapButton" mnemonicParsing="false" style="-fx-font-size: 20;" styleClass="auth-button" text="Choose Map" visible="false">
+                  <Button fx:id="chooseMapButton" mnemonicParsing="false" onAction="#handleChooseMapButton" style="-fx-font-size: 20;" styleClass="auth-button" text="Choose Map" visible="false">
                      <VBox.margin>
                         <Insets top="10.0" />
                      </VBox.margin>

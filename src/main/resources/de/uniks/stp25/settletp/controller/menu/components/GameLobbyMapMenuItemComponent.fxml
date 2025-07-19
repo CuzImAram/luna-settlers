@@ -1,21 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.image.ImageView?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.layout.VBox?>
+<?import java.net.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
 
-
-<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" stylesheets="@../../../style/general.css" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuItemComponent">
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" type="StackPane" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuItemComponent">
    <children>
       <VBox alignment="CENTER" spacing="10.0">
          <children>
-            <HBox>
+            <HBox styleClass="map-box">
                <children>
-                  <ImageView fx:id="mapImage" fitHeight="256.0" fitWidth="256.0" pickOnBounds="true" preserveRatio="true" />
+                  <ImageView fx:id="mapImage" fitHeight="256.0" fitWidth="256.0" pickOnBounds="true" preserveRatio="true">
+                     <image>
+                        <Image url="@../../../assets/icons/map_fallback.png" />
+                     </image>
+                     <HBox.margin>
+                        <Insets />
+                     </HBox.margin></ImageView>
                </children>
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
             </HBox>
             <Label fx:id="mapNameLabel" style="-fx-font-size: 20;" text="Map Name">
                <opaqueInsets>
@@ -28,4 +35,8 @@
          </padding>
       </VBox>
    </children>
+   <stylesheets>
+      <URL value="@../../../style/general.css" />
+      <URL value="@../../../style/mapMenu.css" />
+   </stylesheets>
 </fx:root>
