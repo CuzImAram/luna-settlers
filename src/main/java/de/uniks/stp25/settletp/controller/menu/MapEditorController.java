@@ -163,8 +163,9 @@ public class MapEditorController extends SimpleController {
             app.initAndRender(new de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent(),
                 java.util.Map.of());
 
+        harborPopup.setManaged(false); // allow absolute positioning
         pane.getChildren().add(harborPopup);
-        StackPane.setAlignment(harborPopup, Pos.CENTER);
+        StackPane.setAlignment(harborPopup, Pos.TOP_LEFT);
     }
 
     private Harbor currentPopupHarbor;
@@ -210,6 +211,12 @@ public class MapEditorController extends SimpleController {
             if (clickedHarbor != null) {
                 currentPopupHarbor = clickedHarbor;
                 harborPopup.showForHarbor(clickedHarbor, editorService);
+
+                // Position popup at click location (scene coordinates → pane local)
+                javafx.geometry.Point2D local = pane.sceneToLocal(mouseEvent.getSceneX(), mouseEvent.getSceneY());
+                harborPopup.setLayoutX(local.getX());
+                harborPopup.setLayoutY(local.getY());
+
                 log.info("MapEditor", String.format("Harbor at display tile %s clicked → popup opened", axial));
             } else if (harborPopup != null) {
                 harborPopup.hidePopup();
