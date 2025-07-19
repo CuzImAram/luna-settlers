@@ -12,6 +12,8 @@ import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Friend;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Group;
+import de.uniks.stp25.settletp.model.HarborTemplate;
+import de.uniks.stp25.settletp.model.MapTemplate;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.Move;
@@ -117,6 +119,11 @@ class WebSocketBusTest {
             .thenReturn(Observable.just(new Event<>("buildings.updated",
                 new Building(0, 0, 0, "id", 2,
                     BuildingEnum.SETTLEMENT, "gameId", "Hans"))));
+
+        when(webSocketClient.listen(anyString(), eq(MapTemplate.class)))
+            .thenReturn(Observable.just(new Event<>("mapTemplates.created",
+                new MapTemplate("now", "now", "id", "Template1", "default_icon", "Test template description", "Hans", 0,
+                    List.of(), List.of(new HarborTemplate(0, 0, 0, 1, Resources.BRICK))))));
     }
 
     @Test
@@ -134,7 +141,7 @@ class WebSocketBusTest {
         System.out.println("UserEvents observable: " + bus.userEvents(e -> true));
         bus.initConnection();
 
-        verify(subscriber, times(12)).subscribe(any(io.reactivex.rxjava3.core.Observable.class));
+        verify(subscriber, times(13)).subscribe(any(io.reactivex.rxjava3.core.Observable.class));
         bus.dispose();
         verify(subscriber).dispose();
         verify(webSocketClient).close();
@@ -169,5 +176,7 @@ class WebSocketBusTest {
             () -> bus.buildingEvents(evt -> true).subscribe());
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(
             () -> bus.gameMessageEvents(evt -> true).subscribe());
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(
+            () -> bus.mapTemplateEvents(evt -> true).subscribe());
     }
 }

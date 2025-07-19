@@ -48,6 +48,8 @@ public class GameLobbyController extends SimpleController {
     @Inject
     public GameMembersService gameMembersService;
     @Inject
+    public MapTemplatesService mapTemplatesService;
+    @Inject
     public GameService gameService;
     @Inject
     public WebSocketBus webSocketBus;
@@ -57,6 +59,8 @@ public class GameLobbyController extends SimpleController {
     public Subscriber subscriber;
     @Inject
     public SoundService soundService;
+    @Inject
+    public Provider<GameLobbyMapMenuComponent> mapMenuComponentProvider;
 
     @FXML
     public VBox settingsBox;
@@ -78,6 +82,10 @@ public class GameLobbyController extends SimpleController {
     private Button readyButton;
     @FXML
     private ColorPicker colorPicker;
+    @FXML
+    public Button chooseMapButton;
+    @FXML
+    public VBox mapContainer;
 
     @FXML
     private VBox chatContainer;
@@ -95,6 +103,7 @@ public class GameLobbyController extends SimpleController {
      */
     public GameCache gameCache;
     public Member ownMember;
+    public MapTemplateCache mapTemplateCache;
 
     private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
         GameSetting.MAP_RADIUS, new SettingsSliderComponent(),
@@ -135,6 +144,15 @@ public class GameLobbyController extends SimpleController {
 
     @Inject
     public GameLobbyController() {
+    }
+
+    @OnInit
+    public void initMapTemplateCache() {
+        this.mapTemplateCache = new MapTemplateCache(
+            mapTemplatesService,
+            subscriber,
+            webSocketBus.mapTemplateEvents(mapTemplateEvent -> true));
+
     }
 
     @OnRender
@@ -181,21 +199,21 @@ public class GameLobbyController extends SimpleController {
     public void renderGameSettingsSlider() {
         final Supplier<Boolean> isHost = this::isHost;
         this.settingsBox.getChildren()
-            .add(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
-                GameSetting.MAP_RADIUS, "setValue",
-                (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
-                    updateGameSettings();
-                }, "isHost", isHost))
-            );
-        this.settingsBox.getChildren()
-            .add(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
+            .addFirst(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
                 Map.of("setting",
                     GameSetting.VICTORY_POINTS, "setValue",
                     (Consumer<Integer>) v -> {
                         this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, true, 0);
                         updateGameSettings();
                     }, "isHost", isHost))
+            );
+        this.settingsBox.getChildren()
+            .addFirst(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
+                GameSetting.MAP_RADIUS, "setValue",
+                (Consumer<Integer>) v -> {
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
+                    updateGameSettings();
+                }, "isHost", isHost))
             );
     }
 
@@ -626,6 +644,7 @@ public class GameLobbyController extends SimpleController {
         boolean isHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
         // Host button visible and enabled only if host and everyone ready
         startGameButton.setVisible(isHost);
+        chooseMapButton.setVisible(isHost);
         if (isHost) {
             // Always enable the button; show red background if not all players ready
             startGameButton.setDisable(false);
@@ -727,6 +746,56 @@ public class GameLobbyController extends SimpleController {
                 readyButton.setOpacity(1);
             }
         }
+    }
+
+    /**
+     * Handles the Choose Map button click.
+     */
+    @FXML
+    public void handleChooseMapButton() {
+        if (!isHost()) {
+            return; // Only host can choose map
+        }
+
+        // Create the map menu component
+        GameLobbyMapMenuComponent mapMenuComponent = mapMenuComponentProvider.get();
+
+        // Initialize the component with necessary parameters
+        app.initAndRender(mapMenuComponent, Map.of(
+            "overlayPane", overlayPane,
+            "subscriber", subscriber,
+            "gameCache", gameCache,
+            "mapTemplateCache", mapTemplateCache,
+            "mapTemplateList", mapTemplateCache.templates
+        ));
+
+        // Create a semi-transparent background
+        StackPane backgroundPane = new StackPane();
+        backgroundPane.setStyle("-fx-background-color: rgba(0, 0, 0, 0.5);");
+        backgroundPane.setOnMouseClicked(event -> {
+            // Close overlay when clicking on background
+            overlayPane.getChildren().remove(backgroundPane);
+        });
+
+        // Size the map menu to 85% of the screen
+        mapMenuComponent.prefWidthProperty().bind(overlayPane.widthProperty().multiply(0.85));
+        mapMenuComponent.prefHeightProperty().bind(overlayPane.heightProperty().multiply(0.85));
+        mapMenuComponent.setMaxWidth(Region.USE_PREF_SIZE);
+        mapMenuComponent.setMaxHeight(Region.USE_PREF_SIZE);
+
+        // Prevent clicks on the map menu from closing the overlay
+        mapMenuComponent.setOnMouseClicked(event -> {
+            event.consume(); // Stop the event from bubbling up to the background
+        });
+
+        // Center the component in the overlay
+        StackPane.setAlignment(mapMenuComponent, Pos.CENTER);
+
+        // Add both background and component to overlay
+        backgroundPane.getChildren().add(mapMenuComponent);
+        overlayPane.getChildren().add(backgroundPane);
+
+        log.info("GameLobby", "Map selection menu opened");
     }
 
 }

@@ -158,7 +158,6 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        app.stage().setResizable(true);
         if (!Constants.DEV_MODE) {
             app.stage().setMaximized(true);
 
