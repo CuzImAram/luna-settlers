@@ -11,7 +11,7 @@ import javax.inject.Singleton;
 import org.fulib.fx.controller.Subscriber;
 
 /**
- * Caches and maintains a list of all users, syncing with server via REST and WebSocket.
+ * Caches and maintains a list of all map templates, syncing with server via REST and WebSocket.
  */
 @Singleton
 public class MapTemplateCache extends GenericCache<MapTemplate> {
@@ -29,7 +29,7 @@ public class MapTemplateCache extends GenericCache<MapTemplate> {
     /**
      * Constructs and initializes the UserCache.
      *
-     * @param mapTemplatesService REST service for users
+     * @param mapTemplatesService REST service for templates
      * @param subscriber  Rx subscriber manager
      */
     public MapTemplateCache(MapTemplatesService mapTemplatesService, Subscriber subscriber,
