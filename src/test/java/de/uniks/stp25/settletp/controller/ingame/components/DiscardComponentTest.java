@@ -72,7 +72,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Should discard 5 resources (10/2)
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 3, Resources.WOOL, 7),
-            Collections.emptyMap(), 0, 0, Collections.emptyMap(), null,0);
+            Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null,0);
 
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
             new SimpleObjectProperty<>(player));
@@ -234,7 +234,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 4, Resources.WOOL, 6),
-            Collections.emptyMap(), 0, 0, Collections.emptyMap(), null,0);
+            Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null,0);
 
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
             new SimpleObjectProperty<>(player));
@@ -289,7 +289,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Setup player with limited resources
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 2, Resources.WOOL, 4),
-            Collections.emptyMap(), 0, 0, Collections.emptyMap(), null, 0);
+            Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null, 0);
 
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
             new SimpleObjectProperty<>(player));
