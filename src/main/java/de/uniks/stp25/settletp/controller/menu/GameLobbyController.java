@@ -815,6 +815,7 @@ public class GameLobbyController extends SimpleController {
         // Set the callback for the confirm button in the map menu
         mapMenuComponent.setOnConfirmCallback(() -> {
             handleConfirmMapSelection(mapMenuComponent.getSelectedMaps());
+            overlayPane.getChildren().remove(backgroundPane);
         });
 
         log.info("GameLobby", "Map selection menu opened");

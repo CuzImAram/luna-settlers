@@ -123,6 +123,12 @@ public class ChatComponent extends VBox {
     private void handleEvent(Event<Message> evt) {
         String evtName = evt.event();
         Message m = evt.data();
+
+        // Filter out map voting messages - don't show them in chat
+        if (m.body().startsWith("##MAPVOTE##")) {
+            return; // Skip voting messages
+        }
+
         if (evtName.endsWith(".created")) {
             messages.add(m);
 
