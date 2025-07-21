@@ -1,17 +1,18 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
 import de.uniks.stp25.settletp.model.MapTemplate;
-import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.MapTemplateCache;
-import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javax.inject.Inject;
@@ -33,6 +34,8 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public Button confirmButton;
     @FXML
     public TilePane itemListPane;
+    @FXML
+    public Label messageLabel;
 
     /* __________ Injects __________ */
     @Inject TokenProvider tokenProvider;
@@ -53,9 +56,10 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public MapTemplateCache mapTemplateCache;
     @Param("mapTemplateList")
     public ObservableList<MapTemplate> mapTemplateList;
+
     /* __________ Vars __________ */
-
-
+    private final List<MapTemplate> selectedMaps = new ArrayList<>();
+    private static final int MAX_SELECTION = 3;
 
     /* __________ Constructor __________ */
 
@@ -67,7 +71,18 @@ public class GameLobbyMapMenuComponent extends StackPane {
     }
 
     /* __________ Methods __________ */
+
     @OnRender
+    public void onRender() {
+        // Initialize message label as hidden
+        messageLabel.setVisible(false);
+
+        // Set up confirm button action
+        confirmButton.setOnAction(event -> onConfirmSelection());
+
+        renderMapList();
+    }
+
     public void renderMapList() {
         // Ensure TilePane fills the ScrollPane viewport
         itemListPane.prefWidthProperty().unbind();
@@ -86,7 +101,8 @@ public class GameLobbyMapMenuComponent extends StackPane {
                         "gameCache", gameCache,
                         "subscriber", subscriber,
                         "mapTemplateCache", mapTemplateCache,
-                        "mapTemplateList", mapTemplateList
+                        "mapTemplateList", mapTemplateList,
+                        "parentComponent", this
                     ),
                     (node, template) ->
                         log.info("GameLobby", "Adding template: {}", template)
@@ -104,10 +120,63 @@ public class GameLobbyMapMenuComponent extends StackPane {
                 comp.subscriber = subscriber;
                 comp.tokenProvider = tokenProvider;
                 comp.overlayPane = overlayPane;
-                comp.renderMapTemplate();
+                comp.parentComponent = this;
                 itemListPane.getChildren().add(comp);
             }
         }
+    }
+
+    /**
+     * Attempts to select a map template. Returns true if successful, false if limit reached.
+     */
+    public boolean selectMap(MapTemplate mapTemplate) {
+        if (selectedMaps.contains(mapTemplate)) {
+            return true; // Already selected
+        }
+
+        if (selectedMaps.size() >= MAX_SELECTION) {
+            // Show error message
+            messageLabel.setText("You can only choose up to three maps.");
+            messageLabel.setVisible(true);
+            return false;
+        }
+
+        selectedMaps.add(mapTemplate);
+        messageLabel.setVisible(false); // Hide any previous error message
+        log.info("GameLobby", "Selected map: {} (Total: {})", mapTemplate.name(), selectedMaps.size());
+        return true;
+    }
+
+    /**
+     * Deselects a map template.
+     */
+    public void deselectMap(MapTemplate mapTemplate) {
+        selectedMaps.remove(mapTemplate);
+        messageLabel.setVisible(false); // Hide any error message
+        log.info("GameLobby", "Deselected map: {} (Total: {})", mapTemplate.name(), selectedMaps.size());
+    }
+
+    /**
+     * Checks if a map template is currently selected.
+     */
+    public boolean isMapSelected(MapTemplate mapTemplate) {
+        return selectedMaps.contains(mapTemplate);
+    }
+
+    /**
+     * Called when the confirm button is clicked.
+     */
+    private void onConfirmSelection() {
+        log.info("GameLobby", "Confirmed selection of {} maps:", selectedMaps.size());
+        for (MapTemplate map : selectedMaps) {
+            log.info("GameLobby", "  - {}", map.name());
+        }
+
+        // Create a copy of the selected maps for processing
+        @SuppressWarnings("unused")
+        List<MapTemplate> confirmedMaps = new ArrayList<>(selectedMaps);
+
+        // TODO: Process the selected maps as needed
     }
 
     @OnDestroy
