@@ -10,12 +10,11 @@ import javax.inject.Inject;
 import java.util.List;
 
 public class MapVotesService {
-
-    private final MapVotesRepository mapVotesRepository;
+    @Inject
+    MapVotesRepository mapVotesRepository;
 
     @Inject
-    public MapVotesService(MapVotesRepository mapVotesRepository) {
-        this.mapVotesRepository = mapVotesRepository;
+    public MapVotesService() {
     }
 
     public Observable<List<Vote>> getUserVotes(String userId) {

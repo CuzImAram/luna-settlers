@@ -99,6 +99,13 @@ public class TestModule {
 
     @Provides
     @Singleton
+    MapVotesRepository mapVotesRepository() {
+        return spy(MapVotesRepository.class);
+    }
+
+
+    @Provides
+    @Singleton
     TokenProvider tokenProvider() {
         return mock(TokenProvider.class);
     }

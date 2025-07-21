@@ -58,4 +58,8 @@ public class Routes {
     @Route("login/mainMenu/mainLobby/gameLobby/inGame/gameOver/statistics")
     @Inject
     public Provider<StatisticsController> statisticsController;
+
+    @Route("login/mainLobby/editMenu")
+    @Inject
+    public Provider<EditMenuController> editMenuController;
 }
