@@ -45,8 +45,6 @@ public interface TestComponent extends MainComponent {
 
     MapTemplatesRepository mapTemplatesRepository();
 
-    MapVotesRepository mapVotesRepository();
-
     // ---------------------------------------------------------------------------------------------
     // Services
     AuthService authService();
