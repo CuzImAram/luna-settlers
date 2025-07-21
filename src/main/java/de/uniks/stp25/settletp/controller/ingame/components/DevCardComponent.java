@@ -126,7 +126,7 @@ public class DevCardComponent extends StackPane {
         }
 
         if (unlockedCount <= 0 && totalCount > 0 && cardType != DevelopmentCardType.VICTORY_POINT) {
-            tooltipText += " Can’t be played out.";
+            tooltipText += " Can’t be played out yet.";
         }
         devCardTooltip.setText(tooltipText);
 
