@@ -34,19 +34,19 @@ public class GameOverControllerTest extends ControllerTest {
 
     @Test
     public void testShowStatistics() {
-        assertEquals("SettleTP - Game Over", stage.getTitle());
+        assertEquals("Luna Settlers - Game Over", stage.getTitle());
 
         interact(() -> gameOverController.handleShowStats(null));
 
-        assertEquals("SettleTP - Statistics", stage.getTitle());
+        assertEquals("Luna Settlers - Statistics", stage.getTitle());
     }
 
     @Test
     public void testLeaveGameStatistics() {
-        assertEquals("SettleTP - Game Over", stage.getTitle());
+        assertEquals("Luna Settlers - Game Over", stage.getTitle());
 
         interact(() -> gameOverController.handleLeaveGameButton(null));
 
-        assertEquals("Luna Settlers", stage.getTitle());
+        assertEquals("Luna Settlers - Main Lobby", stage.getTitle());
     }
 }
