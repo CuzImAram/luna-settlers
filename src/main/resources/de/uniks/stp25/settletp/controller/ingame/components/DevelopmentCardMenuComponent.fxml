@@ -15,11 +15,11 @@
                   <Image url="@../../../assets/devCards/card_bar.png" />
                </image>
             </ImageView>
-            <HBox fx:id="devCardContainer" alignment="CENTER" spacing="3.0" StackPane.alignment="CENTER">
+            <HBox fx:id="devCardContainer" alignment="CENTER" spacing="7.0" StackPane.alignment="CENTER">
                <children>
-                  <Button fx:id="checkBox" disable="true" mnemonicParsing="false" style="-fx-background-color: transparent;">
+                  <Button fx:id="checkBox" disable="true" maxHeight="40.0" maxWidth="40.0" minHeight="40.0" minWidth="40.0" mnemonicParsing="false" prefHeight="40.0" prefWidth="40.0" style="-fx-background-color: transparent;">
                      <graphic>
-                        <ImageView fitHeight="49.0" fitWidth="49.0" pickOnBounds="true" preserveRatio="true">
+                        <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
                            <image>
                               <Image url="@../../../assets/devCards/checkbox_unselected.png" />
                            </image>
