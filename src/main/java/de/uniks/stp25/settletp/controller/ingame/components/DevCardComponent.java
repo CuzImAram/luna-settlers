@@ -64,7 +64,12 @@ public class DevCardComponent extends StackPane {
         updateDevCardCount(activeGameCache.getCurrentPlayerProperty().get());
 
         devCardButton.setOnMouseClicked(event -> {
-            if (devCardButton.getOpacity() != 1.0) return; // Manually check for "disabled" state
+            if (cardType == DevelopmentCardType.VICTORY_POINT) {
+                return;
+            }
+            if (devCardButton.getOpacity() != 1.0) {
+                return; // Manually check for "disabled" state
+            }
             setSelected(!selected);
             if (selected) {
                 selection.set(this);
@@ -114,9 +119,13 @@ public class DevCardComponent extends StackPane {
         long unlockedCount = cardsOfType.stream().filter(card -> !card.locked()).count();
 
         devCardCountLabel.setText(String.valueOf(totalCount));
-        setButtonDisabled(unlockedCount <= 0);
+        if (cardType == DevelopmentCardType.VICTORY_POINT) {
+            setButtonDisabled(true);
+        } else {
+            setButtonDisabled(unlockedCount <= 0);
+        }
 
-        if (unlockedCount <= 0 && totalCount > 0) {
+        if (unlockedCount <= 0 && totalCount > 0 && cardType != DevelopmentCardType.VICTORY_POINT) {
             tooltipText += " Can’t be played out.";
         }
         devCardTooltip.setText(tooltipText);

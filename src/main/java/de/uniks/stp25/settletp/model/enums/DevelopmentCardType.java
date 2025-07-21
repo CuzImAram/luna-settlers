@@ -78,7 +78,7 @@ public enum DevelopmentCardType {
      */
     public String getDescriptionToolTip() {
         return switch (this) {
-            case VICTORY_POINT -> "One victory-point.";
+            case VICTORY_POINT -> "One victory-point, can’t be played out.";
             case MONOPOLY -> "Take one kind of a resource from all players.";
             case YEAR_OF_PLENTY -> "Get two resources of your choice from the bank.";
             case ROAD_BUILDING -> "Place 2 new roads.";
