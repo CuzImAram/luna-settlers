@@ -50,7 +50,7 @@ public class DiscardResourceComponent extends VBox {
     @Param("maxAmount")
     Integer maxAmount;
     @Param("parent")
-    DiscardComponent parent;
+    ResourceSelectionParent parent;
 
 
     /* __________ Vars __________ */

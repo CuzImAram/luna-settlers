@@ -48,6 +48,8 @@ public class DevelopmentCardMenuComponent extends StackPane {
     App app;
     @Inject
     Provider<DevCardComponent> devCardComponentProvider;
+    @Inject
+    Provider<YearOfPlentyComponent> yearOfPlentyComponentProvider;
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
@@ -87,6 +89,24 @@ public class DevelopmentCardMenuComponent extends StackPane {
         openMenuButton.setOnAction(event -> {
             openMenuButton.setVisible(false);
             menuStackPane.setVisible(true);
+        });
+
+        // Add checkbox click handler
+        checkBox.setOnAction(event -> {
+            DevCardComponent selected = selectedComponent.get();
+            if (selected != null && selected.cardType == DevelopmentCardType.YEAR_OF_PLENTY) {
+                // Render Year of Plenty component
+                YearOfPlentyComponent yearOfPlentyComponent = yearOfPlentyComponentProvider.get();
+                parentOverlay.getChildren().add(app.initAndRender(yearOfPlentyComponent, Map.of(
+                    "parentOverlay", parentOverlay
+                )));
+                StackPane.setAlignment(yearOfPlentyComponent, Pos.CENTER);
+
+                // Close the dev card menu
+                menuStackPane.setVisible(false);
+                openMenuButton.setVisible(true);
+                selectedComponent.set(null);
+            }
         });
 
         parentOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);

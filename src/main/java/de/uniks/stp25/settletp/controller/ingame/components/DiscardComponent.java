@@ -31,7 +31,7 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
 @Component(view = "DiscardComponent.fxml")
-public class DiscardComponent extends StackPane {
+public class DiscardComponent extends StackPane implements ResourceSelectionParent {
 
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(DiscardComponent.class);
