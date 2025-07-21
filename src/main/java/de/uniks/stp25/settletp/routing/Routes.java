@@ -1,12 +1,18 @@
 package de.uniks.stp25.settletp.routing;
 
-import de.uniks.stp25.settletp.controller.auth.*;
-import de.uniks.stp25.settletp.controller.gameover.*;
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.controller.menu.*;
-import de.uniks.stp25.settletp.controller.menu.components.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.*;
+import de.uniks.stp25.settletp.controller.auth.LoginController;
+import de.uniks.stp25.settletp.controller.auth.RegisterController;
+import de.uniks.stp25.settletp.controller.gameover.GameOverController;
+import de.uniks.stp25.settletp.controller.gameover.StatisticsController;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
+import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
+import de.uniks.stp25.settletp.controller.menu.MainMenuController;
+import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import javax.inject.Singleton;
+import org.fulib.fx.annotation.Route;
 
 @Singleton
 public class Routes {

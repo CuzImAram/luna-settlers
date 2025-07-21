@@ -1,43 +1,68 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.*;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
-import de.uniks.stp25.settletp.controller.*;
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.controller.menu.components.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.network.websocket.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
+import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
+import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
+import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
+import de.uniks.stp25.settletp.controller.menu.components.SettingsSliderComponent;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.GameSetting;
+import de.uniks.stp25.settletp.model.GameSettings;
+import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.services.GameCache;
+import de.uniks.stp25.settletp.services.MapTemplateCache;
+import de.uniks.stp25.settletp.services.SoundService;
+import de.uniks.stp25.settletp.services.rest.GameMembersService;
+import de.uniks.stp25.settletp.services.rest.GameService;
+import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ErrorHandler;
+import de.uniks.stp25.settletp.util.JavaFxUtil;
 import java.util.Map;
-import java.util.function.*;
-import javafx.collections.*;
-import javafx.event.*;
-import javafx.fxml.*;
-import javafx.geometry.*;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.util.*;
-import javax.inject.*;
-import org.controlsfx.control.*;
-import org.fulib.fx.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
-import org.fulib.fx.controller.*;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.event.Event;
+import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ColorPicker;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.stage.Popup;
+import javafx.util.Duration;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import org.controlsfx.control.Notifications;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
 
 @Title("Luna Settlers")
 @Controller
 public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
-
 
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -60,12 +85,14 @@ public class GameLobbyController extends SimpleController {
     @Inject
     public SoundService soundService;
     @Inject
+    public Provider<SettingsComponent> settingsComponentProvider;
+    @Inject
     public Provider<GameLobbyMapMenuComponent> mapMenuComponentProvider;
 
     @FXML
     public VBox settingsBox;
     @FXML
-    private CheckBox toggleSoundButton;
+    private Button openSettingsButton;
     @FXML
     private Label gameNameLabel;
     @FXML
@@ -103,12 +130,12 @@ public class GameLobbyController extends SimpleController {
      */
     public GameCache gameCache;
     public Member ownMember;
+    private Popup settingsPopup;
     public MapTemplateCache mapTemplateCache;
 
     private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
-        GameSetting.MAP_RADIUS, new SettingsSliderComponent(),
-        GameSetting.VICTORY_POINTS, new SettingsSliderComponent()
-    );
+        GameSetting.MAP_RADIUS, new SettingsSliderComponent(), GameSetting.VICTORY_POINTS,
+        new SettingsSliderComponent());
 
     private GameSettings gameSettings = new GameSettings(2, 10, true, 0);
 
@@ -148,18 +175,15 @@ public class GameLobbyController extends SimpleController {
 
     @OnInit
     public void initMapTemplateCache() {
-        this.mapTemplateCache = new MapTemplateCache(
-            mapTemplatesService,
-            subscriber,
+        this.mapTemplateCache = new MapTemplateCache(mapTemplatesService, subscriber,
             webSocketBus.mapTemplateEvents(mapTemplateEvent -> true));
 
     }
 
     @OnRender
     public void render() {
-        toggleSoundButton.setSelected(soundService.isMuted());
-        toggleSoundButton.setOnAction(this::handleSoundButton);
-        //app.stage().setMaximized(true);
+        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSettingsButton,
+            settingsComponentProvider, false);
 
         /*
          * ColorPicker customisation -------------------------------------------------------
@@ -175,8 +199,8 @@ public class GameLobbyController extends SimpleController {
                         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
                             if (window instanceof javafx.stage.PopupWindow popup) {
                                 if (popup.getScene() != null && popup.getScene().getRoot() != null
-                                    &&
-                                    popup.getScene().getRoot().lookup(".color-palette") != null) {
+                                    && popup.getScene().getRoot().lookup(".color-palette")
+                                    != null) {
 
                                     popup.getScene().getRoot().lookupAll(".hyperlink")
                                         .forEach(node -> {
@@ -198,29 +222,23 @@ public class GameLobbyController extends SimpleController {
     @OnRender
     public void renderGameSettingsSlider() {
         final Supplier<Boolean> isHost = this::isHost;
-        this.settingsBox.getChildren()
-            .addFirst(app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
-                Map.of("setting",
-                    GameSetting.VICTORY_POINTS, "setValue",
-                    (Consumer<Integer>) v -> {
-                        this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, true, 0);
-                        updateGameSettings();
-                    }, "isHost", isHost))
-            );
-        this.settingsBox.getChildren()
-            .addFirst(app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS), Map.of("setting",
-                GameSetting.MAP_RADIUS, "setValue",
-                (Consumer<Integer>) v -> {
+        this.settingsBox.getChildren().addFirst(
+            app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
+                Map.of("setting", GameSetting.VICTORY_POINTS, "setValue", (Consumer<Integer>) v -> {
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, true, 0);
+                    updateGameSettings();
+                }, "isHost", isHost)));
+        this.settingsBox.getChildren().addFirst(
+            app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS),
+                Map.of("setting", GameSetting.MAP_RADIUS, "setValue", (Consumer<Integer>) v -> {
                     this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
                     updateGameSettings();
-                }, "isHost", isHost))
-            );
+                }, "isHost", isHost)));
     }
 
     private void updateGameSettings() {
         subscriber.subscribe(
-            this.gameService.updateGame(game._id(), null, null, null, false, gameSettings)
-        );
+            this.gameService.updateGame(game._id(), null, null, null, false, gameSettings));
         BoardGeometryService.BOARD_RADIUS = gameSettings.mapRadius();
     }
 
@@ -253,46 +271,37 @@ public class GameLobbyController extends SimpleController {
                 .filter(m -> m.userId().equals(tokenProvider.getCurrentUser()._id())).findFirst()
                 .orElse(null);
         }, throwable -> ErrorHandler.create().handle(throwable)));
-        disposables.subscribe(
-            subscribeEvent(this.webSocketBus.memberEvents(
-                    memberEvent -> memberEvent.event().contains(this.game._id())),
-                addEvt -> {
-                    if (!playerList.contains(addEvt.data())) {
-                        playerList.add(addEvt.data());
-                        soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
-                    }
-                },
-                updateEvt -> {
-                    for (int i = 0; i < playerList.size(); i++) {
-                        if (playerList.get(i).userId().equals(updateEvt.data().userId())) {
-                            playerList.set(i, updateEvt.data());
-                            break;
-                        }
-                    }
-                },
-                removeEvt -> {
-                    playerList.removeIf(x -> x.userId().equals(removeEvt.data().userId()));
-                    // If the current player was removed (kicked / left), leave a lobby
-                    if (removeEvt.data().userId().equals(tokenProvider.getCurrentUser()._id())) {
-                        Label icon = new Label("ℹ️"); // Unicode info symbol
-                        icon.setStyle("-fx-font-size: 18;");
-                        Notifications.create().title("You got kicked")
-                            .owner(overlayPane.getScene().getWindow())
-                            .hideAfter(Duration.seconds(5))
-                            .text("The owner of the game: " + this.game.name() + " : kicked you")
-                            .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
-                        app.show("/mainMenu/mainLobby");
-                    }
-                    soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
-                },
-                error -> {
-                    log.error("GameLobby",
-                        "GameLobbyController.manageMemberList: WebSocket error: {}",
-                        error);
-                    ErrorHandler.create().handle(error);
+        disposables.subscribe(subscribeEvent(this.webSocketBus.memberEvents(
+            memberEvent -> memberEvent.event().contains(this.game._id())), addEvt -> {
+            if (!playerList.contains(addEvt.data())) {
+                playerList.add(addEvt.data());
+                soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
+            }
+        }, updateEvt -> {
+            for (int i = 0; i < playerList.size(); i++) {
+                if (playerList.get(i).userId().equals(updateEvt.data().userId())) {
+                    playerList.set(i, updateEvt.data());
+                    break;
                 }
-            )
-        );
+            }
+        }, removeEvt -> {
+            playerList.removeIf(x -> x.userId().equals(removeEvt.data().userId()));
+            // If the current player was removed (kicked / left), leave a lobby
+            if (removeEvt.data().userId().equals(tokenProvider.getCurrentUser()._id())) {
+                Label icon = new Label("ℹ️"); // Unicode info symbol
+                icon.setStyle("-fx-font-size: 18;");
+                Notifications.create().title("You got kicked")
+                    .owner(overlayPane.getScene().getWindow()).hideAfter(Duration.seconds(5))
+                    .text("The owner of the game: " + this.game.name() + " : kicked you")
+                    .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
+                app.show("/mainMenu/mainLobby");
+            }
+            soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
+        }, error -> {
+            log.error("GameLobby", "GameLobbyController.manageMemberList: WebSocket error: {}",
+                error);
+            ErrorHandler.create().handle(error);
+        }));
 
         playerList.addListener((ListChangeListener<Member>) change -> {
             while (change.next()) {
@@ -305,36 +314,23 @@ public class GameLobbyController extends SimpleController {
         // subscribe to started field of game
         disposables.subscribe(
             webSocketBus.gameEvents(evt -> evt.event().equals("games." + game._id() + ".updated"))
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                    evt -> {
-                        GameSettings newSettings = evt.data().settings();
-                        if (newSettings != null && (
-                            newSettings.mapRadius() != gameSettings.mapRadius()
-                                || newSettings.victoryPoints() != gameSettings.victoryPoints())) {
-                            toggleReady(false);
-                        }
-                        updateGameSettingsSliders(newSettings);
-                        if (evt.data().started()) {
-                            log.info("GameLobby", "Game has started: {}", evt.data());
-                            app.show("/login/mainMenu/mainLobby/gameLobby/inGame",
-                                Map.of("game", evt.data()));
-                        }
-                    },
-                    throwable -> {
-                        log.error("GameLobby", "Error subscribing to game started events",
-                            throwable);
-                        ErrorHandler.create().handle(throwable);
+                .observeOn(fx_Scheduler).subscribe(evt -> {
+                    GameSettings newSettings = evt.data().settings();
+                    if (newSettings != null && (newSettings.mapRadius() != gameSettings.mapRadius()
+                        || newSettings.victoryPoints() != gameSettings.victoryPoints())) {
+                        toggleReady(false);
                     }
-                )
-        );
+                    updateGameSettingsSliders(newSettings);
+                    if (evt.data().started()) {
+                        log.info("GameLobby", "Game has started: {}", evt.data());
+                        app.show("/login/mainMenu/mainLobby/gameLobby/inGame",
+                            Map.of("game", evt.data()));
+                    }
+                }, throwable -> {
+                    log.error("GameLobby", "Error subscribing to game started events", throwable);
+                    ErrorHandler.create().handle(throwable);
+                }));
 
-    }
-
-    private void handleSoundButton(ActionEvent event) {
-        boolean muted = toggleSoundButton.isSelected();
-        soundService.setMuted(muted);
-        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
     }
 
     @OnRender(1)
@@ -398,32 +394,21 @@ public class GameLobbyController extends SimpleController {
                 String currentUserId = tokenProvider.getCurrentUser()._id();
                 if (newVal.owner().equals(currentUserId)) {
                     // find the member representation of the current user
-                    playerList.stream()
-                        .filter(m -> m.userId().equals(currentUserId))
-                        .findFirst()
-                        .filter(m -> !m.ready())
-                        .ifPresent(m -> {
+                    playerList.stream().filter(m -> m.userId().equals(currentUserId)).findFirst()
+                        .filter(m -> !m.ready()).ifPresent(m -> {
                             // only send, if there is a valid color set
                             String usedColor =
-                                (this.color != null && !this.color.equals("null"))
-                                    ? this.color
+                                (this.color != null && !this.color.equals("null")) ? this.color
                                     : m.color();
                             if (usedColor == null || usedColor.isBlank()) {
-                                log.warn("GameLobbyController",
-                                    "Invalid color value");
+                                log.warn("GameLobbyController", "Invalid color value");
                                 return;
                             }
                             disposables.subscribe(
-                                gameMembersService.updateGameMember(
-                                        newVal._id(),
-                                        currentUserId,
-                                        new UpdateMemberDto(true, usedColor, null)
-                                    )
-                                    .subscribe(
-                                        updated -> {/* noop */},
-                                        ErrorHandler.create()::handle
-                                    )
-                            );
+                                gameMembersService.updateGameMember(newVal._id(), currentUserId,
+                                        new UpdateMemberDto(true, usedColor, null))
+                                    .subscribe(updated -> {/* noop */},
+                                        ErrorHandler.create()::handle));
                         });
                 }
 
@@ -481,19 +466,10 @@ public class GameLobbyController extends SimpleController {
                 // asynchronously in the background. The unit tests assert the navigation only.
 
                 subscriber.subscribe(
-                    gameService
-                        .updateGame(
-                            game._id(), null, null, null, true, null)
-                        .observeOn(fx_Scheduler)
-                        .subscribe(
-                            g -> log.info(
-                                "GameLobby",
-                                "Game started (flag saved) for {}", g._id()),
-                            err -> log.warn(
-                                "GameLobby",
-                                "Could not set started flag: {}", err)
-                        )
-                );
+                    gameService.updateGame(game._id(), null, null, null, true, null)
+                        .observeOn(fx_Scheduler).subscribe(
+                            g -> log.info("GameLobby", "Game started (flag saved) for {}", g._id()),
+                            err -> log.warn("GameLobby", "Could not set started flag: {}", err)));
             }
         }
     }
@@ -512,20 +488,13 @@ public class GameLobbyController extends SimpleController {
             if (playerList.size() <= 1) {
                 // Host is alone -> delete game
                 disposables.subscribe(
-                    gameService.deleteGame(gameId)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                            g -> app.show("/mainMenu/mainLobby"),
-                            ErrorHandler.create()::handle
-                        )
-                );
+                    gameService.deleteGame(gameId).observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(g -> app.show("/mainMenu/mainLobby"),
+                            ErrorHandler.create()::handle));
             } else {
                 // Hand over host role to next member and leave
-                String newOwnerId = playerList.stream()
-                    .map(Member::userId)
-                    .filter(id -> !id.equals(currentUser))
-                    .findFirst()
-                    .orElse(null);
+                String newOwnerId = playerList.stream().map(Member::userId)
+                    .filter(id -> !id.equals(currentUser)).findFirst().orElse(null);
 
                 if (newOwnerId == null) {
                     // Fallback: should not happen but prevent NPE
@@ -542,22 +511,14 @@ public class GameLobbyController extends SimpleController {
                 disposables.subscribe(
                     gameService.updateGame(gameId, null, newOwnerId, null, game.started(), null)
                         .flatMap(g -> gameMembersService.deleteGameMember(gameId, currentUser))
-                        .subscribe(
-                            x -> log.info("GameLobby", "Host left – ownership transferred"),
-                            ErrorHandler.create()::handle
-                        )
-                );
+                        .subscribe(x -> log.info("GameLobby", "Host left – ownership transferred"),
+                            ErrorHandler.create()::handle));
             }
         } else {
             // Normal player leaves via members delete
-            disposables.subscribe(
-                gameMembersService.deleteGameMember(gameId, currentUser)
-                    .observeOn(FulibFxApp.FX_SCHEDULER)
-                    .subscribe(
-                        m -> app.show("/mainMenu/mainLobby"),
-                        ErrorHandler.create()::handle
-                    )
-            );
+            disposables.subscribe(gameMembersService.deleteGameMember(gameId, currentUser)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(m -> app.show("/mainMenu/mainLobby"), ErrorHandler.create()::handle));
         }
     }
 
@@ -586,9 +547,8 @@ public class GameLobbyController extends SimpleController {
                 UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
                 disposables.subscribe(
                     gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
-                            update)
-                        .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
-                            err -> log.error("GameLobby", "Error updating member color", err)));
+                        update).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
+                        err -> log.error("GameLobby", "Error updating member color", err)));
             }
         }
     }
@@ -598,35 +558,23 @@ public class GameLobbyController extends SimpleController {
      */
     private void renderSubComponents() {
         double spacing = mainContentHBox.getSpacing();
-        chatContainer.prefWidthProperty().bind(
-            mainContentHBox.widthProperty().subtract(spacing).divide(2)
-        );
-        playerContainer.prefWidthProperty().bind(
-            mainContentHBox.widthProperty().subtract(spacing).divide(2)
-        );
+        chatContainer.prefWidthProperty()
+            .bind(mainContentHBox.widthProperty().subtract(spacing).divide(2));
+        playerContainer.prefWidthProperty()
+            .bind(mainContentHBox.widthProperty().subtract(spacing).divide(2));
 
         // Add a chat component to left side and let it grow to fill
-        var chatNode = app.initAndRender(
-            chatComponentProvider.get(),
-            Map.of("gameID", game._id(),
-                "notifyForNewMessages", (Runnable) () -> {
-                })
-        );
+        var chatNode = app.initAndRender(chatComponentProvider.get(),
+            Map.of("gameID", game._id(), "notifyForNewMessages", (Runnable) () -> {
+            }));
         chatContainer.getChildren().add(chatNode);
         javafx.scene.layout.VBox.setVgrow(chatNode, javafx.scene.layout.Priority.ALWAYS);
         // Initialize and insert a player list component at top of right side
         // Pass necessary services and parameters to each player item
-        var playerListNode = app.initAndRender(
-            playerListComponentProvider.get(),
-            Map.of(
-                "gameCache", gameCache,
-                "playerList", playerList,
-                "gameMembersService", gameMembersService,
-                "subscriber", disposables,
-                "tokenProvider", tokenProvider,
-                "overlayPane", overlayPane
-            )
-        );
+        var playerListNode = app.initAndRender(playerListComponentProvider.get(),
+            Map.of("gameCache", gameCache, "playerList", playerList, "gameMembersService",
+                gameMembersService, "subscriber", disposables, "tokenProvider", tokenProvider,
+                "overlayPane", overlayPane));
         playerContainer.getChildren().addFirst(playerListNode);
         javafx.scene.layout.VBox.setVgrow(playerListNode, javafx.scene.layout.Priority.ALWAYS);
     }
@@ -664,10 +612,8 @@ public class GameLobbyController extends SimpleController {
     @OnRender(1)
     public void prepareBurgerMenu() {
         BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
-        app.initAndRender(burgerMenuComponent, Map.of(
-            "parent", overlayPane,
-            "button", burgerMenuButton
-        ));
+        app.initAndRender(burgerMenuComponent,
+            Map.of("parent", overlayPane, "button", burgerMenuButton));
         burgerMenuComponent.prepare();
     }
 
@@ -684,31 +630,22 @@ public class GameLobbyController extends SimpleController {
     private void toggleReady(boolean newReady) {
         if (this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
-                gameMembersService.updateGameMember(
-                        gameCache.get()._id(), ownMember.userId(),
-                        new UpdateMemberDto(newReady, this.color, null)
-                    )
-                    .observeOn(FulibFxApp.FX_SCHEDULER)
-                    .subscribe(
-                        m -> {
-                            // Reflect change in shared playerList so models stay in sync
-                            if (playerList != null) {
-                                for (int i = 0; i < playerList.size(); i++) {
-                                    if (playerList.get(i).userId().equals(m.userId())) {
-                                        playerList.set(i, m);
-                                        break;
-                                    }
+                gameMembersService.updateGameMember(gameCache.get()._id(), ownMember.userId(),
+                        new UpdateMemberDto(newReady, this.color, null))
+                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {
+                        // Reflect change in shared playerList so models stay in sync
+                        if (playerList != null) {
+                            for (int i = 0; i < playerList.size(); i++) {
+                                if (playerList.get(i).userId().equals(m.userId())) {
+                                    playerList.set(i, m);
+                                    break;
                                 }
                             }
-                            // Update ownMember reference to reflect the new state
-                            this.ownMember = m;
-                        },
-                        err -> log.error(
-                            "GameLobby",
-                            "Error updating ready state for {}", ownMember.userId(), err
-                        )
-                    )
-            );
+                        }
+                        // Update ownMember reference to reflect the new state
+                        this.ownMember = m;
+                    }, err -> log.error("GameLobby", "Error updating ready state for {}",
+                        ownMember.userId(), err)));
         }
         // Optimistically update the UI based on the toggled state
         updateReadyStyle(newReady);
@@ -761,13 +698,10 @@ public class GameLobbyController extends SimpleController {
         GameLobbyMapMenuComponent mapMenuComponent = mapMenuComponentProvider.get();
 
         // Initialize the component with necessary parameters
-        app.initAndRender(mapMenuComponent, Map.of(
-            "overlayPane", overlayPane,
-            "subscriber", subscriber,
-            "gameCache", gameCache,
-            "mapTemplateCache", mapTemplateCache,
-            "mapTemplateList", mapTemplateCache.templates
-        ));
+        app.initAndRender(mapMenuComponent,
+            Map.of("overlayPane", overlayPane, "subscriber", subscriber, "gameCache", gameCache,
+                "mapTemplateCache", mapTemplateCache, "mapTemplateList",
+                mapTemplateCache.templates));
 
         // Create a semi-transparent background
         StackPane backgroundPane = new StackPane();
@@ -784,9 +718,8 @@ public class GameLobbyController extends SimpleController {
         mapMenuComponent.setMaxHeight(Region.USE_PREF_SIZE);
 
         // Prevent clicks on the map menu from closing the overlay
-        mapMenuComponent.setOnMouseClicked(event -> {
-            event.consume(); // Stop the event from bubbling up to the background
-        });
+        // Stop the event from bubbling up to the background
+        mapMenuComponent.setOnMouseClicked(Event::consume);
 
         // Center the component in the overlay
         StackPane.setAlignment(mapMenuComponent, Pos.CENTER);

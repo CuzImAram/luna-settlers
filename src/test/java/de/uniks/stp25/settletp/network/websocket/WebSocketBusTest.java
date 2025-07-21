@@ -112,7 +112,7 @@ class WebSocketBusTest {
             .thenReturn(Observable.just(new Event<>("players.updated",
                 new Player("gameId", "Hans", "blue", true,
                     4, java.util.Map.of(Resources.BRICK, 2),
-                    java.util.Map.of(BuildingEnum.SETTLEMENT, 1), 5, 3,
+                    java.util.Map.of(BuildingEnum.SETTLEMENT, 1), 5, 3,false, false,
                     java.util.Map.of(Resources.BRICK, -1), null, 0))));
 
         when(webSocketClient.listen(anyString(), eq(Building.class)))

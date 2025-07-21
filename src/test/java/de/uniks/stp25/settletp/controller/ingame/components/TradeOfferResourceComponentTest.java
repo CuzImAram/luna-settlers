@@ -42,7 +42,7 @@ class TradeOfferResourceComponentTest {
             resMap,
             new EnumMap<>(BuildingEnum.class),
             0,
-            0,
+            0, false, false,
             Map.of(),
             null,
             0);

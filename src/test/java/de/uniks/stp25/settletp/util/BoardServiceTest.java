@@ -46,7 +46,7 @@ class BoardServiceTest {
             Map.of(),
             remaining,
             0,
-            0,
+            0, false, false,
             Map.<Resources, Integer>of(),
             null,
             0);
