@@ -6,6 +6,7 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.ingame.components.DevelopmentCardMenuComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.DiscardComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.EventMessageComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
@@ -115,6 +116,8 @@ public class InGameController extends SimpleController {
     @Inject
     public Provider<TradeOfferFromOriginComponent> tradeOfferFromOriginComponentProvider;
     @Inject
+    public Provider<DevelopmentCardMenuComponent> developementCardMenuComponentProvider;
+    @Inject
     public Provider<SoundService> soundServiceProvider;
     @Inject
     public ActiveGameCache activeGameCache;
@@ -146,6 +149,7 @@ public class InGameController extends SimpleController {
     private TimeDiceComponent timeDiceComponent;
     private DiscardComponent discardMenuComponent;
     private TradeOfferFromOriginComponent tradeOfferFromOriginComponent;
+    private DevelopmentCardMenuComponent developmentCardMenuComponent;
     private final Pane overlayPaneDim = new Pane();
 
     @Inject
@@ -274,6 +278,14 @@ public class InGameController extends SimpleController {
         ));
     }
 
+    @OnRender(5)
+    public void renderDevCardMenu() {
+        developmentCardMenuComponent = developementCardMenuComponentProvider.get();
+        app.initAndRender(developmentCardMenuComponent, Map.of(
+            "parentOverlay", overlayPane
+        ));
+    }
+
     @OnEvent("drop")
     public void renderDiscardMenu() {
         double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
@@ -386,38 +398,31 @@ public class InGameController extends SimpleController {
     }
 
     private void setFoundingSettlement1Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding First Outpost");
+        turnLabel.setText(name + "'s Turn: " + "Founding First Outpost");
     }
 
     private void setFoundingRoad1Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding First Hyperlane");
+        turnLabel.setText(name + "'s Turn: " + "Founding First Hyperlane");
     }
 
     private void setFoundingSettlement2Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding Second Outpost");
+        turnLabel.setText(name + "'s Turn: " + "Founding Second Outpost");
     }
 
     private void setFoundingRoad2Text(String name) {
-        turnLabel.setText(name + "'s Turn: "
-            + "Founding Second Hyperlane");
+        turnLabel.setText(name + "'s Turn: " + "Founding Second Hyperlane");
     }
 
     private void setRollText(String name) {
-        turnLabel.setText(
-            name + "'s Turn: " + "Rolling...");
+        turnLabel.setText(name + "'s Turn: " + "Rolling...");
     }
 
     private void setBuildText(String name) {
-        turnLabel.setText(
-            name + "'s Turn: " + "Building...");
+        turnLabel.setText(name + "'s Turn: " + "Building...");
     }
 
     private void setRobberText(String name) {
-        turnLabel.setText(
-            name + "'s Turn: " + "Placing Robber...");
+        turnLabel.setText(name + "'s Turn: " + "Placing Robber...");
     }
 
     @OnEvent("change-label")
@@ -497,6 +502,9 @@ public class InGameController extends SimpleController {
         }
         if (tradeOfferFromOriginComponent != null) {
             tradeOfferFromOriginComponent.destroy();
+        }
+        if (developmentCardMenuComponent != null) {
+            developmentCardMenuComponent.destroy();
         }
 
         log.info("InGameController", "Destroyed");
