@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp;
 
 
+import static de.uniks.stp25.settletp.Constants.FULLSCREEN;
 import static de.uniks.stp25.settletp.util.JavaFxUtil.isButton;
 
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
@@ -103,10 +104,16 @@ public class App extends FulibFxApp {
             }
 
             // stage formatting
-            primaryStage.setWidth(900);
-            primaryStage.setHeight(
-                600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
+            primaryStage.setWidth(1125);
+            primaryStage.setHeight(750);
+            primaryStage.setMinWidth(1125);
+            primaryStage.setMinHeight(750);
             primaryStage.centerOnScreen();
+
+            if (FULLSCREEN) {
+                primaryStage.setFullScreenExitHint("");
+                primaryStage.setFullScreen(true);
+            }
 
             // register routes
             registerRoutes(component.routing());
@@ -125,7 +132,7 @@ public class App extends FulibFxApp {
                 );
                 show("login/mainMenu");
             } else {
-                show("login/login");
+                show("login/video");
             }
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);

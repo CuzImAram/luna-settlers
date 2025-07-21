@@ -2,6 +2,7 @@ package de.uniks.stp25.settletp.routing;
 
 import de.uniks.stp25.settletp.controller.auth.LoginController;
 import de.uniks.stp25.settletp.controller.auth.RegisterController;
+import de.uniks.stp25.settletp.controller.auth.VideoController;
 import de.uniks.stp25.settletp.controller.gameover.GameOverController;
 import de.uniks.stp25.settletp.controller.gameover.StatisticsController;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
@@ -37,6 +38,10 @@ public class Routes {
     @Route("login/register")
     @Inject
     public Provider<RegisterController> registerController;
+
+    @Route("login/video")
+    @Inject
+    public Provider<VideoController> videoController;
 
     @Route("login/mainMenu/mainLobby/gameLobby")
     @Inject

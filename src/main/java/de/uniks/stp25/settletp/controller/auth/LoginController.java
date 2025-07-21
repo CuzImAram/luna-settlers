@@ -85,18 +85,6 @@ public class LoginController extends SimpleController {
 
     @OnRender
     public void render() {
-        // stage formatting
-        Platform.runLater(() -> {
-            app.stage().setFullScreen(false);
-            app.stage().setMaximized(false);
-            app.stage().setResizable(true);
-            app.stage().setWidth(1125);
-            app.stage().setHeight(750);
-            app.stage().setMinWidth(1125);
-            app.stage().setMinHeight(750);
-            app.stage().centerOnScreen();
-        });
-
         rememberMeCheckBox.setOnAction(this::handleRememberMe);
 
         updateLoginButton();
@@ -192,7 +180,7 @@ public class LoginController extends SimpleController {
                         throwable))
         );
         webSocketBus.initConnection();
-        app.show("/login/mainMenu/");
+        app.show("/login/mainMenu");
     }
 
     /**
