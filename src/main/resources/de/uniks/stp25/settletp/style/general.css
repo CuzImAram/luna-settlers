@@ -473,7 +473,7 @@ Text {
 
   -fx-text-fill: white;
   -fx-font-family: 'Orbitron';
-  -fx-font-size: 24px;
+  -fx-font-size: 30px;
 
   -fx-border-radius: 40;
   -fx-border-color: white;
@@ -487,7 +487,7 @@ Text {
 
   -fx-text-fill: white;
   -fx-font-family: 'Orbitron';
-  -fx-font-size: 24px;
+  -fx-font-size: 30px;
 
   -fx-border-radius: 40;
   -fx-border-color: rgba(255, 255, 255, 0.1);
