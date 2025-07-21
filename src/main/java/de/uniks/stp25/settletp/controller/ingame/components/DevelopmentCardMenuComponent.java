@@ -4,6 +4,7 @@ import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventHandler;
@@ -32,26 +33,29 @@ import java.util.Map;
 @Component(view = "DevelopmentCardMenuComponent.fxml")
 public class DevelopmentCardMenuComponent extends StackPane {
 
-    private final ObjectProperty<DevCardComponent> selectedComponent = new SimpleObjectProperty<>(
-        null);
-    private final ObjectProperty<DevCardComponent> hoveredComponent = new SimpleObjectProperty<>(
-        null);
     @FXML
     public HBox devCardContainer;
     @FXML
     public Button checkBox;
-    @Inject
-    public ActiveGameService activeGameService;
-    @Param("parentOverlay")
-    public StackPane parentOverlay;
-    @Inject
-    App app;
-    @Inject
-    Provider<DevCardComponent> devCardComponentProvider;
     @FXML
     private StackPane menuStackPane;
     @FXML
     private Button openMenuButton;
+
+    @Inject
+    public ActiveGameService activeGameService;
+    @Inject
+    App app;
+    @Inject
+    Provider<DevCardComponent> devCardComponentProvider;
+
+    @Param("parentOverlay")
+    public StackPane parentOverlay;
+
+    private final ObjectProperty<DevCardComponent> selectedComponent = new SimpleObjectProperty<>(
+        null);
+    private final ObjectProperty<DevCardComponent> hoveredComponent = new SimpleObjectProperty<>(
+        null);
     private final EventHandler<MouseEvent> closeMenuHandler = event -> {
         // If the menu is visible and the click was outside of this component
         if (menuStackPane.isVisible() && !this.getBoundsInParent()
