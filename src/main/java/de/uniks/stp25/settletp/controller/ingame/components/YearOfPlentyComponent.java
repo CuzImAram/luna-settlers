@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.DevCardService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -16,6 +17,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -58,6 +61,11 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
     public YearOfPlentyComponent() {
     }
 
+    @OnInit
+    public void init() {
+        activeGameService.addDispatcher(this);
+    }
+
     @OnRender
     public void render() {
         // Setup accept button tooltip
@@ -95,12 +103,7 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
         log.info("Year of Plenty", "Playing Year of Plenty card with selected resources");
 
         // Remove dimmer and close the component
-        if (parentOverlay != null) {
-            if (dimmerPane != null) {
-                parentOverlay.getChildren().remove(dimmerPane);
-            }
-            parentOverlay.getChildren().remove(this);
-        }
+        closeComponent();
     }
 
     // Methods expected by DiscardResourceComponent
@@ -121,6 +124,27 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
 
         // Update button visibility for all resource components
         resourceComponents.forEach(DiscardResourceComponent::updateButtonsVisibility);
+    }
+
+    @OnEvent("not-my-turn")
+    public void onNotMyTurn() {
+        closeComponent();
+    }
+
+    @OnDestroy
+    public void destroy() {
+        activeGameService.removeDispatcher(this);
+        resourceComponents.clear();
+        closeComponent();
+    }
+
+    private void closeComponent() {
+        if (parentOverlay != null) {
+            if (dimmerPane != null) {
+                parentOverlay.getChildren().remove(dimmerPane);
+            }
+            parentOverlay.getChildren().remove(this);
+        }
     }
 
     private void updateAcceptButtonImage() {

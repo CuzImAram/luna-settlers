@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.DevCardService;
+import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -18,6 +19,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -59,6 +62,11 @@ public class MonopolyComponent extends StackPane {
 
     @Inject
     public MonopolyComponent() {
+    }
+
+    @OnInit
+    public void init() {
+        activeGameService.addDispatcher(this);
     }
 
     @OnRender
@@ -107,7 +115,24 @@ public class MonopolyComponent extends StackPane {
         // This should send the selected resource to the server
         log.info("Monopoly", "Playing Monopoly card for resource: " + selectedResource);
 
-        // Remove dimmer and close the component
+        closeComponent();
+    }
+
+    @OnEvent("not-my-turn")
+    public void onNotMyTurn() {
+        closeComponent();
+    }
+
+    @OnDestroy
+    public void destroy() {
+        activeGameService.removeDispatcher(this);
+        resourceComponents.clear();
+        selectedComponent.set(null);
+        hoveredComponent.set(null);
+        closeComponent();
+    }
+
+    private void closeComponent() {
         if (parentOverlay != null) {
             if (dimmerPane != null) {
                 parentOverlay.getChildren().remove(dimmerPane);
