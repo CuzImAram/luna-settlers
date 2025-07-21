@@ -12,6 +12,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
@@ -47,6 +48,8 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
+    @Param("dimmerPane")
+    public Pane dimmerPane;
 
     private final List<DiscardResourceComponent> resourceComponents = new ArrayList<>();
     private final int MAX_RESOURCES_TO_PICK = 2;
@@ -91,8 +94,11 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
         // This should send the selected resources to the server
         log.info("Year of Plenty", "Playing Year of Plenty card with selected resources");
 
-        // For now, just close the component
+        // Remove dimmer and close the component
         if (parentOverlay != null) {
+            if (dimmerPane != null) {
+                parentOverlay.getChildren().remove(dimmerPane);
+            }
             parentOverlay.getChildren().remove(this);
         }
     }

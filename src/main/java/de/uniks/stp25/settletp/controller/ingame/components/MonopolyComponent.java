@@ -14,6 +14,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.fulib.fx.annotation.controller.Component;
@@ -49,6 +50,8 @@ public class MonopolyComponent extends StackPane {
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
+    @Param("dimmerPane")
+    public Pane dimmerPane;
 
     private final List<ResourceSingleButtonComponent> resourceComponents = new ArrayList<>();
     private final ObjectProperty<ResourceSingleButtonComponent> selectedComponent = new SimpleObjectProperty<>(null);
@@ -104,8 +107,11 @@ public class MonopolyComponent extends StackPane {
         // This should send the selected resource to the server
         log.info("Monopoly", "Playing Monopoly card for resource: " + selectedResource);
 
-        // For now, just close the component
+        // Remove dimmer and close the component
         if (parentOverlay != null) {
+            if (dimmerPane != null) {
+                parentOverlay.getChildren().remove(dimmerPane);
+            }
             parentOverlay.getChildren().remove(this);
         }
     }
