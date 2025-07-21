@@ -15,6 +15,8 @@ public record Player(
     Map<BuildingEnum, Integer> remainingBuildings,
     int victoryPoints,
     int longestRoad,
+    boolean hasLongestRoad,
+    boolean hasLargestArmy,
     Map<Resources, Integer> previousTradeOffer,
     List<DevelopmentCard> developmentCards,
     int tradeStatus

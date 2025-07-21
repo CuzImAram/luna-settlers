@@ -1,0 +1,16 @@
+.map-box-selected {
+    -fx-border-width: 3;
+    -fx-border-radius: 10px;
+    -fx-border-color: rgba(204, 51, 51, 1);
+
+}
+
+.map-box {
+    -fx-border-width: 3;
+    -fx-border-radius: 10px;
+    -fx-border-color: rgba(255, 255, 255, 0.9);
+}
+
+.map-box:hover {
+    -fx-border-color: rgba(204, 51, 51, 1);
+}

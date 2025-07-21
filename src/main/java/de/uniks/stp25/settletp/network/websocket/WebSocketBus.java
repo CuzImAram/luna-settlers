@@ -32,6 +32,7 @@ public class WebSocketBus {
     private Observable<Event<State>> stateEvents;
     private Observable<Event<Player>> playerEvents;
     private Observable<Event<Building>> buildingEvents;
+    private Observable<Event<MapTemplate>> mapTemplateEvents;
     boolean initialized = false;
 
 
@@ -132,6 +133,7 @@ public class WebSocketBus {
         }
         this.stateEvents = stateSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to state events: {}", this.stateEvents);
+
         var playerSrc = webSocketClient.listen("games.*.players.*.*", Player.class);
         if (hasFxScheduler) {
             playerSrc = playerSrc.observeOn(FulibFxApp.FX_SCHEDULER);
@@ -146,6 +148,13 @@ public class WebSocketBus {
         this.buildingEvents = buildingSrc.publish().refCount();
         APP_LOGGER.info("WS-Bus", "Listening to map events: {}", this.buildingEvents);
 
+        var templateSrc = webSocketClient.listen("maps.*.*", MapTemplate.class);
+        if (hasFxScheduler) {
+            templateSrc = templateSrc.observeOn(FulibFxApp.FX_SCHEDULER);
+        }
+        this.mapTemplateEvents = templateSrc.publish().refCount();
+        APP_LOGGER.info("WS-Bus", "Listening to map template events: {}", this.mapTemplateEvents);
+
         subscriber.subscribe(userEvents);
         subscriber.subscribe(messageEvents);
         subscriber.subscribe(friendEvents);
@@ -158,6 +167,7 @@ public class WebSocketBus {
         subscriber.subscribe(stateEvents);
         subscriber.subscribe(playerEvents);
         subscriber.subscribe(buildingEvents);
+        subscriber.subscribe(mapTemplateEvents);
 
         // set initialized to true after all events are set up
         this.initialized = true;
@@ -209,6 +219,10 @@ public class WebSocketBus {
 
     public Observable<Event<Message>> gameMessageEvents(Predicate<Event<Message>> filter) {
         return gameMessageEvents.filter(filter::test);
+    }
+
+    public Observable<Event<MapTemplate>> mapTemplateEvents(Predicate<Event<MapTemplate>> filter) {
+        return mapTemplateEvents.filter(filter::test);
     }
 
     public void dispose() {

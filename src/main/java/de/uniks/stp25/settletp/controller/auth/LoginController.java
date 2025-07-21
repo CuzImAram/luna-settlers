@@ -33,7 +33,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import retrofit2.HttpException;
 
-@Title("Luna Settlers")
+@Title("Luna Settlers - Login")
 @Controller
 public class LoginController extends SimpleController {
 
@@ -192,7 +192,7 @@ public class LoginController extends SimpleController {
                         throwable))
         );
         webSocketBus.initConnection();
-        app.show("/login/mainLobby/");
+        app.show("/login/mainMenu/");
     }
 
     /**

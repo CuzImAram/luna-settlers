@@ -123,7 +123,7 @@ public class App extends FulibFxApp {
                                     "Could not set status to ONLINE: {}", err.getMessage())
                         )
                 );
-                show("login/mainLobby");
+                show("login/mainMenu");
             } else {
                 show("login/login");
             }
