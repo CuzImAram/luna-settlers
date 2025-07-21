@@ -100,6 +100,8 @@ public interface TestComponent extends MainComponent {
     Provider<StatisticsController> statisticsController();
 
     Provider<HudComponent> hudComponent();
+
+    Provider<MainMenuController> mainMenuController();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------

@@ -20,7 +20,7 @@ import org.fulib.fx.annotation.event.*;
 import org.fulib.fx.annotation.param.*;
 
 @Controller
-@Title("SettleTP - Game Over")
+@Title("Luna Settlers - Game Over")
 public class GameOverController extends SimpleController {
 
     public static final AppLogger logger = AppLogger.of(GameOverController.class);

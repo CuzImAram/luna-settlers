@@ -60,7 +60,7 @@ public class HudBarComponentTest extends InGameControllerTest {
                 Map.of(BuildingEnum.ROAD, 15,
                     BuildingEnum.SETTLEMENT, 5,
                     BuildingEnum.CITY, 4),
-                0, 0, Collections.emptyMap(), null, 0);
+                0, 0,false, false, Collections.emptyMap(), null, 0);
 
             try {
                 hudComponent.setPreviousResources(new HashMap<>(player.resources()));

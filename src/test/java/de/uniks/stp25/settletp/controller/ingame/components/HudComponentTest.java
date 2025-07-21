@@ -79,7 +79,7 @@ class HudComponentTest {
             resources,
             remaining,
             0,
-            0,
+            0,false, false,
             Map.<Resources, Integer>of(),
             null,
             0);
@@ -115,7 +115,7 @@ class HudComponentTest {
             resources,
             remaining,
             0,
-            0,
+            0,false, false,
             Map.<Resources, Integer>of(),
             null,
             0);
@@ -148,7 +148,7 @@ class HudComponentTest {
             Map.of(),
             Map.of(),
             0,
-            0,
+            0,false, false,
             Map.of(),
             null,
             0);
@@ -181,7 +181,7 @@ class HudComponentTest {
             Map.of(),
             Map.of(),
             0,
-            0,
+            0,false, false,
             Map.of(),
             null,
             0);

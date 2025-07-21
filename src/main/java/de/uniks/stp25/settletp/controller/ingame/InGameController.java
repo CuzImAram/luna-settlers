@@ -61,7 +61,7 @@ import org.fulib.fx.controller.Subscriber;
  * Controller responsible for rendering the game board as a collection of modular components.
  */
 @Controller
-@Title("SettleTP - In Game")
+@Title("Luna Settlers - In Game")
 public class InGameController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(InGameController.class);
