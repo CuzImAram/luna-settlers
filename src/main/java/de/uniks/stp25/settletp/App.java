@@ -103,9 +103,10 @@ public class App extends FulibFxApp {
             }
 
             // stage formatting
-            primaryStage.setWidth(900);
-            primaryStage.setHeight(
-                600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
+            primaryStage.setWidth(1125);
+            primaryStage.setHeight(750);
+            primaryStage.setMinWidth(1125);
+            primaryStage.setMinHeight(750);
             primaryStage.centerOnScreen();
 
             // register routes

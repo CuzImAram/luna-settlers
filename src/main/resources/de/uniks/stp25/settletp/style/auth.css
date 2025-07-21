@@ -1,5 +1,5 @@
 .background {
     -fx-background-image: url("../assets/backgrounds/background_auth.png");
-    -fx-background-position: top left;
+    -fx-background-position: center center;
     -fx-background-size: cover;
 }
