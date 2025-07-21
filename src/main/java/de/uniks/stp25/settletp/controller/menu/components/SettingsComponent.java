@@ -20,6 +20,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -70,7 +72,6 @@ public class SettingsComponent extends AnchorPane {
     private static final Popup SETTINGS_POPUP = new Popup();
     private static ChangeListener<Number> stageWidthListener;
     private static ChangeListener<Number> stageHeightListener;
-
     private boolean showDeleteOption = false;
 
     @Inject // for dagger
@@ -86,7 +87,12 @@ public class SettingsComponent extends AnchorPane {
 
         if (SETTINGS_POPUP.getContent().isEmpty()) {
             SETTINGS_POPUP.setAutoHide(true);
-            SETTINGS_POPUP.setHideOnEscape(true);
+            SETTINGS_POPUP.addEventFilter(KeyEvent.KEY_PRESSED, ke -> {
+                if (ke.getCode() == KeyCode.ESCAPE) {
+                    SETTINGS_POPUP.hide();
+                    ke.consume();
+                }
+            });
         } else {
             SETTINGS_POPUP.getContent().clear();
         }
