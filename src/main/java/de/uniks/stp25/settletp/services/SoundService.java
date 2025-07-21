@@ -89,6 +89,13 @@ public class SoundService {
             return;
         }
 
+        // check if music is currently playing
+        if (musicPlayer != null &&
+            (musicPlayer.getStatus() == MediaPlayer.Status.PLAYING ||
+                musicPlayer.getStatus() == MediaPlayer.Status.PAUSED)) {
+            return;
+        }
+
         List<String> tracks = new ArrayList<>();
         try {
             Path musicDir = Paths.get(

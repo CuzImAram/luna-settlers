@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.controller.gameover.StatisticsController;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
+import de.uniks.stp25.settletp.controller.menu.MainMenuController;
 import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
 import javax.inject.Inject;
 import javax.inject.Provider;
