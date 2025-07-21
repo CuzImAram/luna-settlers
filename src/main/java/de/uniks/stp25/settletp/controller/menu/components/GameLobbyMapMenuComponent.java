@@ -60,6 +60,7 @@ public class GameLobbyMapMenuComponent extends StackPane {
     /* __________ Vars __________ */
     private final List<MapTemplate> selectedMaps = new ArrayList<>();
     private static final int MAX_SELECTION = 3;
+    private Runnable onConfirmCallback;
 
     /* __________ Constructor __________ */
 
@@ -163,6 +164,17 @@ public class GameLobbyMapMenuComponent extends StackPane {
         return selectedMaps.contains(mapTemplate);
     }
 
+    public void setOnConfirmCallback(Runnable callback) {
+        this.onConfirmCallback = callback;
+    }
+
+    /**
+     * Gets the list of currently selected maps.
+     */
+    public List<MapTemplate> getSelectedMaps() {
+        return new ArrayList<>(selectedMaps);
+    }
+
     /**
      * Called when the confirm button is clicked.
      */
@@ -172,11 +184,11 @@ public class GameLobbyMapMenuComponent extends StackPane {
             log.info("GameLobby", "  - {}", map.name());
         }
 
-        // Create a copy of the selected maps for processing
-        @SuppressWarnings("unused")
-        List<MapTemplate> confirmedMaps = new ArrayList<>(selectedMaps);
+        if (onConfirmCallback != null) {
+            onConfirmCallback.run();
+        }
 
-        // TODO: Process the selected maps as needed
+        overlayPane.getChildren().remove(this);
     }
 
     @OnDestroy

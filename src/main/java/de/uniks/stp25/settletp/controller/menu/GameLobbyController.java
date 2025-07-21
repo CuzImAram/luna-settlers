@@ -6,12 +6,14 @@ import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapSelectItemComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
 import de.uniks.stp25.settletp.controller.menu.components.SettingsSliderComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.GameSetting;
 import de.uniks.stp25.settletp.model.GameSettings;
+import de.uniks.stp25.settletp.model.MapTemplate;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
@@ -27,6 +29,7 @@ import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -88,6 +91,8 @@ public class GameLobbyController extends SimpleController {
     public Provider<SettingsComponent> settingsComponentProvider;
     @Inject
     public Provider<GameLobbyMapMenuComponent> mapMenuComponentProvider;
+    @Inject
+    public Provider<GameLobbyMapSelectItemComponent> mapSelectItemComponentProvider;
 
     @FXML
     public VBox settingsBox;
@@ -112,7 +117,7 @@ public class GameLobbyController extends SimpleController {
     @FXML
     public Button chooseMapButton;
     @FXML
-    public VBox mapContainer;
+    public HBox mapContainer;
 
     @FXML
     private VBox chatContainer;
@@ -728,7 +733,55 @@ public class GameLobbyController extends SimpleController {
         backgroundPane.getChildren().add(mapMenuComponent);
         overlayPane.getChildren().add(backgroundPane);
 
+        // Set the callback for the confirm button in the map menu
+        mapMenuComponent.setOnConfirmCallback(() -> {
+            handleConfirmMapSelection(mapMenuComponent.getSelectedMaps());
+        });
+
         log.info("GameLobby", "Map selection menu opened");
     }
 
+    /**
+     * Handles the confirmation of map selection from the map menu.
+     * Populates the mapContainer with GameLobbyMapSelectItemComponents for each selected map.
+     */
+    private void handleConfirmMapSelection(List<MapTemplate> selectedMaps) {
+        // Clear the current map container
+        mapContainer.getChildren().clear();
+
+        log.info("GameLobby", "Populating mapContainer with {} selected maps", selectedMaps.size());
+
+        // Add an initial spacer region for proper spacing
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        mapContainer.getChildren().add(spacer);
+
+        // Add each selected map as a GameLobbyMapSelectItemComponent
+        for (MapTemplate mapTemplate : selectedMaps) {
+            GameLobbyMapSelectItemComponent mapSelectItem = mapSelectItemComponentProvider.get();
+
+            // Initialize the component with necessary parameters
+            app.initAndRender(mapSelectItem, Map.of(
+                "overlayPane", overlayPane,
+                "subscriber", subscriber,
+                "gameCache", gameCache,
+                "mapTemplate", mapTemplate
+            ));
+
+            // Add to the container
+            mapContainer.getChildren().add(mapSelectItem);
+
+            // Add more spacer regions for proper spacing
+            Region s = new Region();
+            HBox.setHgrow(s, javafx.scene.layout.Priority.ALWAYS);
+            mapContainer.getChildren().add(s);
+
+            log.info("GameLobby", "Added map to container: {}", mapTemplate.name());
+        }
+
+        // The overlay will be closed by the map menu component itself when confirm is called
+        // We don't need to manually close it here as the callback mechanism handles it
+
+        log.info("GameLobby", "Map selection completed");
+    }
 }
