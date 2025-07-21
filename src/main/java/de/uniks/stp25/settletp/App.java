@@ -104,10 +104,10 @@ public class App extends FulibFxApp {
             }
 
             // stage formatting
-            primaryStage.setWidth(1125);
-            primaryStage.setHeight(750);
-            primaryStage.setMinWidth(1125);
-            primaryStage.setMinHeight(750);
+            primaryStage.setWidth(1536);
+            primaryStage.setHeight(1024);
+            primaryStage.setMinWidth(1536);
+            primaryStage.setMinHeight(1024);
             primaryStage.centerOnScreen();
 
             if (FULLSCREEN) {
@@ -130,10 +130,8 @@ public class App extends FulibFxApp {
                                     "Could not set status to ONLINE: {}", err.getMessage())
                         )
                 );
-                show("login/mainMenu");
-            } else {
-                show("login/video");
             }
+            show("login/video");
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);
         }

@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.auth;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.fxml.FXML;
 import javafx.scene.input.KeyCode;
@@ -30,6 +31,9 @@ public class VideoController extends SimpleController {
     private MediaView mediaView;
 
     private MediaPlayer mediaPlayer;
+
+    @Inject
+    TokenProvider tokenProvider;
 
     @Inject
     public VideoController() {
@@ -87,8 +91,16 @@ public class VideoController extends SimpleController {
     }
 
     private void handleVideoEnd() {
-        // Navigate to main menu after video ends
-        app.show("/login/login/");
+        // Check if user is logged in from refresh token
+        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
+            // User is already logged in, go to main menu
+            app.show("/login/mainMenu");
+            log.info("Video", "User already logged in, redirecting to main menu");
+        } else {
+            // No user logged in, go to login screen
+            app.show("/login/login");
+            log.info("Video", "No user logged in, redirecting to login screen");
+        }
     }
 
     private void handleSkipVideo(MouseEvent event) {
