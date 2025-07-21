@@ -39,10 +39,10 @@ public class StatisticsControllerTest extends ControllerTest {
 
     @Test
     public void testLeaveGame() {
-        assertEquals("SettleTP - Statistics", stage.getTitle());
+        assertEquals("Luna Settlers - Statistics", stage.getTitle());
 
         interact(() -> statisticsController.handleLeaveButton(null));
 
-        assertEquals("Luna Settlers", stage.getTitle());
+        assertEquals("Luna Settlers - Main Lobby", stage.getTitle());
     }
 }

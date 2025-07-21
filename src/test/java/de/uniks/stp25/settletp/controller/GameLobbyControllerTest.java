@@ -108,7 +108,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
     @Test
     public void test() {
-        assertEquals("Luna Settlers", stage.getTitle());
+        assertEquals("Luna Settlers - Game Lobby", stage.getTitle());
     }
 
     @Test

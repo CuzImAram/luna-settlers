@@ -19,7 +19,7 @@ import org.fulib.fx.annotation.controller.*;
 import org.fulib.fx.annotation.event.*;
 
 @Controller
-@Title("SettleTP - Statistics")
+@Title("Luna Settlers - Statistics")
 public class StatisticsController extends SimpleController {
 
     public static final AppLogger logger = AppLogger.of(StatisticsController.class);

@@ -55,7 +55,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.controller.Subscriber;
 
-@Title("Luna Settlers")
+@Title("Luna Settlers - Main Lobby")
 @Controller
 public class MainLobbyController extends SimpleController {
 

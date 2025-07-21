@@ -19,10 +19,12 @@ import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.cache.GameOverCache;
+import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.BoardService;
+import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ControllerUtil;
@@ -36,7 +38,6 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -60,7 +61,7 @@ import org.fulib.fx.controller.Subscriber;
  * Controller responsible for rendering the game board as a collection of modular components.
  */
 @Controller
-@Title("SettleTP - In Game")
+@Title("Luna Settlers - In Game")
 public class InGameController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(InGameController.class);
@@ -113,6 +114,8 @@ public class InGameController extends SimpleController {
     public Provider<DiscardComponent> discardMenuComponentProvider;
     @Inject
     public Provider<TradeOfferFromOriginComponent> tradeOfferFromOriginComponentProvider;
+    @Inject
+    public Provider<SoundService> soundServiceProvider;
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
@@ -174,7 +177,7 @@ public class InGameController extends SimpleController {
         boardService.setupBoardRendering();
     }
 
-   @OnRender(1)
+    @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
             move -> app.initAndRender(eventMessageComponentProvider.get(),
@@ -200,7 +203,8 @@ public class InGameController extends SimpleController {
                 return;
             }
 
-            if (!players.stream().allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
+            if (!players.stream()
+                .allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
                 log.info(
                     "InGameController", "Waiting for user data: {}/{}.",
                     activeGameCache.getUsers().size(), players.size()
@@ -356,6 +360,7 @@ public class InGameController extends SimpleController {
     private void handleFinishedGame() {
         if (activeGameCache.getState().get() != null
             && activeGameCache.getState().get().winner() != null) {
+            soundServiceProvider.get().playSoundEffect(SoundEnum.WIN_MATCH_SOUND);
             app.show("/login/mainMenu/mainLobby/gameLobby/inGame/gameOver");
         }
     }

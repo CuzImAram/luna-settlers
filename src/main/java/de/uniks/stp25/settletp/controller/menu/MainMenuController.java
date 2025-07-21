@@ -20,7 +20,7 @@ import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
 
-@Title("Luna Settlers")
+@Title("Luna Settlers - Main Menu")
 @Controller
 public class MainMenuController extends SimpleController {
 
