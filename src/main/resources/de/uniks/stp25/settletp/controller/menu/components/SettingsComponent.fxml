@@ -39,6 +39,7 @@
     <HBox GridPane.columnIndex="2">
       <CheckBox fx:id="silentMusicCheckBox" onAction="#silentMusicCheckBoxAction"/>
       <Slider fx:id="volumeMusicSlider" maxWidth="200" onMouseDragged="#handleMusicVolumeChanged"
+        onMouseClicked="#handleMusicVolumeChanged"
         value=".6" max="1"/>
     </HBox>
 
@@ -49,11 +50,12 @@
       GridPane.columnIndex="2" GridPane.rowIndex="2"/>
     <Button fx:id="deleteButton" onAction="#deleteButtonAction" text="delete account"
       GridPane.rowIndex="3"/>
-    <Button fx:id="backButton" mnemonicParsing="false" onAction="#backButtonAction" text="close"
+    <Button mnemonicParsing="false" onAction="#backButtonAction" text="close"
       GridPane.columnIndex="2" GridPane.rowIndex="3"/>
     <HBox GridPane.columnIndex="2" GridPane.rowIndex="1">
       <CheckBox fx:id="silentVFXCheckBox" onAction="#silentVFXCheckBoxAction"/>
       <Slider fx:id="volumeVFXSlider" maxWidth="200" onMouseDragged="#handleVFXVolumeChanged"
+        onMouseClicked="#handleVFXVolumeChanged"
         value=".6" max="1"/>
     </HBox>
 
