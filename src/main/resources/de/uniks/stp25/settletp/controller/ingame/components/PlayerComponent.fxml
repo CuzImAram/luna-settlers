@@ -76,6 +76,21 @@
                                 </Label>
                             </children>
                         </VBox>
+                  <VBox alignment="BOTTOM_CENTER">
+                     <children>
+                        <Region VBox.vgrow="ALWAYS" />
+                        <ImageView fx:id="alienInvasionImageView" fitHeight="50.0" fitWidth="50.0" pickOnBounds="true" preserveRatio="true">
+                           <image>
+                              <Image url="@../../../assets/playerlist/largest_army_ufo.png" />
+                           </image>
+                        </ImageView>
+                        <Label fx:id="alienInvasionCountLabel" styleClass="size-16">
+                           <font>
+                              <Font size="16.0" />
+                           </font>
+                        </Label>
+                     </children>
+                  </VBox>
                   <Region prefHeight="200.0" prefWidth="200.0" />
                     </children>
                 </HBox>
