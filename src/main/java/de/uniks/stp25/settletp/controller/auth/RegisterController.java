@@ -277,7 +277,7 @@ public class RegisterController extends SimpleController {
      */
     private void handleResponseUserLoggedIn(LoginResult loginResult) {
         webSocketBus.initConnection();
-        app.show("/login/mainLobby");
+        app.show("/login/mainMenu");
         disposables.subscribe(userService.setStatus(loginResult.toUser(), "online").subscribe(
             user ->
                 log.info("Register", "Set status to ONLINE for user: {}", user._id()),

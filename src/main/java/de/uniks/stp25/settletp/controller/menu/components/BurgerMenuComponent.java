@@ -271,7 +271,7 @@ public class BurgerMenuComponent extends VBox {
             this.activeGameService.clean();
         }
         // goto main lobby
-        app.show("/login/mainLobby");
+        app.show("/mainMenu/mainLobby");
 
         System.gc();
     }

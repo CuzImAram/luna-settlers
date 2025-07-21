@@ -75,7 +75,7 @@ public class StatisticsController extends SimpleController {
     }
 
     private void handleBackButton(ActionEvent event) {
-        app.show("/login/mainLobby/gameLobby/inGame/gameOver");
+        app.show("/login/mainMenu/mainLobby/gameLobby/inGame/gameOver");
     }
 
     public void handleLeaveButton(ActionEvent event) {
@@ -93,7 +93,7 @@ public class StatisticsController extends SimpleController {
         }
         // goto main lobby
         app.stage().setFullScreen(false);
-        app.show("/login/mainLobby");
+        app.show("/mainMenu/mainLobby");
     }
 
     @OnRender(1)

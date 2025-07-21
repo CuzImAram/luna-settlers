@@ -43,6 +43,8 @@ public interface TestComponent extends MainComponent {
 
     FriendsRepository friendsRepository();
 
+    MapTemplatesRepository mapTemplatesRepository();
+
     // ---------------------------------------------------------------------------------------------
     // Services
     AuthService authService();
