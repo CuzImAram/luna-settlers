@@ -39,6 +39,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -120,6 +121,8 @@ public class GameLobbyController extends SimpleController {
     private HBox mainContentHBox;
     @FXML
     private StackPane overlayPane;
+    @FXML
+    private ImageView roll7CheckboxIcon;
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
 
@@ -135,6 +138,7 @@ public class GameLobbyController extends SimpleController {
 
     private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
         GameSetting.MAP_RADIUS, new SettingsSliderComponent(), GameSetting.VICTORY_POINTS,
+        new SettingsSliderComponent(), GameSetting.STARTING_RESOURCES,
         new SettingsSliderComponent());
 
     private GameSettings gameSettings = new GameSettings(2, 10, true, 0);
@@ -220,18 +224,33 @@ public class GameLobbyController extends SimpleController {
     }
 
     @OnRender
-    public void renderGameSettingsSlider() {
+    public void renderGameSettings() {
         final Supplier<Boolean> isHost = this::isHost;
+
+        // Initialize controls with current settings
+        updateRoll7Checkbox(gameSettings.roll7());
+
+        // Set up event handlers for the new controls
+        setupNewSettingsControls();
+
+        // Add starting resources slider
+        this.settingsBox.getChildren().addFirst(
+            app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
+                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue", (Consumer<Integer>) v -> {
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), gameSettings.roll7(), v);
+                    updateGameSettings();
+                }, "isHost", isHost)));
+
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
                 Map.of("setting", GameSetting.VICTORY_POINTS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, true, 0);
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost)));
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS),
                 Map.of("setting", GameSetting.MAP_RADIUS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost)));
     }
@@ -242,12 +261,17 @@ public class GameLobbyController extends SimpleController {
         BoardGeometryService.BOARD_RADIUS = gameSettings.mapRadius();
     }
 
-    private void updateGameSettingsSliders(GameSettings newSettings) {
+    private void updateGameSettings(GameSettings newSettings) {
         if (newSettings != null) {
             gameSettings = newSettings;
             settingsController.get(GameSetting.MAP_RADIUS).setSliderValue(newSettings.mapRadius());
             settingsController.get(GameSetting.VICTORY_POINTS)
                 .setSliderValue(newSettings.victoryPoints());
+            settingsController.get(GameSetting.STARTING_RESOURCES)
+                .setSliderValue(newSettings.startingResources());
+
+            // Update the Roll7 checkbox
+            updateRoll7Checkbox(newSettings.roll7());
         }
     }
 
@@ -317,10 +341,12 @@ public class GameLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler).subscribe(evt -> {
                     GameSettings newSettings = evt.data().settings();
                     if (newSettings != null && (newSettings.mapRadius() != gameSettings.mapRadius()
-                        || newSettings.victoryPoints() != gameSettings.victoryPoints())) {
+                        || newSettings.victoryPoints() != gameSettings.victoryPoints()
+                        || newSettings.roll7() != gameSettings.roll7()
+                        || newSettings.startingResources() != gameSettings.startingResources())) {
                         toggleReady(false);
                     }
-                    updateGameSettingsSliders(newSettings);
+                    updateGameSettings(newSettings);
                     if (evt.data().started()) {
                         log.info("GameLobby", "Game has started: {}", evt.data());
                         app.show("/login/mainMenu/mainLobby/gameLobby/inGame",
@@ -731,4 +757,42 @@ public class GameLobbyController extends SimpleController {
         log.info("GameLobby", "Map selection menu opened");
     }
 
+    /**
+     * Handles the roll7 checkbox click event.
+     */
+    @FXML
+    public void handleRoll7Checkbox() {
+        if (!isHost()) {
+            return; // Only host can change settings
+        }
+
+        boolean newRoll7 = !gameSettings.roll7();
+        this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), newRoll7, gameSettings.startingResources());
+        updateRoll7Checkbox(newRoll7);
+        updateGameSettings();
+    }
+
+    /**
+     * Sets up event handlers for the new settings controls.
+     */
+    private void setupNewSettingsControls() {
+        if (roll7CheckboxIcon != null) {
+            // Icon is already clickable via FXML onMouseClicked
+            roll7CheckboxIcon.setDisable(!isHost());
+        }
+    }
+
+    /**
+     * Updates the visual state of the roll7 checkbox.
+     */
+    private void updateRoll7Checkbox(boolean checked) {
+        if (roll7CheckboxIcon != null) {
+            String iconPath = checked ?
+                "@../../assets/icons/checkbox-checked.png" :
+                "@../../assets/icons/checkbox-unchecked.png";
+            roll7CheckboxIcon.setImage(new javafx.scene.image.Image(
+                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/" +
+                (checked ? "checkbox-checked.png" : "checkbox-unchecked.png"))));
+        }
+    }
 }
