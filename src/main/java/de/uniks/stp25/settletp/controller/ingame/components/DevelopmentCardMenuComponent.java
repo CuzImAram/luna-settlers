@@ -50,6 +50,8 @@ public class DevelopmentCardMenuComponent extends StackPane {
     Provider<DevCardComponent> devCardComponentProvider;
     @Inject
     Provider<YearOfPlentyComponent> yearOfPlentyComponentProvider;
+    @Inject
+    Provider<MonopolyComponent> monopolyComponentProvider;
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
@@ -94,15 +96,24 @@ public class DevelopmentCardMenuComponent extends StackPane {
         // Add checkbox click handler
         checkBox.setOnAction(event -> {
             DevCardComponent selected = selectedComponent.get();
-            if (selected != null && selected.cardType == DevelopmentCardType.YEAR_OF_PLENTY) {
-                // Render Year of Plenty component
-                YearOfPlentyComponent yearOfPlentyComponent = yearOfPlentyComponentProvider.get();
-                parentOverlay.getChildren().add(app.initAndRender(yearOfPlentyComponent, Map.of(
-                    "parentOverlay", parentOverlay
-                )));
-                StackPane.setAlignment(yearOfPlentyComponent, Pos.CENTER);
+            if (selected != null) {
+                if (selected.cardType == DevelopmentCardType.YEAR_OF_PLENTY) {
+                    // Render Year of Plenty component
+                    YearOfPlentyComponent yearOfPlentyComponent = yearOfPlentyComponentProvider.get();
+                    parentOverlay.getChildren().add(app.initAndRender(yearOfPlentyComponent, Map.of(
+                        "parentOverlay", parentOverlay
+                    )));
+                    StackPane.setAlignment(yearOfPlentyComponent, Pos.CENTER);
+                } else if (selected.cardType == DevelopmentCardType.MONOPOLY) {
+                    // Render Monopoly component
+                    MonopolyComponent monopolyComponent = monopolyComponentProvider.get();
+                    parentOverlay.getChildren().add(app.initAndRender(monopolyComponent, Map.of(
+                        "parentOverlay", parentOverlay
+                    )));
+                    StackPane.setAlignment(monopolyComponent, Pos.CENTER);
+                }
 
-                // Close the dev card menu
+                // Close the dev card menu for both cases
                 menuStackPane.setVisible(false);
                 openMenuButton.setVisible(true);
                 selectedComponent.set(null);
