@@ -48,6 +48,16 @@ public class SettingsSliderComponent extends HBox {
         }
     }
 
+    /**
+     * Updates the disabled state of the slider based on current host status.
+     * This should be called when the host changes.
+     */
+    public void updateDisabledState() {
+        if (this.settingSlider != null) {
+            this.settingSlider.setDisable(!isHost.get());
+        }
+    }
+
     @OnRender
     public void render() {
         this.settingNameLabel.setText(setting.name);
