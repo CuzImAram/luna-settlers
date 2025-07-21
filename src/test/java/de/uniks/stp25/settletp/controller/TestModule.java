@@ -18,15 +18,7 @@ import de.uniks.stp25.settletp.mocking.TestMessagesRepository;
 import de.uniks.stp25.settletp.mocking.TestPioneersRepository;
 import de.uniks.stp25.settletp.mocking.TestUserRepository;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
-import de.uniks.stp25.settletp.network.repositories.MapTemplatesRepository;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
-import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
 import de.uniks.stp25.settletp.network.websocket.WebSocket;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.network.websocket.WebSocketClient;
@@ -93,9 +85,7 @@ public class TestModule {
 
     @Provides
     @Singleton
-    MapTemplatesRepository mapTemplatesRepository() {
-        return spy(TestMapTemplatesRepository.class);
-    }
+    MapTemplatesRepository templatesRepository() {return spy(MapTemplatesRepository.class);}
 
     @Provides
     @Singleton

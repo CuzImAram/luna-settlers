@@ -3,15 +3,7 @@ package de.uniks.stp25.settletp.di.modules;
 import dagger.Module;
 import dagger.Provides;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.repositories.AuthRepository;
-import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
-import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
-import de.uniks.stp25.settletp.network.repositories.GamesRepository;
-import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
-import de.uniks.stp25.settletp.network.repositories.MapTemplatesRepository;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
-import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
-import de.uniks.stp25.settletp.network.repositories.UserRepository;
+import de.uniks.stp25.settletp.network.repositories.*;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.util.PersistenceManager;
 import javax.inject.Singleton;
@@ -109,6 +101,12 @@ public abstract class RestModule {
     @Provides
     public static MapTemplatesRepository provideMapTemplatesRepository(Retrofit retrofit) {
         return retrofit.create(MapTemplatesRepository.class);
+    }
+
+    @Singleton
+    @Provides
+    public static MapVotesRepository provideMapVotesRepository(Retrofit retrofit) {
+        return retrofit.create(MapVotesRepository.class);
     }
 
     // Repo Providers END
