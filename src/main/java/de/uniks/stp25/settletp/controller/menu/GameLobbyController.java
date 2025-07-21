@@ -168,6 +168,12 @@ public class GameLobbyController extends SimpleController {
         }
         // else ignore value and just update screen
         update_user_color();
+
+        // For hosts, ensure their ready status is properly reflected when they select a color
+        if (isHost() && this.color != null && !this.color.equals("null")) {
+            // Host should be ready when they have a valid color
+            updateHostReadyStatus(true);
+        }
     }
 
     // set color to string null, so server doesn't set color to #0000FF
@@ -272,6 +278,9 @@ public class GameLobbyController extends SimpleController {
 
             // Update the Roll7 checkbox
             updateRoll7Checkbox(newSettings.roll7());
+
+            // Update control states when settings change (for host changes)
+            updateControlStates();
         }
     }
 
@@ -344,7 +353,10 @@ public class GameLobbyController extends SimpleController {
                         || newSettings.victoryPoints() != gameSettings.victoryPoints()
                         || newSettings.roll7() != gameSettings.roll7()
                         || newSettings.startingResources() != gameSettings.startingResources())) {
-                        toggleReady(false);
+                        // Only unready non-host players when settings change
+                        if (!tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner())) {
+                            toggleReady(false, true); // Suppress color error when auto-unreadying due to settings change
+                        }
                     }
                     updateGameSettings(newSettings);
                     if (evt.data().started()) {
@@ -413,6 +425,9 @@ public class GameLobbyController extends SimpleController {
                 this.game = newVal;
                 // Update UI (e.g., name label) on FX thread
                 gameNameLabel.setText(newVal.name());
+
+                // Update control states when host changes
+                updateControlStates();
 
                 // Ensure that a user who becomes the new host is always ready.
                 // If the owner of the game changed to the current user and this user is currently
@@ -654,6 +669,18 @@ public class GameLobbyController extends SimpleController {
     }
 
     private void toggleReady(boolean newReady) {
+        toggleReady(newReady, false);
+    }
+
+    private void toggleReady(boolean newReady, boolean suppressColorError) {
+        // Check if current user is host - host should never be toggled to unready
+        boolean isCurrentHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
+
+        if (isCurrentHost && !newReady) {
+            // Host should never be set to unready, ignore this call
+            return;
+        }
+
         if (this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(gameCache.get()._id(), ownMember.userId(),
@@ -673,29 +700,55 @@ public class GameLobbyController extends SimpleController {
                     }, err -> log.error("GameLobby", "Error updating ready state for {}",
                         ownMember.userId(), err)));
         }
-        // Optimistically update the UI based on the toggled state
-        updateReadyStyle(newReady);
+        // Optimistically update the UI based on the toggled state (only for non-host)
+        if (!isCurrentHost) {
+            updateReadyStyle(newReady, suppressColorError);
+        }
     }
 
     /**
      * Updates the text color based on ready status.
      */
     void updateReadyStyle(boolean ready) {
-        // display error if color not set
+        updateReadyStyle(ready, false);
+    }
+
+    /**
+     * Updates the text color based on ready status.
+     * @param ready The ready state
+     * @param suppressColorError Whether to suppress showing the color error message
+     */
+    void updateReadyStyle(boolean ready, boolean suppressColorError) {
+        // Check if current user is host - host is always ready and should never show color errors
+        boolean isCurrentHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
+
+        if (isCurrentHost) {
+            // Host is always ready, never show error messages
+            if (readyErrorLabel != null) {
+                readyErrorLabel.setVisible(false);
+            }
+            return; // Exit early for host - no need to update ready button style
+        }
+
+        // For non-host players, check color requirements
         boolean readyColor = true;
         if (this.color == null || this.color.equals("null")) {
             ready = false;
             readyColor = false;
-            if (readyErrorLabel != null) {
+            // Only show the color error message if not suppressed
+            if (readyErrorLabel != null && !suppressColorError) {
                 this.readyErrorLabel.setVisible(true);
                 this.readyErrorLabel.setText("You need to choose a color!");
+            } else if (readyErrorLabel != null && suppressColorError) {
+                this.readyErrorLabel.setVisible(false);
             }
         } else {
             if (readyErrorLabel != null) {
                 this.readyErrorLabel.setVisible(false);
             }
         }
-        // Update text and color immediately
+
+        // Update text and color immediately (only for non-host)
         if (readyButton != null) {
             readyButton.setText(ready ? "Unready" : "Ready");
             if (!readyColor) {
@@ -795,4 +848,57 @@ public class GameLobbyController extends SimpleController {
                 (checked ? "checkbox-checked.png" : "checkbox-unchecked.png"))));
         }
     }
+
+    /**
+     * Updates the state of all settings controls based on whether the current user is the host.
+     */
+    private void updateControlStates() {
+        boolean isCurrentHost = isHost();
+
+        // Update the Roll7 checkbox state
+        if (roll7CheckboxIcon != null) {
+            roll7CheckboxIcon.setDisable(!isCurrentHost);
+        }
+
+        // Update all settings slider components disabled state
+        for (SettingsSliderComponent sliderComponent : settingsController.values()) {
+            if (sliderComponent != null) {
+                sliderComponent.updateDisabledState();
+            }
+        }
+
+        // Update other host-specific controls
+        if (chooseMapButton != null) {
+            chooseMapButton.setVisible(isCurrentHost);
+        }
+
+        if (startGameButton != null) {
+            startGameButton.setVisible(isCurrentHost);
+        }
+    }
+
+    /**
+     * Updates the host's ready status to the server when they select a color.
+     */
+    private void updateHostReadyStatus(boolean ready) {
+        if (ownMember != null && this.color != null && !this.color.equals("null")) {
+            subscriber.subscribe(
+                gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
+                        new UpdateMemberDto(ready, this.color, null))
+                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {
+                        // Update the local playerList so the UI reflects the change
+                        if (playerList != null) {
+                            for (int i = 0; i < playerList.size(); i++) {
+                                if (playerList.get(i).userId().equals(m.userId())) {
+                                    playerList.set(i, m);
+                                    break;
+                                }
+                            }
+                        }
+                        // Update ownMember reference
+                        this.ownMember = m;
+                    }, err -> log.error("GameLobby", "Error updating host ready status", err)));
+        }
+    }
+
 }
