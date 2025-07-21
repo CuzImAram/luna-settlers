@@ -44,6 +44,17 @@
             <Insets bottom="20.0" right="10.0" top="40.0" />
           </VBox.margin>
           <children>
+            <HBox alignment="CENTER" spacing="10.0">
+              <children>
+                <Label onMouseClicked="#handleRoll7Checkbox" styleClass="clickable-label size-16" text="Roll 7">
+                           <font>
+                              <Font size="16.0" />
+                           </font></Label>
+                <ImageView fx:id="roll7CheckboxIcon" fitHeight="20.0" fitWidth="20.0" onMouseClicked="#handleRoll7Checkbox" pickOnBounds="true" preserveRatio="true">
+                  <Image url="@../../assets/icons/checkbox-unchecked.png" />
+                </ImageView>
+              </children>
+            </HBox>
             <Button fx:id="chooseMapButton" mnemonicParsing="false" onAction="#handleChooseMapButton" style="-fx-font-size: 20;" styleClass="auth-button" text="Choose Map" visible="false">
               <VBox.margin>
                 <Insets top="10.0" />
