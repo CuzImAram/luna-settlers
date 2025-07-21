@@ -17,6 +17,7 @@ import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import java.util.Map;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.ActionEvent;
@@ -98,8 +99,6 @@ public class RegisterController extends SimpleController {
     @OnInit
     public void init() {
         super.init();
-        app.stage().setWidth(900);
-        app.stage().setHeight(600 + app.stage().getHeight() - app.stage().getScene().getHeight());
         persistenceManager.put("rememberMe", false);
         this.selectedAvatarString.setValue(null);
     }
