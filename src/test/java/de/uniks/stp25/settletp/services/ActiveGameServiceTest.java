@@ -55,7 +55,8 @@ class ActiveGameServiceTest {
 
         // Default current player for tests that need it
         ags.activeGameCache.getCurrentPlayerProperty().set(
-            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), null, 0)
+            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, false, false, Map.of(),
+                null, 0)
         );
         when(ags.tokenProvider.getCurrentUser())
             .thenReturn(new User("me", "", "", "", "", null));
@@ -156,7 +157,8 @@ class ActiveGameServiceTest {
         ags.activeGameCache.setGameId("gameId");
         when(ags.pioneersService.build(any(), any(), any()))
             .thenReturn(
-                Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+                Observable.just(
+                    new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         ags.createBuilding("build", dto);
         assertFalse(ags.activeGameCache.getBuildings().isEmpty());
     }
@@ -164,7 +166,7 @@ class ActiveGameServiceTest {
     @Test
     void testHandleExpectedMoves_AllCases() {
         ags.activeGameCache.getCurrentPlayerProperty().set(
-            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), null, 0)
+            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, false, false, Map.of(), null, 0)
         );
 
         var moves = List.of(
@@ -195,9 +197,11 @@ class ActiveGameServiceTest {
     void testStartBankRollFinish() {
         when(ags.pioneersService.getPlayers(any())).thenReturn(Observable.just(List.of()));
         when(ags.pioneersService.trade(any(), any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         when(ags.pioneersService.move(any(), any(), any(), any(), any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         ags.startTrade(Map.of(), null, null);
         ags.bankTrade(Map.of(Resources.BRICK, 4), null, null);
         ags.rollDiceForFounding();
@@ -208,16 +212,20 @@ class ActiveGameServiceTest {
     @Test
     void testCounterDeclineCancelAcceptRobDropEtc() {
         when(ags.pioneersService.trade(any(), any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         when(ags.pioneersService.drop(any(), any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         when(ags.pioneersService.rob(any(), any())).thenReturn(
-            Observable.just(new Move(null, null, null, null, null, 0, null, null, null, null, null)));
+            Observable.just(
+                new Move(null, null, null, null, null, 0, null, null, null, null, null)));
         ags.counterTradeFromOrigin(Map.of());
         ags.declineTradeAsPartner();
         ags.cancelTradeAsOrigin();
         ags.acceptOfferAsOrigin(
-            new Player("game", "partner", "", true, 0, Map.of(), Map.of(), 0, 0, Map.of(), null,0));
+            new Player("game", "partner", "", true, 0, Map.of(), Map.of(), 0, 0,false, false, Map.of(), null,
+                0));
         ags.acceptOfferAsTradePartner();
         ags.dropResources(Map.of(Resources.BRICK, 1));
         ags.robPlayer("target", 0, 0, 0);

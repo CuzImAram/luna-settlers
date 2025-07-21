@@ -298,11 +298,11 @@ class RobberServiceTest {
         set("robberPosZ", spy, 0);
 
         // current player property
-        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, null, 0);
+        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0,false, false, null, null, 0);
         when(cache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(me));
 
         // adjacentOwners returns ONLY the same player
-        Player same = new Player(null, "me", null, false, 0, null, null, 0, 0, null, 0);
+        Player same = new Player(null, "me", null, false, 0, null, null, 0, 0,false, false, null, null, 0);
         try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
             util.when(() -> HexGridUtil.adjacentOwners(eq(target), eq(cache)))
                 .thenReturn(new ArrayList<>(List.of(same)));  // mutable list
@@ -334,11 +334,11 @@ class RobberServiceTest {
         set("robberPosZ", spy, 0);
 
         // own player
-        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, null, 0);
+        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, false, false,null, null, 0);
         when(cache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(me));
 
         // foreign player
-        Player enemy = new Player(null, "enemy", null, false, 0, null, null, 0, 0, null, 0);
+        Player enemy = new Player(null, "enemy", null, false, 0, null, null, 0, 0,false, false, null, null, 0);
 
         try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
             util.when(() -> HexGridUtil.adjacentOwners(eq(target), eq(cache)))

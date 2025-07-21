@@ -76,6 +76,7 @@ public class ActiveGameCache {
     private List<ResourceDetail> outpostResourcesCache;
     private List<ResourceDetail> hyperlaneResourcesCache;
     private List<ResourceDetail> starbaseResourcesCache;
+    private List<ResourceDetail> devCardResourcesCache;
     private final java.util.Map<Image, Resources> imageToResourceTypeMapCache = new HashMap<>(); //2 MAPS USED INLINE IMPORT NEEDED
 
     // rob information
@@ -623,6 +624,13 @@ public class ActiveGameCache {
             new ResourceDetail("3", heliumImage)
         ));
         logger.info("AGC", "Initialized resource data (images, lists) in cache.");
+
+        // --- DevCard Tooltip Data ---
+        devCardResourcesCache = new ArrayList<>(Arrays.asList(
+            new ResourceDetail("1", heliumImage),
+            new ResourceDetail("1", bioFiberImage),
+            new ResourceDetail("1", foodImage)
+        ));
     }
 
     /**
@@ -880,6 +888,9 @@ public class ActiveGameCache {
         if (starbaseResourcesCache != null) {
             starbaseResourcesCache.clear();
         }
+        if (devCardResourcesCache != null) {
+            devCardResourcesCache.clear();
+        }
         imageToResourceTypeMapCache.clear();
 
         subscriber.dispose();
@@ -913,6 +924,15 @@ public class ActiveGameCache {
     }
 
     /**
+     * Gets the cached list of resources required for a development card.
+     *
+     * @return A list of ResourceDetail objects for dev cards.
+     */
+    public List<ResourceDetail> getDevCardResourcesCache() {
+        return devCardResourcesCache;
+    }
+
+    /**
      * Gets the cached mapping from Image objects to Resources enum types.
      *
      * @return A map where keys are Image objects and values are Resources enums.
@@ -932,13 +952,15 @@ public class ActiveGameCache {
             return;
         }
         String currentUserId = currentUserFromToken._id();
-        players.stream()
-            .filter(p -> p.userId().equals(currentUserId))
-            .findFirst()
-            .ifPresentOrElse(
-                currentPlayer::set,
-                () -> currentPlayer.set(null)
-            );
+        Platform .runLater(() -> {
+            players.stream()
+                .filter(p -> p.userId().equals(currentUserId))
+                .findFirst()
+                .ifPresentOrElse(
+                    currentPlayer::set,
+                    () -> currentPlayer.set(null)
+                );
+        });
     }
 
     /**

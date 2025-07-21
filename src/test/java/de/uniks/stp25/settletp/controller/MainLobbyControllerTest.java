@@ -30,7 +30,6 @@ import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.services.SoundService;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
 import java.util.List;
@@ -133,7 +132,7 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void test() {
-        assertEquals("Luna Settlers", stage.getTitle());
+        assertEquals("Luna Settlers - Main Lobby", stage.getTitle());
     }
 
     @Test
@@ -224,34 +223,10 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testToggleMute() throws Exception {
-        SoundService realSoundService = new SoundService();
-        // make sure users list populated
-        // ensure users list contains potential search target
-        Platform.runLater(() -> {
-            mainLobbyController.users.clear();
-            mainLobbyController.users.addAll(List.of(OWN_USER, USER_2));
-        });
-        waitForFxEvents();
-        Platform.runLater(() -> {
-            mainLobbyController.users.clear();
-            mainLobbyController.users.addAll(List.of(OWN_USER, USER_2));
-        });
-        waitForFxEvents();
-        Platform.runLater(() -> {
-            mainLobbyController.soundService = realSoundService;
-            clickOn("#toggleSoundButton");
-        });
-        waitForFxEvents();
-        assertTrue(realSoundService.isMuted());
-        assertTrue(mainLobbyController.toggleSoundButton.isSelected());
-    }
-
-    @Test
     public void testHandleLogoutButton() throws Exception {
-        Platform.runLater(() -> mainLobbyController.handleLogoutButton());
+        Platform.runLater(() -> mainLobbyController.handleMainMenuButton());
         waitForFxEvents();
-        verify(app).show("/login/login");
+        verify(app).show("/login/mainMenu");
     }
 
     @Test

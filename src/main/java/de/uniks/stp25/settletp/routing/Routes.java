@@ -7,7 +7,7 @@ import de.uniks.stp25.settletp.controller.gameover.StatisticsController;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
-import de.uniks.stp25.settletp.controller.menu.MapEditorController;
+import de.uniks.stp25.settletp.controller.menu.MainMenuController;
 import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -21,9 +21,13 @@ public class Routes {
     @Inject
     public Provider<DirectMessageComponent> directMessageController;
 
-    @Route("login/mainLobby")
+    @Route("mainMenu/mainLobby")
     @Inject
     public Provider<MainLobbyController> mainLobbyController;
+
+    @Route("login/mainMenu")
+    @Inject
+    public Provider<MainMenuController> mainMenuController;
 
     @Route("login/login")
     @Inject
@@ -33,7 +37,7 @@ public class Routes {
     @Inject
     public Provider<RegisterController> registerController;
 
-    @Route("login/mainLobby/gameLobby")
+    @Route("login/mainMenu/mainLobby/gameLobby")
     @Inject
     // game lobby route
     public Provider<GameLobbyController> gameLobbyController;
@@ -47,15 +51,15 @@ public class Routes {
         // Constructor for Dagger injection
     }
 
-    @Route("login/mainLobby/gameLobby/inGame")
+    @Route("login/mainMenu/mainLobby/gameLobby/inGame")
     @Inject
     public Provider<InGameController> inGameController;
 
-    @Route("login/mainLobby/gameLobby/inGame/gameOver")
+    @Route("login/mainMenu/mainLobby/gameLobby/inGame/gameOver")
     @Inject
     public Provider<GameOverController> gameOverController;
 
-    @Route("login/mainLobby/gameLobby/inGame/gameOver/statistics")
+    @Route("login/mainMenu/mainLobby/gameLobby/inGame/gameOver/statistics")
     @Inject
     public Provider<StatisticsController> statisticsController;
 }

@@ -43,6 +43,8 @@ public interface TestComponent extends MainComponent {
 
     FriendsRepository friendsRepository();
 
+    MapTemplatesRepository mapTemplatesRepository();
+
     // ---------------------------------------------------------------------------------------------
     // Services
     AuthService authService();
@@ -98,6 +100,8 @@ public interface TestComponent extends MainComponent {
     Provider<StatisticsController> statisticsController();
 
     Provider<HudComponent> hudComponent();
+
+    Provider<MainMenuController> mainMenuController();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------
