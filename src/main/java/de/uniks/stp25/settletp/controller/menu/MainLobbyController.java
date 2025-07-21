@@ -322,7 +322,6 @@ public class MainLobbyController extends SimpleController {
             FilteredList<Game> filteredList = new FilteredList<>(gamesList);
 
             filterList(filteredList);
-            app.show("editMenu");
             configureListView(
                     (App) app,
                 openGamesListView,

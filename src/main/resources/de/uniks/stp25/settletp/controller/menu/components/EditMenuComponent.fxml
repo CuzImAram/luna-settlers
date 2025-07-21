@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.image.Image?>
 
 <fx:root type="HBox"
          xmlns="http://javafx.com/javafx/21"
@@ -14,19 +15,35 @@
          spacing="40.0"
          stylesheets="@../../../style/general.css"
          styleClass="dark-pane-friendlist"
-         prefHeight="50.0">
+         prefHeight="70.0">
 
-    <ImageView fx:id="iconImageView" fitWidth="30" fitHeight="30" preserveRatio="true" />
+    <ImageView fx:id="iconImageView" fitWidth="30" fitHeight="30" preserveRatio="true"/>
 
-    <Label fx:id="mapIdLabel" text="MapID" styleClass="game-label" />
     <Label fx:id="nameLabel" text="Map Name" styleClass="game-label" />
     <Label fx:id="createdLabel" text="01.01.2025" styleClass="game-label" />
 
     <Region HBox.hgrow="ALWAYS"/>
 
-    <!-- Button Group aligned right -->
-    <HBox spacing="10.0">
-        <Button fx:id="editButton" text="Edit" styleClass="add-button"/>
-        <Button fx:id="deleteButton" text="Delete" styleClass="add-button"/>
+    <!-- Responsive Button Group -->
+    <HBox spacing="10.0" alignment="CENTER">
+        <Button fx:id="editButton" styleClass="edit-button" maxHeight="Infinity" maxWidth="Infinity">
+            <graphic>
+                <ImageView fitHeight="50" fitWidth="50" preserveRatio="true">
+                    <image>
+                        <Image url="@/de/uniks/stp25/settletp/assets/icons/edit_icon.png"/>
+                    </image>
+                </ImageView>
+            </graphic>
+        </Button>
+
+        <Button fx:id="deleteButton" styleClass="edit-button" maxHeight="Infinity" maxWidth="Infinity">
+            <graphic>
+                <ImageView fitHeight="50" fitWidth="50" preserveRatio="true">
+                    <image>
+                        <Image url="@/de/uniks/stp25/settletp/assets/drop/card_discard.png"/>
+                    </image>
+                </ImageView>
+            </graphic>
+        </Button>
     </HBox>
 </fx:root>

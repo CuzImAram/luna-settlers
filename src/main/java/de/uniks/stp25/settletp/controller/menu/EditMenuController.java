@@ -3,8 +3,12 @@ package de.uniks.stp25.settletp.controller.menu;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.EditMenuComponent;
+import de.uniks.stp25.settletp.model.HarborTemplate;
 import de.uniks.stp25.settletp.model.MapTemplate;
+import de.uniks.stp25.settletp.model.TileTemplate;
+import de.uniks.stp25.settletp.model.dto.CreateMapTemplateDto;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.collections.FXCollections;
@@ -12,6 +16,7 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import javafx.scene.input.MouseEvent;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
@@ -21,7 +26,9 @@ import org.fulib.fx.annotation.event.OnRender;
 import javax.inject.Inject;
 import javax.inject.Provider;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
@@ -44,6 +51,8 @@ public class EditMenuController extends SimpleController {
     public Provider<EditMenuComponent> editMenuComponentProvider;
     @Inject
     TokenProvider tokenProvider;
+    @Inject
+    WebSocketBus webSocketBus;
     /* __________ Params __________ */
     private ObservableList<MapTemplate> mapList = FXCollections.observableArrayList();
 
@@ -62,7 +71,11 @@ public class EditMenuController extends SimpleController {
                        .subscribe(
                                maps -> {
                                       logger.info("EDIT", "Loaded map templates: " + maps.size());
-                                   this.mapList.addAll(maps);
+                                   for(MapTemplate m: maps){
+                                       if (m.createdBy().equals(tokenProvider.getCurrentUser()._id())){
+                                             mapList.add(m);
+                                       }
+                                   }
                                },
                                  error -> {
                                       logger.error("EDIT","Error loading map templates: " + error.getMessage());
@@ -86,10 +99,46 @@ public class EditMenuController extends SimpleController {
 
 
         );
+        disposables.subscribe(
+                subscribeEvent(webSocketBus.mapTemplateEvents(map -> map.data().createdBy().equals(this.tokenProvider.getCurrentUser()._id())),
+                        addevt -> this.mapList.add(addevt.data()),
+                        updateEvt -> {
+                            this.mapList.removeIf(map -> map._id().equals(updateEvt.data()._id()));
+                            this.mapList.add(updateEvt.data());
+                        },
+                        deleteEvt -> this.mapList.removeIf(map -> map._id().equals(deleteEvt.data()._id())),
+                        error -> logger.error("EDIT", "WebSocket error: " + error.getMessage()))
+        );
+
+
+        this.newMapButton.setOnMouseClicked(this::handleNewMapButton);
     }
+
+    private void handleNewMapButton(MouseEvent mouseEvent) {
+        List<TileTemplate> emptyTiles = new ArrayList<>();
+        List<HarborTemplate> emptyHarbors = new ArrayList<>();
+        CreateMapTemplateDto dto = new CreateMapTemplateDto(
+                "Untitled Map",
+                null,            // icon (maybe base64 or URL later)
+                "Hello World",            // description
+                emptyTiles,     // tiles (empty list instead of null)
+                emptyHarbors      // harbors (empty list instead of null)
+        );
+        disposables.subscribe(
+                this.mapTemplatesService.createMapTemplate(dto)
+                        .observeOn(fx_Scheduler)
+                        .subscribe(
+                                response -> {
+                                    logger.info("EDIT", "Created new map template: " );
+                                },
+                                error -> logger.error("EDIT", "Error creating map template: " + error.getMessage())
+                        )
+        );
+    }
+
     @OnDestroy
     public void destroy() {
-        // This method is called when the controller is destroyed.
-        // You can add any cleanup logic here if needed.
+        this.disposables.dispose();
     }
+
 }

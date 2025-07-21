@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.controller.auth.RegisterController;
 import de.uniks.stp25.settletp.controller.gameover.GameOverController;
 import de.uniks.stp25.settletp.controller.gameover.StatisticsController;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.controller.menu.EditMenuController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainMenuController;
@@ -59,7 +60,7 @@ public class Routes {
     @Inject
     public Provider<StatisticsController> statisticsController;
 
-    @Route("login/mainLobby/editMenu")
+    @Route("login/mainMenu/editMenu")
     @Inject
     public Provider<EditMenuController> editMenuController;
 }

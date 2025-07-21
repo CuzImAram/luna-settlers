@@ -298,6 +298,14 @@
   -fx-border-width: 2;
 
 }
+.edit-button {
+  -fx-background-color: transparent;
+  -fx-padding: 0;
+  -fx-background-radius: 0;
+  -fx-border-color: transparent;
+  -fx-min-width: 32;
+  -fx-min-height: 32;
+}
 
 .add-button:hover {
   -fx-border-color: rgba(255, 255, 255, 0.7);
