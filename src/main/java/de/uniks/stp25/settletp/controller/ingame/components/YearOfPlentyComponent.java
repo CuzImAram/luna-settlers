@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-@Component(view = "yearOfPlentyComponent.fxml")
+@Component(view = "YearOfPlentyComponent.fxml")
 public class YearOfPlentyComponent extends StackPane implements ResourceSelectionParent {
 
     public static final AppLogger log = AppLogger.of(YearOfPlentyComponent.class);
