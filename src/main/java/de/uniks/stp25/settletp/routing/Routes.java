@@ -10,6 +10,7 @@ import de.uniks.stp25.settletp.controller.menu.EditMenuController;
 import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
 import de.uniks.stp25.settletp.controller.menu.MainMenuController;
+import de.uniks.stp25.settletp.controller.menu.MapEditorController;
 import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -47,6 +48,10 @@ public class Routes {
     @Inject
     // game lobby route
     public Provider<GameLobbyController> gameLobbyController;
+
+    @Route("edit/map")
+    @Inject
+    public Provider<MapEditorController> mapEditorController;
 
     @Inject
     public Routes() {
