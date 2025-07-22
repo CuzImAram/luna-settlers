@@ -61,6 +61,10 @@ public class SettingsComponent extends HBox {
     private HBox backdrop;
     @FXML
     private Button backButton;
+    @FXML
+    private Label vfxPercentageLabel;
+    @FXML
+    private Label musicPercentageLabel;
 
     @Inject
     public SoundService soundService;
@@ -160,9 +164,12 @@ public class SettingsComponent extends HBox {
 
         silentMusicCheckBox.setSelected(soundService.isMusicMuted());
         volumeMusicSlider.setValue(soundService.getMusicVolume());
+        this.musicPercentageLabel.setText(
+            String.format("%.0f", soundService.getMusicVolume() * 100));
 
         silentVFXCheckBox.setSelected(soundService.isVFXMuted());
         volumeVFXSlider.setValue(soundService.getVFXVolume());
+        this.vfxPercentageLabel.setText(String.format("%.0f", soundService.getVFXVolume() * 100));
 
         fullscreenCheckBox.setSelected(
             ControllerUtil.isFullscreenLocked(app.stage(), persistenceManager));
@@ -208,6 +215,7 @@ public class SettingsComponent extends HBox {
     private void handleVFXVolumeChanged() {
         double volume = this.volumeVFXSlider.getValue();
         soundService.setVFXVolume(volume);
+        this.vfxPercentageLabel.setText(String.format("%.0f", volume * 100));
         log.info("SC", "VFX Volume changed to {}", volume);
     }
 
@@ -215,6 +223,7 @@ public class SettingsComponent extends HBox {
     private void handleMusicVolumeChanged() {
         double volume = this.volumeMusicSlider.getValue();
         soundService.setMusicVolume(volume);
+        this.musicPercentageLabel.setText(String.format("%.0f", volume * 100));
         log.info("SC", "Music volume changed to {}", volume);
     }
 
