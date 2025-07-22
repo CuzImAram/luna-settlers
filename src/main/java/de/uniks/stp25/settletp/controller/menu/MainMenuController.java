@@ -39,7 +39,7 @@ public class MainMenuController extends SimpleController {
     @FXML
     private Button bigSettingsButton;
     @FXML
-    private Button logoutButton;
+    Button logoutButton;
     @FXML
     public Button closeButton;
     @FXML
