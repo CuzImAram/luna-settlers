@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp;
 
 
-import static de.uniks.stp25.settletp.Constants.FULLSCREEN;
 import static de.uniks.stp25.settletp.util.JavaFxUtil.isButton;
 
 import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
@@ -15,6 +14,8 @@ import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.GameManagementService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ControllerUtil;
+import de.uniks.stp25.settletp.util.PersistenceManager;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -54,6 +55,8 @@ public class App extends FulibFxApp {
     Subscriber subscriber;
     @Inject
     SoundService soundService;
+    @Inject
+    PersistenceManager persistenceManager;
 
     @Inject
     public App() {
@@ -110,7 +113,7 @@ public class App extends FulibFxApp {
             primaryStage.setMinHeight(1024);
             primaryStage.centerOnScreen();
 
-            if (FULLSCREEN) {
+            if (ControllerUtil.isFullscreenLocked(primaryStage, persistenceManager)) {
                 primaryStage.setFullScreenExitHint("");
                 primaryStage.setFullScreen(true);
             }
