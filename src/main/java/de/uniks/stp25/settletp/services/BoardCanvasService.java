@@ -1,27 +1,33 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.*;
-import static de.uniks.stp25.settletp.util.HexGridUtil.*;
-import static java.lang.Math.*;
+import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
+import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
+import static java.lang.Math.max;
 
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.util.*;
-import java.io.*;
-import java.util.*;
-import javafx.geometry.*;
-import javafx.scene.canvas.*;
-import javafx.scene.effect.*;
-import javafx.scene.image.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.text.*;
-import javax.inject.*;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import java.io.InputStream;
+import java.util.List;
+import javafx.geometry.Point2D;
+import javafx.geometry.VPos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.effect.BlurType;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.image.Image;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
+import javax.inject.Inject;
 
 public class BoardCanvasService {
 
-    private Canvas boardCanvas;
+    public Canvas boardCanvas;
 
     private Pane boardPane;
 
@@ -289,5 +295,9 @@ public class BoardCanvasService {
         this.boardPane = null;
         this.tiles = null;
         this.harbors = null;
+    }
+
+    public Canvas getBoardCanvas() {
+        return boardCanvas;
     }
 }

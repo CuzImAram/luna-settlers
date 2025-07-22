@@ -1,0 +1,313 @@
+package de.uniks.stp25.settletp.services;
+
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.model.enums.Resources;
+
+import de.uniks.stp25.settletp.services.BoardCanvasService;
+import java.util.ArrayList;
+import java.util.List;
+import javax.inject.Inject;
+import javafx.application.Platform;
+import javafx.geometry.Point2D;
+import javafx.scene.layout.Pane;
+
+/**
+ * Encapsulates the pure business logic of the map editor (tile + harbour data and mutation rules)
+ * so the {@code MapEditorController} can focus on view related concerns only.
+ */
+public class MapEditorService {
+
+    public enum Mode { PLACE, REMOVE, HARBOR }
+
+    private final List<Tile> tiles = new ArrayList<>();
+    private final List<Harbor> harbors = new ArrayList<>();
+
+    public static final de.uniks.stp25.settletp.util.AppLogger log =
+        de.uniks.stp25.settletp.util.AppLogger.of(MapEditorService.class);
+
+    @Inject
+    BoardGeometryService geometryService;
+
+    @Inject
+    public BoardCanvasService canvasService;
+
+    /**
+     * Must be called once by the controller after construction.
+     */
+    public void initialize(Pane canvasBox) {
+        initializeDefaultGrid(4);
+        canvasService.init(canvasBox, tiles, harbors);
+
+        double hexSize = geometryService.hexSizeProperty().get();
+        Platform.runLater(() -> canvasService.redrawCanvas(hexSize));
+    }
+
+    public void handleCanvasClick(double canvasX, double canvasY, Mode mode,
+                                  TileType selectedType, int numberToken) {
+
+        double centreX = canvasService.getBoardCanvas().getWidth() / 2.0;
+        double centreY = canvasService.getBoardCanvas().getHeight() / 2.0;
+        Point2D local = new Point2D(canvasX - centreX, canvasY - centreY);
+
+        double size = geometryService.hexSizeProperty().get();
+        HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(local, size);
+
+        Tile existing = tiles.stream()
+            .filter(t -> t.x() == axial.q() && t.z() == axial.r())
+            .findFirst()
+            .orElse(null);
+
+        if (existing == null) {
+            return; // outside prepared grid
+        }
+
+        switch (mode) {
+            case PLACE -> {
+                boolean harborOnDisplayedTile = harbors.stream().anyMatch(h -> {
+                    // Harbor is visually rendered on the neighbour that Harbor.toAxial() returns
+                    HexGridUtil.Axial a = h.toAxial();
+                    return a.q() == existing.x() && a.r() == existing.z();
+                });
+
+                if (!harborOnDisplayedTile && existing.type() == TileType.SPACER) {
+                    tiles.remove(existing);
+                    tiles.add(new Tile(existing.x(), existing.y(), existing.z(), selectedType,
+                        numberToken));
+                }
+            }
+            case REMOVE -> {
+                // Determine if the clicked display tile currently shows a harbor icon. In that
+                // case we want to remove ONLY the harbor but keep the underlying land tile.
+
+                boolean harborDisplayedOnTile = harbors.stream().anyMatch(h -> {
+                    HexGridUtil.Axial disp = h.toAxial();
+                    return disp.q() == existing.x() && disp.r() == existing.z();
+                });
+
+                if (harborDisplayedOnTile) {
+                    // Remove all harbors rendered on this display tile (there can only be one but
+                    // use removeIf for completeness). Do NOT touch the tile itself.
+                    harbors.removeIf(h -> {
+                        HexGridUtil.Axial disp = h.toAxial();
+                        return disp.q() == existing.x() && disp.r() == existing.z();
+                    });
+                } else {
+                    // Regular tile removal logic
+                    if (existing.type() != TileType.SPACER) {
+                        tiles.remove(existing);
+                        tiles.add(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER, 0));
+                    }
+                    // Remove possible harbor anchored on the centre tile (rare but keep previous
+                    // behaviour)
+                    harbors.removeIf(h -> h.x() == existing.x() && h.y() == existing.y() &&
+                        h.z() == existing.z());
+                }
+            }
+            case HARBOR -> processHarbor(existing);
+        }
+
+        canvasService.updateTiles(tiles);
+        canvasService.updateHarbors(harbors);
+        canvasService.redrawCanvas(size);
+    }
+
+    /* ------------------------------------------------- public harbour API ------------- */
+
+    public Harbor findHarborByDisplayTile(int displayQ, int displayR) {
+        return harbors.stream()
+            .filter(h -> {
+                HexGridUtil.Axial a = h.toAxial();
+                return a.q() == displayQ && a.r() == displayR;
+            })
+            .findFirst()
+            .orElse(null);
+    }
+
+    public void setHarborResource(Harbor harbor, Resources res) {
+        if (harbor == null) return;
+        log.info("MapEditorService", String.format("Set harbor (%d,%d,%d) resource to %s", harbor.x(), harbor.y(), harbor.z(), res));
+        harbors.remove(harbor);
+        harbors.add(new Harbor(harbor.x(), harbor.y(), harbor.z(), res, harbor.side()));
+        double size = geometryService.hexSizeProperty().get();
+        canvasService.updateHarbors(harbors);
+        canvasService.redrawCanvas(size);
+    }
+
+    /* ------------------------------------------------- helper methods ----------------- */
+
+    private void processHarbor(Tile centreTile) {
+        int q = centreTile.x();
+        int y = centreTile.y();
+        int r = centreTile.z();
+
+        Harbor harbor = harbors.stream()
+            .filter(h -> h.x() == q && h.y() == y && h.z() == r)
+            .findFirst()
+            .orElse(null);
+
+        if (harbor == null) {
+            // Create a new harbor only on land tiles (not Spacer or Desert) that are adjacent to at
+            // least one sea (Spacer) tile.
+            if (centreTile.type() != TileType.SPACER && centreTile.type() != TileType.DESERT &&
+                hasSpacerNeighbour(q, r)) {
+                int side = findFirstAvailableSide(q, r, 1, null);
+                if (side != -1) {
+                    harbors.add(new Harbor(q, y, r, null, side));
+                }
+            }
+        } else {
+            // Rotate harbor but only onto sides that are adjacent to Spacer tiles.
+            int[] sides = {1, 3, 5, 7, 9, 11};
+            int idx = java.util.Arrays.binarySearch(sides, harbor.side());
+            if (idx < 0) idx = 0;
+
+            int newSide = harbor.side();
+            for (int i = 1; i <= sides.length; i++) {
+                int candidate = sides[(idx + i) % sides.length];
+                if (isSideValid(q, r, candidate) && !isDisplayTileOccupied(q, r, candidate, harbor)) {
+                    newSide = candidate;
+                    break;
+                }
+            }
+
+            harbors.remove(harbor);
+            harbors.add(new Harbor(q, y, r, harbor.type(), newSide));
+        }
+    }
+
+    private boolean hasNonSpacerNeighbour(int q, int r) {
+        int[][] dirs = {{1, 0}, {1, -1}, {0, -1}, {-1, 0}, {-1, 1}, {0, 1}};
+        for (int[] d : dirs) {
+            int nq = q + d[0];
+            int nr = r + d[1];
+            for (Tile t : tiles) {
+                if (t.x() == nq && t.z() == nr && t.type() != TileType.SPACER) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean hasSpacerNeighbour(int q, int r) {
+        int[][] dirs = {{1, 0}, {1, -1}, {0, -1}, {-1, 0}, {-1, 1}, {0, 1}};
+        for (int[] d : dirs) {
+            int nq = q + d[0];
+            int nr = r + d[1];
+            for (Tile t : tiles) {
+                if (t.x() == nq && t.z() == nr && t.type() == TileType.SPACER) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks whether the neighbour that corresponds to the given side is a Spacer tile.
+     */
+    private boolean isSideValid(int q, int r, int side) {
+        // Use the same direction mapping that Harbor.toAxial() uses.
+        int nq = q, nr = r;
+        switch (side) {
+            case 1 -> {
+                nq = q + 1;
+                nr = r - 1;
+            }
+            case 3 -> {
+                nq = q + 1;
+                nr = r;
+            }
+            case 5 -> {
+                nq = q;
+                nr = r + 1;
+            }
+            case 7 -> {
+                nq = q - 1;
+                nr = r + 1;
+            }
+            case 9 -> {
+                nq = q - 1;
+                nr = r;
+            }
+            case 11 -> {
+                nq = q;
+                nr = r - 1;
+            }
+            default -> {
+                return false;
+            }
+        }
+        for (Tile t : tiles) {
+            if (t.x() == nq && t.z() == nr) {
+                return t.type() == TileType.SPACER;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Finds the first side starting from the given preferred side that is valid (neighbour is Spacer).
+     */
+    private int findFirstValidSide(int q, int r, int preferredSide) {
+        return findFirstAvailableSide(q, r, preferredSide, null);
+    }
+
+    /**
+     * Like findFirstValidSide but also ensures that the display tile is not already occupied by
+     * another harbour (optionally ignoring a given harbour e.g. during rotation).
+     */
+    private int findFirstAvailableSide(int q, int r, int preferredSide, Harbor ignore) {
+        int[] sides = {1, 3, 5, 7, 9, 11};
+        int idx = java.util.Arrays.binarySearch(sides, preferredSide);
+        if (idx < 0) idx = 0;
+        for (int i = 0; i < sides.length; i++) {
+            int candidate = sides[(idx + i) % sides.length];
+            if (isSideValid(q, r, candidate) && !isDisplayTileOccupied(q, r, candidate, ignore)) {
+                return candidate;
+            }
+        }
+        return -1;
+    }
+
+    private boolean isDisplayTileOccupied(int q, int r, int side, Harbor ignore) {
+        // Determine where the harbour would be displayed
+        int dq = 0, dr = 0;
+        switch (side) {
+            case 1 -> { dq = 1; dr = -1; }
+            case 3 -> { dq = 1; dr = 0; }
+            case 5 -> { dq = 0; dr = 1; }
+            case 7 -> { dq = -1; dr = 1; }
+            case 9 -> { dq = -1; dr = 0; }
+            case 11 -> { dq = 0; dr = -1; }
+            default -> {}
+        }
+        int targetQ = q + dq;
+        int targetR = r + dr;
+        return harbors.stream()
+            .filter(h -> h != ignore)
+            .anyMatch(h -> {
+                HexGridUtil.Axial a = h.toAxial();
+                return a.q() == targetQ && a.r() == targetR;
+            });
+    }
+
+    private void initializeDefaultGrid(int radius) {
+        tiles.clear();
+        harbors.clear();
+        for (int q = -radius; q <= radius; q++) {
+            int r1 = Math.max(-radius, -q - radius);
+            int r2 = Math.min(radius, -q + radius);
+            for (int r = r1; r <= r2; r++) {
+                int y = -q - r;
+                tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
+            }
+        }
+    }
+    @Inject
+    public MapEditorService() {
+    }
+}
