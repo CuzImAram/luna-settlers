@@ -112,7 +112,6 @@ public class GameLobbyMapMenuComponent extends StackPane {
             subscriber.subscribe(disposable);
         } catch (Exception e) {
             log.error("GameLobby", "FxFor failed, falling back to manual map list render", e);
-            // Fallback: simple manual add of all current players
             for (MapTemplate t : mapTemplateList) {
                 GameLobbyMapMenuItemComponent comp = mapMenuItemComponentProvider.get();
                 comp.mapTemplate = t;
