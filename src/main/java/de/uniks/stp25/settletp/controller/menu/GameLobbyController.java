@@ -39,6 +39,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -120,6 +121,8 @@ public class GameLobbyController extends SimpleController {
     private HBox mainContentHBox;
     @FXML
     private StackPane overlayPane;
+    @FXML
+    private ImageView roll7CheckboxIcon;
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
 
@@ -135,6 +138,7 @@ public class GameLobbyController extends SimpleController {
 
     private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
         GameSetting.MAP_RADIUS, new SettingsSliderComponent(), GameSetting.VICTORY_POINTS,
+        new SettingsSliderComponent(), GameSetting.STARTING_RESOURCES,
         new SettingsSliderComponent());
 
     private GameSettings gameSettings = new GameSettings(2, 10, true, 0);
@@ -164,6 +168,12 @@ public class GameLobbyController extends SimpleController {
         }
         // else ignore value and just update screen
         update_user_color();
+
+        // For hosts, ensure their ready status is properly reflected when they select a color
+        if (isHost() && this.color != null && !this.color.equals("null")) {
+            // Host should be ready when they have a valid color
+            updateHostReadyStatus(true);
+        }
     }
 
     // set color to string null, so server doesn't set color to #0000FF
@@ -220,18 +230,33 @@ public class GameLobbyController extends SimpleController {
     }
 
     @OnRender
-    public void renderGameSettingsSlider() {
+    public void renderGameSettings() {
         final Supplier<Boolean> isHost = this::isHost;
+
+        // Initialize controls with current settings
+        updateRoll7Checkbox(gameSettings.roll7());
+
+        // Set up event handlers for the new controls
+        setupNewSettingsControls();
+
+        // Add starting resources slider
+        this.settingsBox.getChildren().addFirst(
+            app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
+                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue", (Consumer<Integer>) v -> {
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), gameSettings.roll7(), v);
+                    updateGameSettings();
+                }, "isHost", isHost)));
+
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
                 Map.of("setting", GameSetting.VICTORY_POINTS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, true, 0);
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost)));
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS),
                 Map.of("setting", GameSetting.MAP_RADIUS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), true, 0);
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost)));
     }
@@ -242,12 +267,20 @@ public class GameLobbyController extends SimpleController {
         BoardGeometryService.BOARD_RADIUS = gameSettings.mapRadius();
     }
 
-    private void updateGameSettingsSliders(GameSettings newSettings) {
+    private void updateGameSettings(GameSettings newSettings) {
         if (newSettings != null) {
             gameSettings = newSettings;
             settingsController.get(GameSetting.MAP_RADIUS).setSliderValue(newSettings.mapRadius());
             settingsController.get(GameSetting.VICTORY_POINTS)
                 .setSliderValue(newSettings.victoryPoints());
+            settingsController.get(GameSetting.STARTING_RESOURCES)
+                .setSliderValue(newSettings.startingResources());
+
+            // Update the Roll7 checkbox
+            updateRoll7Checkbox(newSettings.roll7());
+
+            // Update control states when settings change (for host changes)
+            updateControlStates();
         }
     }
 
@@ -317,10 +350,15 @@ public class GameLobbyController extends SimpleController {
                 .observeOn(fx_Scheduler).subscribe(evt -> {
                     GameSettings newSettings = evt.data().settings();
                     if (newSettings != null && (newSettings.mapRadius() != gameSettings.mapRadius()
-                        || newSettings.victoryPoints() != gameSettings.victoryPoints())) {
-                        toggleReady(false);
+                        || newSettings.victoryPoints() != gameSettings.victoryPoints()
+                        || newSettings.roll7() != gameSettings.roll7()
+                        || newSettings.startingResources() != gameSettings.startingResources())) {
+                        // Only unready non-host players when settings change
+                        if (!tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner())) {
+                            toggleReady(false, true); // Suppress color error when auto-unreadying due to settings change
+                        }
                     }
-                    updateGameSettingsSliders(newSettings);
+                    updateGameSettings(newSettings);
                     if (evt.data().started()) {
                         log.info("GameLobby", "Game has started: {}", evt.data());
                         app.show("/login/mainMenu/mainLobby/gameLobby/inGame",
@@ -387,6 +425,9 @@ public class GameLobbyController extends SimpleController {
                 this.game = newVal;
                 // Update UI (e.g., name label) on FX thread
                 gameNameLabel.setText(newVal.name());
+
+                // Update control states when host changes
+                updateControlStates();
 
                 // Ensure that a user who becomes the new host is always ready.
                 // If the owner of the game changed to the current user and this user is currently
@@ -628,6 +669,18 @@ public class GameLobbyController extends SimpleController {
     }
 
     private void toggleReady(boolean newReady) {
+        toggleReady(newReady, false);
+    }
+
+    private void toggleReady(boolean newReady, boolean suppressColorError) {
+        // Check if current user is host - host should never be toggled to unready
+        boolean isCurrentHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
+
+        if (isCurrentHost && !newReady) {
+            // Host should never be set to unready, ignore this call
+            return;
+        }
+
         if (this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(gameCache.get()._id(), ownMember.userId(),
@@ -647,29 +700,55 @@ public class GameLobbyController extends SimpleController {
                     }, err -> log.error("GameLobby", "Error updating ready state for {}",
                         ownMember.userId(), err)));
         }
-        // Optimistically update the UI based on the toggled state
-        updateReadyStyle(newReady);
+        // Optimistically update the UI based on the toggled state (only for non-host)
+        if (!isCurrentHost) {
+            updateReadyStyle(newReady, suppressColorError);
+        }
     }
 
     /**
      * Updates the text color based on ready status.
      */
     void updateReadyStyle(boolean ready) {
-        // display error if color not set
+        updateReadyStyle(ready, false);
+    }
+
+    /**
+     * Updates the text color based on ready status.
+     * @param ready The ready state
+     * @param suppressColorError Whether to suppress showing the color error message
+     */
+    void updateReadyStyle(boolean ready, boolean suppressColorError) {
+        // Check if current user is host - host is always ready and should never show color errors
+        boolean isCurrentHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
+
+        if (isCurrentHost) {
+            // Host is always ready, never show error messages
+            if (readyErrorLabel != null) {
+                readyErrorLabel.setVisible(false);
+            }
+            return; // Exit early for host - no need to update ready button style
+        }
+
+        // For non-host players, check color requirements
         boolean readyColor = true;
         if (this.color == null || this.color.equals("null")) {
             ready = false;
             readyColor = false;
-            if (readyErrorLabel != null) {
+            // Only show the color error message if not suppressed
+            if (readyErrorLabel != null && !suppressColorError) {
                 this.readyErrorLabel.setVisible(true);
                 this.readyErrorLabel.setText("You need to choose a color!");
+            } else if (readyErrorLabel != null && suppressColorError) {
+                this.readyErrorLabel.setVisible(false);
             }
         } else {
             if (readyErrorLabel != null) {
                 this.readyErrorLabel.setVisible(false);
             }
         }
-        // Update text and color immediately
+
+        // Update text and color immediately (only for non-host)
         if (readyButton != null) {
             readyButton.setText(ready ? "Unready" : "Ready");
             if (!readyColor) {
@@ -729,6 +808,97 @@ public class GameLobbyController extends SimpleController {
         overlayPane.getChildren().add(backgroundPane);
 
         log.info("GameLobby", "Map selection menu opened");
+    }
+
+    /**
+     * Handles the roll7 checkbox click event.
+     */
+    @FXML
+    public void handleRoll7Checkbox() {
+        if (!isHost()) {
+            return; // Only host can change settings
+        }
+
+        boolean newRoll7 = !gameSettings.roll7();
+        this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), newRoll7, gameSettings.startingResources());
+        updateRoll7Checkbox(newRoll7);
+        updateGameSettings();
+    }
+
+    /**
+     * Sets up event handlers for the new settings controls.
+     */
+    private void setupNewSettingsControls() {
+        if (roll7CheckboxIcon != null) {
+            // Icon is already clickable via FXML onMouseClicked
+            roll7CheckboxIcon.setDisable(!isHost());
+        }
+    }
+
+    /**
+     * Updates the visual state of the roll7 checkbox.
+     */
+    private void updateRoll7Checkbox(boolean checked) {
+        if (roll7CheckboxIcon != null) {
+            String iconPath = checked ?
+                "@../../assets/icons/checkbox-checked.png" :
+                "@../../assets/icons/checkbox-unchecked.png";
+            roll7CheckboxIcon.setImage(new javafx.scene.image.Image(
+                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/" +
+                (checked ? "checkbox-checked.png" : "checkbox-unchecked.png"))));
+        }
+    }
+
+    /**
+     * Updates the state of all settings controls based on whether the current user is the host.
+     */
+    private void updateControlStates() {
+        boolean isCurrentHost = isHost();
+
+        // Update the Roll7 checkbox state
+        if (roll7CheckboxIcon != null) {
+            roll7CheckboxIcon.setDisable(!isCurrentHost);
+        }
+
+        // Update all settings slider components disabled state
+        for (SettingsSliderComponent sliderComponent : settingsController.values()) {
+            if (sliderComponent != null) {
+                sliderComponent.updateDisabledState();
+            }
+        }
+
+        // Update other host-specific controls
+        if (chooseMapButton != null) {
+            chooseMapButton.setVisible(isCurrentHost);
+        }
+
+        if (startGameButton != null) {
+            startGameButton.setVisible(isCurrentHost);
+        }
+    }
+
+    /**
+     * Updates the host's ready status to the server when they select a color.
+     */
+    private void updateHostReadyStatus(boolean ready) {
+        if (ownMember != null && this.color != null && !this.color.equals("null")) {
+            subscriber.subscribe(
+                gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
+                        new UpdateMemberDto(ready, this.color, null))
+                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {
+                        // Update the local playerList so the UI reflects the change
+                        if (playerList != null) {
+                            for (int i = 0; i < playerList.size(); i++) {
+                                if (playerList.get(i).userId().equals(m.userId())) {
+                                    playerList.set(i, m);
+                                    break;
+                                }
+                            }
+                        }
+                        // Update ownMember reference
+                        this.ownMember = m;
+                    }, err -> log.error("GameLobby", "Error updating host ready status", err)));
+        }
     }
 
 }

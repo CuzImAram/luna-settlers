@@ -14,6 +14,7 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
@@ -180,6 +181,8 @@ public class HudComponent extends HBox {
     public SoundService soundService;
     @Inject
     public Provider<SettingsComponent> settingsComponentProvider;
+    @Inject
+    public DevCardService devCardService;
 
     // _______ Params _____________
     @Param("parentOverlay")
@@ -1153,7 +1156,7 @@ public class HudComponent extends HBox {
 
         devCardImage.setOnMouseClicked(event -> {
             if (!isDevCardLocked) {
-                activeGameService.requestNewCard();
+                devCardService.requestNewCard();
             }
         });
 
@@ -1173,7 +1176,7 @@ public class HudComponent extends HBox {
     }
 
     private void updateDevCardState(Player player) {
-        boolean hasEnough = activeGameService.requestNewCardCheck();
+        boolean hasEnough = devCardService.requestNewCardCheck();
         isDevCardLocked = !hasEnough;
         devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
         if(!hasEnough) {
@@ -1190,7 +1193,7 @@ public class HudComponent extends HBox {
             return;
         }
 
-        Map<Resources, Integer> missingResources = activeGameService.getMissingResources();
+        Map<Resources, Integer> missingResources = devCardService.getMissingResources();
 
         for (Node node : tooltipContentHBox.getChildren()) {
             if (node instanceof HBox resourceBox) {
