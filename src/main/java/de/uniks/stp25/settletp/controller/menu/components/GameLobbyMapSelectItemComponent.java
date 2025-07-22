@@ -4,29 +4,24 @@ import de.uniks.stp25.settletp.model.MapTemplate;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.GameCache;
-import de.uniks.stp25.settletp.services.MapTemplateCache;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.MapTemplateUtil;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.constructs.ReusableItemComponent;
 import org.fulib.fx.controller.Subscriber;
-import org.jetbrains.annotations.NotNull;
 
 @Component(view = "GameLobbyMapSelectItemComponent.fxml")
 public class GameLobbyMapSelectItemComponent extends StackPane {
@@ -88,6 +83,16 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
         // Set up vote button handlers
         upvoteButton.setOnMouseClicked(event -> handleUpvote());
         downvoteButton.setOnMouseClicked(event -> handleDownvote());
+
+        // Set up vote count label click handler for vote reset
+        voteCountLabel.setOnMouseClicked(event -> handleVoteReset());
+
+        // Add tooltip to vote count label
+        Tooltip resetTooltip = new Tooltip("reset vote");
+        Tooltip.install(voteCountLabel, resetTooltip);
+
+        // Set up hover effects for vote buttons
+        setupVoteButtonHoverEffects();
 
         // Load map image and name
         if (mapTemplate != null) {
@@ -183,6 +188,7 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
         // Update UI
         updateVoteDisplay();
         updateVoteButtonStates();
+
 
         log.info("MapVote", "User {} removed vote for map {}", userId, mapTemplate.name());
     }
@@ -282,6 +288,82 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
         if (downvoteButton != null) {
             downvoteButton.setOpacity(currentVote == -1 ? 1.0 : 0.5);
         }
+
+        // Enable/disable buttons based on vote status
+        if (currentVote != 0) {
+            disableVoteButtons();
+        } else {
+            enableVoteButtons();
+        }
+    }
+
+    /**
+     * Disables the vote buttons.
+     */
+    private void disableVoteButtons() {
+        upvoteButton.setDisable(true);
+        downvoteButton.setDisable(true);
+    }
+
+    /**
+     * Enables the vote buttons.
+     */
+    private void enableVoteButtons() {
+        upvoteButton.setDisable(false);
+        downvoteButton.setDisable(false);
+    }
+
+    /**
+     * Handles vote reset when the vote count label is clicked.
+     */
+    private void handleVoteReset() {
+        String currentUserId = tokenProvider.getCurrentUser()._id();
+        int currentVote = userVotes.getOrDefault(currentUserId, 0);
+
+        if (currentVote != 0) {
+            // Remove current vote
+            removeVote(currentUserId);
+        } else {
+            // Re-enable voting buttons if no vote is cast
+            enableVoteButtons();
+        }
+    }
+
+    /**
+     * Sets up hover effects for the upvote and downvote buttons.
+     */
+    private void setupVoteButtonHoverEffects() {
+        // Set initial button images
+        upvoteButton.setImage(new Image(Objects.requireNonNull(
+            getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/upvote.png"))));
+        downvoteButton.setImage(new Image(Objects.requireNonNull(
+            getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/downvote.png"))));
+
+        // Upvote button hover effects
+        upvoteButton.setOnMouseEntered(event -> {
+            if (!upvoteButton.isDisabled()) {
+                upvoteButton.setImage(new Image(Objects.requireNonNull(
+                    getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/upvote-hover.png"))));
+            }
+        });
+
+        upvoteButton.setOnMouseExited(event -> {
+            upvoteButton.setImage(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/upvote.png"))));
+        });
+
+        // Downvote button hover effects
+        downvoteButton.setOnMouseEntered(event -> {
+            if (!downvoteButton.isDisabled()) {
+                downvoteButton.setImage(new Image(Objects.requireNonNull(
+                    getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/downvote-hover.png"))));
+            }
+        });
+
+        downvoteButton.setOnMouseExited(event -> {
+            downvoteButton.setImage(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/downvote.png"))));
+        });
     }
 
     @OnDestroy
