@@ -22,7 +22,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -38,7 +37,7 @@ import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "SettingsComponent.fxml")
 @Singleton
-public class SettingsComponent extends AnchorPane {
+public class SettingsComponent extends HBox {
 
     public static final AppLogger log = AppLogger.of(SettingsComponent.class);
 
@@ -54,6 +53,14 @@ public class SettingsComponent extends AnchorPane {
     private CheckBox fullscreenCheckBox;
     @FXML
     private Button deleteButton;
+    @FXML
+    private Region deleteSpacer;
+    @FXML
+    private VBox backgroundBox;
+    @FXML
+    private HBox backdrop;
+    @FXML
+    private Button backButton;
 
     @Inject
     public SoundService soundService;
@@ -72,7 +79,22 @@ public class SettingsComponent extends AnchorPane {
     private static final Popup SETTINGS_POPUP = new Popup();
     private static ChangeListener<Number> stageWidthListener;
     private static ChangeListener<Number> stageHeightListener;
+
+    public void setShowDeleteOption(boolean showDeleteOption) {
+        this.showDeleteOption = showDeleteOption;
+    }
+
     private boolean showDeleteOption = false;
+
+    public void setShowBackdrop(boolean showBackdrop) {
+        this.showBackdrop = showBackdrop;
+    }
+
+    public void setBackButtonAction(Runnable runnable) {
+        this.backButton.setOnAction(e -> runnable.run());
+    }
+
+    private boolean showBackdrop = true;
 
     @Inject // for dagger
     public SettingsComponent() {
@@ -84,6 +106,7 @@ public class SettingsComponent extends AnchorPane {
         SettingsComponent settingsComponent = app.initAndRender(settingsComponentProvider.get());
 
         settingsComponent.showDeleteOption = showDeleteOption;
+        settingsComponent.showBackdrop = false;
 
         if (SETTINGS_POPUP.getContent().isEmpty()) {
             SETTINGS_POPUP.setAutoHide(true);
@@ -104,19 +127,17 @@ public class SettingsComponent extends AnchorPane {
         }
 
         stageWidthListener = (obs, o, n) -> {
-            settingsComponent.setPrefWidth(n.doubleValue() * 0.4);
             SettingsComponent.SETTINGS_POPUP.setAnchorX(app.stage().getX() + 2);
         };
         stageHeightListener = (obs, o, n) -> {
-            settingsComponent.setPrefHeight(n.doubleValue() * 0.4);
             SettingsComponent.SETTINGS_POPUP.setAnchorY(app.stage().getY() + 2);
         };
 
         app.stage().widthProperty().addListener(stageWidthListener);
         app.stage().heightProperty().addListener(stageHeightListener);
 
-        settingsComponent.setPrefWidth(app.stage().getWidth() * 0.4);
-        settingsComponent.setPrefHeight(app.stage().getHeight() * 0.4);
+        settingsComponent.setPrefWidth(settingsComponent.backgroundBox.getWidth());
+        settingsComponent.setPrefHeight(settingsComponent.backgroundBox.getHeight());
 
         openSettingsButton.setOnAction(ev -> {
             SETTINGS_POPUP.show(app.stage(), app.stage().getX() + 2, app.stage().getY() + 2);
@@ -147,6 +168,14 @@ public class SettingsComponent extends AnchorPane {
             ControllerUtil.isFullscreenLocked(app.stage(), persistenceManager));
 
         this.deleteButton.setVisible(this.showDeleteOption);
+        this.deleteSpacer.setVisible(this.showDeleteOption);
+        if (this.showBackdrop) {
+            this.backdrop.getStyleClass().add("backdrop");
+            this.backgroundBox.setStyle("-fx-background-color: 0,0,0,0;");
+        } else {
+            this.backdrop.getStyleClass().remove("backdrop");
+            this.backgroundBox.setStyle("");
+        }
     }
 
     public void destroy() {
@@ -206,12 +235,14 @@ public class SettingsComponent extends AnchorPane {
                 Dialog.class.getResource("/de/uniks/stp25/settletp/style/general.css"))
             .toExternalForm());
         confirmBox.getStyleClass().add("confirm-popup");
-        Label confirmLabel = new Label("Are you sure?");
+        Label confirmLabel = new Label("Deleting your account is irreversible.\nContinue?");
         confirmLabel.setAlignment(Pos.CENTER);
         confirmLabel.setMaxWidth(Double.MAX_VALUE);
         VBox.setMargin(confirmLabel, new Insets(0, 0, 15, 0));
-        Button yesButton = new Button("Delete");
+        confirmLabel.setStyle("-fx-font-size: 20");
+        Button yesButton = new Button("Continue");
         yesButton.getStyleClass().add("auth-button-red");
+        yesButton.setStyle("-fx-text-fill: red;");
         Button cancelButton = new Button("Cancel");
         cancelButton.getStyleClass().add("auth-button");
         Region spacer = new Region();
@@ -222,7 +253,8 @@ public class SettingsComponent extends AnchorPane {
         confirmBox.getChildren().addAll(confirmLabel, confirmButtons);
         confirmPopup.getContent().add(confirmBox);
 
-        confirmPopup.show(app.stage(), app.stage().getWidth() / 2, app.stage().getHeight() / 2);
+        confirmPopup.show(app.stage(), app.stage().getWidth() / 2 - confirmBox.getWidth() / 2,
+            app.stage().getHeight() / 2 - confirmBox.getHeight() / 2);
 
         // Confirm deletion
         yesButton.setOnAction(e -> {
@@ -235,7 +267,6 @@ public class SettingsComponent extends AnchorPane {
     }
 
     private void deleteAccount() {
-
         String myUserId = tokenProvider.getCurrentUser()._id();
 
         Disposable d = userService.deleteUser(myUserId).observeOn(fx).subscribe(deleted -> {
