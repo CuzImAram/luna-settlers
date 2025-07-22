@@ -67,7 +67,7 @@
                 <Insets left="10.0"/>
               </padding>
             </Label>
-            <Label text="\%"/>
+            <!--            <Label text="\%"/>-->
           </HBox>
           <HBox>
             <padding>
@@ -104,7 +104,7 @@
                 <Insets/>
               </HBox.margin>
             </Label>
-            <Label text="\%"/>
+            <!--            <Label text="\%"/>-->
           </HBox>
         </VBox>
         <HBox styleClass="blue-pane" stylesheets="@../../../style/general.css">
