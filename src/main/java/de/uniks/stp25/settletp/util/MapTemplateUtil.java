@@ -46,78 +46,6 @@ public class MapTemplateUtil {
         }
     }
 
-    /**
-     * Lists resource paths for map templates in the assets folder.
-     *
-     * @return list of resource paths starting with '/'.
-     */
-    public static List<String> getMapTemplateResourcePaths() {
-        List<String> list = new ArrayList<>();
-        String resourceFolder = "de/uniks/stp25/settletp/assets/maptemplates";
-        ClassLoader cl = MapTemplateUtil.class.getClassLoader();
-        URL url = cl.getResource(resourceFolder);
-        if (url != null) {
-            try {
-                URI uri = url.toURI();
-                if ("file".equals(uri.getScheme())) {
-                    File folder = new File(uri);
-                    File[] files = folder.listFiles();
-                    if (files != null) {
-                        for (File file : files) {
-                            String name = file.getName().toLowerCase();
-                            if ((name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(
-                                ".jpeg")) && file.isFile()) {
-                                list.add("/" + resourceFolder + "/" + file.getName());
-                            }
-                        }
-                    }
-                } else if ("jar".equals(uri.getScheme())) {
-                    String path = uri.getSchemeSpecificPart();
-                    String[] parts = path.split("!");
-                    String jarPath = parts[0].replaceFirst("file:", "");
-                    try (JarFile jar = new JarFile(
-                        URLDecoder.decode(jarPath, StandardCharsets.UTF_8))) {
-                        Enumeration<JarEntry> entries = jar.entries();
-                        while (entries.hasMoreElements()) {
-                            JarEntry entry = entries.nextElement();
-                            String name = entry.getName();
-                            if (name.startsWith(resourceFolder + "/") && !entry.isDirectory()) {
-                                list.add("/" + name);
-                            }
-                        }
-                    }
-                }
-            } catch (URISyntaxException | IOException e) {
-                throw new RuntimeException("Error while loading map template icons", e);
-            }
-        }
-        return list;
-    }
-
-    /**
-     * Reads a map template image resource and returns its Base64 encoded string.
-     *
-     * @param resourcePath the resource path starting with '/'
-     * @return Base64 encoded image, or null if error
-     */
-    public static String getBase64MapTemplateFromResource(String resourcePath) {
-        if (resourcePath == null) {
-            return null;
-        }
-        try (InputStream is = MapTemplateUtil.class.getResourceAsStream(resourcePath)) {
-            if (is == null) {
-                return null;
-            }
-            BufferedImage image = ImageIO.read(is);
-            if (image == null) {
-                return null;
-            }
-            return AvatarUtil.encodeImageWithLimit(image);
-        } catch (IOException e) {
-            throw new RuntimeException("Error encoding map template image from path", e);
-        }
-    }
-
     public static Image loadMapTemplate(String src, double width, double height) {
         // Quantise dimensions to avoid thousands of slight variations (e.g. 231px,232px,...)
         int qWidth = quantizeDim(width);
@@ -167,15 +95,6 @@ public class MapTemplateUtil {
     }
 
     private static Image getDefaultMapTemplateImage(double width, double height) {
-        try {
-            // Try to get from Constants if available, otherwise use fallback image
-            if (Constants.DEFAULT_MAP_TEMPLATE_BASE64 != null) {
-                return new Image(Constants.DEFAULT_MAP_TEMPLATE_BASE64, width, height, true, true);
-            }
-        } catch (Exception e) {
-            // If Constants is not available or causes issues, use fallback image
-        }
-
         // For fallback image, we need to create a scaled version if dimensions are specified
         if (width > 0 && height > 0) {
             // Load the fallback image again with specific dimensions

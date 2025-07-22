@@ -10,11 +10,6 @@ public class Constants {
         "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png"
     );
 
-    // Load the default map template resource (leading slash required for getResourceAsStream)
-    public static final String DEFAULT_MAP_TEMPLATE_BASE64 = MapTemplateUtil.getBase64MapTemplateFromResource(
-        "/de/uniks/stp25/settletp/assets/icons/map_fallback.png"
-    );
-
     /**
      * Global development flag.  If set to {@code true} additional debug information such as
      * coordinate labels for tiles, roads and building vertices are rendered on the board.  Keep
