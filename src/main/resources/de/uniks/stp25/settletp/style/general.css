@@ -440,7 +440,7 @@ Text {
   -fx-font-family: 'Orbitron';
   -fx-text-fill: white;
 
-  -fx-background-color: rgba(1, 45, 48, 0.8); /* deep space green */
+  -fx-background-color: rgba(0, 100, 44, 0.65); /* deep space green */
   -fx-background-radius: 40;
 
   -fx-border-radius: 40;
