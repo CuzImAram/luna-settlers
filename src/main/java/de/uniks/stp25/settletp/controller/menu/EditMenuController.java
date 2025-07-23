@@ -82,6 +82,17 @@ public class EditMenuController extends SimpleController {
                                  }
                        )
         );
+
+        disposables.subscribe(
+                subscribeEvent(webSocketBus.mapTemplateEvents(map -> map.data().createdBy().equals(this.tokenProvider.getCurrentUser()._id())),
+                        addevt -> this.mapList.add(addevt.data()),
+                        updateEvt -> {
+                            this.mapList.removeIf(map -> map._id().equals(updateEvt.data()._id()));
+                            this.mapList.add(updateEvt.data());
+                        },
+                        deleteEvt -> this.mapList.removeIf(map -> map._id().equals(deleteEvt.data()._id())),
+                        error -> logger.error("EDIT", "WebSocket error: " + error.getMessage()))
+        );
     }
     @OnRender
     public void render() {
@@ -99,17 +110,6 @@ public class EditMenuController extends SimpleController {
 
 
         );
-        disposables.subscribe(
-                subscribeEvent(webSocketBus.mapTemplateEvents(map -> map.data().createdBy().equals(this.tokenProvider.getCurrentUser()._id())),
-                        addevt -> this.mapList.add(addevt.data()),
-                        updateEvt -> {
-                            this.mapList.removeIf(map -> map._id().equals(updateEvt.data()._id()));
-                            this.mapList.add(updateEvt.data());
-                        },
-                        deleteEvt -> this.mapList.removeIf(map -> map._id().equals(deleteEvt.data()._id())),
-                        error -> logger.error("EDIT", "WebSocket error: " + error.getMessage()))
-        );
-
 
         this.newMapButton.setOnMouseClicked(this::handleNewMapButton);
     }
