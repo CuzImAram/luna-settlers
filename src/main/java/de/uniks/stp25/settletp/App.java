@@ -107,10 +107,20 @@ public class App extends FulibFxApp {
             }
 
             // stage formatting
-            primaryStage.setWidth(1536);
-            primaryStage.setHeight(1024);
-            primaryStage.setMinWidth(1536);
-            primaryStage.setMinHeight(1024);
+            // Use smaller dimensions for tests to prevent buffer overflow
+            if (System.getProperty("testfx.headless", "false").equals("true")) {
+                // Test environment - use smaller dimensions that don't cause buffer overflow
+                primaryStage.setWidth(800);
+                primaryStage.setHeight(600);
+                primaryStage.setMinWidth(400);
+                primaryStage.setMinHeight(300);
+            } else {
+                // Production environment - use full dimensions
+                primaryStage.setWidth(1536);
+                primaryStage.setHeight(1024);
+                primaryStage.setMinWidth(1536);
+                primaryStage.setMinHeight(1024);
+            }
             primaryStage.centerOnScreen();
 
             if (ControllerUtil.isFullscreenLocked(primaryStage, persistenceManager)) {
