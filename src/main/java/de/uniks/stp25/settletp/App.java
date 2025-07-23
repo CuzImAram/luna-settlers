@@ -65,7 +65,7 @@ public class App extends FulibFxApp {
     public void start(Stage primaryStage) {
 
         // optional: show on second monitor if available
-        //moveStageToSecondMonitor(primaryStage, false);
+        moveStageToSecondMonitor(primaryStage, false);
 
         // inject dependencies if not already set (e.g., by tests)
         if (this.component == null) {

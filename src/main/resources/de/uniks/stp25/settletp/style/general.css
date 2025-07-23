@@ -42,6 +42,16 @@
   -fx-border-style: solid;
 }
 
+.blue-pane {
+  -fx-background-color: rgb(0, 20, 49);
+  -fx-background-radius: 15;
+  -fx-border-radius: 15;
+
+  -fx-border-color: rgba(20, 38, 57);
+  -fx-border-width: 5;
+  -fx-border-style: solid;
+}
+
 .dark-pane-friendlist {
   -fx-background-color: rgba(0, 20, 48, 1);
   -fx-background-radius: 0 0 0 15;
@@ -103,8 +113,8 @@
 .mute-Button {
   -fx-background-image: url("../assets/icons/sound.png");
   -fx-background-size: cover;
-  -fx-pref-width: 35px;
-  -fx-pref-height: 35px;
+  -fx-pref-width: 20px;
+  -fx-pref-height: 20px;
 }
 
 .mute-Button:selected {
@@ -355,6 +365,11 @@ Text {
   -fx-fill: white;
 }
 
+.text {
+  -fx-font-family: 'Orbitron';
+  -fx-fill: white;
+}
+
 /* ControlsFX */
 
 /* Base background + border */
@@ -488,6 +503,20 @@ Text {
   -fx-text-fill: white;
   -fx-font-family: 'Orbitron';
   -fx-font-size: 30px;
+
+  -fx-border-radius: 40;
+  -fx-border-color: rgba(255, 255, 255, 0.1);
+  -fx-border-width: 2;
+  -fx-padding: 8 20;
+}
+
+.small-default-button {
+  -fx-background-color: #000C42; /* deep space blue */
+  -fx-background-radius: 40;
+
+  -fx-text-fill: white;
+  -fx-font-family: 'Orbitron';
+  -fx-font-size: 13px;
 
   -fx-border-radius: 40;
   -fx-border-color: rgba(255, 255, 255, 0.1);
