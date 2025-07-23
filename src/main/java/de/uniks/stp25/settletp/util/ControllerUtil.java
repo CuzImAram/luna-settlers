@@ -46,6 +46,11 @@ public class ControllerUtil {
     }
 
     public static boolean isFullscreenLocked(Stage stage, PersistenceManager persistenceManager) {
+        // Handle null persistenceManager (e.g., in test environments)
+        if (persistenceManager == null) {
+            return stage.isFullScreen();
+        }
+
         Boolean savedFullscreen = persistenceManager.get(KEY_FULLSCREEN, boolean.class);
         if (savedFullscreen != null
             && savedFullscreen != stage.isFullScreen()) { // sync program and save
