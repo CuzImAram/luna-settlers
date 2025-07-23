@@ -74,7 +74,8 @@ public class EditMenuController extends SimpleController {
                                       logger.info("EDIT", "Loaded map templates: " + maps.size());
                                    for(MapTemplate m: maps){
                                        if (m.createdBy().equals(tokenProvider.getCurrentUser()._id())){
-                                             mapList.add(m);
+                                           mapList.add(m);
+
                                        }
                                    }
                                },
@@ -135,7 +136,7 @@ public class EditMenuController extends SimpleController {
                         .observeOn(fx_Scheduler)
                         .subscribe(
                                 response -> {
-                                    logger.info("EDIT", "Created new map template: " );
+                                    logger.info("EDIT", "Created new map template:"+response.name() );
                                 },
                                 error -> logger.error("EDIT", "Error creating map template: " + error.getMessage())
                         )
