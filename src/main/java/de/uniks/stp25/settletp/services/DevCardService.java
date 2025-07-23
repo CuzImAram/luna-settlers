@@ -198,8 +198,7 @@ public class DevCardService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Road Building card requested successfully, activating roadPreview: {}", move);
-                    //TODO: Activate road preview correctly
-                    boardService.activateRoadPreview();
+                    boardService.activateRoadPreview("build-road", false);
                 },
                 throwable -> log.error("AGS", "Error requesting road building card: {}", throwable)
             )

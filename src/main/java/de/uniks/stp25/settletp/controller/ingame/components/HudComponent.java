@@ -1294,7 +1294,7 @@ public class HudComponent extends HBox {
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
                 BuildingEnum.ROAD)) {
-                inGameController.boardService.activateRoadPreview(roadPredicate, "build");
+                inGameController.boardService.activateRoadPreview(roadPredicate, "build", true);
             }
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");

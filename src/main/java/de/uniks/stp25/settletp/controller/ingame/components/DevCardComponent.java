@@ -111,8 +111,10 @@ public class DevCardComponent extends StackPane {
             return;
         }
 
+        // Filter out revealed cards as they are no longer available to use
         List<DevelopmentCard> cardsOfType = player.developmentCards().stream()
             .filter(card -> card.type().equals(cardType.getType()))
+            .filter(card -> !card.revealed()) // Only count unrevealed cards
             .toList();
 
         long totalCount = cardsOfType.size();
@@ -126,7 +128,7 @@ public class DevCardComponent extends StackPane {
         }
 
         if (unlockedCount <= 0 && totalCount > 0 && cardType != DevelopmentCardType.VICTORY_POINT) {
-            tooltipText += " Can’t be played out yet.";
+            tooltipText += " Can't be played out yet.";
         }
         devCardTooltip.setText(tooltipText);
 
