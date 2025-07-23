@@ -156,6 +156,9 @@ public class GameLobbyController extends SimpleController {
     // Map selection message constants
     private static final String MAP_SELECTION_MESSAGE_PREFIX = "##MAPSELECTION##";
 
+    // Flag to track if the current user is voluntarily leaving
+    private boolean isVoluntaryLeaving = false;
+
     public Boolean isHost() {
         return game.owner().equals(tokenProvider.getCurrentUser()._id());
     }
@@ -331,12 +334,15 @@ public class GameLobbyController extends SimpleController {
             playerList.removeIf(x -> x.userId().equals(removeEvt.data().userId()));
             // If the current player was removed (kicked / left), leave a lobby
             if (removeEvt.data().userId().equals(tokenProvider.getCurrentUser()._id())) {
-                Label icon = new Label("ℹ️"); // Unicode info symbol
-                icon.setStyle("-fx-font-size: 18;");
-                Notifications.create().title("You got kicked")
-                    .owner(overlayPane.getScene().getWindow()).hideAfter(Duration.seconds(5))
-                    .text("The owner of the game: " + this.game.name() + " : kicked you")
-                    .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
+                // Only show kick notification if this wasn't a voluntary leave
+                if (!isVoluntaryLeaving) {
+                    Label icon = new Label("ℹ️"); // Unicode info symbol
+                    icon.setStyle("-fx-font-size: 18;");
+                    Notifications.create().title("You got kicked")
+                        .owner(overlayPane.getScene().getWindow()).hideAfter(Duration.seconds(5))
+                        .text("The owner of the game: " + this.game.name() + " : kicked you")
+                        .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
+                }
                 app.show("/mainMenu/mainLobby");
             }
             soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
@@ -532,6 +538,9 @@ public class GameLobbyController extends SimpleController {
      */
     @FXML
     public void handleLeaveButton() {
+        // Set flag to indicate voluntary leaving to prevent kick notification
+        isVoluntaryLeaving = true;
+
         JavaFxUtil.disableFor(leaveButton, Duration.seconds(5));
         String currentUser = tokenProvider.getCurrentUser()._id();
         String gameId = gameCache.get()._id();
