@@ -26,6 +26,7 @@ import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
+import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
@@ -94,6 +95,8 @@ public class GameLobbyController extends SimpleController {
     public Provider<GameLobbyMapMenuComponent> mapMenuComponentProvider;
     @Inject
     public Provider<GameLobbyMapSelectItemComponent> mapSelectItemComponentProvider;
+    @Inject
+    public MessageService messageService;
 
     @FXML
     public VBox settingsBox;
@@ -150,6 +153,8 @@ public class GameLobbyController extends SimpleController {
 
     // Regular expression pattern for valid CSS hex color code
     private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
+    // Map selection message constants
+    private static final String MAP_SELECTION_MESSAGE_PREFIX = "##MAPSELECTION##";
 
     public Boolean isHost() {
         return game.owner().equals(tokenProvider.getCurrentUser()._id());
@@ -374,6 +379,8 @@ public class GameLobbyController extends SimpleController {
                     ErrorHandler.create().handle(throwable);
                 }));
 
+        // Subscribe to map selection messages
+        subscribeToMapSelectionMessages();
     }
 
     @OnRender(1)
@@ -823,9 +830,95 @@ public class GameLobbyController extends SimpleController {
 
     /**
      * Handles the confirmation of map selection from the map menu.
-     * Populates the mapContainer with GameLobbyMapSelectItemComponents for each selected map.
+     * Sends the selection to all lobby members and populates the local mapContainer.
      */
     private void handleConfirmMapSelection(List<MapTemplate> selectedMaps) {
+        // Send map selection message to all lobby members
+        sendMapSelectionMessage(selectedMaps);
+
+        // Populate the local map container
+        populateMapContainer(selectedMaps);
+
+        log.info("GameLobby", "Map selection completed and sent to all members");
+    }
+
+    /**
+     * Sends a map selection message to all lobby members.
+     */
+    private void sendMapSelectionMessage(List<MapTemplate> selectedMaps) {
+        String gameId = gameCache.get()._id();
+        StringBuilder mapIds = new StringBuilder();
+
+        for (int i = 0; i < selectedMaps.size(); i++) {
+            mapIds.append(selectedMaps.get(i)._id());
+            if (i < selectedMaps.size() - 1) {
+                mapIds.append(",");
+            }
+        }
+
+        String message = String.format("%s|%s", MAP_SELECTION_MESSAGE_PREFIX, mapIds.toString());
+
+        subscriber.subscribe(
+            messageService.createMessage("games", gameId, message)
+                .subscribe(
+                    sent -> log.debug("MapSelection", "Map selection message sent successfully"),
+                    err -> log.error("MapSelection", "Error sending map selection message: {}", err)
+                )
+        );
+    }
+
+    /**
+     * Subscribes to map selection messages from the WebSocket.
+     */
+    private void subscribeToMapSelectionMessages() {
+        subscriber.subscribe(
+            webSocketBus.gameMessageEvents(event -> event.event().contains(gameCache.get()._id()))
+                .filter(event -> event.data().body().startsWith(MAP_SELECTION_MESSAGE_PREFIX))
+                .subscribe(
+                    this::handleMapSelectionMessage,
+                    err -> log.error("MapSelection", "Error handling map selection message: {}", err)
+                )
+        );
+    }
+
+    /**
+     * Handles incoming map selection messages.
+     */
+    private void handleMapSelectionMessage(de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message> event) {
+        try {
+            String messageBody = event.data().body();
+            String[] parts = messageBody.split("\\|");
+
+            if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
+                String mapIdsString = parts[1];
+                String[] mapIds = mapIdsString.split(",");
+
+                // Find the corresponding MapTemplate objects from the cache
+                List<MapTemplate> selectedMaps = new java.util.ArrayList<>();
+                for (String mapId : mapIds) {
+                    mapTemplateCache.templates.stream()
+                        .filter(template -> template._id().equals(mapId.trim()))
+                        .findFirst()
+                        .ifPresent(selectedMaps::add);
+                }
+
+                // Update UI on FX thread
+                javafx.application.Platform.runLater(() -> {
+                    populateMapContainer(selectedMaps);
+                });
+
+                log.debug("MapSelection", "Processed map selection message with {} maps", selectedMaps.size());
+            }
+        } catch (Exception e) {
+            log.error("MapSelection", "Error parsing map selection message: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Populates the mapContainer with GameLobbyMapSelectItemComponents for the given maps.
+     * This method is called both locally (by host) and remotely (by message handler).
+     */
+    private void populateMapContainer(List<MapTemplate> selectedMaps) {
         // Clear the current map container
         mapContainer.getChildren().clear();
 
@@ -858,11 +951,6 @@ public class GameLobbyController extends SimpleController {
 
             log.info("GameLobby", "Added map to container: {}", mapTemplate.name());
         }
-
-        // The overlay will be closed by the map menu component itself when confirm is called
-        // We don't need to manually close it here as the callback mechanism handles it
-
-        log.info("GameLobby", "Map selection completed");
     }
     /**
      * Handles the roll7 checkbox click event.
