@@ -1185,7 +1185,7 @@ public class HudComponent extends HBox {
     private void updateDevCardState(Player player) {
         boolean hasEnough = devCardService.requestNewCardCheck();
         int remainingCards = devCardService.calculateRemainingDevCards();
-        isDevCardLocked = !hasEnough || remainingCards <= 0;
+        isDevCardLocked = !hasEnough || remainingCards <= 0 || activeGameCache.getExpectedMoves().stream().filter(m -> "founding-settlement-2".equals(m.action())).anyMatch(m -> true);
         devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
         if(isDevCardLocked) {
             devCardImage.setImage(devCardImageNormal);
