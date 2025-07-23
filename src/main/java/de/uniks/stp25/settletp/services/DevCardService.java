@@ -25,6 +25,8 @@ public class DevCardService {
     @Inject
     public PioneersService pioneersService;
     AppLogger log = AppLogger.of(DevCardService.class);
+    @Inject
+    BoardService boardService;
 
     @Inject
     public DevCardService() {
@@ -32,6 +34,7 @@ public class DevCardService {
 
     /**
      * Checks if the current player has enough resources to request a new development card.
+     * Verifies that the player has 1 grain, 1 wool, and 1 ore.
      *
      * @return {@code true} if the player has enough resources, {@code false} otherwise.
      */
@@ -51,8 +54,10 @@ public class DevCardService {
     }
 
     /**
-     * Returns a map of resources that the player is missing to request. If a resource is not
-     * missing, it won't be included in the map.
+     * Returns a map of resources that the player is missing to request a development card.
+     * If a resource is not missing, it won't be included in the map.
+     * For example, if a player has 0 grain, 1 wool, and 0 ore, the map will contain:
+     * { GRAIN: 1, ORE: 1 }
      *
      * @return Map of missing resources and their amounts
      */
@@ -78,6 +83,8 @@ public class DevCardService {
 
     /**
      * Requests a new development card from the server if the player has enough resources.
+     * This method first checks if the player has the required resources using requestNewCardCheck().
+     * If successful, sends a "build" action with type "new" to the server.
      */
     public void requestNewCard() {
         if (requestNewCardCheck()) {
@@ -94,6 +101,14 @@ public class DevCardService {
         }
     }
 
+    /**
+     * Sends a monopoly development card action to the server.
+     * This method makes two API calls:
+     * 1. Initiates the monopoly card action
+     * 2. Sends the selected resource type to take from all other players
+     *
+     * @param resource Map containing the single resource type to monopolize
+     */
     public void sendMonopoly(
         Map<Resources, Integer> resource
     ) {
@@ -119,6 +134,14 @@ public class DevCardService {
         );
     }
 
+    /**
+     * Sends a year of plenty development card action to the server.
+     * This method makes two API calls:
+     * 1. Initiates the year of plenty card action
+     * 2. Sends the two selected resources to receive from the bank
+     *
+     * @param resources Map containing the two resources to receive (can be the same resource twice)
+     */
     public void sendYearOfPlenty(
         Map<Resources, Integer> resources
     ) {
@@ -144,5 +167,43 @@ public class DevCardService {
         );
     }
 
+    /**
+     * Sends a knight development card action to the server.
+     * This activates the knight card, allowing the player to:
+     * 1. Move the robber to a new hex
+     * 2. Steal a resource from a player adjacent to the new robber position
+     */
+    public void sendKnight() {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                KNIGHT.getType()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Knight card requested successfully: {}", move),
+                throwable -> log.error("AGS", "Error requesting knight card: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a road building development card action to the server.
+     * This activates the road building card, allowing the player to:
+     * Place 2 new roads on the board without paying resources
+     */
+    public void sendRoadBuilding() {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                ROAD_BUILDING.getType()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    log.info("AGS", "Road Building card requested successfully, activating roadPreview: {}", move);
+                    //TODO: Activate road preview correctly
+                    boardService.activateRoadPreview();
+                },
+                throwable -> log.error("AGS", "Error requesting road building card: {}", throwable)
+            )
+        );
+    }
 
 }

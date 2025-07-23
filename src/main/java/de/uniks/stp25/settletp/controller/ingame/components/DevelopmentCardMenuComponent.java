@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ControllerUtil;
@@ -54,6 +55,8 @@ public class DevelopmentCardMenuComponent extends StackPane {
     Provider<YearOfPlentyComponent> yearOfPlentyComponentProvider;
     @Inject
     Provider<MonopolyComponent> monopolyComponentProvider;
+    @Inject
+    DevCardService devCardService;
 
     @Param("parentOverlay")
     public StackPane parentOverlay;
@@ -124,9 +127,15 @@ public class DevelopmentCardMenuComponent extends StackPane {
                         "dimmerPane", overlayPaneDim
                     )));
                     StackPane.setAlignment(monopolyComponent, Pos.CENTER);
+                } else if (selected.cardType == DevelopmentCardType.KNIGHT) {
+                    // Send knight card directly to server - no additional UI needed
+                    devCardService.sendKnight();
+                } else if (selected.cardType == DevelopmentCardType.ROAD_BUILDING) {
+                    // Send road building card directly to server - no additional UI needed
+                    devCardService.sendRoadBuilding();
                 }
 
-                // Close the dev card menu for both cases
+                // Close the dev card menu for all cases
                 menuStackPane.setVisible(false);
                 openMenuButton.setVisible(true);
                 selectedComponent.set(null);
