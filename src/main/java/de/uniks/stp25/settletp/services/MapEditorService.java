@@ -39,9 +39,12 @@ public class MapEditorService {
      */
     public void initialize(Pane canvasBox, List<Tile> initTiles, List<Harbor> initHarbors) {
         initializeDefaultGrid(4);
-        tiles.addAll(initTiles);
-        harbors.addAll(initHarbors);
-        canvasService.init(canvasBox, tiles, harbors);
+        if (initTiles != null) {
+            tiles.addAll(initTiles);
+        }
+        if (initHarbors != null) {
+            harbors.addAll(initHarbors);
+        }
 
         double hexSize = geometryService.hexSizeProperty().get();
         Platform.runLater(() -> canvasService.redrawCanvas(hexSize));

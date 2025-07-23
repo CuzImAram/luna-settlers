@@ -71,11 +71,10 @@ public class EditMenuController extends SimpleController {
                        .observeOn(fx_Scheduler)
                        .subscribe(
                                maps -> {
-                                      logger.info("EDIT", "Loaded map templates: " + maps.size());
+                                   logger.info("EDIT", "Loaded map templates: " + maps.size());
                                    for(MapTemplate m: maps){
                                        if (m.createdBy().equals(tokenProvider.getCurrentUser()._id())){
                                            mapList.add(m);
-
                                        }
                                    }
                                },

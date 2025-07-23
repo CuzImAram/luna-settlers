@@ -46,8 +46,8 @@ public class BoardCanvasService {
     public void init(Pane parent, List<Tile> tiles, List<Harbor> harbors) {
         destroy();
         this.boardPane = parent;
-        this.tiles.addAll(tiles);
-        this.harbors.addAll(harbors);
+        //this.tiles.addAll(tiles);
+        //this.harbors.addAll(harbors);
 
         boardCanvas = new Canvas();
 

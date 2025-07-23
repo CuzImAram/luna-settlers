@@ -77,7 +77,7 @@ public class EditMenuComponent extends HBox {
 
     private void handleEdit(MouseEvent event) {
         log.info("EDIT", "Edit button clicked for map template: " + mapTemplate.name());
-        //app.show("/editMenu/map", Map.of("map", mapTemplate));
+        app.show("/editMenu/map", Map.of("map", mapTemplate));
 
     }
 
