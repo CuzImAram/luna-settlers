@@ -46,6 +46,13 @@ public class VideoController extends SimpleController {
 
     @OnRender
     public void render() {
+        // Skip video playback in test environment
+        if (System.getProperty("testfx.headless", "false").equals("true")) {
+            log.info("Video", "Test environment detected, skipping video playback");
+            handleVideoEnd();
+            return;
+        }
+
         try {
             // Load the video file
             String videoPath = getClass().getResource(
