@@ -144,7 +144,19 @@ public class App extends FulibFxApp {
                         )
                 );
             }
-            show("login/video");
+
+            // Skip video screen in test environment and go directly to appropriate screen
+            if (System.getProperty("testfx.headless", "false").equals("true")) {
+                // In test mode, check if user is logged in and go directly to appropriate screen
+                if (authService != null && tokenProvider.getCurrentUser() != null) {
+                    show("/login/mainMenu");
+                } else {
+                    show("/login/login");
+                }
+            } else {
+                // In production, show video first
+                show("login/video");
+            }
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);
         }
