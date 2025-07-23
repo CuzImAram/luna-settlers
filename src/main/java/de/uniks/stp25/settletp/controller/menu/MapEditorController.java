@@ -108,12 +108,7 @@ public class MapEditorController extends SimpleController {
         }
 
         if (mapTemplate != null) {
-            for(TileTemplate t: mapTemplate.tiles()){
-                tiles.add(new Tile(t.x(), t.y(),t.z() , t.type(), t.numberToken()));
-            }
-            for(Harbor h: harbors){
-                harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
-            }
+
         }
 
         StackPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);

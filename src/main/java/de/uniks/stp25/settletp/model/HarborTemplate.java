@@ -6,8 +6,8 @@ public record HarborTemplate(
     int x,
     int y,
     int z,
-    Resources type,
-    int side
+    int side,
+    Resources type
 ) {
 
 }
