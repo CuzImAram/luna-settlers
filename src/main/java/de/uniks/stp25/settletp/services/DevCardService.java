@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
+import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.*;
+
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
@@ -16,14 +18,13 @@ import org.fulib.fx.controller.Subscriber;
 @Singleton
 public class DevCardService {
 
-    AppLogger log = AppLogger.of(DevCardService.class);
-
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
     public Subscriber subscriber;
     @Inject
     public PioneersService pioneersService;
+    AppLogger log = AppLogger.of(DevCardService.class);
 
     @Inject
     public DevCardService() {
@@ -50,8 +51,8 @@ public class DevCardService {
     }
 
     /**
-     * Returns a map of resources that the player is missing to request.
-     * If a resource is not missing, it won't be included in the map.
+     * Returns a map of resources that the player is missing to request. If a resource is not
+     * missing, it won't be included in the map.
      *
      * @return Map of missing resources and their amounts
      */
@@ -83,13 +84,43 @@ public class DevCardService {
             subscriber.subscribe(
                 this.pioneersService.developCard(
                     this.activeGameCache.getGameId(),
-                    "new"
+                    "build",
+                    NEW.toString()
                 ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                     move -> log.info("AGS", "Development card requested successfully: {}", move),
-                    throwable -> log.error("AGS", "Error requesting development card: {}", throwable)
+                    throwable -> log.error("AGS", "Error requesting development card: {}",
+                        throwable)
                 )
             );
         }
     }
+
+    public void sendMonopoly(
+        Map<Resources, Integer> resource
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                "build",
+                MONOPOLY.toString()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Monopoly send init requested successfully: {}", move),
+                throwable -> log.error("AGS", "Error send init monopoly card: {}", throwable)
+            )
+        );
+
+        subscriber.subscribe(
+            this.pioneersService.developCardResources(
+                this.activeGameCache.getGameId(),
+                MONOPOLY.toString(),
+                resource
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Monopoly send  successfully: {}", move),
+                throwable -> log.error("AGS", "Error send monopoly card: {}", throwable)
+            )
+        );
+    }
+
+
 
 }

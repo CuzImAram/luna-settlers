@@ -111,9 +111,8 @@ public class MonopolyComponent extends StackPane {
     }
 
     private void handleMonopolyAction(Resources selectedResource) {
-        // TODO: Implement the actual Monopoly card play logic
-        // This should send the selected resource to the server
         log.info("Monopoly", "Playing Monopoly card for resource: " + selectedResource);
+        devCardService.sendMonopoly(Map.of(selectedResource, 1));
 
         closeComponent();
     }
