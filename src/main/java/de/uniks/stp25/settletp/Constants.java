@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp;
 
 import de.uniks.stp25.settletp.util.AvatarUtil;
+import de.uniks.stp25.settletp.util.MapTemplateUtil;
 
 public class Constants {
 
@@ -16,6 +17,4 @@ public class Constants {
      * overhead.
      */
     public static final boolean DEV_MODE = true;
-    public static final boolean FULLSCREEN = false;
-
 }

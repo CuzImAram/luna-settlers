@@ -13,8 +13,10 @@
                   <TilePane fx:id="itemListPane" alignment="CENTER" hgap="20" prefColumns="2" style="-fx-background-color: transparent;" vgap="20" />
                </content>
             </ScrollPane>
-            <HBox>
+            <HBox alignment="CENTER">
                <children>
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label fx:id="messageLabel" styleClass="message-bar" visible="false" />
                   <Region HBox.hgrow="ALWAYS" />
                   <Button fx:id="confirmButton" mnemonicParsing="false" style="-fx-font-size: 18;" styleClass="auth-button" text="Confirm">
                      <HBox.margin>

@@ -5,6 +5,12 @@
 
 }
 
+.map-box-vote {
+    -fx-border-width: 3;
+    -fx-border-radius: 10px;
+    -fx-border-color: rgba(255, 255, 255, 0.9);
+}
+
 .map-box {
     -fx-border-width: 3;
     -fx-border-radius: 10px;
