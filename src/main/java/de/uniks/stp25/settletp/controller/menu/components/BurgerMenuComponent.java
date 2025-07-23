@@ -311,6 +311,9 @@ public class BurgerMenuComponent extends VBox {
     }
 
     private void handleCloseGameButton(ActionEvent actionEvent) {
+        // Dispose WebSocket subscriptions first to prevent race conditions
+        webSocketBus.dispose();
+
         try {
             gameManagementService.leaveAllCurrentUserGames()
                 .blockingSubscribe(

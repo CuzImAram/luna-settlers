@@ -6,12 +6,14 @@ import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapSelectItemComponent;
 import de.uniks.stp25.settletp.controller.menu.components.GameLobbyPlayerListComponent;
 import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
 import de.uniks.stp25.settletp.controller.menu.components.SettingsSliderComponent;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.GameSetting;
 import de.uniks.stp25.settletp.model.GameSettings;
+import de.uniks.stp25.settletp.model.MapTemplate;
 import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
@@ -24,9 +26,11 @@ import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
+import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -89,6 +93,10 @@ public class GameLobbyController extends SimpleController {
     public Provider<SettingsComponent> settingsComponentProvider;
     @Inject
     public Provider<GameLobbyMapMenuComponent> mapMenuComponentProvider;
+    @Inject
+    public Provider<GameLobbyMapSelectItemComponent> mapSelectItemComponentProvider;
+    @Inject
+    public MessageService messageService;
 
     @FXML
     public VBox settingsBox;
@@ -113,7 +121,7 @@ public class GameLobbyController extends SimpleController {
     @FXML
     public Button chooseMapButton;
     @FXML
-    public VBox mapContainer;
+    public HBox mapContainer;
 
     @FXML
     private VBox chatContainer;
@@ -145,6 +153,11 @@ public class GameLobbyController extends SimpleController {
 
     // Regular expression pattern for valid CSS hex color code
     private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
+    // Map selection message constants
+    private static final String MAP_SELECTION_MESSAGE_PREFIX = "##MAPSELECTION##";
+
+    // Flag to track if the current user is voluntarily leaving
+    private boolean isVoluntaryLeaving = false;
 
     public Boolean isHost() {
         return game.owner().equals(tokenProvider.getCurrentUser()._id());
@@ -321,12 +334,15 @@ public class GameLobbyController extends SimpleController {
             playerList.removeIf(x -> x.userId().equals(removeEvt.data().userId()));
             // If the current player was removed (kicked / left), leave a lobby
             if (removeEvt.data().userId().equals(tokenProvider.getCurrentUser()._id())) {
-                Label icon = new Label("ℹ️"); // Unicode info symbol
-                icon.setStyle("-fx-font-size: 18;");
-                Notifications.create().title("You got kicked")
-                    .owner(overlayPane.getScene().getWindow()).hideAfter(Duration.seconds(5))
-                    .text("The owner of the game: " + this.game.name() + " : kicked you")
-                    .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
+                // Only show kick notification if this wasn't a voluntary leave
+                if (!isVoluntaryLeaving) {
+                    Label icon = new Label("ℹ️"); // Unicode info symbol
+                    icon.setStyle("-fx-font-size: 18;");
+                    Notifications.create().title("You got kicked")
+                        .owner(overlayPane.getScene().getWindow()).hideAfter(Duration.seconds(5))
+                        .text("The owner of the game: " + this.game.name() + " : kicked you")
+                        .position(Pos.BOTTOM_RIGHT).graphic(icon).show();
+                }
                 app.show("/mainMenu/mainLobby");
             }
             soundService.playSoundEffect(SoundEnum.LOBBY_JOIN_SOUND);
@@ -339,6 +355,15 @@ public class GameLobbyController extends SimpleController {
         playerList.addListener((ListChangeListener<Member>) change -> {
             while (change.next()) {
                 if (change.wasAdded() || change.wasUpdated()) {
+                    // Update ownMember reference if it was updated
+                    if (change.wasUpdated()) {
+                        for (Member updatedMember : change.getList()) {
+                            if (updatedMember.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                                this.ownMember = updatedMember;
+                                break;
+                            }
+                        }
+                    }
                     renderPlayerInfos(); // Ensure the button is updated if ownMember just arrived
                 }
             }
@@ -369,6 +394,8 @@ public class GameLobbyController extends SimpleController {
                     ErrorHandler.create().handle(throwable);
                 }));
 
+        // Subscribe to map selection messages
+        subscribeToMapSelectionMessages();
     }
 
     @OnRender(1)
@@ -520,6 +547,9 @@ public class GameLobbyController extends SimpleController {
      */
     @FXML
     public void handleLeaveButton() {
+        // Set flag to indicate voluntary leaving to prevent kick notification
+        isVoluntaryLeaving = true;
+
         JavaFxUtil.disableFor(leaveButton, Duration.seconds(5));
         String currentUser = tokenProvider.getCurrentUser()._id();
         String gameId = gameCache.get()._id();
@@ -807,9 +837,139 @@ public class GameLobbyController extends SimpleController {
         backgroundPane.getChildren().add(mapMenuComponent);
         overlayPane.getChildren().add(backgroundPane);
 
+        // Set the callback for the confirm button in the map menu
+        mapMenuComponent.setOnConfirmCallback(() -> {
+            handleConfirmMapSelection(mapMenuComponent.getSelectedMaps());
+            overlayPane.getChildren().remove(backgroundPane);
+        });
+
         log.info("GameLobby", "Map selection menu opened");
     }
 
+    /**
+     * Handles the confirmation of map selection from the map menu.
+     * Sends the selection to all lobby members and populates the local mapContainer.
+     */
+    private void handleConfirmMapSelection(List<MapTemplate> selectedMaps) {
+        // Send map selection message to all lobby members
+        sendMapSelectionMessage(selectedMaps);
+
+        // Populate the local map container
+        populateMapContainer(selectedMaps);
+
+        log.info("GameLobby", "Map selection completed and sent to all members");
+    }
+
+    /**
+     * Sends a map selection message to all lobby members.
+     */
+    private void sendMapSelectionMessage(List<MapTemplate> selectedMaps) {
+        String gameId = gameCache.get()._id();
+        StringBuilder mapIds = new StringBuilder();
+
+        for (int i = 0; i < selectedMaps.size(); i++) {
+            mapIds.append(selectedMaps.get(i)._id());
+            if (i < selectedMaps.size() - 1) {
+                mapIds.append(",");
+            }
+        }
+
+        String message = String.format("%s|%s", MAP_SELECTION_MESSAGE_PREFIX, mapIds.toString());
+
+        subscriber.subscribe(
+            messageService.createMessage("games", gameId, message)
+                .subscribe(
+                    sent -> log.debug("MapSelection", "Map selection message sent successfully"),
+                    err -> log.error("MapSelection", "Error sending map selection message: {}", err)
+                )
+        );
+    }
+
+    /**
+     * Subscribes to map selection messages from the WebSocket.
+     */
+    private void subscribeToMapSelectionMessages() {
+        subscriber.subscribe(
+            webSocketBus.gameMessageEvents(event -> event.event().contains(gameCache.get()._id()))
+                .filter(event -> event.data().body().startsWith(MAP_SELECTION_MESSAGE_PREFIX))
+                .subscribe(
+                    this::handleMapSelectionMessage,
+                    err -> log.error("MapSelection", "Error handling map selection message: {}", err)
+                )
+        );
+    }
+
+    /**
+     * Handles incoming map selection messages.
+     */
+    private void handleMapSelectionMessage(de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message> event) {
+        try {
+            String messageBody = event.data().body();
+            String[] parts = messageBody.split("\\|");
+
+            if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
+                String mapIdsString = parts[1];
+                String[] mapIds = mapIdsString.split(",");
+
+                // Find the corresponding MapTemplate objects from the cache
+                List<MapTemplate> selectedMaps = new java.util.ArrayList<>();
+                for (String mapId : mapIds) {
+                    mapTemplateCache.templates.stream()
+                        .filter(template -> template._id().equals(mapId.trim()))
+                        .findFirst()
+                        .ifPresent(selectedMaps::add);
+                }
+
+                // Update UI on FX thread
+                javafx.application.Platform.runLater(() -> {
+                    populateMapContainer(selectedMaps);
+                });
+
+                log.debug("MapSelection", "Processed map selection message with {} maps", selectedMaps.size());
+            }
+        } catch (Exception e) {
+            log.error("MapSelection", "Error parsing map selection message: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Populates the mapContainer with GameLobbyMapSelectItemComponents for the given maps.
+     * This method is called both locally (by host) and remotely (by message handler).
+     */
+    private void populateMapContainer(List<MapTemplate> selectedMaps) {
+        // Clear the current map container
+        mapContainer.getChildren().clear();
+
+        log.info("GameLobby", "Populating mapContainer with {} selected maps", selectedMaps.size());
+
+        // Add an initial spacer region for proper spacing
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        mapContainer.getChildren().add(spacer);
+
+        // Add each selected map as a GameLobbyMapSelectItemComponent
+        for (MapTemplate mapTemplate : selectedMaps) {
+            GameLobbyMapSelectItemComponent mapSelectItem = mapSelectItemComponentProvider.get();
+
+            // Initialize the component with necessary parameters
+            app.initAndRender(mapSelectItem, Map.of(
+                "overlayPane", overlayPane,
+                "subscriber", subscriber,
+                "gameCache", gameCache,
+                "mapTemplate", mapTemplate
+            ));
+
+            // Add to the container
+            mapContainer.getChildren().add(mapSelectItem);
+
+            // Add more spacer regions for proper spacing
+            Region s = new Region();
+            HBox.setHgrow(s, javafx.scene.layout.Priority.ALWAYS);
+            mapContainer.getChildren().add(s);
+
+            log.info("GameLobby", "Added map to container: {}", mapTemplate.name());
+        }
+    }
     /**
      * Handles the roll7 checkbox click event.
      */

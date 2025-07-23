@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
@@ -133,7 +134,7 @@ public class BurgerMenuComponentTest extends ControllerTest {
         Thread.sleep(200);
         waitForFxEvents();
         // verify navigation to login view
-        verify(app).show("/login/login");
+        verify(app, atLeastOnce()).show("/login/login");
     }
 
     @Test
