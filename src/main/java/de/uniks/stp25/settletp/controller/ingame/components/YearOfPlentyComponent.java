@@ -25,6 +25,7 @@ import org.fulib.fx.annotation.param.Param;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -98,12 +99,28 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
     }
 
     private void handleYearOfPlentyAction() {
-        // TODO: Implement the actual Year of Plenty card play logic
-        // This should send the selected resources to the server
         log.info("Year of Plenty", "Playing Year of Plenty card with selected resources");
+        // Send the year of plenty action with selected resources
+        devCardService.sendYearOfPlenty(getSelectedResources());
 
         // Remove dimmer and close the component
         closeComponent();
+    }
+
+    /**
+     * Collects the selected resources from all resource components.
+     *
+     * @return Map containing only resources with count > 0
+     */
+    private Map<Resources, Integer> getSelectedResources() {
+        Map<Resources, Integer> selectedResources = new EnumMap<>(Resources.class);
+        for (DiscardResourceComponent component : resourceComponents) {
+            int count = component.getCount();
+            if (count > 0) {
+                selectedResources.put(component.getResource(), count);
+            }
+        }
+        return selectedResources;
     }
 
     // Methods expected by DiscardResourceComponent

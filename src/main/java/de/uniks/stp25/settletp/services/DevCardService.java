@@ -84,8 +84,7 @@ public class DevCardService {
             subscriber.subscribe(
                 this.pioneersService.developCard(
                     this.activeGameCache.getGameId(),
-                    "build",
-                    NEW.toString()
+                    NEW.getType()
                 ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                     move -> log.info("AGS", "Development card requested successfully: {}", move),
                     throwable -> log.error("AGS", "Error requesting development card: {}",
@@ -101,8 +100,7 @@ public class DevCardService {
         subscriber.subscribe(
             this.pioneersService.developCard(
                 this.activeGameCache.getGameId(),
-                "build",
-                MONOPOLY.toString()
+                MONOPOLY.getType()
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Monopoly send init requested successfully: {}", move),
                 throwable -> log.error("AGS", "Error send init monopoly card: {}", throwable)
@@ -112,7 +110,7 @@ public class DevCardService {
         subscriber.subscribe(
             this.pioneersService.developCardResources(
                 this.activeGameCache.getGameId(),
-                MONOPOLY.toString(),
+                MONOPOLY.getType(),
                 resource
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> log.info("AGS", "Monopoly send  successfully: {}", move),
@@ -121,6 +119,30 @@ public class DevCardService {
         );
     }
 
+    public void sendYearOfPlenty(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                YEAR_OF_PLENTY.getType()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Year of Plenty send init requested successfully: {}", move),
+                throwable -> log.error("AGS", "Error send init year of plenty card: {}", throwable)
+            )
+        );
+
+        subscriber.subscribe(
+            this.pioneersService.developCardResources(
+                this.activeGameCache.getGameId(),
+                YEAR_OF_PLENTY.getType(),
+                resources
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Year of Plenty send successfully: {}", move),
+                throwable -> log.error("AGS", "Error send year of plenty card: {}", throwable)
+            )
+        );
+    }
 
 
 }
