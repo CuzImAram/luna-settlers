@@ -355,6 +355,15 @@ public class GameLobbyController extends SimpleController {
         playerList.addListener((ListChangeListener<Member>) change -> {
             while (change.next()) {
                 if (change.wasAdded() || change.wasUpdated()) {
+                    // Update ownMember reference if it was updated
+                    if (change.wasUpdated()) {
+                        for (Member updatedMember : change.getList()) {
+                            if (updatedMember.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                                this.ownMember = updatedMember;
+                                break;
+                            }
+                        }
+                    }
                     renderPlayerInfos(); // Ensure the button is updated if ownMember just arrived
                 }
             }
