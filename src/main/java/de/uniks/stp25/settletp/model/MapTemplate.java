@@ -13,7 +13,7 @@ public record MapTemplate(
     String description,
     String createdBy,
     int votes,
-    List<MapTemplate> tiles,
+    List<TileTemplate> tiles,
     List<HarborTemplate> harbors
 ) {
 

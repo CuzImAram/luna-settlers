@@ -43,6 +43,7 @@ public class EditMenuController extends SimpleController {
     /* __________ FXML Elements __________ */
     @FXML public Button newMapButton;
     @FXML public ListView<MapTemplate> mapListView;
+    @FXML public Button backButton;
 
     /* __________ Injects __________ */
     @Inject
@@ -112,6 +113,11 @@ public class EditMenuController extends SimpleController {
         );
 
         this.newMapButton.setOnMouseClicked(this::handleNewMapButton);
+        this.backButton.setOnMouseClicked(this::handleBackButton);
+    }
+
+    private void handleBackButton(MouseEvent mouseEvent) {
+        app.show("/login/mainMenu");
     }
 
     private void handleNewMapButton(MouseEvent mouseEvent) {

@@ -49,7 +49,7 @@ public class Routes {
     // game lobby route
     public Provider<GameLobbyController> gameLobbyController;
 
-    @Route("edit/map")
+    @Route("editMenu/map")
     @Inject
     public Provider<MapEditorController> mapEditorController;
 

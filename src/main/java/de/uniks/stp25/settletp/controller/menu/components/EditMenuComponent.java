@@ -18,6 +18,7 @@ import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
 import javax.inject.Inject;
+import java.util.Map;
 
 @Component(view = "EditMenuComponent.fxml")
 public class EditMenuComponent extends HBox {
@@ -35,6 +36,8 @@ public class EditMenuComponent extends HBox {
     Subscriber subscriber;
     @Inject
     MapTemplatesService mapTemplatesService;
+    @Inject
+    FulibFxApp app;
     /* __________ Params __________ */
     @Param("item")
     public MapTemplate mapTemplate;
@@ -51,10 +54,7 @@ public class EditMenuComponent extends HBox {
     public void render() {
         nameLabel.setText(mapTemplate.name().toLowerCase());
         createdLabel.setText(mapTemplate.createdAt().toString());
-        if(!mapTemplate.createdBy().equals(currentUserId)) {
-            deleteButton.setDisable(true);
-            deleteButton.setVisible(false);
-        }
+
         this.deleteButton.setOnMouseClicked(this::handleDelete);
         this.editButton.setOnMouseClicked(this::handleEdit);
 
@@ -77,7 +77,7 @@ public class EditMenuComponent extends HBox {
 
     private void handleEdit(MouseEvent event) {
         log.info("EDIT", "Edit button clicked for map template: " + mapTemplate.name());
-        // TODO: Matze hier einmal deinen Editor öffnen
+        //app.show("/editMenu/map", Map.of("map", mapTemplate));
 
     }
 

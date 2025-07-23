@@ -37,8 +37,10 @@ public class MapEditorService {
     /**
      * Must be called once by the controller after construction.
      */
-    public void initialize(Pane canvasBox) {
+    public void initialize(Pane canvasBox, List<Tile> initTiles, List<Harbor> initHarbors) {
         initializeDefaultGrid(4);
+        tiles.addAll(initTiles);
+        harbors.addAll(initHarbors);
         canvasService.init(canvasBox, tiles, harbors);
 
         double hexSize = geometryService.hexSizeProperty().get();
