@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-@Component(view = "monopolyComponent.fxml")
+@Component(view = "MonopolyComponent.fxml")
 public class MonopolyComponent extends StackPane {
 
     public static final AppLogger log = AppLogger.of(MonopolyComponent.class);
