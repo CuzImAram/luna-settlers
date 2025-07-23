@@ -125,7 +125,7 @@ public class ChatComponent extends VBox {
         Message m = evt.data();
 
         // Filter out map voting messages - don't show them in chat
-        if (m.body().startsWith("##MAPVOTE##")) {
+        if (m.body().startsWith("##MAPVOTE##") || m.body().startsWith("##MAPSELECTION##")) {
             return; // Skip voting messages
         }
 
