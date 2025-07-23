@@ -205,4 +205,49 @@ public class DevCardService {
         );
     }
 
+    /**
+     * Calculates the total number of development cards available in the game based on player count.
+     * Formula:
+     * - knight: 14 + 6 × multiplier
+     * - victory-point: 5 + 0 × multiplier
+     * - road-building: 2 + 1 × multiplier
+     * - monopoly: 2 + 1 × multiplier
+     * - year-of-plenty: 2 + 1 × multiplier
+     * Where multiplier = ceil((players - 4) / 2) if players > 4 otherwise 0.
+     *
+     * @param playerCount The number of players in the game
+     * @return The total number of development cards available
+     */
+    public int calculateTotalDevCards(int playerCount) {
+        int multiplier = playerCount > 4 ? (int) Math.ceil((playerCount - 4) / 2.0) : 0;
+
+        int knights = 14 + 6 * multiplier;
+        int victoryPoints = 5 + 0 * multiplier;
+        int roadBuilding = 2 + 1 * multiplier;
+        int monopoly = 2 + 1 * multiplier;
+        int yearOfPlenty = 2 + 1 * multiplier;
+
+        return knights + victoryPoints + roadBuilding + monopoly + yearOfPlenty;
+    }
+
+    /**
+     * Calculates the number of development cards remaining in the deck.
+     * This is the total cards minus the cards held by all players.
+     *
+     * @return The number of development cards remaining
+     */
+    public int calculateRemainingDevCards() {
+        int playerCount = activeGameCache.getPlayers().size();
+        int totalCards = calculateTotalDevCards(playerCount);
+
+        int cardsInHands = 0;
+        for (Player player : activeGameCache.getPlayers()) {
+            if (player.developmentCards() != null) {
+                cardsInHands += player.developmentCards().size();
+            }
+        }
+
+        return totalCards - cardsInHands;
+    }
+
 }

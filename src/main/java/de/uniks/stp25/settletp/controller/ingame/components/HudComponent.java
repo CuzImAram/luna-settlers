@@ -34,6 +34,7 @@ import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
@@ -140,6 +141,8 @@ public class HudComponent extends HBox {
     public HBox structureStarbaseHbox;
     @FXML
     public ImageView devCardImage;
+    @FXML
+    public Label devCardCountLabel;
 
     // Store Tooltip instances for dynamic updates
     private Tooltip outpostTooltip;
@@ -197,6 +200,7 @@ public class HudComponent extends HBox {
     // _______ listeners _____________
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
     private ChangeListener<Player> currentPlayerListener;
+    private ListChangeListener<Player> playersChangeListener;
 
     // _______ State Variables _____________
     private boolean isClickable;
@@ -843,6 +847,9 @@ public class HudComponent extends HBox {
         if (currentPlayerListener != null) {
             activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
         }
+        if (playersChangeListener != null) {
+            activeGameCache.getPlayers().removeListener(playersChangeListener);
+        }
         if (chatPopup != null) {
             chatPopup.hide();
         }
@@ -1218,6 +1225,34 @@ public class HudComponent extends HBox {
                 }
             }
         }
+    }
+
+    /**
+     * Sets up listeners to update the development card count display when players change.
+     */
+    @OnRender(5)
+    public void setupDevCardCountListener() {
+        // Set up listener for players list changes
+        playersChangeListener = change -> {
+            while (change.next()) {
+                updateDevCardCount();
+            }
+        };
+        activeGameCache.getPlayers().addListener(playersChangeListener);
+
+        // Initial update
+        updateDevCardCount();
+    }
+
+    /**
+     * Updates the development card count label with the remaining cards in the deck.
+     */
+    private void updateDevCardCount() {
+        Platform.runLater(() -> {
+            int remainingCards = devCardService.calculateRemainingDevCards();
+            devCardCountLabel.setText(String.valueOf(remainingCards));
+            log.debug("HUD", "Updated dev card count: {}", remainingCards);
+        });
     }
 
     private boolean hasEnoughResourcesAndBuildings(List<ResourceDetail> requiredResources,
