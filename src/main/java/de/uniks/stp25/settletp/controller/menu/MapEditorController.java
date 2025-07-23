@@ -7,6 +7,8 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.MapEditorService;
 import de.uniks.stp25.settletp.util.AppLogger;
+
+import java.util.ArrayList;
 import java.util.List;
 import javafx.application.Platform;
 import de.uniks.stp25.settletp.util.HexGridUtil;
@@ -79,8 +81,8 @@ public class MapEditorController extends SimpleController {
     @Param("map")
     MapTemplate mapTemplate;
 
-    List<Tile> tiles;
-    List<Harbor> harbors;
+    List<Tile> tiles = new ArrayList<>();
+    List<Harbor> harbors = new ArrayList<>();
 
     public static final AppLogger log = AppLogger.of(MapEditorController.class);
 
@@ -120,6 +122,10 @@ public class MapEditorController extends SimpleController {
     @FXML
     public void handleSaveButton() {
         log.info("MapEditor", "Save button clicked");
+        String name = mapNameField.getText();
+        List<TileTemplate> tileTemplates = new ArrayList<>();
+        List<HarborTemplate> harborTemplates = new ArrayList<>();
+        editorService.saveMap(name, mapTemplate._id());
     }
 
     /* ------------------------------------------------ tile selector -------------------- */
