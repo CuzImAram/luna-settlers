@@ -20,6 +20,7 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -84,7 +85,6 @@ public class ActiveGameCache {
 
     // calback for robber position updates
     private Runnable robberDrawCallback;
-
     public void setRobberDrawCallback(Runnable callback) {
         this.robberDrawCallback = callback;
     }
@@ -100,6 +100,7 @@ public class ActiveGameCache {
             Platform.runLater(robberDrawCallback);
         }
     }
+
 
     // _______ ObservableLists _____
     private final ObservableList<Player> players = FXCollections.observableArrayList();
@@ -117,6 +118,8 @@ public class ActiveGameCache {
     public static final java.util.Map<Integer, Integer> diceValuesRolled = new HashMap<>();
     public static int robbersMoved;
     public static int rounds;
+    public static int developmentCardsPlayed;
+    public static int victoryCardCount;
 
     // -----------------------------------------------------------------------------------------
     // Board readiness flag – see field declaration below.
@@ -196,6 +199,8 @@ public class ActiveGameCache {
     private void initStats() {
         rounds = 0;
         robbersMoved = 0;
+        developmentCardsPlayed = 0;
+        victoryCardCount = 0;
         Arrays.stream(Resources.values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
             resourcesSpent.put(r, 0);
             resourcesReceived.put(r, 0);
@@ -528,6 +533,16 @@ public class ActiveGameCache {
                             (k, v) -> v == null ? 1 : v + 1);
                     }
 
+                    // track development cards played
+                    if (addEvt.data().action().equals("knight") ||
+                        addEvt.data().action().equals("monopoly") ||
+                        addEvt.data().action().equals("year-of-plenty") ||
+                        addEvt.data().action().equals("road-building")) {
+                        developmentCardsPlayed++;
+                    }
+
+                    victoryCardCount = updateCurrentPlayerVictoryPointCards();
+
                     if (addEvt.data().action().equals("build")
                         && addEvt.data().resources() != null) {
                         currentTradeOffer = addEvt.data().resources();
@@ -565,6 +580,28 @@ public class ActiveGameCache {
             )
         );
 
+    }
+
+    /**
+     * Counts the number of victory point development cards the current player has.
+     * Victory point cards are not "played out" but remain in the player's hand.
+     *
+     * @return The number of victory point cards the current player has
+     */
+    public int updateCurrentPlayerVictoryPointCards() {
+        Player currentPlayer = this.currentPlayer.get();
+        if (currentPlayer == null || currentPlayer.developmentCards() == null) {
+            return 0;
+        }
+
+        int victoryPointCards = 0;
+        for (var devCard : currentPlayer.developmentCards()) {
+            if ("victory-point".equals(devCard.type())) {
+                victoryPointCards++;
+            }
+        }
+
+        return victoryPointCards;
     }
 
     private void setMove(Move move, ObjectProperty<Move> moveProperty) {

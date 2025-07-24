@@ -991,7 +991,11 @@ public class BoardService {
      * arguments so existing call sites keep compiling.
      */
     public void activateRoadPreview() {
-        activateRoadPreview(null, null);
+        activateRoadPreview(null, null, true);
+    }
+
+    public void activateRoadPreview(String action, boolean deactivateSettlementPreviewAfterwards) {
+        activateRoadPreview(null, action, deactivateSettlementPreviewAfterwards);
     }
 
     /**
@@ -1016,7 +1020,7 @@ public class BoardService {
      *                           fallback.
      */
     public void activateRoadPreview(Predicate<int[]> placementPredicate,
-        String action) {
+        String action, boolean deactivateSettlementPreviewAfterwards) {
         if (roadPreviewActive) {
             throw new IllegalStateException(
                 "Road preview is already active – deactivate before reactivating.");
@@ -1217,7 +1221,9 @@ public class BoardService {
 
                 rc.disableInteraction();
                 rc.showEmptyHitbox();
-                deactivateRoadPreview();
+                if (deactivateSettlementPreviewAfterwards) {
+                    deactivateRoadPreview();
+                }
                 // founding road placed – reset stored origin vertex
                 foundingOriginVertex = null;
                 evt.consume();

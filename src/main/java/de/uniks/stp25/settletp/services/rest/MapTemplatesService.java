@@ -10,11 +10,12 @@ import javax.inject.Inject;
 
 public class MapTemplatesService {
 
-    private final MapTemplatesRepository mapTemplatesRepository;
+    @Inject
+    MapTemplatesRepository mapTemplatesRepository;
 
     @Inject
-    public MapTemplatesService(MapTemplatesRepository mapTemplatesRepository) {
-        this.mapTemplatesRepository = mapTemplatesRepository;
+    public MapTemplatesService() {
+        // Default constructor for dependency injection
     }
 
     public Observable<List<MapTemplate>> getMapTemplates() {

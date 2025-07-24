@@ -96,6 +96,7 @@ public class TestModule {
     MapTemplatesRepository mapTemplatesRepository() {
         return spy(TestMapTemplatesRepository.class);
     }
+    
 
     @Provides
     @Singleton

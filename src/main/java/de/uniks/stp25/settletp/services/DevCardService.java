@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
+import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.*;
+
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
@@ -16,14 +18,15 @@ import org.fulib.fx.controller.Subscriber;
 @Singleton
 public class DevCardService {
 
-    AppLogger log = AppLogger.of(DevCardService.class);
-
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
     public Subscriber subscriber;
     @Inject
     public PioneersService pioneersService;
+    AppLogger log = AppLogger.of(DevCardService.class);
+    @Inject
+    BoardService boardService;
 
     @Inject
     public DevCardService() {
@@ -31,6 +34,7 @@ public class DevCardService {
 
     /**
      * Checks if the current player has enough resources to request a new development card.
+     * Verifies that the player has 1 grain, 1 wool, and 1 ore.
      *
      * @return {@code true} if the player has enough resources, {@code false} otherwise.
      */
@@ -50,8 +54,10 @@ public class DevCardService {
     }
 
     /**
-     * Returns a map of resources that the player is missing to request.
+     * Returns a map of resources that the player is missing to request a development card.
      * If a resource is not missing, it won't be included in the map.
+     * For example, if a player has 0 grain, 1 wool, and 0 ore, the map will contain:
+     * { GRAIN: 1, ORE: 1 }
      *
      * @return Map of missing resources and their amounts
      */
@@ -77,19 +83,171 @@ public class DevCardService {
 
     /**
      * Requests a new development card from the server if the player has enough resources.
+     * This method first checks if the player has the required resources using requestNewCardCheck().
+     * If successful, sends a "build" action with type "new" to the server.
      */
     public void requestNewCard() {
         if (requestNewCardCheck()) {
             subscriber.subscribe(
                 this.pioneersService.developCard(
                     this.activeGameCache.getGameId(),
-                    "new"
+                    NEW.getType()
                 ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                     move -> log.info("AGS", "Development card requested successfully: {}", move),
-                    throwable -> log.error("AGS", "Error requesting development card: {}", throwable)
+                    throwable -> log.error("AGS", "Error requesting development card: {}",
+                        throwable)
                 )
             );
         }
+    }
+
+    /**
+     * Sends a monopoly development card action to the server.
+     * This method makes two API calls:
+     * 1. Initiates the monopoly card action
+     * 2. Sends the selected resource type to take from all other players
+     *
+     * @param resource Map containing the single resource type to monopolize
+     */
+    public void sendMonopoly(
+        Map<Resources, Integer> resource
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                MONOPOLY.getType()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Monopoly send init requested successfully: {}", move),
+                throwable -> log.error("AGS", "Error send init monopoly card: {}", throwable)
+            )
+        );
+
+        subscriber.subscribe(
+            this.pioneersService.developCardResources(
+                this.activeGameCache.getGameId(),
+                MONOPOLY.getType(),
+                resource
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Monopoly send  successfully: {}", move),
+                throwable -> log.error("AGS", "Error send monopoly card: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a year of plenty development card action to the server.
+     * This method makes two API calls:
+     * 1. Initiates the year of plenty card action
+     * 2. Sends the two selected resources to receive from the bank
+     *
+     * @param resources Map containing the two resources to receive (can be the same resource twice)
+     */
+    public void sendYearOfPlenty(
+        Map<Resources, Integer> resources
+    ) {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                YEAR_OF_PLENTY.getType()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Year of Plenty send init requested successfully: {}", move),
+                throwable -> log.error("AGS", "Error send init year of plenty card: {}", throwable)
+            )
+        );
+
+        subscriber.subscribe(
+            this.pioneersService.developCardResources(
+                this.activeGameCache.getGameId(),
+                YEAR_OF_PLENTY.getType(),
+                resources
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Year of Plenty send successfully: {}", move),
+                throwable -> log.error("AGS", "Error send year of plenty card: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a knight development card action to the server.
+     * This activates the knight card, allowing the player to:
+     * 1. Move the robber to a new hex
+     * 2. Steal a resource from a player adjacent to the new robber position
+     */
+    public void sendKnight() {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                KNIGHT.getType()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> log.info("AGS", "Knight card requested successfully: {}", move),
+                throwable -> log.error("AGS", "Error requesting knight card: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Sends a road building development card action to the server.
+     * This activates the road building card, allowing the player to:
+     * Place 2 new roads on the board without paying resources
+     */
+    public void sendRoadBuilding() {
+        subscriber.subscribe(
+            this.pioneersService.developCard(
+                this.activeGameCache.getGameId(),
+                ROAD_BUILDING.getType()
+            ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                move -> {
+                    log.info("AGS", "Road Building card requested successfully, activating roadPreview: {}", move);
+                    boardService.activateRoadPreview("build-road", false);
+                },
+                throwable -> log.error("AGS", "Error requesting road building card: {}", throwable)
+            )
+        );
+    }
+
+    /**
+     * Calculates the total number of development cards available in the game based on player count.
+     * Formula:
+     * - knight: 14 + 6 × multiplier
+     * - victory-point: 5 + 0 × multiplier
+     * - road-building: 2 + 1 × multiplier
+     * - monopoly: 2 + 1 × multiplier
+     * - year-of-plenty: 2 + 1 × multiplier
+     * Where multiplier = ceil((players - 4) / 2) if players > 4 otherwise 0.
+     *
+     * @param playerCount The number of players in the game
+     * @return The total number of development cards available
+     */
+    public int calculateTotalDevCards(int playerCount) {
+        int multiplier = playerCount > 4 ? (int) Math.ceil((playerCount - 4) / 2.0) : 0;
+
+        int knights = 14 + 6 * multiplier;
+        int victoryPoints = 5 + 0 * multiplier;
+        int roadBuilding = 2 + 1 * multiplier;
+        int monopoly = 2 + 1 * multiplier;
+        int yearOfPlenty = 2 + 1 * multiplier;
+
+        return knights + victoryPoints + roadBuilding + monopoly + yearOfPlenty;
+    }
+
+    /**
+     * Calculates the number of development cards remaining in the deck.
+     * This is the total cards minus the cards held by all players.
+     *
+     * @return The number of development cards remaining
+     */
+    public int calculateRemainingDevCards() {
+        int playerCount = activeGameCache.getPlayers().size();
+        int totalCards = calculateTotalDevCards(playerCount);
+
+        int cardsInHands = 0;
+        for (Player player : activeGameCache.getPlayers()) {
+            if (player.developmentCards() != null) {
+                cardsInHands += player.developmentCards().size();
+            }
+        }
+
+        return totalCards - cardsInHands;
     }
 
 }

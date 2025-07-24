@@ -3,7 +3,10 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventHandler;
@@ -15,6 +18,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnInit;
@@ -32,26 +36,36 @@ import java.util.Map;
 @Component(view = "DevelopmentCardMenuComponent.fxml")
 public class DevelopmentCardMenuComponent extends StackPane {
 
-    private final ObjectProperty<DevCardComponent> selectedComponent = new SimpleObjectProperty<>(
-        null);
-    private final ObjectProperty<DevCardComponent> hoveredComponent = new SimpleObjectProperty<>(
-        null);
     @FXML
     public HBox devCardContainer;
     @FXML
     public Button checkBox;
-    @Inject
-    public ActiveGameService activeGameService;
-    @Param("parentOverlay")
-    public StackPane parentOverlay;
-    @Inject
-    App app;
-    @Inject
-    Provider<DevCardComponent> devCardComponentProvider;
     @FXML
     private StackPane menuStackPane;
     @FXML
     private Button openMenuButton;
+
+    @Inject
+    public ActiveGameService activeGameService;
+    @Inject
+    App app;
+    @Inject
+    Provider<DevCardComponent> devCardComponentProvider;
+    @Inject
+    Provider<YearOfPlentyComponent> yearOfPlentyComponentProvider;
+    @Inject
+    Provider<MonopolyComponent> monopolyComponentProvider;
+    @Inject
+    DevCardService devCardService;
+
+    @Param("parentOverlay")
+    public StackPane parentOverlay;
+
+    private final ObjectProperty<DevCardComponent> selectedComponent = new SimpleObjectProperty<>(
+        null);
+    private final ObjectProperty<DevCardComponent> hoveredComponent = new SimpleObjectProperty<>(
+        null);
+    private final Pane overlayPaneDim = new Pane();
     private final EventHandler<MouseEvent> closeMenuHandler = event -> {
         // If the menu is visible and the click was outside of this component
         if (menuStackPane.isVisible() && !this.getBoundsInParent()
@@ -83,6 +97,49 @@ public class DevelopmentCardMenuComponent extends StackPane {
         openMenuButton.setOnAction(event -> {
             openMenuButton.setVisible(false);
             menuStackPane.setVisible(true);
+        });
+
+        // Add checkbox click handler
+        checkBox.setOnAction(event -> {
+            DevCardComponent selected = selectedComponent.get();
+            if (selected != null) {
+                if (selected.cardType == DevelopmentCardType.YEAR_OF_PLENTY) {
+                    // Add dimmer overlay
+                    parentOverlay.getChildren().add(overlayPaneDim);
+                    ControllerUtil.dimmer(overlayPaneDim);
+
+                    // Render Year of Plenty component
+                    YearOfPlentyComponent yearOfPlentyComponent = yearOfPlentyComponentProvider.get();
+                    parentOverlay.getChildren().add(app.initAndRender(yearOfPlentyComponent, Map.of(
+                        "parentOverlay", parentOverlay,
+                        "dimmerPane", overlayPaneDim
+                    )));
+                    StackPane.setAlignment(yearOfPlentyComponent, Pos.CENTER);
+                } else if (selected.cardType == DevelopmentCardType.MONOPOLY) {
+                    // Add dimmer overlay
+                    parentOverlay.getChildren().add(overlayPaneDim);
+                    ControllerUtil.dimmer(overlayPaneDim);
+
+                    // Render Monopoly component
+                    MonopolyComponent monopolyComponent = monopolyComponentProvider.get();
+                    parentOverlay.getChildren().add(app.initAndRender(monopolyComponent, Map.of(
+                        "parentOverlay", parentOverlay,
+                        "dimmerPane", overlayPaneDim
+                    )));
+                    StackPane.setAlignment(monopolyComponent, Pos.CENTER);
+                } else if (selected.cardType == DevelopmentCardType.KNIGHT) {
+                    // Send knight card directly to server - no additional UI needed
+                    devCardService.sendKnight();
+                } else if (selected.cardType == DevelopmentCardType.ROAD_BUILDING) {
+                    // Send road building card directly to server - no additional UI needed
+                    devCardService.sendRoadBuilding();
+                }
+
+                // Close the dev card menu for all cases
+                menuStackPane.setVisible(false);
+                openMenuButton.setVisible(true);
+                selectedComponent.set(null);
+            }
         });
 
         parentOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);

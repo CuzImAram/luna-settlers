@@ -1,18 +1,24 @@
 package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.HarborTemplate;
 import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.TileTemplate;
+import de.uniks.stp25.settletp.model.dto.UpdateMapTemplateDto;
 import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import de.uniks.stp25.settletp.model.enums.Resources;
 
-import de.uniks.stp25.settletp.services.BoardCanvasService;
 import java.util.ArrayList;
 import java.util.List;
 import javax.inject.Inject;
 import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.controller.Subscriber;
 
 /**
  * Encapsulates the pure business logic of the map editor (tile + harbour data and mutation rules)
@@ -32,13 +38,25 @@ public class MapEditorService {
     BoardGeometryService geometryService;
 
     @Inject
+    Subscriber subscriber;
+
+    @Inject
+    MapTemplatesService mapTemplatesService;
+
+    @Inject
     public BoardCanvasService canvasService;
 
     /**
      * Must be called once by the controller after construction.
      */
-    public void initialize(Pane canvasBox) {
+    public void initialize(Pane canvasBox, List<Tile> initTiles, List<Harbor> initHarbors) {
         initializeDefaultGrid(4);
+        if (initTiles != null) {
+            tiles.addAll(initTiles);
+        }
+        if (initHarbors != null) {
+            harbors.addAll(initHarbors);
+        }
         canvasService.init(canvasBox, tiles, harbors);
 
         double hexSize = geometryService.hexSizeProperty().get();
@@ -306,6 +324,38 @@ public class MapEditorService {
                 tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
             }
         }
+    }
+
+    public void saveMap(String name, String id){
+        List<TileTemplate> tileTemplates = new ArrayList<>();
+        List<HarborTemplate> harborsTemplate = new ArrayList<>();
+
+
+
+        for (Tile t: tiles){
+            if(t.type().equals(TileType.SPACER)){
+                continue;
+            }
+            tileTemplates.add(new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+        }
+        for (Harbor h: harbors){
+            harborsTemplate.add(new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
+        }
+        UpdateMapTemplateDto dto = new UpdateMapTemplateDto("name",null, "hi",tileTemplates,harborsTemplate);
+
+        subscriber.subscribe(
+                this.mapTemplatesService.updateMapTemplate(id, dto)
+                        .observeOn(FulibFxApp.FX_SCHEDULER)
+                        .subscribe(
+                                response -> log.info("MapEditorService", "Map saved successfully: " + response),
+                                error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
+                        )
+        ));
+
+    }
+    @OnDestroy
+    public void onDestroy() {
+       subscriber.dispose();
     }
     @Inject
     public MapEditorService() {
