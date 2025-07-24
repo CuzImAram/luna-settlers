@@ -46,8 +46,9 @@ public class BoardCanvasService {
     public void init(Pane parent, List<Tile> tiles, List<Harbor> harbors) {
         destroy();
         this.boardPane = parent;
-        //this.tiles.addAll(tiles);
-        //this.harbors.addAll(harbors);
+        // Store initial data so the first redraw shows the board immediately
+        updateTiles(tiles);
+        updateHarbors(harbors);
 
         boardCanvas = new Canvas();
 
