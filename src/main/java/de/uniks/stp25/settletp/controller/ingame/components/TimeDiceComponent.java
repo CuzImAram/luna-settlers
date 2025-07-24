@@ -182,6 +182,12 @@ public class TimeDiceComponent extends VBox {
         clockDice.setDisable(false);
     }
 
+    @OnEvent("build-road")
+    public void handleBuildRoad() {
+        log.info("TimeDiceComponent", "Build road event received. Resetting states.");
+        clockDice.setDisable(true);
+    }
+
     /**
      * Handles the event when a roll is triggered in the game. Starts the dice animation sequence.
      */
