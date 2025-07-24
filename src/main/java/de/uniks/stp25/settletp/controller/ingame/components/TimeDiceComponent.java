@@ -188,6 +188,12 @@ public class TimeDiceComponent extends VBox {
         clockDice.setDisable(true);
     }
 
+    @OnEvent("rob")
+    public void handleRob() {
+        log.info("TimeDiceComponent", "Rob event received. Resetting states.");
+        clockDice.setDisable(true);
+    }
+
     /**
      * Handles the event when a roll is triggered in the game. Starts the dice animation sequence.
      */
