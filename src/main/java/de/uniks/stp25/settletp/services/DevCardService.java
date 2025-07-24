@@ -2,17 +2,21 @@ package de.uniks.stp25.settletp.services;
 
 import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.*;
 
+import de.uniks.stp25.settletp.model.DevelopmentCard;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.EventDispatcher;
+import de.uniks.stp25.settletp.util.EventUtil;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
@@ -27,9 +31,18 @@ public class DevCardService {
     AppLogger log = AppLogger.of(DevCardService.class);
     @Inject
     BoardService boardService;
+    @Inject
+    public EventDispatcher eventDispatcher;
+    @Inject
+    public ActiveGameService activeGameService;
 
     @Inject
     public DevCardService() {
+    }
+
+    @OnInit
+    public void init() {
+        activeGameService.addDispatcher(this);
     }
 
     /**
@@ -88,16 +101,105 @@ public class DevCardService {
      */
     public void requestNewCard() {
         if (requestNewCardCheck()) {
+            // Store the current card count before making the request
+            Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+            int currentCardCount = currentPlayer != null && currentPlayer.developmentCards() != null
+                ? currentPlayer.developmentCards().size() : 0;
+
             subscriber.subscribe(
                 this.pioneersService.developCard(
                     this.activeGameCache.getGameId(),
                     NEW.getType()
                 ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                    move -> log.info("AGS", "Development card requested successfully: {}", move),
+                    move -> {
+                        log.info("AGS", "Development card requested successfully: {}", move);
+
+                        // Schedule a check for the new card after a short delay to allow player data to update
+                        javafx.application.Platform.runLater(() -> {
+                            checkForNewDevelopmentCard(currentCardCount);
+                        });
+                    },
                     throwable -> log.error("AGS", "Error requesting development card: {}",
                         throwable)
                 )
             );
+        }
+    }
+
+    /**
+     * Checks if a new development card was added and emits the appropriate event
+     */
+    private void checkForNewDevelopmentCard(int previousCardCount) {
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer != null && currentPlayer.developmentCards() != null) {
+            int newCardCount = currentPlayer.developmentCards().size();
+
+            log.info("AGS", "Checking for new dev card - Previous: {}, Current: {}",
+                previousCardCount, newCardCount);
+
+            if (newCardCount > previousCardCount) {
+                // A new card was added, get the most recently added card
+                // Since the list grows, the new card should be at the end
+                DevelopmentCard newCard = currentPlayer.developmentCards().get(newCardCount - 1);
+
+                // Emit event with the card type
+                EventUtil eventUtil = new EventUtil("dev-card-purchased", "cardType", newCard.type());
+                eventDispatcher.emit(eventUtil.getEvent());
+
+                log.info("AGS", "New development card purchased: {}", newCard.type());
+            } else if (newCardCount == previousCardCount) {
+                // Card count didn't change yet, try again after a longer delay
+                log.info("AGS", "Card count unchanged, retrying after delay...");
+                javafx.application.Platform.runLater(() -> {
+                    try {
+                        Thread.sleep(100); // Wait a bit longer
+                        checkForNewDevelopmentCardRetry(previousCardCount, 0);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            }
+        } else {
+            log.warn("AGS", "Current player or development cards is null when checking for new card");
+        }
+    }
+
+    /**
+     * Retry mechanism for detecting new development cards
+     */
+    private void checkForNewDevelopmentCardRetry(int previousCardCount, int retryCount) {
+        if (retryCount >= 5) { // Max 5 retries
+            log.warn("AGS", "Failed to detect new development card after {} retries", retryCount);
+            // Emit fallback event without card type
+            EventUtil eventUtil = new EventUtil("dev-card-purchased");
+            eventDispatcher.emit(eventUtil.getEvent());
+            return;
+        }
+
+        Player currentPlayer = activeGameCache.getCurrentPlayerProperty().get();
+        if (currentPlayer != null && currentPlayer.developmentCards() != null) {
+            int newCardCount = currentPlayer.developmentCards().size();
+
+            log.info("AGS", "Retry {} - Previous: {}, Current: {}",
+                retryCount, previousCardCount, newCardCount);
+
+            if (newCardCount > previousCardCount) {
+                // Found the new card
+                DevelopmentCard newCard = currentPlayer.developmentCards().get(newCardCount - 1);
+                EventUtil eventUtil = new EventUtil("dev-card-purchased", "cardType", newCard.type());
+                eventDispatcher.emit(eventUtil.getEvent());
+                log.info("AGS", "New development card found on retry {}: {}", retryCount, newCard.type());
+            } else {
+                // Try again after another delay
+                javafx.application.Platform.runLater(() -> {
+                    try {
+                        Thread.sleep(200); // Longer delay each retry
+                        checkForNewDevelopmentCardRetry(previousCardCount, retryCount + 1);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            }
         }
     }
 
@@ -198,6 +300,8 @@ public class DevCardService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Road Building card requested successfully, activating roadPreview: {}", move);
+                    EventUtil eventUtil = new EventUtil("build-road");
+                    eventDispatcher.emit(eventUtil.getEvent());
                     boardService.activateRoadPreview("build-road", false);
                 },
                 throwable -> log.error("AGS", "Error requesting road building card: {}", throwable)

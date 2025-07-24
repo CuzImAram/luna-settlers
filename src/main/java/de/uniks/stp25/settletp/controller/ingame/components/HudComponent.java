@@ -206,6 +206,7 @@ public class HudComponent extends HBox {
     private boolean isClickable;
     private ImageView selectedStructureImage = null;
     private boolean isDevCardLocked = true;
+    private boolean isBuildRoadPhase = false; // Add flag to track build-road phase
 
     // --- Listeners added at runtime that must be removed in destroy() to avoid memory leaks ----
     private javafx.beans.value.ChangeListener<Number> stageWidthListener;
@@ -1186,8 +1187,9 @@ public class HudComponent extends HBox {
     private void updateDevCardState(Player player) {
         boolean hasEnough = devCardService.requestNewCardCheck();
         int remainingCards = devCardService.calculateRemainingDevCards();
+        // Include isBuildRoadPhase in the locking condition
         isDevCardLocked =
-            !hasEnough || remainingCards <= 0 || activeGameCache.getExpectedMoves().stream()
+            !hasEnough || remainingCards <= 0 || isBuildRoadPhase || activeGameCache.getExpectedMoves().stream()
                 .filter(m -> "founding-settlement-2".equals(m.action())).anyMatch(m -> true);
         devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
         if (isDevCardLocked) {
@@ -1490,6 +1492,10 @@ public class HudComponent extends HBox {
     @OnEvent("roll")
     public void handleWhenToClickAllowedRoll() {
         log.info("HUD", "Roll event received.");
+
+        // Reset build-road phase flag
+        isBuildRoadPhase = false;
+
         isClickable = true;
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
@@ -1502,6 +1508,10 @@ public class HudComponent extends HBox {
     @OnEvent("not-my-turn")
     public void handleNotMyTurn() {
         log.info("HUD", "Not my turn event received.");
+
+        // Reset build-road phase flag
+        isBuildRoadPhase = false;
+
         isClickable = false;
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
@@ -1514,6 +1524,11 @@ public class HudComponent extends HBox {
     @OnEvent("build")
     public void handleBuild() {
         log.info("HUD", "Build event received.");
+
+        // Reset build-road phase flag
+        isBuildRoadPhase = false;
+        updateDevCardState(activeGameCache.getCurrentPlayerProperty().get());
+
         updatePreview(); // Call the new updatePreview method
         tradeButton.setDisable(false);
 
@@ -1541,6 +1556,53 @@ public class HudComponent extends HBox {
     public void onAcceptButtonClicked() {
         log.info("HUD", "Accept button clicked, closing chat popup if open.");
         isClickable = true;
+    }
+
+    @OnEvent("build-road")
+    public void handleBuildRoad() {
+        log.info("HUD", "Build road event received - locking all interactive elements.");
+
+        // Set build-road phase flag
+        isBuildRoadPhase = true;
+
+        // Disable trade button
+        tradeButton.setDisable(true);
+
+        // Lock all structures
+        isClickable = false;
+        resetAllStructureImagesToNormal(); // Reset visuals
+        selectedStructureImage = null;     // Clear selection
+        deactivateAllPreviews();          // Disable any active previews
+
+        // Lock dev card image
+        devCardImage.setDisable(true);
+        isDevCardLocked = true;
+        devCardImage.setOpacity(0.5);
+        if (devCardImageNormal != null) {
+            devCardImage.setImage(devCardImageNormal);
+        }
+    }
+
+    @OnEvent("rob")
+    public void handleRob() {
+        log.info("HUD", "Rob event received - locking all interactive elements.");
+
+        // Disable trade button
+        tradeButton.setDisable(true);
+
+        // Lock all structures
+        isClickable = false;
+        resetAllStructureImagesToNormal(); // Reset visuals
+        selectedStructureImage = null;     // Clear selection
+        deactivateAllPreviews();          // Disable any active previews
+
+        // Lock dev card image
+        devCardImage.setDisable(true);
+        isDevCardLocked = true;
+        devCardImage.setOpacity(0.5);
+        if (devCardImageNormal != null) {
+            devCardImage.setImage(devCardImageNormal);
+        }
     }
 
     void setPreviousResources(Map<Resources, Integer> previousResources) {
