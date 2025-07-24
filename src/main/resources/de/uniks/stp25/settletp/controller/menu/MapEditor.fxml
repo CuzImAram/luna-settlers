@@ -7,12 +7,12 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane fx:id="pane" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
@@ -43,10 +43,10 @@
 
    <!-- Settings / tools panel on the right side -->
    <right>
-      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" minWidth="360.0" prefWidth="360.0" maxWidth="360.0" minHeight="0.0" styleClass="editor-tool-bg" style="-fx-background-color: rgba(0,0,0,0.6);">
+      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" maxWidth="360.0" minHeight="0.0" minWidth="360.0" prefWidth="360.0" style="-fx-background-color: rgba(0,0,0,0.6);">
          <children>
            <!-- Container for tool elements, with background image -->
-           <VBox maxWidth="360.0" spacing="10" styleClass="editor-tool-bg" style="-fx-background-radius: 20; -fx-padding: 10;">
+           <VBox maxWidth="360.0" spacing="10.0" style="-fx-background-radius: 20;" styleClass="editor-tool-bg">
               <children>
                   <!-- Grid of six resource/remove buttons inside rounded dark box -->
                   <StackPane style="-fx-background-radius: 20;">
@@ -130,7 +130,7 @@
                   <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" />
               </children>
               <padding>
-                 <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                 <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
               </padding>
            </VBox>
          </children>
