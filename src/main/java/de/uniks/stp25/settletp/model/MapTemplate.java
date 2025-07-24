@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.model;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.List;
 
 public record MapTemplate(
@@ -11,7 +13,7 @@ public record MapTemplate(
     String description,
     String createdBy,
     int votes,
-    List<MapTemplate> tiles,
+    List<TileTemplate> tiles,
     List<HarborTemplate> harbors
 ) {
 

@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.controller.*;
 import de.uniks.stp25.settletp.controller.gameover.components.*;
 import de.uniks.stp25.settletp.model.cache.*;
 import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import java.util.*;
@@ -38,6 +39,8 @@ public class StatisticsController extends SimpleController {
     public Button leaveGameButton;
     @FXML
     public Button backButton;
+    @FXML
+    public VBox devCardsStatisticsBox;
 
     @Inject
     public GameManagementService gameManagementService;
@@ -69,6 +72,11 @@ public class StatisticsController extends SimpleController {
                     Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
                         "/de/uniks/stp25/settletp/assets/general/rounds.png"))), "count",
                 ActiveGameCache.rounds)));
+        devCardsStatisticsBox.getChildren()
+            .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image", new Image(
+                    Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
+                        "/de/uniks/stp25/settletp/assets/devCards/getDevCard.png"))), "count",
+                ActiveGameCache.developmentCardsPlayed + ActiveGameCache.victoryCardCount)));
 
         this.backButton.setOnAction(this::handleBackButton);
         this.leaveGameButton.setOnAction(this::handleLeaveButton);

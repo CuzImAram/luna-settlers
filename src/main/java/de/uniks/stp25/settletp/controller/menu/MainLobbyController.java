@@ -322,8 +322,8 @@ public class MainLobbyController extends SimpleController {
             FilteredList<Game> filteredList = new FilteredList<>(gamesList);
 
             filterList(filteredList);
-
-            configureListView((App) app,
+            configureListView(
+                    (App) app,
                 openGamesListView,
                 filteredList.filtered(game -> !game.started()),
                 game -> app.initAndRender(gamesComponentProvider.get(),

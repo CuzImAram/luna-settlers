@@ -8,6 +8,6 @@ public record TileTemplate(
     int y,
     int z,
     TileType type,
-    int numberToken
+    String numberToken
 ) {
 }

@@ -1,12 +1,14 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.MapEditorService;
 import de.uniks.stp25.settletp.util.AppLogger;
+
+import java.util.ArrayList;
 import java.util.List;
 import javafx.application.Platform;
 import de.uniks.stp25.settletp.util.HexGridUtil;
@@ -20,6 +22,7 @@ import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 
 @Controller
 public class MapEditorController extends SimpleController {
@@ -75,6 +78,12 @@ public class MapEditorController extends SimpleController {
     @Inject
     FulibFxApp app;
 
+    @Param("map")
+    MapTemplate mapTemplate;
+
+    List<Tile> tiles = new ArrayList<>();
+    List<Harbor> harbors = new ArrayList<>();
+
     public static final AppLogger log = AppLogger.of(MapEditorController.class);
 
     @Inject
@@ -97,12 +106,26 @@ public class MapEditorController extends SimpleController {
             tileButtonsConfigured = true;
         }
 
+        if (mapTemplate != null) {
+            for (TileTemplate t: mapTemplate.tiles()){
+                tiles.add(new Tile(t.x(),t.y(), t.z(),t.type(), Integer.parseInt(t.numberToken())));
+            }
+            for (HarborTemplate h: mapTemplate.harbors()){
+                harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
+            }
+        }
+
+
         StackPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
     }
 
     @FXML
     public void handleSaveButton() {
         log.info("MapEditor", "Save button clicked");
+        String name = mapNameField.getText();
+        List<TileTemplate> tileTemplates = new ArrayList<>();
+        List<HarborTemplate> harborTemplates = new ArrayList<>();
+        editorService.saveMap(name, mapTemplate._id());
     }
 
     /* ------------------------------------------------ tile selector -------------------- */
@@ -177,7 +200,7 @@ public class MapEditorController extends SimpleController {
 
         // Initialise editor service on first call
         if (boardCanvas == null) {
-            editorService.initialize(canvasBox);
+            editorService.initialize(canvasBox,tiles, harbors);
             this.boardCanvas = editorService.canvasService.getBoardCanvas();
         }
         boardCanvas.setOnMouseClicked(mouseEvent -> {
