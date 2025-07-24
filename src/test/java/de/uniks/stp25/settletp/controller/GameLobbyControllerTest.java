@@ -20,7 +20,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.*;
 import javafx.beans.property.*;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
@@ -652,7 +651,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         // Verify map container was populated
         HBox mapContainer = lookup("#mapContainer").query();
         long mapComponents = mapContainer.getChildren().stream()
-            .filter(child -> child instanceof de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapSelectItemComponent)
+            .filter(child -> child instanceof GameLobbyMapSelectItemComponent)
             .count();
 
         assertEquals(2, mapComponents, "Map container should contain 2 map selection components");
