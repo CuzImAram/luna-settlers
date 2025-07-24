@@ -16,6 +16,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
@@ -58,7 +59,7 @@ public class MapEditorController extends SimpleController {
     @FXML
     public javafx.scene.control.TextField mapNameField;
     @FXML
-    public javafx.scene.control.Slider numberTokenSlider;
+    public javafx.scene.control.ComboBox<String> numberTokenBox;
 
     public Canvas boardCanvas;
 
@@ -68,6 +69,7 @@ public class MapEditorController extends SimpleController {
     @Inject
     public de.uniks.stp25.settletp.services.MapEditorService editorService;
     private boolean tileButtonsConfigured = false;
+    private boolean numberTokenBoxConfigured = false;
 
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
@@ -99,6 +101,17 @@ public class MapEditorController extends SimpleController {
         });
     }
 
+    /* ---------------------------------------------- number token combo box ----------- */
+    private void configureNumberTokenBox() {
+        java.util.List<String> tokens = new java.util.ArrayList<>();
+        for (int i = 2; i <= 12; i++) {
+            tokens.add(String.valueOf(i));
+        }
+        tokens.add("Random");
+        numberTokenBox.getItems().addAll(tokens);
+        numberTokenBox.setValue("6"); // default
+    }
+
 
     @OnRender
     public void render() {
@@ -108,6 +121,11 @@ public class MapEditorController extends SimpleController {
         if (!tileButtonsConfigured) {
             configureTileButtons();
             tileButtonsConfigured = true;
+        }
+
+        if (!numberTokenBoxConfigured) {
+            configureNumberTokenBox();
+            numberTokenBoxConfigured = true;
         }
 
         if (mapTemplate != null) {
@@ -228,7 +246,13 @@ public class MapEditorController extends SimpleController {
             log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
                 clickY, axial));
 
-            int token = (int) Math.round(numberTokenSlider.getValue());
+            int token;
+            String sel = numberTokenBox.getValue();
+            if (sel == null || sel.equalsIgnoreCase("Random")) {
+                token = 0; // special marker for random later
+            } else {
+                token = Integer.parseInt(sel);
+            }
             editorService.handleCanvasClick(mouseEvent.getX(), mouseEvent.getY(),
                 MapEditorService.Mode.valueOf(mode.name()), selectedTileType, token);
 
