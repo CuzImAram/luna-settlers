@@ -370,4 +370,20 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
     public void destroy() {
         subscriber.dispose();
     }
+
+    /**
+     * Gets the total vote count for this map.
+     * @return the total vote count (positive votes minus negative votes)
+     */
+    public int getTotalVotes() {
+        return totalVotes;
+    }
+
+    /**
+     * Gets the map template associated with this component.
+     * @return the map template
+     */
+    public MapTemplate getMapTemplate() {
+        return mapTemplate;
+    }
 }

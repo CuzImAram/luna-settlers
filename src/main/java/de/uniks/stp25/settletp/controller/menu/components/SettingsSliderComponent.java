@@ -30,13 +30,15 @@ public class SettingsSliderComponent extends HBox {
     Consumer<Integer> setValue;
     @Param("isHost")
     Supplier<Boolean> isHost;
+    @Param("isLocked")
+    Supplier<Boolean> isLocked; // Optional parameter for additional locking conditions
 
     private final ChangeListener<Number> currentSliderValueListener;
 
     @Inject
     public SettingsSliderComponent() {
         this.currentSliderValueListener = (obs, oldVal, newVal) -> {
-            if (isHost.get()) {
+            if (isHost.get() && !isSliderLocked()) {
                 setValue.accept(settingSlider.valueProperty().intValue());
             }
         };
@@ -49,12 +51,22 @@ public class SettingsSliderComponent extends HBox {
     }
 
     /**
-     * Updates the disabled state of the slider based on current host status.
-     * This should be called when the host changes.
+     * Checks if the slider should be locked based on additional conditions.
+     * @return true if the slider should be locked, false otherwise
+     */
+    private boolean isSliderLocked() {
+        return isLocked != null && isLocked.get();
+    }
+
+    /**
+     * Updates the disabled state of the slider based on current host status and lock conditions.
+     * This should be called when the host changes or lock conditions change.
      */
     public void updateDisabledState() {
         if (this.settingSlider != null) {
-            this.settingSlider.setDisable(!isHost.get());
+            // Disable if not host OR if locked by additional conditions
+            boolean shouldDisable = !isHost.get() || isSliderLocked();
+            this.settingSlider.setDisable(shouldDisable);
         }
     }
 

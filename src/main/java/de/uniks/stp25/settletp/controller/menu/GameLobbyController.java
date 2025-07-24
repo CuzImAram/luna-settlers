@@ -149,7 +149,7 @@ public class GameLobbyController extends SimpleController {
         new SettingsSliderComponent(), GameSetting.STARTING_RESOURCES,
         new SettingsSliderComponent());
 
-    private GameSettings gameSettings = new GameSettings(2, 10, true, 0);
+    private GameSettings gameSettings = new GameSettings(2, 10, null, true, 0);
 
     // Regular expression pattern for valid CSS hex color code
     private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
@@ -245,6 +245,7 @@ public class GameLobbyController extends SimpleController {
     @OnRender
     public void renderGameSettings() {
         final Supplier<Boolean> isHost = this::isHost;
+        final Supplier<Boolean> isMapRadiusLocked = this::areMapsOutForVoting;
 
         // Initialize controls with current settings
         updateRoll7Checkbox(gameSettings.roll7());
@@ -256,22 +257,22 @@ public class GameLobbyController extends SimpleController {
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
                 Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), gameSettings.roll7(), v);
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), null, gameSettings.roll7(), v);
                     updateGameSettings();
                 }, "isHost", isHost)));
 
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
                 Map.of("setting", GameSetting.VICTORY_POINTS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, gameSettings.roll7(), gameSettings.startingResources());
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, null, gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost)));
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS),
                 Map.of("setting", GameSetting.MAP_RADIUS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), gameSettings.roll7(), gameSettings.startingResources());
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), null, gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
-                }, "isHost", isHost)));
+                }, "isHost", isHost, "isLocked", isMapRadiusLocked)));
     }
 
     private void updateGameSettings() {
@@ -497,6 +498,9 @@ public class GameLobbyController extends SimpleController {
 
         // render chat box and player list
         renderSubComponents();
+
+        // Reconstruct map voting state from existing messages
+        reconstructMapVotingState();
     }
 
     @OnDestroy
@@ -530,16 +534,70 @@ public class GameLobbyController extends SimpleController {
 //                readyErrorLabel.setText("Cannot start with less than 2 players.");
 //                readyErrorLabel.setVisible(true);
             } else {
+                // Find the map with the highest vote count
+                String selectedMapId = getHighestVotedMapId();
+
+                // Update game settings with the selected map
+                GameSettings updatedSettings = new GameSettings(
+                    gameSettings.mapRadius(),
+                    gameSettings.victoryPoints(),
+                    selectedMapId,
+                    gameSettings.roll7(),
+                    gameSettings.startingResources()
+                );
+
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
 
                 subscriber.subscribe(
-                    gameService.updateGame(game._id(), null, null, null, true, null)
+                    gameService.updateGame(game._id(), null, null, null, true, updatedSettings)
                         .observeOn(fx_Scheduler).subscribe(
-                            g -> log.info("GameLobby", "Game started (flag saved) for {}", g._id()),
+                            g -> log.info("GameLobby", "Game started (flag saved) for {} with map {}", g._id(), selectedMapId),
                             err -> log.warn("GameLobby", "Could not set started flag: {}", err)));
             }
         }
+    }
+
+    /**
+     * Determines the map ID with the highest vote count.
+     * In case of a tie, randomly selects one of the tied maps.
+     * @return the ID of the selected map, or null if no maps are available for voting
+     */
+    private String getHighestVotedMapId() {
+        java.util.List<GameLobbyMapSelectItemComponent> mapComponents = new java.util.ArrayList<>();
+
+        // Collect all map select item components from the mapContainer
+        for (javafx.scene.Node child : mapContainer.getChildren()) {
+            if (child instanceof GameLobbyMapSelectItemComponent mapComponent) {
+                mapComponents.add(mapComponent);
+            }
+        }
+
+        if (mapComponents.isEmpty()) {
+            log.warn("GameLobby", "No map voting components found, cannot determine highest voted map");
+            return null;
+        }
+
+        // Find the highest vote count
+        int maxVotes = mapComponents.stream()
+            .mapToInt(GameLobbyMapSelectItemComponent::getTotalVotes)
+            .max()
+            .orElse(0);
+
+        // Get all maps with the maximum vote count
+        java.util.List<GameLobbyMapSelectItemComponent> tiedMaps = mapComponents.stream()
+            .filter(component -> component.getTotalVotes() == maxVotes)
+            .collect(java.util.stream.Collectors.toList());
+
+        // Randomly select one from the tied maps
+        java.util.Random random = new java.util.Random();
+        GameLobbyMapSelectItemComponent selectedComponent = tiedMaps.get(random.nextInt(tiedMaps.size()));
+
+        String selectedMapId = selectedComponent.getMapTemplate()._id();
+        log.info("GameLobby", "Selected map {} with {} votes (from {} tied maps)",
+            selectedComponent.getMapTemplate().name(), maxVotes, tiedMaps.size());
+
+        return selectedMapId;
     }
 
     /**
@@ -969,6 +1027,10 @@ public class GameLobbyController extends SimpleController {
 
             log.info("GameLobby", "Added map to container: {}", mapTemplate.name());
         }
+
+        // Update control states after map container changes
+        // This will lock/unlock the map radius slider based on whether maps are out for voting
+        updateControlStates();
     }
     /**
      * Handles the roll7 checkbox click event.
@@ -980,7 +1042,7 @@ public class GameLobbyController extends SimpleController {
         }
 
         boolean newRoll7 = !gameSettings.roll7();
-        this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), newRoll7, gameSettings.startingResources());
+        this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), null, newRoll7, gameSettings.startingResources());
         updateRoll7Checkbox(newRoll7);
         updateGameSettings();
     }
@@ -1061,4 +1123,83 @@ public class GameLobbyController extends SimpleController {
         }
     }
 
+    /**
+     * Determines if maps are currently out for voting.
+     * @return true if there are maps available for voting, false otherwise
+     */
+    private boolean areMapsOutForVoting() {
+        // Check if there are any map select item components in the mapContainer
+        for (javafx.scene.Node child : mapContainer.getChildren()) {
+            if (child instanceof GameLobbyMapSelectItemComponent) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Reconstructs the map voting state by checking existing chat messages for map selection information.
+     * This is called when a player joins a lobby that already has maps selected for voting.
+     */
+    private void reconstructMapVotingState() {
+        String gameId = gameCache.get()._id();
+
+        // If cache is empty, wait a bit and try again
+        if (mapTemplateCache.templates.isEmpty()) {
+            log.debug("MapSelection", "MapTemplateCache is empty, waiting for it to load...");
+
+            // Schedule reconstruction to run after a short delay to allow cache to load
+            javafx.application.Platform.runLater(() -> {
+                // Wait 500ms and try again
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(500);
+                        javafx.application.Platform.runLater(this::reconstructMapVotingState);
+                    } catch (InterruptedException e) {
+                        log.warn("MapSelection", "Reconstruction retry interrupted");
+                    }
+                }).start();
+            });
+            return;
+        }
+
+        subscriber.subscribe(
+            messageService.getMessages("games", gameId)
+                .subscribe(messageList -> {
+                    // Process each message in the list
+                    for (de.uniks.stp25.settletp.model.Message message : messageList) {
+                        if (message.body().startsWith(MAP_SELECTION_MESSAGE_PREFIX)) {
+                            String body = message.body();
+                            String[] parts = body.split("\\|");
+
+                            if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
+                                String mapIdsString = parts[1];
+                                String[] mapIds = mapIdsString.split(",");
+
+                                // Find the corresponding MapTemplate objects from the cache
+                                List<MapTemplate> selectedMaps = new java.util.ArrayList<>();
+                                for (String mapId : mapIds) {
+                                    String trimmedMapId = mapId.trim();
+
+                                    mapTemplateCache.templates.stream()
+                                        .filter(template -> template._id().equals(trimmedMapId))
+                                        .findFirst()
+                                        .ifPresent(selectedMaps::add);
+                                }
+
+                                // Update UI on FX thread
+                                javafx.application.Platform.runLater(() -> {
+                                    populateMapContainer(selectedMaps);
+                                });
+
+                                log.debug("MapSelection", "Reconstructed map voting state with {} maps", selectedMaps.size());
+
+                                // Break after processing the first (most recent) map selection message
+                                break;
+                            }
+                        }
+                    }
+                }, err -> log.error("MapSelection", "Error reconstructing map voting state: {}", err))
+        );
+    }
 }
