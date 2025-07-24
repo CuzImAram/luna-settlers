@@ -912,6 +912,8 @@ public class ActiveGameCache {
         tiles.clear();
         roadPositions.clear();
         vertexPositions.clear();
+        harbors.clear();
+        tradeRatios.clear(); // Reset trade ratios to prevent carrying over harbor bonuses
 
         boardReady.set(false);
 
