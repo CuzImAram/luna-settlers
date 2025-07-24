@@ -21,7 +21,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.AvatarUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import io.reactivex.rxjava3.core.Scheduler;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -1141,7 +1141,8 @@ public class HudComponent extends HBox {
         HBox tooltipContent = new HBox(5);
         tooltipContent.setPadding(new Insets(10));
         for (ResourceDetail resource : devCardResources) {
-            tooltipContent.getChildren().add(createResourceHBox(resource.labelText(), resource.image()));
+            tooltipContent.getChildren()
+                .add(createResourceHBox(resource.labelText(), resource.image()));
         }
 
         devCardTooltip = new Tooltip();
@@ -1185,9 +1186,11 @@ public class HudComponent extends HBox {
     private void updateDevCardState(Player player) {
         boolean hasEnough = devCardService.requestNewCardCheck();
         int remainingCards = devCardService.calculateRemainingDevCards();
-        isDevCardLocked = !hasEnough || remainingCards <= 0 || activeGameCache.getExpectedMoves().stream().filter(m -> "founding-settlement-2".equals(m.action())).anyMatch(m -> true);
+        isDevCardLocked =
+            !hasEnough || remainingCards <= 0 || activeGameCache.getExpectedMoves().stream()
+                .filter(m -> "founding-settlement-2".equals(m.action())).anyMatch(m -> true);
         devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
-        if(isDevCardLocked) {
+        if (isDevCardLocked) {
             devCardImage.setImage(devCardImageNormal);
         }
         updateDevCardTooltipStyle(player);
@@ -1217,7 +1220,8 @@ public class HudComponent extends HBox {
                 }
 
                 if (label != null && image != null) {
-                    Resources resourceType = activeGameCache.getImageToResourceTypeMapCache().get(image);
+                    Resources resourceType = activeGameCache.getImageToResourceTypeMapCache()
+                        .get(image);
                     if (resourceType != null && missingResources.containsKey(resourceType)) {
                         label.setStyle("-fx-text-fill: rgba(202, 16, 16, 1)"); // Red for missing
                     } else {
@@ -1263,7 +1267,8 @@ public class HudComponent extends HBox {
                 updateDevCardState(activeGameCache.getCurrentPlayerProperty().get());
             }
 
-            log.debug("HUD", "Updated dev card count: {}, disabled: {}", remainingCards, noCardsLeft);
+            log.debug("HUD", "Updated dev card count: {}, disabled: {}", remainingCards,
+                noCardsLeft);
         });
     }
 

@@ -1,13 +1,13 @@
 package de.uniks.stp25.settletp.model;
 
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexGridUtil.*;
-import java.io.*;
-import java.util.*;
-import javafx.geometry.*;
-import javafx.scene.image.*;
-import org.jetbrains.annotations.*;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import java.io.InputStream;
+import java.util.List;
+import javafx.geometry.Point2D;
+import javafx.scene.image.Image;
+import org.jetbrains.annotations.NotNull;
 
 public record Harbor(
     int x,
@@ -24,7 +24,7 @@ public record Harbor(
 
     public Point2D getRenderPosition(double size, Point2D origin) {
         Axial a = toAxial();
-        Point2D coords = HexGridUtil.axialToPixel(a, size);
+        Point2D coords = HexCoordUtil.axialToPixel(a, size);
         return new Point2D(coords.getX() + origin.getX(), coords.getY() + origin.getY());
     }
 

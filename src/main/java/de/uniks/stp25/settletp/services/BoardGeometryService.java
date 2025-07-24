@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.HashMap;
 import java.util.Map;
 import javafx.beans.property.DoubleProperty;
@@ -96,7 +96,7 @@ public final class BoardGeometryService {
 
         Map<Axial, Point2D> centres = new HashMap<>(cachedAxials.size());
         for (Axial axial : cachedAxials) {
-            Point2D pixel = HexGridUtil.axialToPixel(axial, size);
+            Point2D pixel = HexCoordUtil.axialToPixel(axial, size);
             centres.put(axial, pixel);
         }
         return new Geometry(Map.copyOf(centres));

@@ -1,8 +1,8 @@
 package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.List;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
@@ -33,14 +33,14 @@ public final class BoardMappingService {
      */
     public Axial pixelToAxial(Point2D scenePoint) {
         Point2D boardPoint = scenePoint.subtract(offsetX.get(), offsetY.get());
-        return HexGridUtil.pixelToAxial(boardPoint, hexSize.get());
+        return HexCoordUtil.pixelToAxial(boardPoint, hexSize.get());
     }
 
     /**
      * axial-coordinates → screen-pixel (center of tile)
      */
     public Point2D axialToPixel(Axial axial) {
-        Point2D p = HexGridUtil.axialToPixel(axial, hexSize.get());
+        Point2D p = HexCoordUtil.axialToPixel(axial, hexSize.get());
         return p.add(offsetX.get(), offsetY.get());
     }
 

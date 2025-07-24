@@ -57,7 +57,6 @@ import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
 
-
 /**
  * Controller responsible for rendering the game board as a collection of modular components.
  */
@@ -135,15 +134,14 @@ public class InGameController extends SimpleController {
     Subscriber subscriber;
     @Inject
     WebSocketBus webSocketBus;
-    ObservableList<Player> players = FXCollections.observableArrayList();
-    /* -------------------- new geometry / binding service -------------------- */
-    ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
-    Move move;
     @Inject
     App app;
     private ChangeListener<State> currentStateListener;
     @FXML
     private VBox ownPlayerContainer;
+    private ObservableList<Player> players = FXCollections.observableArrayList();
+    private ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
+    private Move move;
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
@@ -162,9 +160,7 @@ public class InGameController extends SimpleController {
             app.stage().setMaximized(true);
             app.stage().setFullScreen(true);
         }
-        currentStateListener = (observable, oldValue, newValue) -> {
-            handleFinishedGame();
-        };
+        currentStateListener = (observable, oldValue, newValue) -> handleFinishedGame();
 
         activeGameService.addDispatcher(this);
         activeGameCache.getUsers().addListener(userChangeListener);
@@ -172,8 +168,6 @@ public class InGameController extends SimpleController {
 
         players = activeGameCache.getPlayers();
     }
-
-    // Ensure boardPane is available (injected) before we register listeners
 
     @OnRender
     public void setupBoard() {
@@ -184,12 +178,7 @@ public class InGameController extends SimpleController {
     @OnRender(1)
     public void renderEventLog() {
         configureListView(app, eventLogListView, activeGameCache.getMoves(),
-            move -> app.initAndRender(eventMessageComponentProvider.get(),
-                Map.of(
-                    "move", move
-                )
-            )
-        );
+            move -> app.initAndRender(eventMessageComponentProvider.get(), Map.of("move", move)));
         activeGameCache.getMoves().addListener(moveAddedListener);
     }
 
@@ -209,18 +198,12 @@ public class InGameController extends SimpleController {
 
             if (!players.stream()
                 .allMatch(p -> activeGameCache.getUsers().containsKey(p.userId()))) {
-                log.info(
-                    "InGameController", "Waiting for user data: {}/{}.",
-                    activeGameCache.getUsers().size(), players.size()
-                );
+                log.info("InGameController", "Waiting for user data: {}/{}.",
+                    activeGameCache.getUsers().size(), players.size());
                 return;
             }
-            configureListView(
-                app,
-                playersList,
-                players.filtered(
-                    p -> !p.userId().equals(newPlayer.userId())),
-                player -> {
+            configureListView(app, playersList,
+                players.filtered(p -> !p.userId().equals(newPlayer.userId())), player -> {
                     var user = activeGameCache.getUsers().get(player.userId());
                     if (user == null) {
                         log.warn("InGameController", "User for player {} is null, skipping render.",
@@ -229,20 +212,13 @@ public class InGameController extends SimpleController {
                         user = new User(player.userId(), "", "online", "", "", null);
                     }
                     playerComponent = playerComponentProvider.get();
-                    return app.initAndRender(
-                        playerComponent,
-                        Map.of(
-                            "player", player,
-                            "user", user
-                        )
-                    );
-                },
-                Comparator.comparing(player -> {
+                    return app.initAndRender(playerComponent,
+                        Map.of("player", player, "user", user));
+                }, Comparator.comparing(player -> {
                     var user = activeGameCache.getUsers().get(player.userId());
                     String name = user != null ? user.name() : null;
                     return name != null ? name : "";
-                })
-            );
+                }));
         });
     }
 
@@ -253,17 +229,14 @@ public class InGameController extends SimpleController {
                 return;
             }
             Platform.runLater(() -> {
+//                if (ownPlayerContainer == null) {
+//                    return;
+//                }
                 ownPlayerContainer.getChildren().clear();
                 User user = tokenProvider.getCurrentUser();
                 playerComponent = playerComponentProvider.get();
-                app.initAndRender(
-                    playerComponent,
-                    Map.of(
-                        "player", newPlayer,
-                        "user", user,
-                        "parentVBox", ownPlayerContainer
-                    )
-                );
+                app.initAndRender(playerComponent,
+                    Map.of("player", newPlayer, "user", user, "parentVBox", ownPlayerContainer));
             });
         });
     }
@@ -271,19 +244,14 @@ public class InGameController extends SimpleController {
     @OnRender(3)
     public void renderHud() {
         hudComponent = hudComponentProvider.get();
-        app.initAndRender(hudComponent, Map.of(
-            "parent", topBarBox,
-            "parentOverlay", overlayPane,
-            "inGameController", this
-        ));
+        app.initAndRender(hudComponent,
+            Map.of("parent", topBarBox, "parentOverlay", overlayPane, "inGameController", this));
     }
 
     @OnRender(5)
     public void renderDevCardMenu() {
         developmentCardMenuComponent = developementCardMenuComponentProvider.get();
-        app.initAndRender(developmentCardMenuComponent, Map.of(
-            "parentOverlay", overlayPane
-        ));
+        app.initAndRender(developmentCardMenuComponent, Map.of("parentOverlay", overlayPane));
     }
 
     @OnEvent("drop")
@@ -294,9 +262,7 @@ public class InGameController extends SimpleController {
             overlayPane.getChildren().add(overlayPaneDim);
             ControllerUtil.dimmer(overlayPaneDim);
             discardMenuComponent = discardMenuComponentProvider.get();
-            app.initAndRender(discardMenuComponent, Map.of(
-                "parentOverlay", overlayPane
-            ));
+            app.initAndRender(discardMenuComponent, Map.of("parentOverlay", overlayPane));
         });
         pause.play();
     }
@@ -304,10 +270,8 @@ public class InGameController extends SimpleController {
     @OnEvent("offer")
     public void renderOfferMenu() {
         tradeOfferFromOriginComponent = tradeOfferFromOriginComponentProvider.get();
-        app.initAndRender(tradeOfferFromOriginComponent, Map.of(
-            "parentOverlay", overlayPane,
-            "TimeDiceComponent", timeDiceComponent
-        ));
+        app.initAndRender(tradeOfferFromOriginComponent,
+            Map.of("parentOverlay", overlayPane, "TimeDiceComponent", timeDiceComponent));
     }
 
     // ______ Event and Turn handler ________
@@ -352,12 +316,8 @@ public class InGameController extends SimpleController {
 
     @OnEvent("roll")
     private void handleRoll() {
-        // 1. Immediately trigger the dice roll via the service so the game logic continues.
         activeGameService.rollDice();
 
-        // 2. Update the turn label optimistically so the UI reflects the action without waiting
-        //    for the next state push / change-label event.  This behaviour is required by unit
-        //    tests and also provides direct feedback to the user.
         java.util.Map<String, String> state = activeGameService.getGameStateLabel();
         if (state != null && !state.isEmpty()) {
             setRollText(state.getOrDefault("name", ""));
@@ -427,8 +387,7 @@ public class InGameController extends SimpleController {
 
     @OnEvent("change-label")
     public void changeLabel(Map<String, Object> event) {
-        Map<String, String> newState = (Map<String, String>) event.get(
-            "state"); // getFirst() alternative for Java 8+
+        Map<String, String> newState = (Map<String, String>) event.get("state");
         Platform.runLater(() -> {
             switch (newState.get("action")) {
                 case "founding-settlement-1" -> setFoundingSettlement1Text(newState.get("name"));
@@ -450,10 +409,7 @@ public class InGameController extends SimpleController {
         boardService.deactivateRoadPreview();
         boardService.deactivateSettlementPreview();
         boardService.deactivateCityPreview();
-
-        // Update turn label based on the current game state so the user immediately sees whose
-        // turn it is and which action is expected.  This behaviour is also relied upon by unit
-        // tests that stub ActiveGameService#getGameStateLabel().
+        // Update turn label based on the current game state
         java.util.Map<String, String> state = activeGameService.getGameStateLabel();
         if (state != null && !state.isEmpty()) {
             switch (state.get("action")) {
