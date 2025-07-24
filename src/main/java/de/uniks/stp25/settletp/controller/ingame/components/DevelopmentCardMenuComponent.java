@@ -285,4 +285,32 @@ public class DevelopmentCardMenuComponent extends StackPane {
         // Enable the menu when it's the player's turn
         openMenuButton.setDisable(false);
     }
+
+    @OnEvent("build-road")
+    public void onBuildRoad() {
+        log.info("DCM", "Build road event received - locking dev card menu.");
+        // Lock the dev card menu during build-road phase
+        menuStackPane.setVisible(false);
+        openMenuButton.setDisable(true);
+        selectedComponent.set(null);
+
+        // Stop any active popup timer
+        if (cardPurchasePopupTimer != null) {
+            cardPurchasePopupTimer.stop();
+        }
+    }
+
+    @OnEvent("rob")
+    public void onRob() {
+        log.info("DCM", "Rob event received - locking dev card menu.");
+        // Lock the dev card menu during rob phase
+        menuStackPane.setVisible(false);
+        openMenuButton.setDisable(true);
+        selectedComponent.set(null);
+
+        // Stop any active popup timer
+        if (cardPurchasePopupTimer != null) {
+            cardPurchasePopupTimer.stop();
+        }
+    }
 }
