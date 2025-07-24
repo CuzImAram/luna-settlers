@@ -1,8 +1,8 @@
 package de.uniks.stp25.settletp.model;
 
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexGridUtil.*;
-import javafx.geometry.*;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import javafx.geometry.Point2D;
 
 public class HexCorner {
 
@@ -71,7 +71,7 @@ public class HexCorner {
 
     public Point2D getRenderPosition(double size, Point2D origin) {
         Axial a = new Axial(x, z);
-        Point2D coords = HexGridUtil.axialToPixel(a, size);
+        Point2D coords = HexCoordUtil.axialToPixel(a, size);
         double offset = side == 0 ? -size : size;
         return new Point2D(coords.getX() + origin.getX(), coords.getY() + origin.getY() + offset);
     }

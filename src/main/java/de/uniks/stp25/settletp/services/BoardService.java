@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
-import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 import static java.lang.Math.pow;
@@ -20,7 +20,10 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -362,9 +365,9 @@ public class BoardService {
                 // Store cube coordinates + side so updateAllPositions can reposition via userData
                 rc.setUserData(new int[]{rk.x(), rk.y(), rk.z(), rk.side()});
 
-                int edgeIdx = HexGridUtil.deduceEdgeIndex(
+                int edgeIdx = HexTopologyUtil.deduceEdgeIndex(
                     rk.side(), rk.x(), rk.y(), rk.z());
-                double orientation = HexGridUtil.roadOrientationDeg(
+                double orientation = HexCoordUtil.roadOrientationDeg(
                     edgeIdx);
 
                 rc.setLength(roadLen);
@@ -451,7 +454,7 @@ public class BoardService {
         }
         double baseSize = hexSize * 0.28;
 
-        for (HexGridUtil.VertexKey vk : activeGameCache.getVertexPositions()) {
+        for (VertexKey vk : activeGameCache.getVertexPositions()) {
             String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
             if (vertexComponentsByKey.containsKey(key)) {
                 continue;
@@ -531,7 +534,7 @@ public class BoardService {
                 continue; // roads handled separately
             }
 
-            String key = HexGridUtil.canonicalVertexKey(b);
+            String key = HexTopologyUtil.canonicalVertexKey(b);
             placed.put(key, b);
         }
 
@@ -638,7 +641,7 @@ public class BoardService {
      * Helper that returns the canonical key for a road position so both ActiveGameCache and
      * InGameController use identical key strings.
      */
-    public static String canonicalRoadKey(HexGridUtil.RoadKey rk) {
+    public static String canonicalRoadKey(RoadKey rk) {
         return ActiveGameCache.canonicalRoadKey(
             new Building(
                 rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
@@ -665,9 +668,9 @@ public class BoardService {
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
         for (Tile t : activeGameCache.getTiles()) {
             Point2D pix = geometryService.geometryProperty().get().centre(
-                new HexGridUtil.Axial(t.x(), t.z()));
+                new Axial(t.x(), t.z()));
             if (pix == null) {
-                pix = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+                pix = HexCoordUtil.axialToPixel(new Axial(t.x(), t.z()), hexSize);
             }
             if (pix.getX() < minX) {
                 minX = pix.getX();
@@ -727,12 +730,12 @@ public class BoardService {
             }
             int x = ud[0]/*, y = ud[1]*/, z = ud[2], side = ud[3];
 
-            HexGridUtil.Axial axial =
-                new HexGridUtil.Axial(x, z);
-            Point2D tileCenter = HexGridUtil.axialToPixel(
+            Axial axial =
+                new Axial(x, z);
+            Point2D tileCenter = HexCoordUtil.axialToPixel(
                 axial, hexSize);
-            int cornerIdx = HexGridUtil.apiSideToCornerIndex(side);
-            Point2D corner = HexGridUtil.getHexCorners(
+            int cornerIdx = HexTopologyUtil.apiSideToCornerIndex(side);
+            Point2D corner = HexCoordUtil.getHexCorners(
                 tileCenter, hexSize)[cornerIdx % 6];
             bc.setBaseSize(buildingBase);
             bc.setLayoutX(corner.getX() + offsetX);
@@ -767,8 +770,8 @@ public class BoardService {
         double minF = Double.MAX_VALUE, maxF = -Double.MAX_VALUE;
         double minG = Double.MAX_VALUE, maxG = -Double.MAX_VALUE;
         for (Tile t : activeGameCache.getTiles()) {
-            double f = HexGridUtil.SQRT3 * t.x() +
-                (HexGridUtil.SQRT3 / 2) * t.z();
+            double f = HexCoordUtil.SQRT3 * t.x() +
+                (HexCoordUtil.SQRT3 / 2) * t.z();
             double g = 1.5 * t.z();
             if (f < minF) {
                 minF = f;
@@ -923,12 +926,11 @@ public class BoardService {
      * Calculates all geometric parameters (centre position and orientation) necessary to render a
      * road or its interactive hit-box on the board.
      * <p>
-     * The calculation is intentionally kept straight-forward and relies exclusively on
-     * HexGridUtil’s canonical helpers: • {@link HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
-     * determine the unique edge of <em>this</em> tile that the REST-API side value refers to (no
-     * manual coordinate manipulation required). •
-     * {@link HexGridUtil#roadCenter(javafx.geometry.Point2D, double, int, double)} and
-     * {@link HexGridUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
+     * The calculation is intentionally kept straight-forward and relies exclusively on HexXXXUtil’s
+     * canonical helpers: • {@link HexTopologyUtil#deduceEdgeIndex(int, int, int, int)} to determine
+     * the unique edge of <em>this</em> tile that the REST-API side value refers to (no manual
+     * coordinate manipulation required). • {@link #roadCenter(Point2D, double, int)} and
+     * {@link HexCoordUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
      * of that edge.
      * <p>
      * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
@@ -946,21 +948,21 @@ public class BoardService {
         double roadWidth) {
 
         // Determine the unique edge on the given tile that the API side refers to
-        int edgeIdx = HexGridUtil.apiSideToEdgeIndex(apiSide);
+        int edgeIdx = HexTopologyUtil.apiSideToEdgeIndex(apiSide);
 
         // Pixel position of the tile centre
-        Point2D tileCenter = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(cubeX, cubeZ), hexSize);
+        Point2D tileCenter = HexCoordUtil.axialToPixel(
+            new Axial(cubeX, cubeZ), hexSize);
 
         // Mid-point of the chosen edge
-        Point2D edgeCenter = HexGridUtil.roadCenter(
-            tileCenter, hexSize, edgeIdx, roadWidth);
+        Point2D edgeCenter = HexCoordUtil.roadCenter(
+            tileCenter, hexSize, edgeIdx);
 
-        // No additional offset necessary – HexGridUtil.roadCenter already returns the exact centre
+        // No additional offset necessary – HexXXXUtil.roadCenter already returns the exact centre
         // of every edge.  Additional shifts caused a visible displacement (one hex height) for
         // roads of orientation side 7 / side 11.
 
-        double orientationDeg = HexGridUtil.roadOrientationDeg(
+        double orientationDeg = HexCoordUtil.roadOrientationDeg(
             edgeIdx);
 
         return new RoadLayout(edgeCenter.getX(), edgeCenter.getY(), orientationDeg,
@@ -1102,8 +1104,8 @@ public class BoardService {
                 }
             }
 
-            List<HexGridUtil.RoadKey> incident =
-                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            List<RoadKey> incident =
+                HexTopologyUtil.enumerateRoadsAtVertex(vx, vz, vSide);
 
             foundingAllowed = new HashSet<>();
             for (RoadKey rk : incident) {
@@ -1145,10 +1147,10 @@ public class BoardService {
                 }
             }
 
-            List<HexGridUtil.RoadKey> inc =
-                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            List<RoadKey> inc =
+                HexTopologyUtil.enumerateRoadsAtVertex(vx, vz, vSide);
             foundingAllowed = new HashSet<>();
-            for (HexGridUtil.RoadKey rk : inc) {
+            for (RoadKey rk : inc) {
                 foundingAllowed.add(
                     ActiveGameCache.canonicalRoadKey(
                         new Building(rk.x(), rk.y(), rk.z(), null,
@@ -1275,10 +1277,10 @@ public class BoardService {
                 }
             }
 
-            List<HexGridUtil.RoadKey> inc =
-                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            List<RoadKey> inc =
+                HexTopologyUtil.enumerateRoadsAtVertex(vx, vz, vSide);
             foundingAllowed = new java.util.HashSet<>();
-            for (HexGridUtil.RoadKey rk : inc) {
+            for (RoadKey rk : inc) {
                 String key = ActiveGameCache.canonicalRoadKey(
                     new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(),
                         null,
