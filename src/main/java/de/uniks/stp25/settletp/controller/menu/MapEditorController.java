@@ -156,9 +156,8 @@ public class MapEditorController extends SimpleController {
         placeMapping.forEach((btn, type) -> btn.setOnAction(evt -> {
             mode = Mode.PLACE;
             selectedTileType = type;
-            // Visual feedback
+            // No visual border highlighting anymore – ensure previous styles cleared
             allButtons.forEach(b -> b.setStyle(""));
-            btn.setStyle("-fx-border-color: #ffae00; -fx-border-width: 3px;");
             log.info("MapEditor", "Selected tile type: " + type);
         }));
 
@@ -166,7 +165,6 @@ public class MapEditorController extends SimpleController {
         removeButton.setOnAction(evt -> {
             mode = Mode.REMOVE;
             allButtons.forEach(b -> b.setStyle(""));
-            removeButton.setStyle("-fx-border-color: #d9534f; -fx-border-width: 3px;");
             log.info("MapEditor", "Remove mode enabled");
         });
 
@@ -174,7 +172,6 @@ public class MapEditorController extends SimpleController {
         harborButton.setOnAction(evt -> {
             mode = Mode.HARBOR;
             allButtons.forEach(b -> b.setStyle(""));
-            harborButton.setStyle("-fx-border-color: #007bff; -fx-border-width: 3px;");
             log.info("MapEditor", "Harbor placement mode enabled");
         });
 

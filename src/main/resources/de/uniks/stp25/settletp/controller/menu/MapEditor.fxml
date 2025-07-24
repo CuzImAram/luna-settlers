@@ -38,12 +38,12 @@
 
    <!-- Canvas (map drawing area) in the center -->
    <center>
-      <VBox fx:id="canvasBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="0.0" minWidth="0.0" prefHeight="1080.0" />
+      <VBox fx:id="canvasBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="0.0" minWidth="0.0" prefHeight="1080.0" prefWidth="1500.0" />
    </center>
 
    <!-- Settings / tools panel on the right side -->
    <right>
-      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" maxWidth="360.0" minHeight="0.0" minWidth="360.0" prefWidth="360.0" style="-fx-background-color: rgba(0,0,0,0.6);">
+      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" maxWidth="360.0" minHeight="0.0" minWidth="360.0" prefWidth="360.0">
          <children>
            <!-- Container for tool elements, with background image -->
            <VBox maxWidth="360.0" spacing="10.0" style="-fx-background-radius: 20;" styleClass="editor-tool-bg">
@@ -55,7 +55,7 @@
                      <children>
                         <!-- Row 0 -->
                         <!-- Desert (black hole) -->
-                        <Button fx:id="desertTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                        <Button fx:id="desertTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="0" GridPane.rowIndex="0">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/icons/black_hole_icon.png" />
@@ -63,15 +63,15 @@
                            </graphic>
                         </Button>
                         <!-- Food -->
-                        <Button fx:id="foodTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                        <Button fx:id="foodTileButton" prefHeight="70" prefWidth="70" styleClass="default-button" GridPane.columnIndex="1" GridPane.rowIndex="0">
                            <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true" styleClass="default-button">
                                  <Image url="@../../assets/hud/resource-food.png" />
                               </ImageView>
                            </graphic>
                         </Button>
                         <!-- Biofiber -->
-                        <Button fx:id="biofiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                        <Button fx:id="biofiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="2" GridPane.rowIndex="0">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-biofiber.png" />
@@ -81,7 +81,7 @@
 
                         <!-- Row 1 -->
                         <!-- Carbonfiber -->
-                        <Button fx:id="carbonfiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                        <Button fx:id="carbonfiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="0" GridPane.rowIndex="1">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-carbonfiber.png" />
@@ -89,7 +89,7 @@
                            </graphic>
                         </Button>
                         <!-- Alloys -->
-                        <Button fx:id="alloysTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <Button fx:id="alloysTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="1" GridPane.rowIndex="1">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-alloys.png" />
@@ -97,7 +97,7 @@
                            </graphic>
                         </Button>
                         <!-- Helium -->
-                        <Button fx:id="heliumTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="2" GridPane.rowIndex="1">
+                        <Button fx:id="heliumTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="2" GridPane.rowIndex="1">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-helium.png" />
@@ -107,7 +107,7 @@
 
                         <!-- Row 2 -->
                         <!-- Random tile -->
-                        <Button fx:id="randomTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                        <Button fx:id="randomTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="0" GridPane.rowIndex="2">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/drop/dice_random_resources.png" />
@@ -115,7 +115,7 @@
                            </graphic>
                         </Button>
                         <!-- Remove/delete -->
-                        <Button fx:id="removeButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                        <Button fx:id="removeButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="1" GridPane.rowIndex="2">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/drop/card_discard.png" />
