@@ -1132,7 +1132,6 @@ public class ActiveGameService {
      * this method is for cleanup and disposal of this object
      */
     public void clean() {
-        //activeGameCache.getBuildings().removeListener(ownBuildingAddedListener);
         activeGameCache.getPlayers().removeListener(playerAddedListener);
         this.subscriber.dispose();
     }
