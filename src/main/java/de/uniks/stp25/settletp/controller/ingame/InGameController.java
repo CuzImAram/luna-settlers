@@ -138,10 +138,10 @@ public class InGameController extends SimpleController {
     App app;
     private ChangeListener<State> currentStateListener;
     @FXML
+    private VBox ownPlayerContainer;
     private ObservableList<Player> players = FXCollections.observableArrayList();
     private ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
     private Move move;
-    private VBox ownPlayerContainer;
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
@@ -229,6 +229,9 @@ public class InGameController extends SimpleController {
                 return;
             }
             Platform.runLater(() -> {
+//                if (ownPlayerContainer == null) {
+//                    return;
+//                }
                 ownPlayerContainer.getChildren().clear();
                 User user = tokenProvider.getCurrentUser();
                 playerComponent = playerComponentProvider.get();
