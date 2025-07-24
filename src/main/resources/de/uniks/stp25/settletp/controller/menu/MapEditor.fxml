@@ -54,44 +54,74 @@
                         <GridPane alignment="CENTER" hgap="10" style="-fx-background-color: #1C2021; -fx-background-radius: 20; -fx-padding: 10;" vgap="10">
                      <children>
                         <!-- Row 0 -->
-                        <Button fx:id="foodTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                        <!-- Desert (black hole) -->
+                        <Button fx:id="desertTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                           <graphic>
+                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                                 <Image url="@../../assets/icons/black_hole_icon.png" />
+                              </ImageView>
+                           </graphic>
+                        </Button>
+                        <!-- Food -->
+                        <Button fx:id="foodTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="0">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-food.png" />
                               </ImageView>
                            </graphic>
                         </Button>
-                        <Button fx:id="biofiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                        <!-- Biofiber -->
+                        <Button fx:id="biofiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="2" GridPane.rowIndex="0">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-biofiber.png" />
                               </ImageView>
                            </graphic>
                         </Button>
-                        <Button fx:id="carbonfiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="2" GridPane.rowIndex="0">
+
+                        <!-- Row 1 -->
+                        <!-- Carbonfiber -->
+                        <Button fx:id="carbonfiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="1">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-carbonfiber.png" />
                               </ImageView>
                            </graphic>
                         </Button>
-
-                        <!-- Row 1 -->
-                        <Button fx:id="alloysTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                        <!-- Alloys -->
+                        <Button fx:id="alloysTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="1">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-alloys.png" />
                               </ImageView>
                            </graphic>
                         </Button>
-                        <Button fx:id="heliumTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <!-- Helium -->
+                        <Button fx:id="heliumTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="2" GridPane.rowIndex="1">
                            <graphic>
                               <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
                                  <Image url="@../../assets/hud/resource-helium.png" />
                               </ImageView>
                            </graphic>
                         </Button>
-                        <Button fx:id="removeButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" text="X" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+
+                        <!-- Row 2 -->
+                        <!-- Random tile -->
+                        <Button fx:id="randomTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                           <graphic>
+                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                                 <Image url="@../../assets/drop/dice_random_resources.png" />
+                              </ImageView>
+                           </graphic>
+                        </Button>
+                        <!-- Remove/delete -->
+                        <Button fx:id="removeButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                           <graphic>
+                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                                 <Image url="@../../assets/drop/card_discard.png" />
+                              </ImageView>
+                           </graphic>
+                        </Button>
                      </children>
                            <columnConstraints>
                               <ColumnConstraints />
@@ -99,6 +129,7 @@
                               <ColumnConstraints />
                            </columnConstraints>
                            <rowConstraints>
+                              <RowConstraints />
                               <RowConstraints />
                               <RowConstraints />
                            </rowConstraints>

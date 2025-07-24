@@ -48,6 +48,10 @@ public class MapEditorController extends SimpleController {
     @FXML
     public Button heliumTileButton;
     @FXML
+    public Button desertTileButton;
+    @FXML
+    public Button randomTileButton;
+    @FXML
     public Button harborButton;
     @FXML
     public Button removeButton;
@@ -132,12 +136,14 @@ public class MapEditorController extends SimpleController {
     /* ------------------------------------------------ tile selector -------------------- */
 
     private void configureTileButtons() {
-        java.util.Map<Button, TileType> placeMapping = java.util.Map.of(
-            foodTileButton, TileType.FIELDS,
-            biofiberTileButton, TileType.PASTURE,
-            carbonfiberTileButton, TileType.FOREST,
-            alloysTileButton, TileType.HILLS,
-            heliumTileButton, TileType.MOUNTAINS
+        java.util.Map<Button, TileType> placeMapping = java.util.Map.ofEntries(
+            java.util.Map.entry(desertTileButton, TileType.DESERT),
+            java.util.Map.entry(foodTileButton, TileType.FIELDS),
+            java.util.Map.entry(biofiberTileButton, TileType.PASTURE),
+            java.util.Map.entry(carbonfiberTileButton, TileType.FOREST),
+            java.util.Map.entry(alloysTileButton, TileType.HILLS),
+            java.util.Map.entry(heliumTileButton, TileType.MOUNTAINS),
+            java.util.Map.entry(randomTileButton, TileType.RANDOM)
         );
 
         // List with ALL mode buttons (tile buttons + remove + harbor)
