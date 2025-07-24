@@ -929,8 +929,7 @@ public class BoardService {
      * The calculation is intentionally kept straight-forward and relies exclusively on HexXXXUtil’s
      * canonical helpers: • {@link HexTopologyUtil#deduceEdgeIndex(int, int, int, int)} to determine
      * the unique edge of <em>this</em> tile that the REST-API side value refers to (no manual
-     * coordinate manipulation required). •
-     * {@link HexCoordUtil#roadCenter(Point2D, double, int, double)} and
+     * coordinate manipulation required). • {@link #roadCenter(Point2D, double, int)} and
      * {@link HexCoordUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
      * of that edge.
      * <p>
@@ -957,7 +956,7 @@ public class BoardService {
 
         // Mid-point of the chosen edge
         Point2D edgeCenter = HexCoordUtil.roadCenter(
-            tileCenter, hexSize, edgeIdx, roadWidth);
+            tileCenter, hexSize, edgeIdx);
 
         // No additional offset necessary – HexXXXUtil.roadCenter already returns the exact centre
         // of every edge.  Additional shifts caused a visible displacement (one hex height) for

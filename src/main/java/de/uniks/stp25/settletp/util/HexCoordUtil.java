@@ -123,15 +123,13 @@ public final class HexCoordUtil {
      * Returns the exact geometric midpoint of a road (edge) in pixel coordinates. The centre is
      * calculated purely from the two corner positions; no additional offset is applied anymore. An
      * earlier version shifted the centre for the three “drawn” edges (indices&nbsp;1, 3, 5) by half
-     * the road width towards the hex centre, which turned out to misalign the road graphics and the
-     * associated coordinate labels. Removing this offset restores the correct placement for all six
-     * edges.
+     * the road width towards the hex centre, which turned out to misaligned the road graphics and
+     * the associated coordinate labels. Removing this offset restores the correct placement for all
+     * six edges.
      */
     public static Point2D roadCenter(Point2D hexCenter,
         double size,
-        int edgeIdx,
-        double roadWidth) {
-        Point2D edgeCenter = getEdgeCenter(hexCenter, size, edgeIdx);
+        int edgeIdx) {
 
         /*
          * Previous implementation shifted the midpoint for the three “drawn” edges (indices
@@ -141,10 +139,10 @@ public final class HexCoordUtil {
          * the underlying edge (as well as the debug coordinate labels).
          *
          * The exact centre between the two corners already guarantees that the road sits flush on
-         * the common edge of the adjacent hexes.  Therefore we no longer apply any additional
+         * the common edge of the adjacent hexes, therefore we no longer apply any additional
          * offset – the returned Point2D is now always the pure edge midpoint for all six edges.
          */
-        return edgeCenter;
+        return getEdgeCenter(hexCenter, size, edgeIdx);
     }
 
     /**

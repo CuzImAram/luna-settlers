@@ -1,7 +1,5 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
-
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -415,7 +413,7 @@ public class RoadComponent extends BoardElementComponent {
             new Axial(building.x(), building.z()), hexSize);
 
         Point2D edgeCenter = HexCoordUtil.roadCenter(
-            tileCenter, hexSize, edgeIdx, BORDER_WIDTH_PX);
+            tileCenter, hexSize, edgeIdx);
 
         setLayoutX(edgeCenter.getX() + offsetX);
         setLayoutY(edgeCenter.getY() + offsetY);

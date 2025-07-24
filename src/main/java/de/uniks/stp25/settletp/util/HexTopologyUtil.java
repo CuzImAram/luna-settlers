@@ -184,10 +184,8 @@ public final class HexTopologyUtil {
         VertexKey vk;
         switch (side) {
             case 0 -> {
-                int xx = q;
-                int zz = r;
-                int yy = -xx - zz;
-                vk = new VertexKey(xx, yy, zz, 0);
+                int yy = -q - r;
+                vk = new VertexKey(q, yy, r, 0);
             }
             case 2 -> {
                 int xx = q + 1;
@@ -196,16 +194,13 @@ public final class HexTopologyUtil {
                 vk = new VertexKey(xx, yy, zz, 6);
             }
             case 4 -> {
-                int xx = q;
                 int zz = r + 1;
-                int yy = -xx - zz;
-                vk = new VertexKey(xx, yy, zz, 0);
+                int yy = -q - zz;
+                vk = new VertexKey(q, yy, zz, 0);
             }
             case 6 -> {
-                int xx = q;
-                int zz = r;
-                int yy = -xx - zz;
-                vk = new VertexKey(xx, yy, zz, 6);
+                int yy = -q - r;
+                vk = new VertexKey(q, yy, r, 6);
             }
             case 8 -> {
                 int xx = q - 1;
@@ -214,10 +209,9 @@ public final class HexTopologyUtil {
                 vk = new VertexKey(xx, yy, zz, 0);
             }
             case 10 -> {
-                int xx = q;
                 int zz = r - 1;
-                int yy = -xx - zz;
-                vk = new VertexKey(xx, yy, zz, 6);
+                int yy = -q - zz;
+                vk = new VertexKey(q, yy, zz, 6);
             }
             default -> throw new IllegalStateException("Unexpected side " + side);
         }
@@ -338,7 +332,7 @@ public final class HexTopologyUtil {
      * supplied in canonical form (side 0 or 6).  The neighbours are also returned in canonical
      * representation so the side value is either 0 or 6.
      * <p>
-     * Game rule: A new settlement must keep a distance of at least one vertex.  Therefore a
+     * Game rule: A new settlement must keep a distance of at least one vertex, therefore a
      * settlement is illegal if another settlement/city already occupies <em>any</em> of these
      * neighbouring vertices.
      */
@@ -356,9 +350,8 @@ public final class HexTopologyUtil {
                 int q3 = x + 1;
                 int r3 = z - 2;
                 res.add(new VertexKey(q3, -q3 - r3, r3, 6));
-                int q1 = x;
                 int r1 = z - 1;
-                res.add(new VertexKey(q1, -q1 - r1, r1, 6));
+                res.add(new VertexKey(x, -x - r1, r1, 6));
                 int q2 = x + 1;
                 int r2 = z - 1;
                 res.add(new VertexKey(q2, -q2 - r2, r2, 6));
@@ -369,9 +362,8 @@ public final class HexTopologyUtil {
                 int q3 = x - 1;
                 int r3 = z + 2;
                 res.add(new VertexKey(q3, -q3 - r3, r3, 0));
-                int q1 = x;
                 int r1 = z + 1;
-                res.add(new VertexKey(q1, -q1 - r1, r1, 0));
+                res.add(new VertexKey(x, -x - r1, r1, 0));
                 int q2 = x - 1;
                 int r2 = z + 1;
                 res.add(new VertexKey(q2, -q2 - r2, r2, 0));
@@ -407,7 +399,7 @@ public final class HexTopologyUtil {
      * The implementation replicates the canonical comparison used by BoardRendererOptimized when
      * generating the canonicalRoadKey: the lexicographically smaller cube coordinate triple
      * determines the canonical tile.  If the current tile is canonical we keep the default edge
-     * mapping returned by {@link #apiSideToEdgeIndex(int)}.  Otherwise we pick the opposite edge
+     * mapping returned by {@link #apiSideToEdgeIndex(int)}, otherwise we pick the opposite edge
      * (index + 3) % 6.
      */
     public static int deduceEdgeIndex(int apiSide, int x, int y, int z) {
@@ -429,10 +421,6 @@ public final class HexTopologyUtil {
         // lexicographic String comparison of the cube coordinate triples which
         // fails for negative numbers or different string lengths ("-2" < "-10"
         //   → "-10" < "-2" in lexicographic order).
-        //
-        // Instead we compare the integer tuples numerically: first by x, then
-        // y, then z.  This yields a stable total ordering for all integer
-        // triples and is independent of string length or sign.
         // -------------------------------------------------------------------
 
         int cmp = compareCubeCoords(x, y, z, nx, ny, nz);
