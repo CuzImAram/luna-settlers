@@ -964,7 +964,13 @@ public class GameLobbyController extends SimpleController {
         try {
             String messageBody = event.data().body();
             String[] parts = messageBody.split("\\|");
-
+            if (parts.length < 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
+                log.info("MapSelection", "Received empty map selection message: {}", messageBody);
+                javafx.application.Platform.runLater(() -> {
+                    populateMapContainer(null);
+                });
+                return; // Invalid message format
+            }
             if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
                 String mapIdsString = parts[1];
                 String[] mapIds = mapIdsString.split(",");
@@ -997,6 +1003,12 @@ public class GameLobbyController extends SimpleController {
     private void populateMapContainer(List<MapTemplate> selectedMaps) {
         // Clear the current map container
         mapContainer.getChildren().clear();
+
+        if (selectedMaps == null) {
+            log.info("GameLobby", "No maps selected, clearing mapContainer");
+            // If no maps are selected, just return
+            return;
+        }
 
         log.info("GameLobby", "Populating mapContainer with {} selected maps", selectedMaps.size());
 
