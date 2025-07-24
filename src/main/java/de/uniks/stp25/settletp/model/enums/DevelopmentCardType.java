@@ -88,6 +88,28 @@ public enum DevelopmentCardType {
     }
 
     /**
+     * Converts a server card type string to the corresponding DevelopmentCardType enum
+     */
+    public static DevelopmentCardType convertStringToCardType(String cardTypeString) {
+        if (cardTypeString == null) {
+            return null;
+        }
+
+        // Map server card type strings to enum values
+        return switch (cardTypeString.toLowerCase()) {
+            case "victory-point" -> VICTORY_POINT;
+            case "year-of-plenty" -> YEAR_OF_PLENTY;
+            case "monopoly" -> MONOPOLY;
+            case "road-building" -> ROAD_BUILDING;
+            case "knight" -> KNIGHT;
+            case "new" -> NEW;
+            default -> {
+                yield UNKNOWN;
+            }
+        };
+    }
+
+    /**
      * Returns the texture for the given development card type and selection state.
      * If the type is UNKNOWN, it returns a default image.
      *
