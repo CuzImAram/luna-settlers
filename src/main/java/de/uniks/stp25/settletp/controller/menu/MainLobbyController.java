@@ -26,8 +26,6 @@ import de.uniks.stp25.settletp.services.rest.GroupsService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
-import de.uniks.stp25.settletp.util.JavaFxUtil;
-import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
 import javafx.application.Platform;
@@ -44,7 +42,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.stage.Popup;
-import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
@@ -72,11 +69,9 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public Label welcomeLabel;
     @FXML
-    public Button openSetingsButton;
+    public Button openSettingsButton;
     @FXML
     public Button createGameButton;
-    @FXML
-    public Button logoutButton;
     @FXML
     public Button burgerMenuButton;
     @FXML
@@ -157,7 +152,7 @@ public class MainLobbyController extends SimpleController {
 
         }
         // init setting popup
-        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSetingsButton,
+        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSettingsButton,
             settingsComponentProvider, true);
 
         // start continous music !!!
