@@ -4,7 +4,6 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.scrollToBottom;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.ingame.components.DevelopmentCardMenuComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.DiscardComponent;
@@ -56,6 +55,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
+
 
 /**
  * Controller responsible for rendering the game board as a collection of modular components.
@@ -134,14 +134,15 @@ public class InGameController extends SimpleController {
     Subscriber subscriber;
     @Inject
     WebSocketBus webSocketBus;
+    ObservableList<Player> players = FXCollections.observableArrayList();
+    /* -------------------- new geometry / binding service -------------------- */
+    ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
+    Move move;
     @Inject
     App app;
     private ChangeListener<State> currentStateListener;
     @FXML
     private VBox ownPlayerContainer;
-    private ObservableList<Player> players = FXCollections.observableArrayList();
-    private ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
-    private Move move;
     private HudComponent hudComponent;
     private PlayerComponent playerComponent;
     private TimeDiceComponent timeDiceComponent;
@@ -156,10 +157,6 @@ public class InGameController extends SimpleController {
 
     @OnInit
     public void init() {
-        if (!Constants.DEV_MODE) {
-            app.stage().setMaximized(true);
-            app.stage().setFullScreen(true);
-        }
         currentStateListener = (observable, oldValue, newValue) -> handleFinishedGame();
 
         activeGameService.addDispatcher(this);
@@ -229,9 +226,6 @@ public class InGameController extends SimpleController {
                 return;
             }
             Platform.runLater(() -> {
-//                if (ownPlayerContainer == null) {
-//                    return;
-//                }
                 ownPlayerContainer.getChildren().clear();
                 User user = tokenProvider.getCurrentUser();
                 playerComponent = playerComponentProvider.get();
