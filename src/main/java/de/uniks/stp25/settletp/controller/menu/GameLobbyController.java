@@ -498,6 +498,9 @@ public class GameLobbyController extends SimpleController {
 
         // render chat box and player list
         renderSubComponents();
+
+        // Reconstruct map voting state from existing messages
+        reconstructMapVotingState();
     }
 
     @OnDestroy
@@ -1132,5 +1135,71 @@ public class GameLobbyController extends SimpleController {
             }
         }
         return false;
+    }
+
+    /**
+     * Reconstructs the map voting state by checking existing chat messages for map selection information.
+     * This is called when a player joins a lobby that already has maps selected for voting.
+     */
+    private void reconstructMapVotingState() {
+        String gameId = gameCache.get()._id();
+
+        // If cache is empty, wait a bit and try again
+        if (mapTemplateCache.templates.isEmpty()) {
+            log.debug("MapSelection", "MapTemplateCache is empty, waiting for it to load...");
+
+            // Schedule reconstruction to run after a short delay to allow cache to load
+            javafx.application.Platform.runLater(() -> {
+                // Wait 500ms and try again
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(500);
+                        javafx.application.Platform.runLater(this::reconstructMapVotingState);
+                    } catch (InterruptedException e) {
+                        log.warn("MapSelection", "Reconstruction retry interrupted");
+                    }
+                }).start();
+            });
+            return;
+        }
+
+        subscriber.subscribe(
+            messageService.getMessages("games", gameId)
+                .subscribe(messageList -> {
+                    // Process each message in the list
+                    for (de.uniks.stp25.settletp.model.Message message : messageList) {
+                        if (message.body().startsWith(MAP_SELECTION_MESSAGE_PREFIX)) {
+                            String body = message.body();
+                            String[] parts = body.split("\\|");
+
+                            if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
+                                String mapIdsString = parts[1];
+                                String[] mapIds = mapIdsString.split(",");
+
+                                // Find the corresponding MapTemplate objects from the cache
+                                List<MapTemplate> selectedMaps = new java.util.ArrayList<>();
+                                for (String mapId : mapIds) {
+                                    String trimmedMapId = mapId.trim();
+
+                                    mapTemplateCache.templates.stream()
+                                        .filter(template -> template._id().equals(trimmedMapId))
+                                        .findFirst()
+                                        .ifPresent(selectedMaps::add);
+                                }
+
+                                // Update UI on FX thread
+                                javafx.application.Platform.runLater(() -> {
+                                    populateMapContainer(selectedMaps);
+                                });
+
+                                log.debug("MapSelection", "Reconstructed map voting state with {} maps", selectedMaps.size());
+
+                                // Break after processing the first (most recent) map selection message
+                                break;
+                            }
+                        }
+                    }
+                }, err -> log.error("MapSelection", "Error reconstructing map voting state: {}", err))
+        );
     }
 }
