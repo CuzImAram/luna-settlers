@@ -9,8 +9,8 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil.Axial;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -266,7 +266,7 @@ public class RobberService {
             }
 
             // get list of possible targets
-            List<Player> players = HexGridUtil.adjacentOwners(tile, activeGameCache);
+            List<Player> players = HexTopologyUtil.adjacentOwners(tile, activeGameCache);
 
             if (players == null || players.isEmpty()) {
                 log.info("RS",

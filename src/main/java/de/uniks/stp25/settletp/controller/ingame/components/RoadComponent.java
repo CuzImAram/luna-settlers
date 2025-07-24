@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
 
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Tile;
@@ -8,7 +8,9 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.BoardOffsetUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -406,13 +408,13 @@ public class RoadComponent extends BoardElementComponent {
         double offsetY = offset.getY();
 
         // Determine edge position for this road
-        int edgeIdx = HexGridUtil.deduceEdgeIndex(
+        int edgeIdx = HexTopologyUtil.deduceEdgeIndex(
             building.side(), building.x(), building.y(), building.z());
 
-        Point2D tileCenter = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(building.x(), building.z()), hexSize);
+        Point2D tileCenter = HexCoordUtil.axialToPixel(
+            new Axial(building.x(), building.z()), hexSize);
 
-        Point2D edgeCenter = HexGridUtil.roadCenter(
+        Point2D edgeCenter = HexCoordUtil.roadCenter(
             tileCenter, hexSize, edgeIdx, BORDER_WIDTH_PX);
 
         setLayoutX(edgeCenter.getX() + offsetX);

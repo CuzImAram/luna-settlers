@@ -20,12 +20,15 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -85,6 +88,7 @@ public class ActiveGameCache {
 
     // calback for robber position updates
     private Runnable robberDrawCallback;
+
     public void setRobberDrawCallback(Runnable callback) {
         this.robberDrawCallback = callback;
     }
@@ -149,7 +153,7 @@ public class ActiveGameCache {
      * exactly once and merely update their visual state when actual Building instances (settlements
      * / cities) are added or removed.
      */
-    private final ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> vertexPositions =
+    private final ObservableList<VertexKey> vertexPositions =
         FXCollections.observableArrayList();
 
     /**
@@ -158,7 +162,7 @@ public class ActiveGameCache {
      * The list contains <em>no duplicates</em>; shared edges between two adjacent hexes appear
      * exactly once.
      */
-    private final ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> roadPositions =
+    private final ObservableList<RoadKey> roadPositions =
         FXCollections.observableArrayList();
 
     // Expose tiles as observable list so UI can fxFor-bind to it
@@ -583,8 +587,8 @@ public class ActiveGameCache {
     }
 
     /**
-     * Counts the number of victory point development cards the current player has.
-     * Victory point cards are not "played out" but remain in the player's hand.
+     * Counts the number of victory point development cards the current player has. Victory point
+     * cards are not "played out" but remain in the player's hand.
      *
      * @return The number of victory point cards the current player has
      */
@@ -758,7 +762,7 @@ public class ActiveGameCache {
      * Returns an <strong>immutable view</strong> of all road positions that exist on the current
      * map.
      */
-    public ObservableList<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> getRoadPositions() {
+    public ObservableList<RoadKey> getRoadPositions() {
         return FXCollections.unmodifiableObservableList(roadPositions);
     }
 
@@ -807,24 +811,24 @@ public class ActiveGameCache {
             return format;
         }
 
-        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(b.side());
+        int edgeIdx = HexTopologyUtil.apiSideToEdgeIndex(b.side());
         if (edgeIdx < 0) {
             return format;
         }
 
         // Current tile (axial)
-        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
-            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(b.x(), b.z());
+        Axial axial =
+            new Axial(b.x(), b.z());
 
         // Neighbouring tile sharing the road
-        de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
-            de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
+        Axial neighbour =
+            HexCoordUtil.getNeighbors(axial).get(edgeIdx);
 
         int nx = neighbour.q();
         int nz = neighbour.r();
         int ny = -nx - nz;
 
-        int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
+        int cmp = HexTopologyUtil.compareCubeCoords(
             b.x(), b.y(), b.z(), nx, ny, nz);
 
         int ax, ay, az, bx, by, bz;
@@ -989,7 +993,7 @@ public class ActiveGameCache {
             return;
         }
         String currentUserId = currentUserFromToken._id();
-        Platform .runLater(() -> {
+        Platform.runLater(() -> {
             players.stream()
                 .filter(p -> p.userId().equals(currentUserId))
                 .findFirst()
@@ -1030,9 +1034,9 @@ public class ActiveGameCache {
         java.util.Set<String> uniqueVertexKeys = new java.util.HashSet<>();
         java.util.Set<String> uniqueRoadKeys = new java.util.HashSet<>();
 
-        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.VertexKey> newVertices =
+        java.util.List<VertexKey> newVertices =
             new java.util.ArrayList<>();
-        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> newRoads =
+        java.util.List<RoadKey> newRoads =
             new java.util.ArrayList<>();
 
         for (de.uniks.stp25.settletp.model.Tile t : this.map.get().tiles()) {
@@ -1040,8 +1044,8 @@ public class ActiveGameCache {
             int r = t.z();
 
             // --- vertices ---------------------------------------------------
-            for (de.uniks.stp25.settletp.util.HexGridUtil.VertexKey vk :
-                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentVertices(q, r)) {
+            for (VertexKey vk :
+                HexTopologyUtil.enumerateAdjacentVertices(q, r)) {
                 String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
                 if (uniqueVertexKeys.add(key)) {
                     newVertices.add(vk);
@@ -1049,8 +1053,8 @@ public class ActiveGameCache {
             }
 
             // --- roads ------------------------------------------------------
-            for (de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk :
-                de.uniks.stp25.settletp.util.HexGridUtil.enumerateAdjacentRoads(q, r)) {
+            for (RoadKey rk :
+                HexTopologyUtil.enumerateAdjacentRoads(q, r)) {
 
                 // Canonicalise so each physical edge appears only once.
                 String canonKey = canonicalRoadKey(rk);
@@ -1069,31 +1073,30 @@ public class ActiveGameCache {
     }
 
     /**
-     * Returns a canonical identifier for a road specified by
-     * {@link de.uniks.stp25.settletp.util.HexGridUtil.RoadKey}. Uses the same algorithm as
-     * {@link #canonicalRoadKey(de.uniks.stp25.settletp.model.Building)} so that both helpers stay
-     * interchangeable.
+     * Returns a canonical identifier for a road specified by {@link RoadKey}. Uses the same
+     * algorithm as {@link #canonicalRoadKey(de.uniks.stp25.settletp.model.Building)} so that both
+     * helpers stay interchangeable.
      */
-    private static String canonicalRoadKey(de.uniks.stp25.settletp.util.HexGridUtil.RoadKey rk) {
+    private static String canonicalRoadKey(RoadKey rk) {
         if (rk == null) {
             return "";
         }
 
-        int edgeIdx = de.uniks.stp25.settletp.util.HexGridUtil.apiSideToEdgeIndex(rk.side());
+        int edgeIdx = HexTopologyUtil.apiSideToEdgeIndex(rk.side());
         if (edgeIdx < 0) {
             return rk.x() + "," + rk.y() + "," + rk.z() + "|" + rk.side();
         }
 
-        de.uniks.stp25.settletp.util.HexGridUtil.Axial axial =
-            new de.uniks.stp25.settletp.util.HexGridUtil.Axial(rk.x(), rk.z());
-        de.uniks.stp25.settletp.util.HexGridUtil.Axial neighbour =
-            de.uniks.stp25.settletp.util.HexGridUtil.getNeighbors(axial).get(edgeIdx);
+        Axial axial =
+            new Axial(rk.x(), rk.z());
+        Axial neighbour =
+            HexCoordUtil.getNeighbors(axial).get(edgeIdx);
 
         int nx = neighbour.q();
         int nz = neighbour.r();
         int ny = -nx - nz;
 
-        int cmp = de.uniks.stp25.settletp.util.HexGridUtil.compareCubeCoords(
+        int cmp = HexTopologyUtil.compareCubeCoords(
             rk.x(), rk.y(), rk.z(), nx, ny, nz);
 
         int ax, ay, az, bx, by, bz;

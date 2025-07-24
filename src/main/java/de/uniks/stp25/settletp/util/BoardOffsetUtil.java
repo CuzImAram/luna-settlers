@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.Collection;
 import javafx.geometry.Point2D;
 
@@ -18,7 +19,7 @@ public final class BoardOffsetUtil {
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
 
         for (Tile t : tiles) {
-            Point2D p = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+            Point2D p = HexCoordUtil.axialToPixel(new Axial(t.x(), t.z()), hexSize);
             minX = Math.min(minX, p.getX());
             minY = Math.min(minY, p.getY());
             maxX = Math.max(maxX, p.getX());

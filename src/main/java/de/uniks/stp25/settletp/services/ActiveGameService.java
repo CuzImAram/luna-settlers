@@ -14,7 +14,6 @@ import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
@@ -22,10 +21,11 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
 import de.uniks.stp25.settletp.util.EventUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -280,7 +280,9 @@ public class ActiveGameService {
      * Sends a message to the eventlog, if a player gains or loses the longest road
      */
     void checkNewLongestRoad() {
-        if(activeGameCache.getState().get() == null) return;
+        if (activeGameCache.getState().get() == null) {
+            return;
+        }
         String longestRoadHolder = activeGameCache.getState().get().longestRoadHolder();
         longestRoadHolder = longestRoadHolder == null ? "" : longestRoadHolder;
         ObservableList<Player> players = activeGameCache.getPlayers();
@@ -581,7 +583,7 @@ public class ActiveGameService {
                 int vz = b.z();
                 int vSide = Math.floorMod(b.side(), 12);
 
-                // bring vertex into canonical 0/6 side so HexGridUtil works
+                // bring vertex into canonical 0/6 side so HexXXXUtil works
                 switch (vSide) {
                     case 2 -> {
                         vx = b.x() + 1;
@@ -603,8 +605,8 @@ public class ActiveGameService {
                     }
                 }
 
-                for (HexGridUtil.RoadKey rk :
-                    HexGridUtil.enumerateRoadsAtVertex(vx, vz,
+                for (RoadKey rk :
+                    HexTopologyUtil.enumerateRoadsAtVertex(vx, vz,
                         vSide)) {
                     mySettlementEdgeCoords.addAll(endpointCoordSet(rk.x(), rk.z(), rk.side()));
                 }
@@ -702,8 +704,8 @@ public class ActiveGameService {
             }
         }
 
-        List<HexGridUtil.VertexKey> neighbours =
-            HexGridUtil.enumerateNeighbourVertices(vx, vz, vSide);
+        List<VertexKey> neighbours =
+            HexTopologyUtil.enumerateNeighbourVertices(vx, vz, vSide);
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b.type() != BuildingEnum.SETTLEMENT && b.type() != BuildingEnum.CITY) {
@@ -735,7 +737,7 @@ public class ActiveGameService {
                 }
             }
 
-            for (HexGridUtil.VertexKey nv : neighbours) {
+            for (VertexKey nv : neighbours) {
                 if (nv.x() == ex && nv.z() == ez && nv.side() == eSide) {
                     return false; // adjacent settlement found
                 }
@@ -752,14 +754,14 @@ public class ActiveGameService {
 
         // vx, vz, vSide already canonicalised earlier – reuse them
 
-        java.util.List<de.uniks.stp25.settletp.util.HexGridUtil.RoadKey> incident =
-            de.uniks.stp25.settletp.util.HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+        java.util.List<RoadKey> incident =
+            HexTopologyUtil.enumerateRoadsAtVertex(vx, vz, vSide);
 
         for (Building b : activeGameCache.getBuildings()) {
             if (b.type() != BuildingEnum.ROAD || !ownPlayerId.equals(b.owner())) {
                 continue;
             }
-            for (HexGridUtil.RoadKey rk : incident) {
+            for (RoadKey rk : incident) {
                 if (rk.x() == b.x() && rk.y() == b.y() && rk.z() == b.z()
                     && rk.side() == b.side()) {
                     return true; // connected to own road

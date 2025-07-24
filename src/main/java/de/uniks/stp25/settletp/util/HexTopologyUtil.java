@@ -5,6 +5,7 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,230 +13,21 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
-import javafx.geometry.Point2D;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * HexGridUtil implements the core conversions and relationships for a Catan-like hex grid based on
- * the Red Blob Games approach.
- * <p>
- * - Axial coordinates (q, r) and Cube coordinates (x, y, z) - Conversion Hex ↔ Pixel (Point2D) -
- * Calculation of neighbors, corners, and edges - Catan-specific relationships (which corners/edges
- * belong to which hex)
- */
-public class HexGridUtil {
+public final class HexTopologyUtil {
 
-    public static final AppLogger log = AppLogger.of(HexGridUtil.class);
+    public static final AppLogger log = AppLogger.of(HexTopologyUtil.class);
 
     public static final double BORDER_WIDTH_PX = 4.0;
-
-
-    /**
-     * Represents a pair (q, r) of axial coordinates.
-     */
-    public record Axial(int q, int r) {
-
-        @Override
-        public String toString() {
-            return "Axial(" + q + ", " + r + ")";
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) {
-                return true;
-            }
-            if (!(o instanceof Axial(int q1, int r1))) {
-                return false;
-            }
-            return this.q == q1 && this.r == r1;
-        }
-
-        /**
-         * Converts to cube coordinates: x = q, z = r, y = –x – z.
-         */
-        public Cube toCube() {
-            int x = q;
-            int z = r;
-            int y = -x - z;
-            return new Cube(x, y, z);
-        }
-    }
-
-    /**
-     * Cube coordinates (x, y, z), where x + y + z = 0.
-     */
-    public record Cube(int x, int y, int z) {
-
-        public Cube {
-            if (x + y + z != 0) {
-                throw new IllegalArgumentException("Cube coordinates must satisfy x + y + z = 0");
-            }
-        }
-
-        @Override
-        public String toString() {
-            return "Cube(" + x + ", " + y + ", " + z + ")";
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) {
-                return true;
-            }
-            if (!(o instanceof Cube(int x1, int y1, int z1))) {
-                return false;
-            }
-            return this.x == x1 && this.y == y1 && this.z == z1;
-        }
-
-        /**
-         * Converts back to axial: q = x, r = z.
-         */
-        public Axial toAxial() {
-            return new Axial(x, z);
-        }
-    }
-
-    // ------------------------------------------------------------------------
-    // Basic neighbor offsets in axial coordinates (pointy-top orientation)
-    //
-    // From Red Blob Games:
-    // q-r neighbors: [(+1,  0), (+1, −1), ( 0, −1),
-    //                 (−1,  0), (−1, +1), ( 0, +1)]
-    // ------------------------------------------------------------------------
-    private static final Axial[] AXIAL_DIRECTIONS = {
-        new Axial(+1, 0),  // East
-        new Axial(+1, -1),  // Northeast
-        new Axial(0, -1),  // Northwest
-        new Axial(-1, 0),  // West
-        new Axial(-1, +1),  // Southwest
-        new Axial(0, +1)   // Southeast
-    };
-
-    /**
-     * Returns the six neighbors of a hex in axial coordinates. Example: getNeighbors(new
-     * Axial(0,0)) → [(1,0), (1,−1), (0,−1), (−1,0), (−1,1), (0,1)]
-     */
-    public static List<Axial> getNeighbors(Axial hex) {
-        List<Axial> result = new ArrayList<>(6);
-        for (Axial dir : AXIAL_DIRECTIONS) {
-            result.add(new Axial(hex.q + dir.q, hex.r + dir.r));
-        }
-        return result;
-    }
-
-    // ------------------------------------------------------------------------
-    // Pixel ↔ Axial conversion (Pointy‐Top Hex)
-    //
-    // Formulas (see Red Blob Games “Hex to Pixel”, “Pixel to Hex”):
-    //   x_pixel = size * (√3 * q + √3/2 * r)
-    //   y_pixel = size * (3/2 * r)
-    //
-    //   q = (√3/3 * x_pixel – 1/3 * y_pixel) / size
-    //   r = (2/3 * y_pixel) / size
-    //
-    // size = “radius” of the hex (distance from center to any corner).
-    // ------------------------------------------------------------------------
-    public static final double SQRT3 = Math.sqrt(3.0);
-
-    /**
-     * Converts an axial hex coordinate into pixel coordinates.
-     *
-     * @param hex  Axial coordinate (q, r)
-     * @param size Hex radius (distance from center to a corner)
-     * @return Point2D containing (x_pixel, y_pixel)
-     */
-    public static Point2D axialToPixel(Axial hex, double size) {
-        double x = size * (SQRT3 * hex.q + (SQRT3 / 2) * hex.r);
-        double y = size * (3.0 / 2 * hex.r);
-        return new Point2D(x, y);
-    }
-
-    /**
-     * Converts pixel coordinates back into axial coordinates, rounding to the nearest hex.
-     *
-     * @param point Pixel coordinate in the same coordinate system
-     * @param size  Hex radius
-     * @return The nearest axial hex coordinate
-     */
-    public static Axial pixelToAxial(Point2D point, double size) {
-        double px = point.getX();
-        double py = point.getY();
-        double q = ((SQRT3 / 3) * px - (1.0 / 3) * py) / size;
-        double r = ((2.0 / 3) * py) / size;
-
-        // Convert to fractional cube, round, then convert back to axial
-        Cube cubeF = new CubeFractional(q, -q - r, r).round();
-        return cubeF.toAxial();
-    }
-
-    /**
-     * Helper class for fractional cube coordinates, used to round when converting from pixel to
-     * hex.
-     */
-    private record CubeFractional(double x, double y, double z) {
-
-        /**
-         * Rounds to integer cube coordinates using the standard algorithm (see Red Blob Games).
-         */
-        public Cube round() {
-            double rx = Math.round(x);
-            double ry = Math.round(y);
-            double rz = Math.round(z);
-
-            double xDiff = Math.abs(rx - x);
-            double yDiff = Math.abs(ry - y);
-            double zDiff = Math.abs(rz - z);
-
-            if (xDiff > yDiff && xDiff > zDiff) {
-                rx = -ry - rz;
-            } else if (yDiff > zDiff) {
-                ry = -rx - rz;
-            } else {
-                rz = -rx - ry;
-            }
-            return new Cube((int) rx, (int) ry, (int) rz);
-        }
-    }
-
-    // ------------------------------------------------------------------------
-    // Corner (Vertex) and Edge calculations
-    //
-    // Each hex tile has six corners. We want pixel positions for the polygon vertices:
-    //   (center_x + size * cos(θ_i), center_y + size * sin(θ_i))
-    // with θ_i = 90° − 60°·i, ordered clockwise starting at the top (0 o'clock).
-    // ------------------------------------------------------------------------
-
-    /**
-     * Returns the six corner points (in pixels) of a hexagon, ordered clockwise, starting at the
-     * top (0 o'clock) corner and proceeding every 60°.
-     * <p>
-     * Corner indices around the hex: 0 → 0 o'clock (top) 1 → 2 o'clock (upper-right) 2 → 4 o'clock
-     * (lower-right) 3 → 6 o'clock (bottom) 4 → 8 o'clock (lower-left) 5 → 10 o'clock (upper-left)
-     *
-     * @param hexCenter Pixel coordinate of the hex center
-     * @param size      Hex radius
-     * @return Array of 6 Point2D (corner 0 … 5)
-     */
-    public static Point2D[] getHexCorners(Point2D hexCenter, double size) {
-        Point2D[] corners = new Point2D[6];
-        for (int i = 0; i < 6; i++) {
-            double angleRad = Math.toRadians(90 - 60 * i);
-            double x = hexCenter.getX() + size * Math.cos(angleRad);
-            double y = hexCenter.getY() + size * Math.sin(angleRad);
-            corners[i] = new Point2D(x, y);
-        }
-        return corners;
-    }
 
     public static List<Player> adjacentOwners(Tile tile, ActiveGameCache activeGameCache) {
 
         int q = tile.x();
         int r = tile.z();
         // get all vertices
-        List<HexGridUtil.VertexKey> vertices =
-            HexGridUtil.enumerateAdjacentVertices(q, r);
+        List<VertexKey> vertices =
+            enumerateAdjacentVertices(q, r);
 
         // optimize comparison
         Set<String> vertexKeyStrings = vertices.stream()
@@ -271,9 +63,9 @@ public class HexGridUtil {
 
     /**
      * Returns the canonical key for a vertex (building) so it matches the representation used in
-     * {@link HexGridUtil.VertexKey}. A single physical vertex can be referenced by six different
-     * API side values (0,2,4,6,8,10).  The board topology list uses only sides 0 and 6 to describe
-     * vertices uniquely.  This helper therefore remaps the incoming coordinate (x,y,z,side) to the
+     * {@link VertexKey}. A single physical vertex can be referenced by six different API side
+     * values (0,2,4,6,8,10).  The board topology list uses only sides 0 and 6 to describe vertices
+     * uniquely.  This helper therefore remaps the incoming coordinate (x,y,z,side) to the
      * equivalent canonical tuple where {@code side ∈ {0,6}} and the {@code (x,y,z)} cube coordinate
      * refers to the hex that owns that canonical side.
      */
@@ -326,27 +118,6 @@ public class HexGridUtil {
     }
 
     /**
-     * Returns the pixel position of an edge's midpoint between two adjacent corners i and (i + 1) %
-     * 6. Commonly used for a road.
-     *
-     * @param hexCenter Center of the hex in pixels
-     * @param size      Hex radius
-     * @param edgeIndex Index of the edge (0 … 5). Edge i is between corner i and corner (i + 1) %
-     *                  6.
-     * @return Point2D, the midpoint of that edge
-     */
-    public static Point2D getEdgeCenter(Point2D hexCenter, double size, int edgeIndex) {
-        Point2D[] corners = getHexCorners(hexCenter, size);
-        Point2D a = corners[edgeIndex % 6];
-        Point2D b = corners[(edgeIndex + 1) % 6];
-        return new Point2D((a.getX() + b.getX()) / 2, (a.getY() + b.getY()) / 2);
-    }
-
-    // ------------------------------------------------------------------------
-    // API side index mapping helpers
-    // ------------------------------------------------------------------------
-
-    /**
      * Converts the REST-API side value used for settlements / cities (0, 2, 4, 6, 8, 10) to the
      * internal cornerIndex (0 … 5) expected by the rendering utilities.
      * <p>
@@ -378,26 +149,6 @@ public class HexGridUtil {
         return (idx + 3) % 6; // rotate by 180°
     }
 
-    /* ------------------------------------------------------------------------
-     *  Convenience helpers for Catan-style vertex handling
-     * --------------------------------------------------------------------- */
-
-    /**
-     * Immutable record describing a vertex/“node” in its canonical form: a reference hex (cube
-     * coordinates) plus the REST-API side value (only 0 or 6 are used for vertices).
-     * <p>
-     * The canonical representation ensures that every physical vertex on the board is described
-     * exactly once, regardless of which of the three adjacent hexes was chosen as reference.
-     */
-    public record VertexKey(int x, int y, int z, int side) {
-
-        @NotNull
-        @Override
-        public String toString() {
-            return x + "," + y + "," + z + ",s" + side;
-        }
-    }
-
     /**
      * Returns a list of canonical vertex keys that are adjacent to the hex at axial coordinate
      * {@code (q,r)}.  The algorithm enumerates the two canonical vertices (side&nbsp;0 and
@@ -412,9 +163,9 @@ public class HexGridUtil {
      * @implNote Only sides {@code 0} and {@code 6} are used for vertices as they are sufficient to
      * cover every physical corner exactly once across the whole board.
      */
-    public static java.util.List<VertexKey> enumerateAdjacentVertices(int q, int r) {
-        java.util.Set<String> seen = new java.util.LinkedHashSet<>(6);
-        java.util.List<VertexKey> result = new java.util.ArrayList<>(6);
+    public static List<VertexKey> enumerateAdjacentVertices(int q, int r) {
+        Set<String> seen = new java.util.LinkedHashSet<>(6);
+        List<VertexKey> result = new java.util.ArrayList<>(6);
 
         for (int side = 0; side < 12; side += 2) { // 0,2,4,6,8,10
             VertexKey vk = getVertexKey(q, r, side);
@@ -471,40 +222,6 @@ public class HexGridUtil {
             default -> throw new IllegalStateException("Unexpected side " + side);
         }
         return vk;
-    }
-
-    /* ------------------------------------------------------------------------
-     *  Road helpers
-     * --------------------------------------------------------------------- */
-
-    /**
-     * Immutable record describing a road (edge) in its canonical REST format: reference hex (x,y,z)
-     * and the API side value (3, 7 or 11) indicating the orientation.
-     */
-    public record RoadKey(int x, int y, int z, int side) {
-
-        public RoadKey(int x, int z, int side) {
-            this(x, -x - z, z, side);
-        }
-
-        @NotNull
-        @Override
-        public String toString() {
-            return "(" + x + "," + y + "," + z + ",s" + side + ")";
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof RoadKey roadKey)) {
-                return false;
-            }
-            return x == roadKey.x && z == roadKey.z && side == roadKey.side;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(x, z, side);
-        }
     }
 
     /**
@@ -565,10 +282,6 @@ public class HexGridUtil {
         return res;
     }
 
-    /* ------------------------------------------------------------------------------------
-     *  Road enumeration for a given vertex (corner)
-     * ---------------------------------------------------------------------------------- */
-
     /**
      * Returns the three road positions (REST coordinate form) that are incident to the specified
      * vertex (corner). The vertex must be supplied in its canonical representation where
@@ -596,7 +309,7 @@ public class HexGridUtil {
         }
 
         // Cube coordinate y can be derived if needed but is not required for road keys
-        java.util.List<RoadKey> roads = new java.util.ArrayList<>(3);
+        List<RoadKey> roads = new ArrayList<>(3);
 
         switch (canonSide) {
             case 0 -> {
@@ -635,7 +348,7 @@ public class HexGridUtil {
             throw new IllegalArgumentException("Vertex side must be canonical (0 or 6)");
         }
 
-        List<VertexKey> res = new java.util.ArrayList<>(3);
+        List<VertexKey> res = new ArrayList<>(3);
         switch (canonSide) {
             case 0 -> {
                 // neighbours: (q,r,6) same hex lower corner, (q,r-1,6) upper-left neighbour lower
@@ -683,7 +396,6 @@ public class HexGridUtil {
         };
     }
 
-
     /**
      * Given a REST-API road side (3,7,11) and the cube coordinates of the tile that references this
      * road, this helper deduces the *unique* internal edge index (0‥5) that actually belongs to the
@@ -705,9 +417,9 @@ public class HexGridUtil {
         }
 
         Axial axial = new Axial(x, z);
-        Axial neigh = getNeighbors(axial).get(baseEdge);
-        int nx = neigh.q;
-        int nz = neigh.r;
+        Axial neigh = HexCoordUtil.getNeighbors(axial).get(baseEdge);
+        int nx = neigh.q();
+        int nz = neigh.r();
         int ny = -nx - nz;
 
         // -------------------------------------------------------------------
@@ -735,11 +447,6 @@ public class HexGridUtil {
     }
 
     /**
-     * Numeric lexicographic comparison of two cube coordinate triples. Returns
-     * a negative value if (x1,y1,z1) is smaller, zero if equal, and a positive
-     * value if greater.
-     */
-    /**
      * Numeric lexicographic comparison of two cube coordinate triples. Returns a negative number if
      * (x1,y1,z1) is smaller, zero if equal, positive if greater.  The comparison order is (x, then
      * y, then z).
@@ -754,53 +461,49 @@ public class HexGridUtil {
         return Integer.compare(z1, z2);
     }
 
-    /* ------------------------------------------------------------------------
-     * Convenience helpers for rendering roads – centralised here so renderers
-     * can stay lightweight and consistent.
-     * --------------------------------------------------------------------- */
-
     /**
-     * Returns the exact geometric midpoint of a road (edge) in pixel coordinates. The centre is
-     * calculated purely from the two corner positions; no additional offset is applied anymore. An
-     * earlier version shifted the centre for the three “drawn” edges (indices&nbsp;1, 3, 5) by half
-     * the road width towards the hex centre, which turned out to misalign the road graphics and the
-     * associated coordinate labels. Removing this offset restores the correct placement for all six
-     * edges.
+     * Immutable record describing a vertex/“node” in its canonical form: a reference hex (cube
+     * coordinates) plus the REST-API side value (only 0 or 6 are used for vertices).
+     * <p>
+     * The canonical representation ensures that every physical vertex on the board is described
+     * exactly once, regardless of which of the three adjacent hexes was chosen as reference.
      */
-    public static Point2D roadCenter(Point2D hexCenter,
-        double size,
-        int edgeIdx,
-        double roadWidth) {
-        Point2D edgeCenter = getEdgeCenter(hexCenter, size, edgeIdx);
+    public record VertexKey(int x, int y, int z, int side) {
 
-        /*
-         * Previous implementation shifted the midpoint for the three “drawn” edges (indices
-         * 1, 3 and 5) half a road width towards the hex centre so that the road supposedly stayed
-         * inside the owning hex.  In practice this moved the whole road a few pixels away from its
-         * true geometric position causing a visible mis-alignment between the road graphics and
-         * the underlying edge (as well as the debug coordinate labels).
-         *
-         * The exact centre between the two corners already guarantees that the road sits flush on
-         * the common edge of the adjacent hexes.  Therefore we no longer apply any additional
-         * offset – the returned Point2D is now always the pure edge midpoint for all six edges.
-         */
-        return edgeCenter;
+        @NotNull
+        @Override
+        public String toString() {
+            return x + "," + y + "," + z + ",s" + side;
+        }
     }
 
     /**
-     * Returns the rotation angle (degrees) for a given edge index so that a horizontal line aligns
-     * with the road direction.
+     * Immutable record describing a road (edge) in its canonical REST format: reference hex (x,y,z)
+     * and the API side value (3, 7 or 11) indicating the orientation.
      */
-    public static double roadOrientationDeg(int edgeIdx) {
-        return switch (Math.floorMod(edgeIdx, 6)) {
-            case 0 -> -30;
-            case 1 -> -90;
-            case 2 -> -150;
-            case 3 -> 150;
-            case 4 -> 90;
-            case 5 -> 30;
-            default -> 0;
-        };
-    }
+    public record RoadKey(int x, int y, int z, int side) {
 
+        public RoadKey(int x, int z, int side) {
+            this(x, -x - z, z, side);
+        }
+
+        @NotNull
+        @Override
+        public String toString() {
+            return "(" + x + "," + y + "," + z + ",s" + side + ")";
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof RoadKey roadKey)) {
+                return false;
+            }
+            return x == roadKey.x && z == roadKey.z && side == roadKey.side;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, z, side);
+        }
+    }
 }

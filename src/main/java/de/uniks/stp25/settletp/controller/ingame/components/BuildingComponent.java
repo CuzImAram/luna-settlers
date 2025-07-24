@@ -8,7 +8,9 @@ import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.BoardOffsetUtil;
 import de.uniks.stp25.settletp.util.ControllerUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
 import java.util.Collection;
 import java.util.function.Predicate;
 import javafx.application.Platform;
@@ -435,13 +437,13 @@ public class BuildingComponent extends BoardElementComponent {
         double offsetY = offset.getY();
 
         // Calculate specific vertex position
-        HexGridUtil.Axial axial =
-            new HexGridUtil.Axial(building.x(), building.z());
-        Point2D tileCenter = HexGridUtil.axialToPixel(
+        Axial axial =
+            new Axial(building.x(), building.z());
+        Point2D tileCenter = HexCoordUtil.axialToPixel(
             axial, hexSize);
-        int cornerIdx = HexGridUtil.apiSideToCornerIndex(
+        int cornerIdx = HexTopologyUtil.apiSideToCornerIndex(
             building.side());
-        Point2D cp = HexGridUtil.getHexCorners(
+        Point2D cp = HexCoordUtil.getHexCorners(
             tileCenter, hexSize)[cornerIdx % 6];
 
         setLayoutX(cp.getX() + offsetX);
