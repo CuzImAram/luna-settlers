@@ -76,7 +76,13 @@ public class ChatComponent extends VBox {
             messageService.getMessages("games", gameID)
                 .observeOn(FulibFxApp.FX_SCHEDULER)
                 .subscribe(
-                    messages::addAll,
+                    messageList -> {
+                        // Filter out map voting messages from historical messages
+                        messageList.stream()
+                            .filter(message -> !message.body().startsWith("##MAPVOTE##")
+                                && !message.body().startsWith("##MAPSELECTION##"))
+                            .forEach(messages::add);
+                    },
                     err -> log.error("CC", "Error loading messages: " + err)
                 )
         );
