@@ -7,6 +7,7 @@ import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.BoardOffsetUtil;
 import de.uniks.stp25.settletp.util.HexGridUtil;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,37 +35,15 @@ public class RoadComponent extends BoardElementComponent {
 
     public static final AppLogger log = AppLogger.of(RoadComponent.class);
 
-    /**
-     * Same rationale as in {@link BuildingComponent}: layout is now fully controlled by
-     * InGameController so any internal auto-repositioning must be disabled to prevent
-     * inconsistencies between preview and final placement.
-     */
     private static final boolean EXTERNAL_POSITIONING = true;
-
     private double length = 30;
-    /**
-     * Thickness (stroke width) of the road line.  Named differently than the JavaFX layout width
-     * property to avoid accidental overwrites triggered by the layout system (which previously led
-     * to gigantic preview strokes).
-     */
     private double thickness = 6;
     private double orientationDeg = 0;
-
     private final Line roadLine = new Line();
-
-    /**
-     * Stroke color used for visible roads. Defaults to the previous hard-coded {@link Color#SIENNA}
-     * but can be adjusted per instance so that roads can be rendered in the owning player's color.
-     */
     private Color roadColor = Color.SIENNA;
-
     private boolean previewEnabled = false;
     private Color previewColor = Color.DARKGRAY;
-
-    private static final AppLogger logger = AppLogger.of(RoadComponent.class);
     private final Line hitboxLine = new Line();
-
-    /* --- visualisation flags -------------------------------------------------------------- */
     private boolean showHitbox = false;
     private boolean showRoad = false;
 
@@ -77,11 +56,8 @@ public class RoadComponent extends BoardElementComponent {
      */
     private EventHandler<MouseEvent> interactHandler;
 
-    /* ------------------------------------------------ geometry helpers ------------------- */
-
     @Inject
     BoardGeometryService geometryService;
-
     @Inject
     ActiveGameCache activeGameCache;
 
@@ -91,20 +67,11 @@ public class RoadComponent extends BoardElementComponent {
 
     @javax.inject.Inject
     public RoadComponent() {
-        // Add both lines, road first so hitbox on top
         getChildren().addAll(roadLine, hitboxLine);
-        // keep local coordinates exact
         hitboxLine.setManaged(false);
         hitboxLine.setPickOnBounds(true);
         roadLine.setManaged(false);
-
-        // Allow StackPane itself to capture hover events across its bounding box so preview works
-        // reliably. Clicks remain bound to the hitboxLine only.
         setPickOnBounds(true);
-
-        // Keep roads below vertex buildings by default so that settlements/outposts
-        // are never covered by thick stroke lines.  A non-negative viewOrder places
-        // them behind BuildingComponent instances which use -1.0.
         setViewOrder(0.0);
     }
 
@@ -126,10 +93,6 @@ public class RoadComponent extends BoardElementComponent {
 
     public void setShowRoad(boolean show) {
         this.showRoad = show;
-    }
-
-    public boolean isRoadVisible() {
-        return showRoad;
     }
 
     /* ------------------------------------------------ unified state API  (for refactored controller) ---------------------- */
@@ -304,13 +267,6 @@ public class RoadComponent extends BoardElementComponent {
     }
 
     /**
-     * Convenience overload preserving previous behaviour (falls back to default color).
-     */
-    public void configureAsRoad(double length, double strokeWidth, double orientationDeg) {
-        configureAsRoad(length, strokeWidth, orientationDeg, null);
-    }
-
-    /**
      * Register an EventHandler invoked on user interaction with the road hitbox.
      */
     public void setInteractHandler(
@@ -388,12 +344,12 @@ public class RoadComponent extends BoardElementComponent {
             });
         }
 
-        // ------------- auto relayout -----------------------------------------------
+        // ------------- auto relay out -----------------------------------------------
         updatePosition();
         attachListenersIfNeeded();
     }
 
-    /* ------------------------------------------------ internal relayout logic ------------------ */
+    /* ------------------------------------------------ internal relay out logic ------------------ */
 
     private void attachListenersIfNeeded() {
         if (listenersAttached) {
@@ -442,34 +398,12 @@ public class RoadComponent extends BoardElementComponent {
         }
 
         // determine board bounding box similar to BuildingComponent
-        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
-
-        Collection<Tile> tilesCol = getTiles();
-
-        for (Tile t : tilesCol) {
-            Point2D pix = HexGridUtil.axialToPixel(
-                new HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            if (pix.getX() < minX) {
-                minX = pix.getX();
-            }
-            if (pix.getY() < minY) {
-                minY = pix.getY();
-            }
-            if (pix.getX() > maxX) {
-                maxX = pix.getX();
-            }
-            if (pix.getY() > maxY) {
-                maxY = pix.getY();
-            }
-        }
-
-        double hexWidth = Math.sqrt(3) * hexSize;
-        double boardPixelWidth = (maxX - minX) + hexWidth;
-        double boardPixelHeight = (maxY - minY) + hexSize * 2;
-
-        double offsetX = (pane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
-        double offsetY = (pane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+        Point2D offset = BoardOffsetUtil.computeOffsets(getTiles(),
+            hexSize,
+            pane.getWidth(),
+            pane.getHeight());
+        double offsetX = offset.getX();
+        double offsetY = offset.getY();
 
         // Determine edge position for this road
         int edgeIdx = HexGridUtil.deduceEdgeIndex(
@@ -480,12 +414,6 @@ public class RoadComponent extends BoardElementComponent {
 
         Point2D edgeCenter = HexGridUtil.roadCenter(
             tileCenter, hexSize, edgeIdx, BORDER_WIDTH_PX);
-
-        // No additional offset is necessary – HexGridUtil.roadCenter already returns the exact
-        // geometric midpoint of the edge for all six orientations.  Earlier versions shifted the
-        // centre for diagonal roads which caused a systematic one-tile misplacement for side 7
-        // and 11.  Removing the extra translation realigns those roads with their correct hex
-        // edge.
 
         setLayoutX(edgeCenter.getX() + offsetX);
         setLayoutY(edgeCenter.getY() + offsetY);
