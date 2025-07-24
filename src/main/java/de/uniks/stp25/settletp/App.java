@@ -118,8 +118,9 @@ public class App extends FulibFxApp {
                 // Production environment - use full dimensions
                 primaryStage.setWidth(1536);
                 primaryStage.setHeight(1024);
-                primaryStage.setMinWidth(1536);
-                primaryStage.setMinHeight(1024);
+                // Allow user to resize below initial size by setting reasonable minimums
+                primaryStage.setMinWidth(800);
+                primaryStage.setMinHeight(600);
             }
             primaryStage.centerOnScreen();
 

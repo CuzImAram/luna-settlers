@@ -95,10 +95,9 @@ public class MapEditorController extends SimpleController {
     @Inject
     public MapEditorController() {
         // set initial size
-        Platform.runLater(() -> {
-            app.stage().setWidth(1920);
-            app.stage().setHeight(1080);
-        });
+        // Maximise the application window when the Map-Editor is opened. Users can still
+        // manually resize afterwards because maximised state can be toggled.
+        Platform.runLater(() -> app.stage().setMaximized(true));
     }
 
     /* ---------------------------------------------- number token combo box ----------- */
@@ -217,13 +216,18 @@ public class MapEditorController extends SimpleController {
 
     @OnRender(1)
     public void renderCanvas() {
-        // Shrink tiles so a radius-4 board fits comfortably on typical screens.
-        boardGeometryService.hexSizeProperty().set(60.0);
+        // Hex size will be calculated dynamically after canvas is available.
 
         // Initialise editor service on first call
         if (boardCanvas == null) {
             editorService.initialize(canvasBox,tiles, harbors);
             this.boardCanvas = editorService.canvasService.getBoardCanvas();
+
+            // Recalculate hex size if canvas is resized
+            javafx.beans.value.ChangeListener<Number> resizeListener = (obs, o, n) -> recalcHexSize();
+            boardCanvas.widthProperty().addListener(resizeListener);
+            boardCanvas.heightProperty().addListener(resizeListener);
+            recalcHexSize();
         }
         boardCanvas.setOnMouseClicked(mouseEvent -> {
             double clickX = mouseEvent.getX();
@@ -274,6 +278,47 @@ public class MapEditorController extends SimpleController {
                 log.info("MapEditor", "Clicked tile has no harbor – popup hidden");
             }
         });
+    }
+
+    /**
+     * Dynamically calculates an appropriate hex radius so that the entire map fits inside the
+     * current canvas size. Works by determining the board radius (maximum cube distance from the
+     * origin across all tiles) and choosing the largest hex size that satisfies both width and
+     * height constraints.
+     */
+    private void recalcHexSize() {
+        if (boardCanvas == null || editorService == null) {
+            return;
+        }
+
+        double availableW = boardCanvas.getWidth();
+        double availableH = boardCanvas.getHeight();
+        if (availableW <= 0 || availableH <= 0) {
+            return; // layout not ready yet
+        }
+
+        // Determine board radius using existing tiles (fallback to 4 if empty)
+        int radius = 4;
+        if (!tiles.isEmpty()) {
+            radius = tiles.stream()
+                .mapToInt(t -> Math.max(Math.max(Math.abs(t.x()), Math.abs(t.y())), Math.abs(t.z())))
+                .max()
+                .orElse(4);
+        }
+
+        // Formulas for pointy-top hex grid overall dimensions
+        // width = sqrt(3) * size * (2R + 1)
+        // height = 1.5 * size * (2R + 1)
+        int columns = 2 * radius + 1;
+        double sizeByWidth = availableW / (HexGridUtil.SQRT3 * columns + 0.1); // small padding
+        double sizeByHeight = availableH / (1.5 * columns + 0.1);
+        double size = Math.floor(Math.min(sizeByWidth, sizeByHeight));
+        if (size < 5) {
+            size = 5; // avoid too tiny rendering
+        }
+
+        boardGeometryService.hexSizeProperty().set(size);
+        editorService.canvasService.redrawCanvas(size);
     }
 
 
