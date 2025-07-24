@@ -34,6 +34,7 @@ import java.util.function.Predicate;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
 import javafx.collections.MapChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
@@ -140,6 +141,8 @@ public class HudComponent extends HBox {
     public HBox structureStarbaseHbox;
     @FXML
     public ImageView devCardImage;
+    @FXML
+    public Label devCardCountLabel;
 
     // Store Tooltip instances for dynamic updates
     private Tooltip outpostTooltip;
@@ -197,6 +200,7 @@ public class HudComponent extends HBox {
     // _______ listeners _____________
     private final List<MapChangeListener<String, User>> listeners = new ArrayList<>();
     private ChangeListener<Player> currentPlayerListener;
+    private ListChangeListener<Player> playersChangeListener;
 
     // _______ State Variables _____________
     private boolean isClickable;
@@ -843,6 +847,9 @@ public class HudComponent extends HBox {
         if (currentPlayerListener != null) {
             activeGameCache.getCurrentPlayerProperty().removeListener(currentPlayerListener);
         }
+        if (playersChangeListener != null) {
+            activeGameCache.getPlayers().removeListener(playersChangeListener);
+        }
         if (chatPopup != null) {
             chatPopup.hide();
         }
@@ -1177,9 +1184,10 @@ public class HudComponent extends HBox {
 
     private void updateDevCardState(Player player) {
         boolean hasEnough = devCardService.requestNewCardCheck();
-        isDevCardLocked = !hasEnough;
+        int remainingCards = devCardService.calculateRemainingDevCards();
+        isDevCardLocked = !hasEnough || remainingCards <= 0 || activeGameCache.getExpectedMoves().stream().filter(m -> "founding-settlement-2".equals(m.action())).anyMatch(m -> true);
         devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
-        if(!hasEnough) {
+        if(isDevCardLocked) {
             devCardImage.setImage(devCardImageNormal);
         }
         updateDevCardTooltipStyle(player);
@@ -1218,6 +1226,45 @@ public class HudComponent extends HBox {
                 }
             }
         }
+    }
+
+    /**
+     * Sets up listeners to update the development card count display when players change.
+     */
+    @OnRender(5)
+    public void setupDevCardCountListener() {
+        // Set up listener for players list changes
+        playersChangeListener = change -> {
+            while (change.next()) {
+                updateDevCardCount();
+            }
+        };
+        activeGameCache.getPlayers().addListener(playersChangeListener);
+
+        // Initial update
+        updateDevCardCount();
+    }
+
+    /**
+     * Updates the development card count label with the remaining cards in the deck.
+     */
+    private void updateDevCardCount() {
+        Platform.runLater(() -> {
+            int remainingCards = devCardService.calculateRemainingDevCards();
+            devCardCountLabel.setText(String.valueOf(remainingCards));
+
+            // Disable dev card image if no cards remaining
+            boolean noCardsLeft = remainingCards <= 0;
+            if (noCardsLeft) {
+                devCardImage.setDisable(true);
+                isDevCardLocked = true;
+            } else {
+                // Only enable if it's currently the player's turn and they have enough resources
+                updateDevCardState(activeGameCache.getCurrentPlayerProperty().get());
+            }
+
+            log.debug("HUD", "Updated dev card count: {}, disabled: {}", remainingCards, noCardsLeft);
+        });
     }
 
     private boolean hasEnoughResourcesAndBuildings(List<ResourceDetail> requiredResources,
@@ -1294,7 +1341,7 @@ public class HudComponent extends HBox {
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
                 BuildingEnum.ROAD)) {
-                inGameController.boardService.activateRoadPreview(roadPredicate, "build");
+                inGameController.boardService.activateRoadPreview(roadPredicate, "build", true);
             }
         } else if (selectedStructureImage == structureOutpostImage) {
             log.debug("HUD", "Enabling Outpost preview.");
@@ -1454,6 +1501,8 @@ public class HudComponent extends HBox {
         resetAllStructureImagesToNormal(); // Reset visuals
         selectedStructureImage = null;     // Clear selection
         tradeButton.setDisable(true);
+
+        // Always disable dev card during not-my-turn, regardless of card count
         devCardImage.setDisable(true);
     }
 
@@ -1462,8 +1511,25 @@ public class HudComponent extends HBox {
         log.info("HUD", "Build event received.");
         updatePreview(); // Call the new updatePreview method
         tradeButton.setDisable(false);
-        devCardImage.setDisable(false);
+
+        // Only enable dev card if there are cards remaining in the deck
+        int remainingCards = devCardService.calculateRemainingDevCards();
+        if (remainingCards > 0) {
+            devCardImage.setDisable(false);
+        } else {
+            devCardImage.setDisable(true);
+            isDevCardLocked = true;
+        }
+
         isClickable = true;
+    }
+
+    @OnEvent("founding-settlement-1")
+    public void handleFoundingSettlement1() {
+        log.info("HUD", "Founding settlement event received.");
+        // Always disable dev card during not-my-turn, regardless of card count
+        devCardImage.setDisable(true);
+        devCardImage.setOpacity(0.5);
     }
 
     @OnEvent("accept")
