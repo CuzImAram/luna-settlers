@@ -16,7 +16,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
-import javafx.scene.layout.StackPane;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
@@ -28,7 +28,7 @@ import org.fulib.fx.annotation.param.Param;
 public class MapEditorController extends SimpleController {
 
     @FXML
-    public StackPane pane;
+    public BorderPane pane;
     @FXML
     public VBox canvasBox;
     @FXML
@@ -116,7 +116,8 @@ public class MapEditorController extends SimpleController {
         }
 
 
-        StackPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
+        // In a BorderPane the buttonsBox is already placed on the right. Ensure it sticks to the top.
+        BorderPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
     }
 
     @FXML
@@ -188,7 +189,7 @@ public class MapEditorController extends SimpleController {
 
         harborPopup.setManaged(false); // allow absolute positioning
         pane.getChildren().add(harborPopup);
-        StackPane.setAlignment(harborPopup, Pos.TOP_LEFT);
+        BorderPane.setAlignment(harborPopup, Pos.TOP_LEFT);
     }
 
     private Harbor currentPopupHarbor;

@@ -12,13 +12,14 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane fx:id="pane" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
-   <children>
-      <!-- Top bar -->
-      <!-- Top bar styled like the in-game HUD bar -->
-      <HBox fx:id="topBar" alignment="CENTER_LEFT" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10" styleClass="hudpane" StackPane.alignment="TOP_CENTER">
+<BorderPane fx:id="pane" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
+   <!-- Top bar -->
+   <!-- Top bar styled like the in-game HUD bar -->
+   <top>
+      <HBox fx:id="topBar" alignment="CENTER_LEFT" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10" styleClass="hudpane">
          <padding>
              <Insets left="20" right="20" />
          </padding>
@@ -33,12 +34,20 @@
             </StackPane>
          </children>
       </HBox>
-      <VBox fx:id="canvasBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="1080.0" prefWidth="1820.0" />
-      <VBox fx:id="buttonsBox" alignment="TOP_RIGHT" maxHeight="-Infinity" maxWidth="-Infinity" prefHeight="460.0" prefWidth="360.0" styleClass="editor-tool-bg">
+   </top>
+
+   <!-- Canvas (map drawing area) in the center -->
+   <center>
+      <VBox fx:id="canvasBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="0.0" minWidth="0.0" prefHeight="1080.0" />
+   </center>
+
+   <!-- Settings / tools panel on the right side -->
+   <right>
+      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" minWidth="360.0" prefWidth="360.0" maxWidth="360.0" minHeight="0.0" styleClass="editor-tool-bg" style="-fx-background-color: rgba(0,0,0,0.6);">
          <children>
-            <!-- Container for tool elements, with background image -->
-            <VBox maxWidth="360.0" spacing="10" styleClass="editor-tool-bg" style="-fx-background-radius: 20; -fx-padding: 10;">
-               <children>
+           <!-- Container for tool elements, with background image -->
+           <VBox maxWidth="360.0" spacing="10" styleClass="editor-tool-bg" style="-fx-background-radius: 20; -fx-padding: 10;">
+              <children>
                   <!-- Grid of six resource/remove buttons inside rounded dark box -->
                   <StackPane style="-fx-background-radius: 20;">
                      <children>
@@ -119,16 +128,16 @@
 
                   <!-- Save map button occupying full width -->
                   <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" />
-               </children>
-               <padding>
-                  <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-               </padding>
-            </VBox>
+              </children>
+              <padding>
+                 <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+              </padding>
+           </VBox>
          </children>
       </VBox>
-  </children>
-   <stylesheets>
-      <URL value="@../../style/general.css" />
-      <URL value="@../../style/inGame.css" />
-   </stylesheets>
-</StackPane>
+   </right>
+  <stylesheets>
+     <URL value="@../../style/general.css" />
+     <URL value="@../../style/inGame.css" />
+  </stylesheets>
+</BorderPane>
