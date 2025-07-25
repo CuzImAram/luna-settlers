@@ -95,13 +95,17 @@ public class MapTemplateUtil {
     }
 
     private static Image getDefaultMapTemplateImage(double width, double height) {
+        // Use quantized dimensions to ensure consistency with caching
+        int qWidth = quantizeDim(width);
+        int qHeight = quantizeDim(height);
+
         // For fallback image, we need to create a scaled version if dimensions are specified
-        if (width > 0 && height > 0) {
-            // Load the fallback image again with specific dimensions
+        if (qWidth > 0 && qHeight > 0) {
+            // Load the fallback image with quantized dimensions for consistency
             return new Image(Objects.requireNonNull(
                 MapTemplateUtil.class.getResourceAsStream(
                     "/de/uniks/stp25/settletp/assets/icons/map_fallback.png")),
-                width, height, true, true);
+                qWidth, qHeight, true, true);
         } else {
             return FALLBACK_IMAGE;
         }

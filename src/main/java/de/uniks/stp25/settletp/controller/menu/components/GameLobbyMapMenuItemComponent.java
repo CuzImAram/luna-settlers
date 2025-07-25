@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.services.MapTemplateCache;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.MapTemplateUtil;
 import java.util.Objects;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -99,25 +100,26 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
             return;
         }
 
-        if (isSelected) {
+        // Determine current selection state and perform opposite action
+        boolean currentlySelected = parentComponent.isMapSelected(mapTemplate);
+
+        if (currentlySelected) {
             // Deselect the map
             parentComponent.deselectMap(mapTemplate);
-            isSelected = false;
         } else {
             // Try to select the map
-            if (parentComponent.selectMap(mapTemplate)) {
-                isSelected = true;
-            }
-            // If selection failed (limit reached), isSelected remains false
+            parentComponent.selectMap(mapTemplate);
         }
 
+        // Update internal state and UI to reflect the change
+        isSelected = parentComponent.isMapSelected(mapTemplate);
         updateSelectionStyle();
     }
 
     /**
-     * Updates the visual style based on selection state.
+     * Updates the visual style based on selection state (immediate, already on FX thread).
      */
-    private void updateSelectionStyle() {
+    private void updateSelectionStyleImmediate() {
         if (mapBox == null) {
             return;
         }
@@ -129,6 +131,13 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
         } else {
             mapBox.getStyleClass().add("map-box");
         }
+    }
+
+    /**
+     * Updates the visual style based on selection state.
+     */
+    private void updateSelectionStyle() {
+        Platform.runLater(this::updateSelectionStyleImmediate);
     }
 
     // ---------------------------------------------------------------------
@@ -160,21 +169,30 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
             mapTemplateCache.templates.stream()
                 .filter(m -> m._id().equals(item._id()))
                 .findFirst()
-                .ifPresent(m -> updateMapIconAndName(m.name(), m.icon()));
+                .ifPresentOrElse(
+                    m -> updateMapIconAndName(m.name(), m.icon()),
+                    // Fallback: use the item's own data if not found in cache
+                    () -> updateMapIconAndName(item.name(), item.icon())
+                );
+        } else {
+            // If cache is not initialized, use the item's own data
+            updateMapIconAndName(item.name(), item.icon());
         }
     }
 
     private void updateMapIconAndName(String name, String icon) {
-        if (name != null) {
-            mapNameLabel.setText(name);
-        } else {
-            mapNameLabel.setText("Unknown Map");
-        }
+        Platform.runLater(() -> {
+            if (name != null) {
+                mapNameLabel.setText(name);
+            } else {
+                mapNameLabel.setText("Unknown Map");
+            }
 
-        if (icon != null) {
-            mapImage.setImage(MapTemplateUtil.loadMapTemplate(icon, 256, 256));
-        } else {
-            mapImage.setImage(fallbackImage);
-        }
+            if (icon != null) {
+                mapImage.setImage(MapTemplateUtil.loadMapTemplate(icon, 256, 256));
+            } else {
+                mapImage.setImage(fallbackImage);
+            }
+        });
     }
 }

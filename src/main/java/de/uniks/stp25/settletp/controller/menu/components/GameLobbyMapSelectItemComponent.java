@@ -48,7 +48,7 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
 
     /* __________ Params __________ */
     @Param("overlayPane")
-    StackPane overlayPane;
+    public StackPane overlayPane;
     @Param("gameCache")
     public GameCache gameCache;
     @Param("subscriber")
