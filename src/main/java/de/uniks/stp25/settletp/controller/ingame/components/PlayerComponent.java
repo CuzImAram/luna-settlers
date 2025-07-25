@@ -86,15 +86,15 @@ public class PlayerComponent extends StackPane {
         highlightVictoryPoints(activeGameCache.getPlayers().stream()
             .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
 
-        highlightLongestRoad(player.hasLongestRoad());
+        highlightLargestArmy(player.hasLargestArmy());
+
+        //highlightLongestRoad(player.hasLongestRoad());
 
         if (activeGameCache.getState().get() != null
             && activeGameCache.getState().get().longestRoadHolder() != null) {
             highlightLongestRoad(
                 activeGameCache.getState().get().longestRoadHolder().equals(player.userId()));
         }
-
-        //highlightLargestArmy(player.hasLargestArmy());
     };
 
     public String id;
