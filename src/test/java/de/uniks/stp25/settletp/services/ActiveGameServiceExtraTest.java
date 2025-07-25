@@ -125,8 +125,10 @@ public class ActiveGameServiceExtraTest {
         offer.put(Resources.ORE, 1);
         assertFalse(service.evaluateBankTradeValid(offer));
 
-        // set custom ratio=3 but two positives → invalid
+        // set custom ratio=3 for BRICK
         cache.getTradeRatios().put(Resources.BRICK, 3);
+
+        // two positives → invalid
         offer.clear();
         offer.put(Resources.BRICK, -3);
         offer.put(Resources.GRAIN, 2);
@@ -138,8 +140,10 @@ public class ActiveGameServiceExtraTest {
         offer.put(Resources.GRAIN, 1);
         assertTrue(service.evaluateBankTradeValid(offer));
 
-        // correct ratio → valid
-        offer.put(Resources.BRICK, -4);
+        // correct default ratio (4:1) → valid
+        offer.clear();
+        offer.put(Resources.ORE, -4);
+        offer.put(Resources.WOOL, 1);
         assertTrue(service.evaluateBankTradeValid(offer));
     }
 
