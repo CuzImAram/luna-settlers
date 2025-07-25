@@ -427,7 +427,7 @@ public class BurgerMenuComponent extends VBox {
     // _______________ Friend List Logic _______________
 
     @OnInit
-    public void initFrendListData() {
+    public void initFriendListData() {
         this.friendListServiceProvider.get().initWS(users, friends, newMessages, parentPane);
     }
 
