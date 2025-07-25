@@ -34,6 +34,7 @@ import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -134,6 +135,11 @@ public class GameLobbyController extends SimpleController {
     public GameCache gameCache;
     public Member ownMember;
     public MapTemplateCache mapTemplateCache;
+
+    public GameSettingsComponent getGameSettingsComponent() {
+        return gameSettingsComponent;
+    }
+
     private GameSettingsComponent gameSettingsComponent;
 
     // Regular expression pattern for valid CSS hex color code
@@ -202,6 +208,8 @@ public class GameLobbyController extends SimpleController {
 
         this.settingsBox.getChildren().clear();
         this.settingsBox.getChildren().add(gameSettingsComponent);
+
+        this.gameSettingsComponent.chooseMapButton.setOnAction(this::handleChooseMapButton);
 
         /*
          * ColorPicker customisation -------------------------------------------------------
@@ -815,8 +823,7 @@ public class GameLobbyController extends SimpleController {
     /**
      * Handles the Choose Map button click.
      */
-    @FXML
-    public void handleChooseMapButton() {
+    public void handleChooseMapButton(ActionEvent unusedEvent) {
         if (!isHost()) {
             return; // Only host can choose map
         }
