@@ -1,38 +1,59 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.*;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Group;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.network.websocket.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
+import de.uniks.stp25.settletp.services.rest.GroupsService;
+import de.uniks.stp25.settletp.services.rest.MessageService;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.Dialog;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.function.*;
-import javafx.animation.*;
-import javafx.application.*;
-import javafx.collections.*;
-import javafx.event.*;
-import javafx.fxml.*;
-import javafx.geometry.*;
-import javafx.scene.control.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.text.*;
-import javafx.util.*;
-import javax.inject.*;
-import org.apache.logging.log4j.*;
-import org.fulib.fx.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
-import org.fulib.fx.constructs.forloop.*;
-import org.fulib.fx.controller.*;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Consumer;
+import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.util.Duration;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.constructs.forloop.FxFor;
+import org.fulib.fx.controller.ControllerManager;
+import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
@@ -88,7 +109,7 @@ public class DirectMessageComponent extends AnchorPane {
     );
 
     @Param("chatPartner")
-    User chatPartner;
+    public User chatPartner;
     @Param("newMessages")
     ObservableList<User> newMessages;
     @Param("friends")
