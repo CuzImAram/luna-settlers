@@ -202,4 +202,8 @@ public class GameSettingsComponent extends VBox {
             startGameButton.setVisible(isCurrentHost);
         }
     }
+
+    public void dispose() {
+        this.subscriber.dispose();
+    }
 }

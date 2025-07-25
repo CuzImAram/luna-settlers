@@ -457,6 +457,9 @@ public class GameLobbyController extends SimpleController {
     public void onDestroy() {
         // dispose from events
         super.dispose();
+        if (this.gameSettingsComponent != null) {
+            this.gameSettingsComponent.dispose();
+        }
     }
 
     /**
