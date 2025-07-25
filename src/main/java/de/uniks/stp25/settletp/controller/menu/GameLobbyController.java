@@ -32,6 +32,7 @@ import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javafx.collections.FXCollections;
@@ -49,7 +50,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.stage.Popup;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -141,7 +141,6 @@ public class GameLobbyController extends SimpleController {
      */
     public GameCache gameCache;
     public Member ownMember;
-    private Popup settingsPopup;
     public MapTemplateCache mapTemplateCache;
 
     private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
@@ -185,7 +184,7 @@ public class GameLobbyController extends SimpleController {
         // For hosts, ensure their ready status is properly reflected when they select a color
         if (isHost() && this.color != null && !this.color.equals("null")) {
             // Host should be ready when they have a valid color
-            updateHostReadyStatus(true);
+            updateHostReadyStatus();
         }
     }
 
@@ -205,7 +204,7 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSettingsButton,
+        SettingsComponent.getSettingsPopup(app, openSettingsButton,
             settingsComponentProvider, false);
 
         /*
@@ -256,21 +255,25 @@ public class GameLobbyController extends SimpleController {
         // Add starting resources slider
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
-                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), null, gameSettings.roll7(), v);
-                    updateGameSettings();
-                }, "isHost", isHost)));
+                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue",
+                    (Consumer<Integer>) v -> {
+                        this.gameSettings = new GameSettings(gameSettings.mapRadius(),
+                            gameSettings.victoryPoints(), null, gameSettings.roll7(), v);
+                        updateGameSettings();
+                    }, "isHost", isHost)));
 
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
                 Map.of("setting", GameSetting.VICTORY_POINTS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, null, gameSettings.roll7(), gameSettings.startingResources());
+                    this.gameSettings = new GameSettings(gameSettings.mapRadius(), v, null,
+                        gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost)));
         this.settingsBox.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.MAP_RADIUS),
                 Map.of("setting", GameSetting.MAP_RADIUS, "setValue", (Consumer<Integer>) v -> {
-                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), null, gameSettings.roll7(), gameSettings.startingResources());
+                    this.gameSettings = new GameSettings(v, gameSettings.victoryPoints(), null,
+                        gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost, "isLocked", isMapRadiusLocked)));
     }
@@ -359,7 +362,8 @@ public class GameLobbyController extends SimpleController {
                     // Update ownMember reference if it was updated
                     if (change.wasUpdated()) {
                         for (Member updatedMember : change.getList()) {
-                            if (updatedMember.userId().equals(tokenProvider.getCurrentUser()._id())) {
+                            if (updatedMember.userId()
+                                .equals(tokenProvider.getCurrentUser()._id())) {
                                 this.ownMember = updatedMember;
                                 break;
                             }
@@ -381,7 +385,8 @@ public class GameLobbyController extends SimpleController {
                         || newSettings.startingResources() != gameSettings.startingResources())) {
                         // Only unready non-host players when settings change
                         if (!tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner())) {
-                            toggleReady(false, true); // Suppress color error when auto-unreadying due to settings change
+                            toggleReady(false,
+                                true); // Suppress color error when auto-un-readying due to settings change
                         }
                     }
                     updateGameSettings(newSettings);
@@ -552,15 +557,17 @@ public class GameLobbyController extends SimpleController {
                 subscriber.subscribe(
                     gameService.updateGame(game._id(), null, null, null, true, updatedSettings)
                         .observeOn(fx_Scheduler).subscribe(
-                            g -> log.info("GameLobby", "Game started (flag saved) for {} with map {}", g._id(), selectedMapId),
+                            g -> log.info("GameLobby", "Game started (flag saved) for {} with map {}",
+                                g._id(), selectedMapId),
                             err -> log.warn("GameLobby", "Could not set started flag: {}", err)));
             }
         }
     }
 
     /**
-     * Determines the map ID with the highest vote count.
-     * In case of a tie, randomly selects one of the tied maps.
+     * Determines the map ID with the highest vote count. In case of a tie, randomly selects one of
+     * the tied maps.
+     *
      * @return the ID of the selected map, or null if no maps are available for voting
      */
     private String getHighestVotedMapId() {
@@ -574,7 +581,8 @@ public class GameLobbyController extends SimpleController {
         }
 
         if (mapComponents.isEmpty()) {
-            log.warn("GameLobby", "No map voting components found, cannot determine highest voted map");
+            log.warn("GameLobby",
+                "No map voting components found, cannot determine highest voted map");
             return null;
         }
 
@@ -587,11 +595,12 @@ public class GameLobbyController extends SimpleController {
         // Get all maps with the maximum vote count
         java.util.List<GameLobbyMapSelectItemComponent> tiedMaps = mapComponents.stream()
             .filter(component -> component.getTotalVotes() == maxVotes)
-            .collect(java.util.stream.Collectors.toList());
+            .toList();
 
         // Randomly select one from the tied maps
         java.util.Random random = new java.util.Random();
-        GameLobbyMapSelectItemComponent selectedComponent = tiedMaps.get(random.nextInt(tiedMaps.size()));
+        GameLobbyMapSelectItemComponent selectedComponent = tiedMaps.get(
+            random.nextInt(tiedMaps.size()));
 
         String selectedMapId = selectedComponent.getMapTemplate()._id();
         log.info("GameLobby", "Selected map {} with {} votes (from {} tied maps)",
@@ -762,7 +771,8 @@ public class GameLobbyController extends SimpleController {
 
     private void toggleReady(boolean newReady, boolean suppressColorError) {
         // Check if current user is host - host should never be toggled to unready
-        boolean isCurrentHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
+        boolean isCurrentHost = tokenProvider.getCurrentUser()._id()
+            .equals(gameCache.get().owner());
 
         if (isCurrentHost && !newReady) {
             // Host should never be set to unready, ignore this call
@@ -803,12 +813,14 @@ public class GameLobbyController extends SimpleController {
 
     /**
      * Updates the text color based on ready status.
-     * @param ready The ready state
+     *
+     * @param ready              The ready state
      * @param suppressColorError Whether to suppress showing the color error message
      */
     void updateReadyStyle(boolean ready, boolean suppressColorError) {
         // Check if current user is host - host is always ready and should never show color errors
-        boolean isCurrentHost = tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner());
+        boolean isCurrentHost = tokenProvider.getCurrentUser()._id()
+            .equals(gameCache.get().owner());
 
         if (isCurrentHost) {
             // Host is always ready, never show error messages
@@ -827,7 +839,7 @@ public class GameLobbyController extends SimpleController {
             if (readyErrorLabel != null && !suppressColorError) {
                 this.readyErrorLabel.setVisible(true);
                 this.readyErrorLabel.setText("You need to choose a color!");
-            } else if (readyErrorLabel != null && suppressColorError) {
+            } else if (readyErrorLabel != null) {
                 this.readyErrorLabel.setVisible(false);
             }
         } else {
@@ -905,8 +917,8 @@ public class GameLobbyController extends SimpleController {
     }
 
     /**
-     * Handles the confirmation of map selection from the map menu.
-     * Sends the selection to all lobby members and populates the local mapContainer.
+     * Handles the confirmation of map selection from the map menu. Sends the selection to all lobby
+     * members and populates the local mapContainer.
      */
     private void handleConfirmMapSelection(List<MapTemplate> selectedMaps) {
         // Send map selection message to all lobby members
@@ -932,7 +944,7 @@ public class GameLobbyController extends SimpleController {
             }
         }
 
-        String message = String.format("%s|%s", MAP_SELECTION_MESSAGE_PREFIX, mapIds.toString());
+        String message = String.format("%s|%s", MAP_SELECTION_MESSAGE_PREFIX, mapIds);
 
         subscriber.subscribe(
             messageService.createMessage("games", gameId, message)
@@ -952,7 +964,8 @@ public class GameLobbyController extends SimpleController {
                 .filter(event -> event.data().body().startsWith(MAP_SELECTION_MESSAGE_PREFIX))
                 .subscribe(
                     this::handleMapSelectionMessage,
-                    err -> log.error("MapSelection", "Error handling map selection message: {}", err)
+                    err -> log.error("MapSelection", "Error handling map selection message: {}",
+                        err)
                 )
         );
     }
@@ -960,15 +973,14 @@ public class GameLobbyController extends SimpleController {
     /**
      * Handles incoming map selection messages.
      */
-    private void handleMapSelectionMessage(de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message> event) {
+    private void handleMapSelectionMessage(
+        de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message> event) {
         try {
             String messageBody = event.data().body();
             String[] parts = messageBody.split("\\|");
             if (parts.length < 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
                 log.info("MapSelection", "Received empty map selection message: {}", messageBody);
-                javafx.application.Platform.runLater(() -> {
-                    populateMapContainer(null);
-                });
+                javafx.application.Platform.runLater(() -> populateMapContainer(null));
                 return; // Invalid message format
             }
             if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
@@ -985,11 +997,10 @@ public class GameLobbyController extends SimpleController {
                 }
 
                 // Update UI on FX thread
-                javafx.application.Platform.runLater(() -> {
-                    populateMapContainer(selectedMaps);
-                });
+                javafx.application.Platform.runLater(() -> populateMapContainer(selectedMaps));
 
-                log.debug("MapSelection", "Processed map selection message with {} maps", selectedMaps.size());
+                log.debug("MapSelection", "Processed map selection message with {} maps",
+                    selectedMaps.size());
             }
         } catch (Exception e) {
             log.error("MapSelection", "Error parsing map selection message: {}", e.getMessage());
@@ -997,8 +1008,8 @@ public class GameLobbyController extends SimpleController {
     }
 
     /**
-     * Populates the mapContainer with GameLobbyMapSelectItemComponents for the given maps.
-     * This method is called both locally (by host) and remotely (by message handler).
+     * Populates the mapContainer with GameLobbyMapSelectItemComponents for the given maps. This
+     * method is called both locally (by host) and remotely (by message handler).
      */
     private void populateMapContainer(List<MapTemplate> selectedMaps) {
         // Clear the current map container
@@ -1044,6 +1055,7 @@ public class GameLobbyController extends SimpleController {
         // This will lock/unlock the map radius slider based on whether maps are out for voting
         updateControlStates();
     }
+
     /**
      * Handles the roll7 checkbox click event.
      */
@@ -1054,7 +1066,8 @@ public class GameLobbyController extends SimpleController {
         }
 
         boolean newRoll7 = !gameSettings.roll7();
-        this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(), null, newRoll7, gameSettings.startingResources());
+        this.gameSettings = new GameSettings(gameSettings.mapRadius(), gameSettings.victoryPoints(),
+            null, newRoll7, gameSettings.startingResources());
         updateRoll7Checkbox(newRoll7);
         updateGameSettings();
     }
@@ -1074,12 +1087,10 @@ public class GameLobbyController extends SimpleController {
      */
     private void updateRoll7Checkbox(boolean checked) {
         if (roll7CheckboxIcon != null) {
-            String iconPath = checked ?
-                "@../../assets/icons/checkbox-checked.png" :
-                "@../../assets/icons/checkbox-unchecked.png";
             roll7CheckboxIcon.setImage(new javafx.scene.image.Image(
-                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/" +
-                (checked ? "checkbox-checked.png" : "checkbox-unchecked.png"))));
+                Objects.requireNonNull(
+                    getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/" +
+                        (checked ? "checkbox-checked.png" : "checkbox-unchecked.png")))));
         }
     }
 
@@ -1114,11 +1125,11 @@ public class GameLobbyController extends SimpleController {
     /**
      * Updates the host's ready status to the server when they select a color.
      */
-    private void updateHostReadyStatus(boolean ready) {
+    private void updateHostReadyStatus() {
         if (ownMember != null && this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
-                        new UpdateMemberDto(ready, this.color, null))
+                        new UpdateMemberDto(true, this.color, null))
                     .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {
                         // Update the local playerList so the UI reflects the change
                         if (playerList != null) {
@@ -1137,6 +1148,7 @@ public class GameLobbyController extends SimpleController {
 
     /**
      * Determines if maps are currently out for voting.
+     *
      * @return true if there are maps available for voting, false otherwise
      */
     private boolean areMapsOutForVoting() {
@@ -1150,8 +1162,9 @@ public class GameLobbyController extends SimpleController {
     }
 
     /**
-     * Reconstructs the map voting state by checking existing chat messages for map selection information.
-     * This is called when a player joins a lobby that already has maps selected for voting.
+     * Reconstructs the map voting state by checking existing chat messages for map selection
+     * information. This is called when a player joins a lobby that already has maps selected for
+     * voting.
      */
     private void reconstructMapVotingState() {
         String gameId = gameCache.get()._id();
@@ -1184,7 +1197,8 @@ public class GameLobbyController extends SimpleController {
                             String body = message.body();
                             String[] parts = body.split("\\|");
 
-                            if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
+                            if (parts.length == 2 && parts[0].equals(
+                                MAP_SELECTION_MESSAGE_PREFIX)) {
                                 String mapIdsString = parts[1];
                                 String[] mapIds = mapIdsString.split(",");
 
@@ -1200,18 +1214,20 @@ public class GameLobbyController extends SimpleController {
                                 }
 
                                 // Update UI on FX thread
-                                javafx.application.Platform.runLater(() -> {
-                                    populateMapContainer(selectedMaps);
-                                });
+                                javafx.application.Platform.runLater(
+                                    () -> populateMapContainer(selectedMaps));
 
-                                log.debug("MapSelection", "Reconstructed map voting state with {} maps", selectedMaps.size());
+                                log.debug("MapSelection",
+                                    "Reconstructed map voting state with {} maps",
+                                    selectedMaps.size());
 
                                 // Break after processing the first (most recent) map selection message
                                 break;
                             }
                         }
                     }
-                }, err -> log.error("MapSelection", "Error reconstructing map voting state: {}", err))
+                }, err -> log.error("MapSelection", "Error reconstructing map voting state: {}",
+                    err))
         );
     }
 }
