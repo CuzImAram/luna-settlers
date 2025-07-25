@@ -204,7 +204,7 @@ public class EventMessageComponent extends VBox {
             case "new" ->
                 eventLabel.setText(playerName + " purchased a development card.");
             case "knight" ->
-                robString();
+                eventLabel.setText(playerName + " used an alien card.");
             case "road-building" ->
                 eventLabel.setText(playerName + " used a Hyperlane Building card.");
             case "monopoly" -> {
