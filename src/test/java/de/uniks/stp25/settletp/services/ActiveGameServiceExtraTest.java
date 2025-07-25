@@ -35,6 +35,8 @@ public class ActiveGameServiceExtraTest {
     private PioneersService pioneers;
     private Subscriber subscriber;
     private EventDispatcher dispatcher;
+    private GameActionManager gameActionManager;
+    private TradingManager tradingManager;
 
     @BeforeEach
     void setUp() {
@@ -43,11 +45,16 @@ public class ActiveGameServiceExtraTest {
         pioneers = mock(PioneersService.class);
         subscriber = mock(Subscriber.class);
         dispatcher = mock(EventDispatcher.class);
+        gameActionManager = mock(GameActionManager.class);
+        tradingManager = mock(TradingManager.class);
 
         service.activeGameCache = cache;
         service.pioneersService = pioneers;
         service.subscriber = subscriber;
         service.eventDispatcher = dispatcher;
+        service.gameActionManager = gameActionManager;
+        service.tradingManager = tradingManager;
+        tradingManager.activeGameCache = cache;
 
         // stub cache basics
         when(cache.getGameId()).thenReturn("gameId");
@@ -87,13 +94,11 @@ public class ActiveGameServiceExtraTest {
     @Test
     void testCalculateLongestRoad_emptyAndSingle() {
         // no roads → zero
-        when(cache.getBuildings()).thenReturn(FXCollections.observableArrayList());
+        when(gameActionManager.calculateLongestRoad(anyString())).thenReturn(0);
         assertEquals(0, service.calculateLongestRoad("player1"));
 
         // one road → length 1
-        Building single = new Building(0, 0, 0, "r1", 3, BuildingEnum.ROAD, "game", "player1");
-        when(cache.getBuildings())
-            .thenReturn(FXCollections.observableArrayList(single));
+        when(gameActionManager.calculateLongestRoad(anyString())).thenReturn(1);
         assertEquals(1, service.calculateLongestRoad("player1"));
     }
 
@@ -103,6 +108,8 @@ public class ActiveGameServiceExtraTest {
     @Test
     void testEvaluateBankTradeValid_variousCases() {
         Map<Resources, Integer> offer = new HashMap<>();
+
+        when(tradingManager.evaluateBankTradeValid(any())).thenCallRealMethod();
 
         // no negative resource at all → invalid
         assertFalse(service.evaluateBankTradeValid(offer));
@@ -118,8 +125,10 @@ public class ActiveGameServiceExtraTest {
         offer.put(Resources.ORE, 1);
         assertFalse(service.evaluateBankTradeValid(offer));
 
-        // set custom ratio=3 but two positives → invalid
+        // set custom ratio=3 for BRICK
         cache.getTradeRatios().put(Resources.BRICK, 3);
+
+        // two positives → invalid
         offer.clear();
         offer.put(Resources.BRICK, -3);
         offer.put(Resources.GRAIN, 2);
@@ -130,64 +139,52 @@ public class ActiveGameServiceExtraTest {
         offer.put(Resources.BRICK, -3);
         offer.put(Resources.GRAIN, 1);
         assertTrue(service.evaluateBankTradeValid(offer));
+
+        // correct default ratio (4:1) → valid
+        offer.clear();
+        offer.put(Resources.ORE, -4);
+        offer.put(Resources.WOOL, 1);
+        assertTrue(service.evaluateBankTradeValid(offer));
     }
 
     /**
-     * Updates trade ratios based on harbor presence and type.
+     * Checks if player trade validation is correctly delegated.
      */
     @Test
-    void testUpdateBestTradeRatio_nullAndTypedHarbor() {
-        // prepare a building at corner
-        HexCorner hc = mock(HexCorner.class);
-        Building b = mock(Building.class);
-        when(b.toIdentifiableHexCorner()).thenReturn(hc);
-
-        Harbor harbor = mock(Harbor.class);
-        when(harbor.getCorners()).thenReturn(List.of(hc));
-        // initial map: wool=5
-        Map<Resources, Integer> ratios = cache.getTradeRatios();
-        ratios.put(Resources.WOOL, 5);
-
-        // 1) harbor.type()==null → clip every value ≤3
-        when(harbor.type()).thenReturn(null);
-        when(cache.getHarbors()).thenReturn(FXCollections.observableArrayList(harbor));
-        service.updateBestTradeRatio(b);
-        assertEquals(3, ratios.get(Resources.WOOL));
-
-        // 2) harbor.type()==ORE → set that key to 2
-        ratios.clear();
-        when(harbor.type()).thenReturn(Resources.ORE);
-        service.updateBestTradeRatio(b);
-        assertEquals(2, ratios.get(Resources.ORE));
+    void testEvaluatePlayerTradeValid_delegates() {
+        Map<Resources, Integer> offer = Map.of(Resources.GRAIN, 1, Resources.WOOL, -1);
+        when(tradingManager.evaluatePlayerTradeValid(offer)).thenReturn(true);
+        assertTrue(service.evaluatePlayerTradeValid(offer));
+        verify(tradingManager).evaluatePlayerTradeValid(offer);
     }
 
     /**
-     * Verifies registering and unregistering listeners via the dispatcher.
+     * Verifies that starting a trade is delegated to the TradingManager.
      */
     @Test
-    void testAddAndRemoveDispatcher() {
-        Object listener = new Object();
-        service.addDispatcher(listener);
-        verify(dispatcher).register(listener);
+    void testStartTrade_delegates() {
+        Map<Resources, Integer> offer = Map.of(Resources.GRAIN, 1, Resources.WOOL, -1);
+        Runnable onSuccess = () -> {
+        };
+        Runnable onFailure = () -> {
+        };
 
-        service.removeDispatcher(listener);
-        verify(dispatcher).unregister(listener);
+        service.startTrade(offer, onSuccess, onFailure);
+        verify(tradingManager).startTrade(offer, onSuccess, onFailure);
     }
 
     /**
-     * Initiates a bank trade and ensures the subscriber is invoked.
+     * Tests that bank trading invokes the service and subscriber correctly.
      */
     @Test
     void testBankTrade_invokesServiceAndSubscriber() {
-        Map<Resources, Integer> offer = Map.of(Resources.GRAIN, -4, Resources.ORE, 1);
-        // stub the REST call to return an Observable that immediately completes
-        when(pioneers.trade("gameId", "build", offer, "684072366f72202b72406465"))
-            .thenReturn(Observable.empty());
+        Map<Resources, Integer> offer = Map.of(Resources.GRAIN, -4, Resources.WOOL, 1);
+        Runnable onSuccess = () -> {
+        };
+        Runnable onFailure = () -> {
+        };
 
-        service.bankTrade(offer, null, null);
-
-        verify(pioneers)
-            .trade("gameId", "build", offer, "684072366f72202b72406465");
-        verify(subscriber).subscribe(any(Disposable.class));
+        service.bankTrade(offer, onSuccess, onFailure);
+        verify(tradingManager).bankTrade(offer, onSuccess, onFailure);
     }
 }
