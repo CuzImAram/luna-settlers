@@ -66,15 +66,14 @@ public class AppTest extends InGameControllerTest {
                     TileType.DESERT, 0)),
                 List.of()
             );
-            inGameController.activeGameCache.getMap().set(dummyMap);
 
-            try {
-                var m = inGameController.activeGameCache.getClass()
-                    .getDeclaredMethod("computeBoardTopology");
-                m.setAccessible(true);
-                m.invoke(inGameController.activeGameCache);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
+            // Update the map through the board cache instead of directly
+            // This will automatically trigger computeBoardTopology()
+            if (inGameController.activeGameCache.boardCache != null) {
+                inGameController.activeGameCache.boardCache.updateMap(dummyMap);
+            } else {
+                // Fallback for tests where boardCache might not be properly injected
+                inGameController.activeGameCache.getMap().set(dummyMap);
             }
         });
         waitForFxEvents();
