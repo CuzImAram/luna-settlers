@@ -17,14 +17,12 @@ import java.util.List;
 import java.util.Map;
 import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
-import javafx.collections.MapChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import javax.inject.Inject;
-import javax.swing.event.ChangeListener;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
@@ -144,9 +142,69 @@ public class EventMessageComponent extends VBox {
 
                 pause.play();
             }
+            case "monopoly" -> {
+                monopolyString(move);
+            }
+            case "year-of-plenty" -> {
+                yearOfPlentyString(move);
+            }
         }
 
         eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));
+    }
+
+    private void monopolyString(Move move){
+        if (move.resources() == null || move.resources().isEmpty()) {
+            return;
+        }
+        Resources resource = move.resources().entrySet().stream()
+            .filter(entry -> entry.getValue() > 0)
+            .map(Map.Entry::getKey)
+            .findFirst()
+            .orElse(Resources.UNKNOWN);
+
+        eventLabel.setText("and took all " + getResourceName(resource) + ".");
+    }
+
+    private String getResourceName(Resources resource) {
+        return switch (resource) {
+            case ORE -> "Helium";
+            case WOOL -> "Biofiber";
+            case BRICK -> "Alloy";
+            case GRAIN -> "Food";
+            case LUMBER -> "Carbonfiber";
+            default -> resource.name();
+        };
+    }
+
+    private void yearOfPlentyString(Move move) {
+        if (move.resources() == null || move.resources().isEmpty()) {
+            return;
+        }
+        if (move.resources().size() == 1) {
+            for (Resources r: move.resources().keySet()) {
+                if (r != Resources.UNKNOWN) {
+                    eventLabel.setText("and took two " + getResourceName(r) + ".");
+                    return;
+                }
+
+            }
+        } else if (move.resources().size() == 2) {
+            String message = "and took one ";
+            boolean secondResource = false;
+            for (Resources r: move.resources().keySet()) {
+                if(!secondResource) {
+                    message += getResourceName(r) + " and one ";
+                    secondResource = true;
+                } else {
+                    message += getResourceName(r) + ".";
+                }
+            }
+
+            eventLabel.setText(message);
+        } else {
+            eventLabel.setText("and took resources.");
+        }
     }
 
     private void placeBuildingString() {
@@ -157,8 +215,7 @@ public class EventMessageComponent extends VBox {
                         eventLabel.setText(playerName + " build an Outpost.");
                     case BuildingEnum.ROAD ->
                         eventLabel.setText(playerName + " build a Hyperlane.");
-                    case BuildingEnum.CITY ->
-                        eventLabel.setText(playerName + " build a Starbase.");
+                    case BuildingEnum.CITY -> eventLabel.setText(playerName + " build a Starbase.");
                 }
             }
         }
@@ -199,7 +256,7 @@ public class EventMessageComponent extends VBox {
         }
     }
 
-    private void developmentCardString(Move move){
+    private void developmentCardString(Move move) {
         switch (move.developmentCard()) {
             case "new" ->
                 eventLabel.setText(playerName + " purchased a development card.");
@@ -207,22 +264,10 @@ public class EventMessageComponent extends VBox {
                 eventLabel.setText(playerName + " used an alien card.");
             case "road-building" ->
                 eventLabel.setText(playerName + " used a Hyperlane Building card.");
-            case "monopoly" -> {
-                if (move.resources() == null || move.resources().isEmpty()) {
-                    return;
-                }
-                String resource = move.resources().entrySet().stream()
-                    .filter(entry -> entry.getValue() > 0)
-                    .map(Map.Entry::getKey)
-                    .findFirst()
-                    .map(Resources::name)
-                    .orElse("unknown resource");
-                eventLabel.setText(
-                    playerName + " Hans played a Monopoly card \nand took all "
-                        + resource + ".");
-            }
+            case "monopoly" ->
+                eventLabel.setText(playerName + " played a Monopoly card");
             case "year-of-plenty" ->
-                eventLabel.setText(playerName + " used a Year of the Plenty card.");
+                eventLabel.setText(playerName + " used a Year of the Plenty card");
         }
     }
 
