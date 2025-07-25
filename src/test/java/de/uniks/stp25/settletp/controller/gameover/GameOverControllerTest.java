@@ -25,8 +25,10 @@ public class GameOverControllerTest extends ControllerTest {
 
         // init caches with necessary data
         gameOverController.gameOverCache.setGameId(GAME_2._id());
+
+        // Setup dice statistics using the new GameStatisticsCache
         for (int i = 2; i <= 12; i++) {
-            ActiveGameCache.diceValuesRolled.put(i, 0);
+            GameStatisticsCache.diceValuesRolled.put(i, 0);
         }
 
         app.show(gameOverController);
