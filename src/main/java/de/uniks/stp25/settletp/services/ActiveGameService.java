@@ -11,6 +11,7 @@ import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.cache.GameStatisticsCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
 import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
@@ -42,13 +43,17 @@ import org.fulib.fx.controller.Subscriber;
 public class ActiveGameService {
 
     private static final AppLogger log = AppLogger.of(ActiveGameService.class);
+
+    // _______ Injects _____________
     @Inject
     public PioneersService pioneersService;
-    // _______ Injects _____________
     @Inject
     public ActiveGameCache activeGameCache;
     @Inject
     public TokenProvider tokenProvider;
+    @Inject
+    GameStatisticsCache statisticsCache;
+
     private final ListChangeListener<Building> ownBuildingAddedListener = c -> {
         if (c.next() && c.wasAdded()) {
             c.getAddedSubList().forEach(b -> {
@@ -810,7 +815,7 @@ public class ActiveGameService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Dice rolled successfully: {}", move);
-                    ActiveGameCache.rounds++;
+                    statisticsCache.incrementRounds();
                 },
                 throwable -> log.error("AGS", "Error rolling dice: {}", throwable)
             )
@@ -1119,7 +1124,7 @@ public class ActiveGameService {
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
                     log.info("AGS", "Robbed player successfully: {}", move);
-                    ActiveGameCache.robbersMoved++;
+                    statisticsCache.incrementRobbersMoved();
                 },
                 throwable -> log.error("AGS",
                     "Error robbing player: {}" + " x:" + x + " y:" + y + " z:" + z + " target: "
