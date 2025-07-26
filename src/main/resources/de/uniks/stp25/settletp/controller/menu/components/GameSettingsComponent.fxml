@@ -11,16 +11,20 @@
   fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameSettingsComponent"
   type="VBox">
   <HBox alignment="TOP_CENTER">
-    <Button fx:id="chooseMapButton" mnemonicParsing="false"
-      style="-fx-font-size: 20;" styleClass="auth-button" text="Choose Map" visible="false"/>
-    <Label onMouseClicked="#handleRoll7Checkbox" text="Roll 7">
-      <font>
-        <Font size="16.0"/>
-      </font>
-    </Label>
-    <ImageView fx:id="roll7CheckboxIcon" fitHeight="20.0" fitWidth="20.0"
-      onMouseClicked="#handleRoll7Checkbox" pickOnBounds="true" preserveRatio="true">
-      <Image url="@../../../assets/icons/checkbox-unchecked.png"/>
-    </ImageView>
+    <VBox>
+      <Button fx:id="chooseMapButton" mnemonicParsing="false"
+        style="-fx-font-size: 20;" styleClass="auth-button" text="Choose Map" visible="false"/>
+      <HBox alignment="TOP_CENTER">
+        <Label onMouseClicked="#handleRoll7Checkbox" text="Roll 7">
+          <font>
+            <Font size="16.0"/>
+          </font>
+        </Label>
+        <ImageView fx:id="roll7CheckboxIcon" fitHeight="20.0" fitWidth="20.0"
+          onMouseClicked="#handleRoll7Checkbox" pickOnBounds="true" preserveRatio="true">
+          <Image url="@../../../assets/icons/checkbox-unchecked.png"/>
+        </ImageView>
+      </HBox>
+    </VBox>
   </HBox>
 </fx:root>
