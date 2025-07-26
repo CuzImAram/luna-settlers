@@ -125,7 +125,7 @@ public class GameLobbyController extends SimpleController {
     @FXML
     private StackPane overlayPane;
     @Param("playerList")
-    public final ObservableList<Member> playerList = FXCollections.observableArrayList();
+    public ObservableList<Member> playerList = FXCollections.observableArrayList();
 
     @Param("game")
     public Game game;
