@@ -62,7 +62,8 @@ public abstract class GenericValueCache<T> {
     /**
      * Returns whether this cache has been initialized with an entity and is ready to use.
      *
-     * @return true if the cache is initialized, false otherwise
+     * @return ReadOnlyBooleanProperty with state true if the cache is initialized, and state false
+     * otherwise
      */
     public ReadOnlyBooleanProperty initializedProperty() {
         return initialized;

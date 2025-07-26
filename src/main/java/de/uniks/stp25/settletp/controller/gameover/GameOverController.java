@@ -59,9 +59,7 @@ public class GameOverController extends SimpleController {
     @Param("game")
     public Game game;
 
-    ChangeListener<State> currentStateListener = (observable, oldValue, newValue) -> {
-        renderGameLabel();
-    };
+    final ChangeListener<State> currentStateListener = (observable, oldValue, newValue) -> renderGameLabel();
 
     @Inject
     public GameOverController() {

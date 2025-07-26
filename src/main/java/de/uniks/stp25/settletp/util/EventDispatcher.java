@@ -1,22 +1,25 @@
 package de.uniks.stp25.settletp.util;
 
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 @Singleton
 public class EventDispatcher {
 
-    @Inject
+    private static final Logger log = LogManager.getLogger(EventDispatcher.class);
+
+    @Inject // Default constructor for dependency injection
     public EventDispatcher() {
-        // Default constructor for dependency injection
     }
+
     private final Map<String, List<MethodInvoker>> handlers = new HashMap<>();
 
     public void register(Object listener) {
@@ -50,7 +53,7 @@ public class EventDispatcher {
                 try {
                     invoker.invoke(event);
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    log.error(e);
                 }
             }
         }
@@ -59,12 +62,12 @@ public class EventDispatcher {
     private record MethodInvoker(Object target, Method method) {
 
         public void invoke(Map<String, Object> data) throws Exception {
-                if (method.getParameterCount() == 1 &&
-                    method.getParameterTypes()[0].isAssignableFrom(Map.class)) {
-                    method.invoke(target, data);
-                } else {
-                    method.invoke(target);
-                }
+            if (method.getParameterCount() == 1 &&
+                method.getParameterTypes()[0].isAssignableFrom(Map.class)) {
+                method.invoke(target, data);
+            } else {
+                method.invoke(target);
             }
         }
+    }
 }

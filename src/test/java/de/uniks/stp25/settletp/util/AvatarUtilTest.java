@@ -53,7 +53,7 @@ class AvatarUtilTest {
     @Test
     void getBase64AvatarFromResource_shouldReturnBase64_whenResourceExists() {
         String resPath = "/de/uniks/stp25/settletp/assets/avatars/default_avatar.png";
-        String result = AvatarUtil.getBase64AvatarFromResource(resPath);
+        AvatarUtil.getBase64AvatarFromResource(resPath);
     }
 
     @Test

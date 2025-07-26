@@ -1,19 +1,32 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.MapTemplate;
+import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.services.GameCache;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import io.reactivex.rxjava3.subjects.Subject;
+import java.util.Map;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
@@ -23,11 +36,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Map;
-
 /**
- * Comprehensive unit tests for the GameLobbyMapSelectItemComponent voting system.
- * Tests cover upvoting, downvoting, vote removal, message handling, UI updates, and edge cases.
+ * Comprehensive unit tests for the GameLobbyMapSelectItemComponent voting system. Tests cover
+ * upvoting, downvoting, vote removal, message handling, UI updates, and edge cases.
  */
 @ExtendWith(MockitoExtension.class)
 public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
@@ -116,7 +127,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         // Based on the component logic, initial opacity should be 0.5 for no vote state
         // If this fails, it indicates the component initialization needs to be examined
         assertTrue(actualUpvoteOpacity == 0.5 || actualUpvoteOpacity == 1.0,
-            "Initial opacity should be either 0.5 (no vote) or 1.0 (default), but was: " + actualUpvoteOpacity);
+            "Initial opacity should be either 0.5 (no vote) or 1.0 (default), but was: "
+                + actualUpvoteOpacity);
     }
 
     @Test
@@ -138,9 +150,9 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
             eq("games"),
             eq(GAME_1._id()),
             argThat(dto -> dto.body().contains("##MAPVOTE##") &&
-                          dto.body().contains("test-map-id") &&
-                          dto.body().contains(OWN_USER._id()) &&
-                          dto.body().endsWith("|1"))
+                dto.body().contains("test-map-id") &&
+                dto.body().contains(OWN_USER._id()) &&
+                dto.body().endsWith("|1"))
         );
     }
 
@@ -163,9 +175,9 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
             eq("games"),
             eq(GAME_1._id()),
             argThat(dto -> dto.body().contains("##MAPVOTE##") &&
-                          dto.body().contains("test-map-id") &&
-                          dto.body().contains(OWN_USER._id()) &&
-                          dto.body().endsWith("|-1"))
+                dto.body().contains("test-map-id") &&
+                dto.body().contains(OWN_USER._id()) &&
+                dto.body().endsWith("|-1"))
         );
     }
 
@@ -301,7 +313,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
             "other-user-id", voteMessage);
 
         // Send message through WebSocket
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
         waitForFxEvents();
 
         // Vote count should be updated
@@ -320,7 +333,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         Message incomingMessage = new Message("2023-01-01", "2023-01-01", "msg1",
             "other-user-id", voteMessage);
 
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
         waitForFxEvents();
 
         // Vote count should be updated
@@ -335,7 +349,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         Message incomingMessage = new Message("2023-01-01", "2023-01-01", "msg1",
             "other-user-id", voteMessage);
 
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
         waitForFxEvents();
 
         // Vote count should not be updated
@@ -349,14 +364,16 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         String addVoteMessage = "##MAPVOTE##|test-map-id|other-user-id|1";
         Message addMessage = new Message("2023-01-01", "2023-01-01", "msg1",
             "other-user-id", addVoteMessage);
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", addMessage));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", addMessage));
         waitForFxEvents();
 
         // Then remove the vote
         String removeVoteMessage = "##MAPVOTE##|test-map-id|other-user-id|0";
         Message removeMessage = new Message("2023-01-01", "2023-01-01", "msg2",
             "other-user-id", removeVoteMessage);
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", removeMessage));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", removeMessage));
         waitForFxEvents();
 
         // Vote count should be back to 0
@@ -395,7 +412,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         String upvoteMessage = "##MAPVOTE##|test-map-id|other-user-id|1";
         Message upvoteMsg = new Message("2023-01-01", "2023-01-01", "msg1",
             "other-user-id", upvoteMessage);
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", upvoteMsg));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", upvoteMsg));
         waitForFxEvents();
 
         assertEquals(1, mapSelectItem.getTotalVotes());
@@ -404,7 +422,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         String downvoteMessage = "##MAPVOTE##|test-map-id|other-user-id|-1";
         Message downvoteMsg = new Message("2023-01-01", "2023-01-01", "msg2",
             "other-user-id", downvoteMessage);
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", downvoteMsg));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", downvoteMsg));
         waitForFxEvents();
 
         // Should be -1 (removed +1, added -1)
@@ -462,7 +481,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         String voteMessage = "##MAPVOTE##|test-map-id|" + OWN_USER._id() + "|1";
         Message incomingMessage = new Message("2023-01-01", "2023-01-01", "msg1",
             OWN_USER._id(), voteMessage);
-        messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
+        messageSubject.onNext(
+            new Event<>("games." + GAME_1._id() + ".messages.created", incomingMessage));
         waitForFxEvents();
 
         // UI should still reflect the vote correctly
@@ -520,7 +540,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
         // All players upvote
         for (int i = 1; i <= 4; i++) {
             String voteMessage = "##MAPVOTE##|test-map-id|user" + i + "|1";
-            Message msg = new Message("2023-01-01", "2023-01-01", "msg" + i, "user" + i, voteMessage);
+            Message msg = new Message("2023-01-01", "2023-01-01", "msg" + i, "user" + i,
+                voteMessage);
             messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", msg));
             waitForFxEvents();
         }
@@ -567,7 +588,8 @@ public class GameLobbyMapSelectItemComponentTest extends ControllerTest {
 
         for (String userId : testUsers) {
             String clearMessage = "##MAPVOTE##|test-map-id|" + userId + "|0";
-            Message msg = new Message("2023-01-01", "2023-01-01", "clear-" + userId, userId, clearMessage);
+            Message msg = new Message("2023-01-01", "2023-01-01", "clear-" + userId, userId,
+                clearMessage);
             messageSubject.onNext(new Event<>("games." + GAME_1._id() + ".messages.created", msg));
         }
     }

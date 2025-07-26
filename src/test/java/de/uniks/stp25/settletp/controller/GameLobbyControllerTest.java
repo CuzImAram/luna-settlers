@@ -83,19 +83,20 @@ public class GameLobbyControllerTest extends ControllerTest {
 
     protected GameLobbyController gameLobbyController;
 
-    public Subject<Event<Game>> gameSubject = BehaviorSubject.create();
-    public Subject<Event<Member>> membersSubject = BehaviorSubject.create();
-    public Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
+    public final Subject<Event<Game>> gameSubject = BehaviorSubject.create();
+    public final Subject<Event<Member>> membersSubject = BehaviorSubject.create();
+    public final Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
     public Subject<Event<List<User>>> usersSubject = BehaviorSubject.create();
     public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
     public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
     public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
-    public Subject<Event<Player>> ownPlayerSubject = BehaviorSubject.create();
-    public Subject<Event<Building>> buildingSubject = BehaviorSubject.create();
-    public Subject<Event<Map>> mapSubject = BehaviorSubject.create();
-    public Subject<Event<State>> stateSubject = BehaviorSubject.create();
-    public Subject<Event<Move>> moveSubject = BehaviorSubject.create();
-    public ObjectProperty<User> mockCurrentUserProperty = new SimpleObjectProperty<>(OWN_USER);
+    public final Subject<Event<Player>> ownPlayerSubject = BehaviorSubject.create();
+    public final Subject<Event<Building>> buildingSubject = BehaviorSubject.create();
+    public final Subject<Event<Map>> mapSubject = BehaviorSubject.create();
+    public final Subject<Event<State>> stateSubject = BehaviorSubject.create();
+    public final Subject<Event<Move>> moveSubject = BehaviorSubject.create();
+    public final ObjectProperty<User> mockCurrentUserProperty = new SimpleObjectProperty<>(
+        OWN_USER);
 
     // Test map templates for map menu component tests
     private final MapTemplate MAP_1 = new MapTemplate(
@@ -608,7 +609,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Check that overlay was added
         StackPane overlayPane = lookup("#overlayPane").query();
-        assertTrue(!overlayPane.getChildren().isEmpty(),
+        assertFalse(overlayPane.getChildren().isEmpty(),
             "Overlay should contain map selection menu");
     }
 
@@ -988,7 +989,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         }
         waitForFxEvents();
 
-        // Verify map container was populated (may be async)
+        // Verify map container was populated (maybe async)
         HBox mapContainer = lookup("#mapContainer").query();
         // Note: Due to async nature, we may need to wait for the UI update
         // The exact assertion may need adjustment based on implementation timing
@@ -1019,9 +1020,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Select first map - wrap in interact() call
         boolean result;
-        interact(() -> {
-            return mapMenuComponent.selectMap(MAP_1);
-        });
+        interact(() -> mapMenuComponent.selectMap(MAP_1));
         waitForFxEvents();
 
         // Check the result by calling the method that doesn't update UI
@@ -1208,7 +1207,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // Click on the map box
         HBox mapBox = firstItem.mapBox;
@@ -1232,7 +1231,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // Update the item to reflect selection
         firstItem.setItem(MAP_1);
@@ -1286,7 +1285,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // Set the same item - should do nothing
         firstItem.setItem(MAP_1);
@@ -1308,7 +1307,7 @@ public class GameLobbyControllerTest extends ControllerTest {
             fail("No map items were created in the TilePane");
         }
 
-        javafx.scene.Node firstChild = mapItemListPane.getChildren().get(0);
+        javafx.scene.Node firstChild = mapItemListPane.getChildren().getFirst();
         if (!(firstChild instanceof GameLobbyMapMenuItemComponent)) {
             fail("Expected GameLobbyMapMenuItemComponent but got " + firstChild.getClass()
                 .getSimpleName() +
@@ -1348,7 +1347,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // The item should automatically update when the mapTemplateCache is initialized
         assertEquals("Test Map 1", firstItem.mapNameLabel.getText());
@@ -1368,7 +1367,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // Instead of trying to mock the final field, just test with the null data map directly
         firstItem.setItem(nullDataMap);
@@ -1386,7 +1385,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // Set mapTemplate to null
         firstItem.mapTemplate = null;
@@ -1408,7 +1407,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // Set parentComponent to null
         firstItem.parentComponent = null;
@@ -1430,7 +1429,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         // Set mapBox to null and try to update style - should not crash
         firstItem.mapBox = null;
@@ -1455,7 +1454,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
-            .get(0);
+            .getFirst();
 
         firstItem.setItem(MAP_2);
         waitForFxEvents();
@@ -1497,7 +1496,7 @@ public class GameLobbyControllerTest extends ControllerTest {
             MAP_4);
 
         // Re-render the map list with our test data
-        interact(() -> mapMenuComponent.renderMapList());
+        interact(mapMenuComponent::renderMapList);
         waitForFxEvents();
 
         return mapMenuComponent;

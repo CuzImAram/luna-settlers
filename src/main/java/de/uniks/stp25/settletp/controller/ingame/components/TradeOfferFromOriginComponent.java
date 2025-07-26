@@ -341,7 +341,7 @@ public class TradeOfferFromOriginComponent extends StackPane {
 
         reShowOriginButton.setDisable(offerIsOriginal);
 
-        if (!playerHasEnoughResources()) {
+        if (playerHasNotEnoughResources()) {
             tradeButton.setDisable(true);
             errorLabel.setText("You don't have enough resources for this offer.");
             errorLabel.setVisible(true);
@@ -382,9 +382,9 @@ public class TradeOfferFromOriginComponent extends StackPane {
     /**
      * Checks if the current player has enough resources to make the offered trade.
      *
-     * @return {@code true} if the player has enough resources, {@code false} otherwise.
+     * @return {@code false} if the player has enough resources, {@code true} otherwise.
      */
-    private boolean playerHasEnoughResources() {
+    private boolean playerHasNotEnoughResources() {
         Player player = activeGameCache.getCurrentPlayerProperty().get();
         Map<Resources, Integer> playerResources = player.resources();
         Map<Resources, Integer> currentOffer = getCurrentOffer();
@@ -392,11 +392,11 @@ public class TradeOfferFromOriginComponent extends StackPane {
         for (Map.Entry<Resources, Integer> entry : currentOffer.entrySet()) {
             if (entry.getValue() < 0) { // Resource is offered by the player
                 if (playerResources.getOrDefault(entry.getKey(), 0) < Math.abs(entry.getValue())) {
-                    return false;
+                    return true;
                 }
             }
         }
-        return true;
+        return false;
     }
 
     /**

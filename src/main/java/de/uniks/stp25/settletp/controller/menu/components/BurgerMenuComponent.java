@@ -93,7 +93,7 @@ public class BurgerMenuComponent extends VBox {
     public SoundService soundService;
     @Inject
     public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
-    public static Subscriber subscriber = new Subscriber();
+    public static final Subscriber subscriber = new Subscriber();
     @Inject
     public FriendsService friendsService;
     @Inject

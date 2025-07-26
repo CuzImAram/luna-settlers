@@ -27,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 @Component(view = "GameLobbyMapMenuItemComponent.fxml")
 public class GameLobbyMapMenuItemComponent extends StackPane implements
     ReusableItemComponent<MapTemplate> {
+
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(GameLobbyMapMenuItemComponent.class);
 
@@ -145,8 +146,8 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
     // ---------------------------------------------------------------------
 
     /**
-     * Called by fulibFx when this UI instance should display another Map. We refresh the UI
-     * based on the new data instead of creating a brand-new component – avoiding flicker and extra
+     * Called by fulibFx when this UI instance should display another Map. We refresh the UI based
+     * on the new data instead of creating a brand-new component – avoiding flicker and extra
      * allocations.
      */
     @Override
@@ -182,11 +183,7 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
 
     private void updateMapIconAndName(String name, String icon) {
         Platform.runLater(() -> {
-            if (name != null) {
-                mapNameLabel.setText(name);
-            } else {
-                mapNameLabel.setText("Unknown Map");
-            }
+            mapNameLabel.setText(Objects.requireNonNullElse(name, "Unknown Map"));
 
             if (icon != null) {
                 mapImage.setImage(MapTemplateUtil.loadMapTemplate(icon, 256, 256));

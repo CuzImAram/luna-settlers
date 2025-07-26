@@ -124,6 +124,7 @@ public class GameLobbyController extends SimpleController {
     private HBox mainContentHBox;
     @FXML
     private StackPane overlayPane;
+    @SuppressWarnings("CanBeFinal") // if final dagger will throw exception
     @Param("playerList")
     public ObservableList<Member> playerList = FXCollections.observableArrayList();
 
@@ -196,7 +197,7 @@ public class GameLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        SettingsComponent.getSettingsPopup(app, openSettingsButton,
+        SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
             settingsComponentProvider, false);
 
         this.gameSettingsComponent = app.initAndRender(

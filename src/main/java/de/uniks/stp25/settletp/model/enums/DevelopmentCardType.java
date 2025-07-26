@@ -103,15 +103,13 @@ public enum DevelopmentCardType {
             case "road-building" -> ROAD_BUILDING;
             case "knight" -> KNIGHT;
             case "new" -> NEW;
-            default -> {
-                yield UNKNOWN;
-            }
+            default -> UNKNOWN;
         };
     }
 
     /**
-     * Returns the texture for the given development card type and selection state.
-     * If the type is UNKNOWN, it returns a default image.
+     * Returns the texture for the given development card type and selection state. If the type is
+     * UNKNOWN, it returns a default image.
      *
      * @param type     The development card type.
      * @param selected Whether the card is selected or not.

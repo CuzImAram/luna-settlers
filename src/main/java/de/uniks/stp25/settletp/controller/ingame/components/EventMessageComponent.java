@@ -43,8 +43,6 @@ public class EventMessageComponent extends VBox {
     @Param("move")
     public Move move;
 
-    //    @Param("user")
-//    public User user;
     @Inject
     ActiveGameCache activeGameCache;
 

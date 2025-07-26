@@ -73,7 +73,7 @@ class HexGridUtilTest {
         assertEquals(6, roads.size(), "Exactly six road keys expected");
 
         // The first edge follows the documented order (q+1,r-1) side 7
-        RoadKey first = roads.get(0);
+        RoadKey first = roads.getFirst();
         assertEquals(1, first.x());
         assertEquals(-1, first.z());
         assertEquals(7, first.side());

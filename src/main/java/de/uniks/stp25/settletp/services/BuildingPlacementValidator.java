@@ -18,6 +18,7 @@ import java.util.Set;
 /**
  * Handles validation logic for building placement in the game
  */
+@SuppressWarnings("ALL")
 @Singleton
 public class BuildingPlacementValidator {
 
@@ -82,7 +83,6 @@ public class BuildingPlacementValidator {
 
     public boolean validateRoadPlacement(
         int x,
-        int y,
         int z,
         int side,
         BuildingEnum buildingType
@@ -151,7 +151,6 @@ public class BuildingPlacementValidator {
 
     public boolean validateBuildingPlacement(
         int x,
-        int y,
         int z,
         int side,
         BuildingEnum buildingType
@@ -191,11 +190,10 @@ public class BuildingPlacementValidator {
     /**
      * Validates whether a settlement (or city) can be placed at the given vertex according to the
      * game rules.  During the founding phase only the distance rule (no adjacent settlement) is
-     * checked.  Afterwards the vertex must additionally be connected to at least one of the current
+     * checked.  Afterward the vertex must additionally be connected to at least one of the current
      * player's own roads.
      *
      * @param x             Cube X coord
-     * @param y             Cube Y coord
      * @param z             Cube Z coord
      * @param side          REST side value (even) referring to the corner
      * @param foundingPhase {@code true} if the initial setup phase is still in progress
@@ -203,7 +201,6 @@ public class BuildingPlacementValidator {
      */
     public boolean validateSettlementPlacement(
         int x,
-        int y,
         int z,
         int side,
         boolean foundingPhase
@@ -304,5 +301,6 @@ public class BuildingPlacementValidator {
     }
 
     private record NeighborCheck(int q, int r, int side) {
+
     }
 }

@@ -72,6 +72,7 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
     private double mouseAnchorY;
 
     /* __________ Constructor __________ */
+
     /**
      * Constructs a new DiscardComponent.
      */
@@ -110,26 +111,33 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
     @OnRender
     public void render() {
         if (TimeDiceComponent.getClickedButton()) {
-            PauseTransition pause = new PauseTransition(Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
+            PauseTransition pause = new PauseTransition(
+                Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
             pause.setOnFinished(event -> renderDiscard());
             pause.play();
         }
-        log.info("DiscardResourcesController", "DiscardResourcesComponent not rendered TimeDiceComponent.getClickedButton(): {}.", TimeDiceComponent.getClickedButton());
+        log.info("DiscardResourcesController",
+            "DiscardResourcesComponent not rendered TimeDiceComponent.getClickedButton(): {}.",
+            TimeDiceComponent.getClickedButton());
     }
 
     /**
-     * Renders the discard resources component, initializing the resource components and setting up the discard button.
+     * Renders the discard resources component, initializing the resource components and setting up
+     * the discard button.
      */
     private void renderDiscard() {
         log.info("DiscardResourcesController", "DiscardResourcesComponent rendered.");
         resourceContainer.getChildren().clear();
 
         Player player = activeGameCache.getCurrentPlayerProperty().get();
-        int totalResourceCount = player.resources().values().stream().mapToInt(Integer::intValue).sum();
+        int totalResourceCount = player.resources().values().stream().mapToInt(Integer::intValue)
+            .sum();
         resourcesToDiscardCount = totalResourceCount / 2;
 
         for (Resources resource : Resources.values()) {
-            if (resource == Resources.UNKNOWN) continue;
+            if (resource == Resources.UNKNOWN) {
+                continue;
+            }
             addResourceComponent(resource, player.resources().getOrDefault(resource, 0));
         }
 
@@ -142,7 +150,8 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
     }
 
     /**
-     * Handles the random shuffle button click event. It randomly selects resources to be discarded.
+     * Handles the random shuffle button click event. It randomly selects resources to be
+     * discarded.
      */
     private void onRandomShuffle() {
         // Reset current selection
@@ -153,7 +162,9 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
         Player player = activeGameCache.getCurrentPlayerProperty().get();
         Map<Resources, Integer> playerResources = new HashMap<>();
         for (Resources resource : Resources.values()) {
-            if (resource == Resources.UNKNOWN) continue;
+            if (resource == Resources.UNKNOWN) {
+                continue;
+            }
             playerResources.put(resource, player.resources().getOrDefault(resource, 0));
         }
 
@@ -166,7 +177,9 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
 
         Random random = new Random();
         for (int i = 0; i < resourcesToDiscardCount; i++) {
-            if (availableResources.isEmpty()) break;
+            if (availableResources.isEmpty()) {
+                break;
+            }
             int randomIndex = random.nextInt(availableResources.size());
             Resources randomResource = availableResources.remove(randomIndex);
 
@@ -181,7 +194,8 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
     }
 
     /**
-     * Handles the discard button click event. It sends the selected resources to be discarded to the server.
+     * Handles the discard button click event. It sends the selected resources to be discarded to
+     * the server.
      */
     private void onDiscard() {
         Map<Resources, Integer> discardedResources = new HashMap<>();
@@ -200,6 +214,7 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
     }
 
     /* __________ Helper __________ */
+
     /**
      * Creates and adds a DiscardResourceComponent for a specific resource.
      *
@@ -221,12 +236,14 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
     }
 
     /**
-     * Updates the state of the discard button and the discard resources label based on the current selection.
+     * Updates the state of the discard button and the discard resources label based on the current
+     * selection.
      */
     public void updateDiscardButtonState() {
         int totalDiscarded = getCurrentDiscardedCount();
         discardButton.setDisable(totalDiscarded != resourcesToDiscardCount);
-        discardResourcesLabel.setText("Discard Resources (" + totalDiscarded + "/" + resourcesToDiscardCount + ")");
+        discardResourcesLabel.setText(
+            "Discard Resources (" + totalDiscarded + "/" + resourcesToDiscardCount + ")");
         resourceComponents.forEach(DiscardResourceComponent::updateButtonsVisibility);
     }
 
@@ -249,8 +266,10 @@ public class DiscardComponent extends StackPane implements ResourceSelectionPare
     }
 
     /* __________ Destroy __________ */
+
     /**
-     * Called when the component is destroyed. Cleans up resources and removes the component from the overlay.
+     * Called when the component is destroyed. Cleans up resources and removes the component from
+     * the overlay.
      */
     @OnDestroy
     public void destroy() {

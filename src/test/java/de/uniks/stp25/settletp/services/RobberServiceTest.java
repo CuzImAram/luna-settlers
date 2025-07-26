@@ -78,7 +78,7 @@ class RobberServiceTest {
     @Mock
     Provider<RobberPopupComponent> popupProvider;
 
-    BoardMappingService mapping = new BoardMappingService();
+    final BoardMappingService mapping = new BoardMappingService();
 
     @InjectMocks
     RobberService robber;

@@ -1,6 +1,10 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.*;
+import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.KNIGHT;
+import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.MONOPOLY;
+import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.NEW;
+import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.ROAD_BUILDING;
+import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.YEAR_OF_PLENTY;
 
 import de.uniks.stp25.settletp.model.DevelopmentCard;
 import de.uniks.stp25.settletp.model.Player;
@@ -28,7 +32,7 @@ public class DevCardService {
     public Subscriber subscriber;
     @Inject
     public PioneersService pioneersService;
-    AppLogger log = AppLogger.of(DevCardService.class);
+    final AppLogger log = AppLogger.of(DevCardService.class);
     @Inject
     BoardService boardService;
     @Inject
@@ -46,8 +50,8 @@ public class DevCardService {
     }
 
     /**
-     * Checks if the current player has enough resources to request a new development card.
-     * Verifies that the player has 1 grain, 1 wool, and 1 ore.
+     * Checks if the current player has enough resources to request a new development card. Verifies
+     * that the player has 1 grain, 1 wool, and 1 ore.
      *
      * @return {@code true} if the player has enough resources, {@code false} otherwise.
      */
@@ -67,10 +71,9 @@ public class DevCardService {
     }
 
     /**
-     * Returns a map of resources that the player is missing to request a development card.
-     * If a resource is not missing, it won't be included in the map.
-     * For example, if a player has 0 grain, 1 wool, and 0 ore, the map will contain:
-     * { GRAIN: 1, ORE: 1 }
+     * Returns a map of resources that the player is missing to request a development card. If a
+     * resource is not missing, it won't be included in the map. For example, if a player has 0
+     * grain, 1 wool, and 0 ore, the map will contain: { GRAIN: 1, ORE: 1 }
      *
      * @return Map of missing resources and their amounts
      */
@@ -95,9 +98,9 @@ public class DevCardService {
     }
 
     /**
-     * Requests a new development card from the server if the player has enough resources.
-     * This method first checks if the player has the required resources using requestNewCardCheck().
-     * If successful, sends a "build" action with type "new" to the server.
+     * Requests a new development card from the server if the player has enough resources. This
+     * method first checks if the player has the required resources using requestNewCardCheck(). If
+     * successful, sends a "build" action with type "new" to the server.
      */
     public void requestNewCard() {
         if (requestNewCardCheck()) {
@@ -115,9 +118,8 @@ public class DevCardService {
                         log.info("AGS", "Development card requested successfully: {}", move);
 
                         // Schedule a check for the new card after a short delay to allow player data to update
-                        javafx.application.Platform.runLater(() -> {
-                            checkForNewDevelopmentCard(currentCardCount);
-                        });
+                        javafx.application.Platform.runLater(
+                            () -> checkForNewDevelopmentCard(currentCardCount));
                     },
                     throwable -> log.error("AGS", "Error requesting development card: {}",
                         throwable)
@@ -143,7 +145,8 @@ public class DevCardService {
                 DevelopmentCard newCard = currentPlayer.developmentCards().get(newCardCount - 1);
 
                 // Emit event with the card type
-                EventUtil eventUtil = new EventUtil("dev-card-purchased", "cardType", newCard.type());
+                EventUtil eventUtil = new EventUtil("dev-card-purchased", "cardType",
+                    newCard.type());
                 eventDispatcher.emit(eventUtil.getEvent());
 
                 log.info("AGS", "New development card purchased: {}", newCard.type());
@@ -160,7 +163,8 @@ public class DevCardService {
                 });
             }
         } else {
-            log.warn("AGS", "Current player or development cards is null when checking for new card");
+            log.warn("AGS",
+                "Current player or development cards is null when checking for new card");
         }
     }
 
@@ -186,9 +190,11 @@ public class DevCardService {
             if (newCardCount > previousCardCount) {
                 // Found the new card
                 DevelopmentCard newCard = currentPlayer.developmentCards().get(newCardCount - 1);
-                EventUtil eventUtil = new EventUtil("dev-card-purchased", "cardType", newCard.type());
+                EventUtil eventUtil = new EventUtil("dev-card-purchased", "cardType",
+                    newCard.type());
                 eventDispatcher.emit(eventUtil.getEvent());
-                log.info("AGS", "New development card found on retry {}: {}", retryCount, newCard.type());
+                log.info("AGS", "New development card found on retry {}: {}", retryCount,
+                    newCard.type());
             } else {
                 // Try again after another delay
                 javafx.application.Platform.runLater(() -> {
@@ -204,10 +210,9 @@ public class DevCardService {
     }
 
     /**
-     * Sends a monopoly development card action to the server.
-     * This method makes two API calls:
-     * 1. Initiates the monopoly card action
-     * 2. Sends the selected resource type to take from all other players
+     * Sends a monopoly development card action to the server. This method makes two API calls: 1.
+     * Initiates the monopoly card action 2. Sends the selected resource type to take from all other
+     * players
      *
      * @param resource Map containing the single resource type to monopolize
      */
@@ -237,12 +242,12 @@ public class DevCardService {
     }
 
     /**
-     * Sends a year of plenty development card action to the server.
-     * This method makes two API calls:
-     * 1. Initiates the year of plenty card action
-     * 2. Sends the two selected resources to receive from the bank
+     * Sends a year of plenty development card action to the server. This method makes two API
+     * calls: 1. Initiates the year of plenty card action 2. Sends the two selected resources to
+     * receive from the bank
      *
-     * @param resources Map containing the two resources to receive (can be the same resource twice)
+     * @param resources Map containing the two resources to receive (can be the same resource
+     *                  twice)
      */
     public void sendYearOfPlenty(
         Map<Resources, Integer> resources
@@ -252,7 +257,8 @@ public class DevCardService {
                 this.activeGameCache.getGameId(),
                 YEAR_OF_PLENTY.getType()
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                move -> log.info("AGS", "Year of Plenty send init requested successfully: {}", move),
+                move -> log.info("AGS", "Year of Plenty send init requested successfully: {}",
+                    move),
                 throwable -> log.error("AGS", "Error send init year of plenty card: {}", throwable)
             )
         );
@@ -270,10 +276,9 @@ public class DevCardService {
     }
 
     /**
-     * Sends a knight development card action to the server.
-     * This activates the knight card, allowing the player to:
-     * 1. Move the robber to a new hex
-     * 2. Steal a resource from a player adjacent to the new robber position
+     * Sends a knight development card action to the server. This activates the knight card,
+     * allowing the player to: 1. Move the robber to a new hex 2. Steal a resource from a player
+     * adjacent to the new robber position
      */
     public void sendKnight() {
         subscriber.subscribe(
@@ -288,9 +293,8 @@ public class DevCardService {
     }
 
     /**
-     * Sends a road building development card action to the server.
-     * This activates the road building card, allowing the player to:
-     * Place 2 new roads on the board without paying resources
+     * Sends a road building development card action to the server. This activates the road building
+     * card, allowing the player to: Place 2 new roads on the board without paying resources
      */
     public void sendRoadBuilding() {
         subscriber.subscribe(
@@ -299,7 +303,9 @@ public class DevCardService {
                 ROAD_BUILDING.getType()
             ).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
                 move -> {
-                    log.info("AGS", "Road Building card requested successfully, activating roadPreview: {}", move);
+                    log.info("AGS",
+                        "Road Building card requested successfully, activating roadPreview: {}",
+                        move);
                     EventUtil eventUtil = new EventUtil("build-road");
                     eventDispatcher.emit(eventUtil.getEvent());
                     boardService.activateRoadPreview("build-road", false);
@@ -311,13 +317,9 @@ public class DevCardService {
 
     /**
      * Calculates the total number of development cards available in the game based on player count.
-     * Formula:
-     * - knight: 14 + 6 × multiplier
-     * - victory-point: 5 + 0 × multiplier
-     * - road-building: 2 + 1 × multiplier
-     * - monopoly: 2 + 1 × multiplier
-     * - year-of-plenty: 2 + 1 × multiplier
-     * Where multiplier = ceil((players - 4) / 2) if players > 4 otherwise 0.
+     * Formula: - knight: 14 + 6 × multiplier - victory-point: 5 + 0 × multiplier - road-building: 2
+     * + 1 × multiplier - monopoly: 2 + 1 × multiplier - year-of-plenty: 2 + 1 × multiplier Where
+     * multiplier = ceil((players - 4) / 2) if players > 4 otherwise 0.
      *
      * @param playerCount The number of players in the game
      * @return The total number of development cards available
@@ -326,17 +328,17 @@ public class DevCardService {
         int multiplier = playerCount > 4 ? (int) Math.ceil((playerCount - 4) / 2.0) : 0;
 
         int knights = 14 + 6 * multiplier;
-        int victoryPoints = 5 + 0 * multiplier;
-        int roadBuilding = 2 + 1 * multiplier;
-        int monopoly = 2 + 1 * multiplier;
-        int yearOfPlenty = 2 + 1 * multiplier;
+        int victoryPoints = 5;
+        int roadBuilding = 2 + multiplier;
+        int monopoly = 2 + multiplier;
+        int yearOfPlenty = 2 + multiplier;
 
         return knights + victoryPoints + roadBuilding + monopoly + yearOfPlenty;
     }
 
     /**
-     * Calculates the number of development cards remaining in the deck.
-     * This is the total cards minus the cards held by all players.
+     * Calculates the number of development cards remaining in the deck. This is the total cards
+     * minus the cards held by all players.
      *
      * @return The number of development cards remaining
      */
