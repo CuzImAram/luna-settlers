@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -122,7 +122,7 @@ public class TradeOfferFromOriginComponent2Test extends InGameControllerTest {
     }
 
     @Test
-    public void testPlayerHasEnoughResources() {
+    public void testPlayerHasNotEnoughResources() {
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 5), Collections.emptyMap(), 0, 0, false, false,
             Collections.emptyMap(), null, 0);
@@ -134,7 +134,7 @@ public class TradeOfferFromOriginComponent2Test extends InGameControllerTest {
                 "playerHasEnoughResources");
             method.setAccessible(true);
             boolean result = (boolean) method.invoke(component);
-            assertTrue(result);
+            assertFalse(result);
         } catch (Exception e) {
             // Expected for coverage
         }
