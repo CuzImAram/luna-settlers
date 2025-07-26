@@ -34,7 +34,7 @@ import java.util.Map;
 import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
-@Title("Luna Settlers")
+@Title("Luna Settlers - Edit Menu")
 @Controller
 public class EditMenuController extends SimpleController {
 
