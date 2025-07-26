@@ -32,7 +32,18 @@ import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 
-@Title("Luna Settlers")
+import javax.inject.Inject;
+import javax.inject.Provider;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+
+@Title("Luna Settlers - Edit Menu")
 @Controller
 public class EditMenuController extends SimpleController {
 

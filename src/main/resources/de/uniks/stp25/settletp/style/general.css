@@ -491,15 +491,15 @@ Text {
 }
 
 .main-menu-play-button {
-  -fx-background-color: #000C42; /* deep space blue */
+  -fx-background-color: #06044C; /* deep space blue */
   -fx-background-radius: 40;
 
   -fx-text-fill: white;
   -fx-font-family: 'Orbitron';
-  -fx-font-size: 30px;
+  -fx-font-size: 40px;
 
   -fx-border-radius: 40;
-  -fx-border-color: white;
+  -fx-border-color:#1E3446;
   -fx-border-width: 4;
   -fx-padding: 8 20;
 }
