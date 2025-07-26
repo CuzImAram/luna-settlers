@@ -30,7 +30,7 @@ public class VideoController extends SimpleController {
     @FXML
     private MediaView mediaView;
 
-    private MediaPlayer mediaPlayer;
+    MediaPlayer mediaPlayer; // Changed from private to package-private for testing
 
     @Inject
     TokenProvider tokenProvider;
@@ -90,7 +90,7 @@ public class VideoController extends SimpleController {
         super.dispose();
     }
 
-    private void handleVideoEnd() {
+    void handleVideoEnd() { // Changed from private to package-private for testing
         // Check if user is logged in from refresh token
         if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
             // User is already logged in, go to main menu
@@ -103,18 +103,18 @@ public class VideoController extends SimpleController {
         }
     }
 
-    private void handleSkipVideo(MouseEvent event) {
+    void handleSkipVideo(MouseEvent event) { // Changed from private to package-private for testing
         skipVideo();
     }
 
-    private void handleKeyPressed(KeyEvent event) {
+    void handleKeyPressed(KeyEvent event) { // Changed from private to package-private for testing
         // Skip video on any key press (especially Escape or Space)
         if (event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE || event.getCode() == KeyCode.ENTER) {
             skipVideo();
         }
     }
 
-    private void skipVideo() {
+    void skipVideo() { // Changed from private to package-private for testing
         if (mediaPlayer != null) {
             mediaPlayer.stop();
         }

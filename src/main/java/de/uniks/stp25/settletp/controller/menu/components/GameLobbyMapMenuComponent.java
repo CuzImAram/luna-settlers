@@ -33,7 +33,7 @@ public class GameLobbyMapMenuComponent extends StackPane {
     @FXML
     public Button confirmButton;
     @FXML
-    public TilePane itemListPane;
+    public TilePane mapItemListPane;
     @FXML
     public Label messageLabel;
 
@@ -47,7 +47,7 @@ public class GameLobbyMapMenuComponent extends StackPane {
 
     /* __________ Params __________ */
     @Param("overlayPane")
-    StackPane overlayPane;
+    public StackPane overlayPane;
     @Param("subscriber")
     public Subscriber subscriber;
     @Param("gameCache")
@@ -86,15 +86,15 @@ public class GameLobbyMapMenuComponent extends StackPane {
 
     public void renderMapList() {
         // Ensure TilePane fills the ScrollPane viewport
-        itemListPane.prefWidthProperty().unbind();
-        itemListPane.prefWidthProperty().bind(this.widthProperty());
-        itemListPane.prefHeightProperty().unbind();
-        itemListPane.prefHeightProperty().bind(this.heightProperty());
-        itemListPane.getChildren().clear();
-        itemListPane.getChildren().clear();
+        mapItemListPane.prefWidthProperty().unbind();
+        mapItemListPane.prefWidthProperty().bind(this.widthProperty());
+        mapItemListPane.prefHeightProperty().unbind();
+        mapItemListPane.prefHeightProperty().bind(this.heightProperty());
+        mapItemListPane.getChildren().clear();
+        mapItemListPane.getChildren().clear();
         try {
             Disposable disposable = fxFor.of(
-                    itemListPane,
+                    mapItemListPane,
                     mapTemplateList,
                     mapMenuItemComponentProvider,
                     Map.of(
@@ -111,18 +111,7 @@ public class GameLobbyMapMenuComponent extends StackPane {
                 .disposable();
             subscriber.subscribe(disposable);
         } catch (Exception e) {
-            log.error("GameLobby", "FxFor failed, falling back to manual map list render", e);
-            for (MapTemplate t : mapTemplateList) {
-                GameLobbyMapMenuItemComponent comp = mapMenuItemComponentProvider.get();
-                comp.mapTemplate = t;
-                comp.gameCache = gameCache;
-                comp.mapTemplateList = mapTemplateList;
-                comp.subscriber = subscriber;
-                comp.tokenProvider = tokenProvider;
-                comp.overlayPane = overlayPane;
-                comp.parentComponent = this;
-                itemListPane.getChildren().add(comp);
-            }
+            log.error("GameLobby", "FxFor failed", e);
         }
     }
 

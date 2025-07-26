@@ -51,6 +51,10 @@ public class PlayerComponent extends StackPane {
     public ImageView resourceImageView;
     @FXML
     public ImageView alienInvasionImageView;
+    @FXML
+    public ImageView devCardImageView;
+    @FXML
+    public Label devCardCountLabel;
 
     @Inject
     public ActiveGameCache activeGameCache;
@@ -75,20 +79,22 @@ public class PlayerComponent extends StackPane {
         for (Player p : activeGameCache.getPlayers()) {
             if (p.userId().equals(player.userId())) {
                 player = p;
+                // Update development card count when player data changes
+                updateDevCardCount();
             }
         }
         highlightVictoryPoints(activeGameCache.getPlayers().stream()
             .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
 
-        highlightLongestRoad(player.hasLongestRoad());
+        highlightLargestArmy(player.hasLargestArmy());
+
+        //highlightLongestRoad(player.hasLongestRoad());
 
         if (activeGameCache.getState().get() != null
             && activeGameCache.getState().get().longestRoadHolder() != null) {
             highlightLongestRoad(
                 activeGameCache.getState().get().longestRoadHolder().equals(player.userId()));
         }
-
-        //highlightLargestArmy(player.hasLargestArmy());
     };
 
     public String id;
@@ -132,6 +138,8 @@ public class PlayerComponent extends StackPane {
 
                         alienInvasionCountLabel.setText(countOpenAlienCards() + "");
 
+                        updateDevCardCount();
+
                         if (player.resources() != null) {
                             resourceCountLabel.setText(
                                 activeGameCache.getCurrentPlayerProperty().get().resources()
@@ -159,6 +167,7 @@ public class PlayerComponent extends StackPane {
         victoryPointCountLabel.setText(player.victoryPoints() + "");
         longestRoadCountLabel.setText(player.longestRoad() + "");
         alienInvasionCountLabel.setText(countOpenAlienCards() + "");
+        updateDevCardCount();
 
         if (player.color() != null && player.color().startsWith("#")) {
             backgroundImage.setImage(ControllerUtil.tintImage(backgroundImage.getImage(),
@@ -202,6 +211,19 @@ public class PlayerComponent extends StackPane {
         return amount;
     }
 
+    private int countUnrevealedDevCards() {
+        if (player.developmentCards() == null) {
+            return 0;
+        }
+        int amount = 0;
+        for (DevelopmentCard card : player.developmentCards()) {
+            if (!card.revealed()) {
+                amount++;
+            }
+        }
+        return amount;
+    }
+
     public void highlightLongestRoad(boolean highlight) {
         if (highlight) {
             longestRoadCountLabel.setStyle("-fx-text-fill: gold;");
@@ -224,6 +246,11 @@ public class PlayerComponent extends StackPane {
         } else {
             alienInvasionCountLabel.setStyle("");
         }
+    }
+
+    private void updateDevCardCount() {
+        int devCardCount = countUnrevealedDevCards();
+        devCardCountLabel.setText(String.valueOf(devCardCount));
     }
 
     @OnDestroy

@@ -1,14 +1,15 @@
 package de.uniks.stp25.settletp.services;
 
 import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
 import static java.lang.Math.max;
 
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.io.InputStream;
 import java.util.List;
 import javafx.geometry.Point2D;
@@ -139,7 +140,7 @@ public class BoardCanvasService {
             new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
         center = new Point2D(center.getX(), center.getY() - hexSize / 4);
         // Hex corners in screen space
-        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+        Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
         double[] xs = new double[6];
         double[] ys = new double[6];
@@ -179,12 +180,12 @@ public class BoardCanvasService {
 
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
-        Point2D hexCoords = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(tile.x(), tile.z()), hexSize);
+        Point2D hexCoords = HexCoordUtil.axialToPixel(
+            new Axial(tile.x(), tile.z()), hexSize);
         Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
             hexCoords.getY() + boardPane.getHeight() / 2);
         // Hex corners in screen space
-        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+        Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
         double[] xs = new double[6];
         double[] ys = new double[6];
@@ -226,8 +227,8 @@ public class BoardCanvasService {
     }
 
     private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
-        Point2D hexCoords = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        Point2D hexCoords = HexCoordUtil.axialToPixel(
+            new Axial(t.x(), t.z()), hexSize);
         Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
             hexCoords.getY() + boardPane.getHeight() / 2);
         if (t.numberToken() > 0 && t.numberToken() != 7) {

@@ -1,17 +1,20 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.HarborTemplate;
+import de.uniks.stp25.settletp.model.MapTemplate;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.TileTemplate;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.BoardGeometryService;
 import de.uniks.stp25.settletp.services.MapEditorService;
 import de.uniks.stp25.settletp.util.AppLogger;
-
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.application.Platform;
-import de.uniks.stp25.settletp.util.HexGridUtil;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -74,7 +77,7 @@ public class MapEditorController extends SimpleController {
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
 
-    private enum Mode { PLACE, REMOVE, HARBOR }
+    private enum Mode {PLACE, REMOVE, HARBOR}
 
     private Mode mode = Mode.PLACE;
 
@@ -128,10 +131,11 @@ public class MapEditorController extends SimpleController {
         }
 
         if (mapTemplate != null) {
-            for (TileTemplate t: mapTemplate.tiles()){
-                tiles.add(new Tile(t.x(),t.y(), t.z(),t.type(), Integer.parseInt(t.numberToken())));
+            for (TileTemplate t : mapTemplate.tiles()) {
+                tiles.add(
+                    new Tile(t.x(), t.y(), t.z(), t.type(), Integer.parseInt(t.numberToken())));
             }
-            for (HarborTemplate h: mapTemplate.harbors()){
+            for (HarborTemplate h : mapTemplate.harbors()) {
                 harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
             }
         }
@@ -204,7 +208,8 @@ public class MapEditorController extends SimpleController {
 
         // create and render the popup component via FulibFX to enable DI
         harborPopup = (de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent)
-            app.initAndRender(new de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent(),
+            app.initAndRender(
+                new de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent(),
                 java.util.Map.of());
 
         harborPopup.setManaged(false); // allow absolute positioning
@@ -220,7 +225,7 @@ public class MapEditorController extends SimpleController {
 
         // Initialise editor service on first call
         if (boardCanvas == null) {
-            editorService.initialize(canvasBox,tiles, harbors);
+            editorService.initialize(canvasBox, tiles, harbors);
             this.boardCanvas = editorService.canvasService.getBoardCanvas();
 
             // Recalculate hex size if canvas is resized
@@ -244,7 +249,7 @@ public class MapEditorController extends SimpleController {
 
             // Convert the pixel position to the nearest axial coordinate.
             double size = boardGeometryService.hexSizeProperty().get();
-            HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(localPoint, size);
+            Axial axial = HexCoordUtil.pixelToAxial(localPoint, size);
 
             // Log click information
             log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
@@ -268,11 +273,13 @@ public class MapEditorController extends SimpleController {
                 harborPopup.showForHarbor(clickedHarbor, editorService);
 
                 // Position popup at click location (scene coordinates → pane local)
-                javafx.geometry.Point2D local = pane.sceneToLocal(mouseEvent.getSceneX(), mouseEvent.getSceneY());
+                javafx.geometry.Point2D local = pane.sceneToLocal(mouseEvent.getSceneX(),
+                    mouseEvent.getSceneY());
                 harborPopup.setLayoutX(local.getX());
                 harborPopup.setLayoutY(local.getY());
 
-                log.info("MapEditor", String.format("Harbor at display tile %s clicked → popup opened", axial));
+                log.info("MapEditor",
+                    String.format("Harbor at display tile %s clicked → popup opened", axial));
             } else if (harborPopup != null) {
                 harborPopup.hidePopup();
                 log.info("MapEditor", "Clicked tile has no harbor – popup hidden");

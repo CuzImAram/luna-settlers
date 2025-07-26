@@ -48,7 +48,7 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
 
     /* __________ Params __________ */
     @Param("overlayPane")
-    StackPane overlayPane;
+    public StackPane overlayPane;
     @Param("gameCache")
     public GameCache gameCache;
     @Param("subscriber")
@@ -369,5 +369,21 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
     @OnDestroy
     public void destroy() {
         subscriber.dispose();
+    }
+
+    /**
+     * Gets the total vote count for this map.
+     * @return the total vote count (positive votes minus negative votes)
+     */
+    public int getTotalVotes() {
+        return totalVotes;
+    }
+
+    /**
+     * Gets the map template associated with this component.
+     * @return the map template
+     */
+    public MapTemplate getMapTemplate() {
+        return mapTemplate;
     }
 }

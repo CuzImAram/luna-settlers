@@ -5,17 +5,17 @@ import de.uniks.stp25.settletp.model.HarborTemplate;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.TileTemplate;
 import de.uniks.stp25.settletp.model.dto.UpdateMapTemplateDto;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import de.uniks.stp25.settletp.model.enums.Resources;
-
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.ArrayList;
 import java.util.List;
-import javax.inject.Inject;
 import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
+import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.controller.Subscriber;
@@ -26,7 +26,7 @@ import org.fulib.fx.controller.Subscriber;
  */
 public class MapEditorService {
 
-    public enum Mode { PLACE, REMOVE, HARBOR }
+    public enum Mode {PLACE, REMOVE, HARBOR}
 
     private final List<Tile> tiles = new ArrayList<>();
     private final List<Harbor> harbors = new ArrayList<>();
@@ -64,14 +64,14 @@ public class MapEditorService {
     }
 
     public void handleCanvasClick(double canvasX, double canvasY, Mode mode,
-                                  TileType selectedType, int numberToken) {
+        TileType selectedType, int numberToken) {
 
         double centreX = canvasService.getBoardCanvas().getWidth() / 2.0;
         double centreY = canvasService.getBoardCanvas().getHeight() / 2.0;
         Point2D local = new Point2D(canvasX - centreX, canvasY - centreY);
 
         double size = geometryService.hexSizeProperty().get();
-        HexGridUtil.Axial axial = HexGridUtil.pixelToAxial(local, size);
+        Axial axial = HexCoordUtil.pixelToAxial(local, size);
 
         Tile existing = tiles.stream()
             .filter(t -> t.x() == axial.q() && t.z() == axial.r())
@@ -86,7 +86,7 @@ public class MapEditorService {
             case PLACE -> {
                 boolean harborOnDisplayedTile = harbors.stream().anyMatch(h -> {
                     // Harbor is visually rendered on the neighbour that Harbor.toAxial() returns
-                    HexGridUtil.Axial a = h.toAxial();
+                    Axial a = h.toAxial();
                     return a.q() == existing.x() && a.r() == existing.z();
                 });
 
@@ -101,7 +101,7 @@ public class MapEditorService {
                 // case we want to remove ONLY the harbor but keep the underlying land tile.
 
                 boolean harborDisplayedOnTile = harbors.stream().anyMatch(h -> {
-                    HexGridUtil.Axial disp = h.toAxial();
+                    Axial disp = h.toAxial();
                     return disp.q() == existing.x() && disp.r() == existing.z();
                 });
 
@@ -109,14 +109,15 @@ public class MapEditorService {
                     // Remove all harbors rendered on this display tile (there can only be one but
                     // use removeIf for completeness). Do NOT touch the tile itself.
                     harbors.removeIf(h -> {
-                        HexGridUtil.Axial disp = h.toAxial();
+                        Axial disp = h.toAxial();
                         return disp.q() == existing.x() && disp.r() == existing.z();
                     });
                 } else {
                     // Regular tile removal logic
                     if (existing.type() != TileType.SPACER) {
                         tiles.remove(existing);
-                        tiles.add(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER, 0));
+                        tiles.add(
+                            new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER, 0));
                     }
                     // Remove possible harbor anchored on the centre tile (rare but keep previous
                     // behaviour)
@@ -137,7 +138,7 @@ public class MapEditorService {
     public Harbor findHarborByDisplayTile(int displayQ, int displayR) {
         return harbors.stream()
             .filter(h -> {
-                HexGridUtil.Axial a = h.toAxial();
+                Axial a = h.toAxial();
                 return a.q() == displayQ && a.r() == displayR;
             })
             .findFirst()
@@ -145,8 +146,12 @@ public class MapEditorService {
     }
 
     public void setHarborResource(Harbor harbor, Resources res) {
-        if (harbor == null) return;
-        log.info("MapEditorService", String.format("Set harbor (%d,%d,%d) resource to %s", harbor.x(), harbor.y(), harbor.z(), res));
+        if (harbor == null) {
+            return;
+        }
+        log.info("MapEditorService",
+            String.format("Set harbor (%d,%d,%d) resource to %s", harbor.x(), harbor.y(),
+                harbor.z(), res));
         harbors.remove(harbor);
         harbors.add(new Harbor(harbor.x(), harbor.y(), harbor.z(), res, harbor.side()));
         double size = geometryService.hexSizeProperty().get();
@@ -180,12 +185,15 @@ public class MapEditorService {
             // Rotate harbor but only onto sides that are adjacent to Spacer tiles.
             int[] sides = {1, 3, 5, 7, 9, 11};
             int idx = java.util.Arrays.binarySearch(sides, harbor.side());
-            if (idx < 0) idx = 0;
+            if (idx < 0) {
+                idx = 0;
+            }
 
             int newSide = harbor.side();
             for (int i = 1; i <= sides.length; i++) {
                 int candidate = sides[(idx + i) % sides.length];
-                if (isSideValid(q, r, candidate) && !isDisplayTileOccupied(q, r, candidate, harbor)) {
+                if (isSideValid(q, r, candidate) && !isDisplayTileOccupied(q, r, candidate,
+                    harbor)) {
                     newSide = candidate;
                     break;
                 }
@@ -268,7 +276,8 @@ public class MapEditorService {
     }
 
     /**
-     * Finds the first side starting from the given preferred side that is valid (neighbour is Spacer).
+     * Finds the first side starting from the given preferred side that is valid (neighbour is
+     * Spacer).
      */
     private int findFirstValidSide(int q, int r, int preferredSide) {
         return findFirstAvailableSide(q, r, preferredSide, null);
@@ -281,7 +290,9 @@ public class MapEditorService {
     private int findFirstAvailableSide(int q, int r, int preferredSide, Harbor ignore) {
         int[] sides = {1, 3, 5, 7, 9, 11};
         int idx = java.util.Arrays.binarySearch(sides, preferredSide);
-        if (idx < 0) idx = 0;
+        if (idx < 0) {
+            idx = 0;
+        }
         for (int i = 0; i < sides.length; i++) {
             int candidate = sides[(idx + i) % sides.length];
             if (isSideValid(q, r, candidate) && !isDisplayTileOccupied(q, r, candidate, ignore)) {
@@ -295,20 +306,39 @@ public class MapEditorService {
         // Determine where the harbour would be displayed
         int dq = 0, dr = 0;
         switch (side) {
-            case 1 -> { dq = 1; dr = -1; }
-            case 3 -> { dq = 1; dr = 0; }
-            case 5 -> { dq = 0; dr = 1; }
-            case 7 -> { dq = -1; dr = 1; }
-            case 9 -> { dq = -1; dr = 0; }
-            case 11 -> { dq = 0; dr = -1; }
-            default -> {}
+            case 1 -> {
+                dq = 1;
+                dr = -1;
+            }
+            case 3 -> {
+                dq = 1;
+                dr = 0;
+            }
+            case 5 -> {
+                dq = 0;
+                dr = 1;
+            }
+            case 7 -> {
+                dq = -1;
+                dr = 1;
+            }
+            case 9 -> {
+                dq = -1;
+                dr = 0;
+            }
+            case 11 -> {
+                dq = 0;
+                dr = -1;
+            }
+            default -> {
+            }
         }
         int targetQ = q + dq;
         int targetR = r + dr;
         return harbors.stream()
             .filter(h -> h != ignore)
             .anyMatch(h -> {
-                HexGridUtil.Axial a = h.toAxial();
+                Axial a = h.toAxial();
                 return a.q() == targetQ && a.r() == targetR;
             });
     }
@@ -326,37 +356,39 @@ public class MapEditorService {
         }
     }
 
-    public void saveMap(String name, String id){
+    public void saveMap(String name, String id) {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
-
-
-        for (Tile t: tiles){
-            if(t.type().equals(TileType.SPACER)){
+        for (Tile t : tiles) {
+            if (t.type().equals(TileType.SPACER)) {
                 continue;
             }
-            tileTemplates.add(new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+            tileTemplates.add(
+                new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
         }
-        for (Harbor h: harbors){
+        for (Harbor h : harbors) {
             harborsTemplate.add(new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
-        UpdateMapTemplateDto dto = new UpdateMapTemplateDto("name",null, "hi",tileTemplates,harborsTemplate);
+        UpdateMapTemplateDto dto = new UpdateMapTemplateDto("name", null, "hi", tileTemplates,
+            harborsTemplate);
 
         subscriber.subscribe(
-                this.mapTemplatesService.updateMapTemplate(id, dto)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                                response -> log.info("MapEditorService", "Map saved successfully: " + response),
-                                error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
-                        )
-        ));
+            this.mapTemplatesService.updateMapTemplate(id, dto)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    response -> log.info("MapEditorService", "Map saved successfully: " + response),
+                    error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
+                    )
+                ));
 
     }
+
     @OnDestroy
     public void onDestroy() {
-       subscriber.dispose();
+        subscriber.dispose();
     }
+
     @Inject
     public MapEditorService() {
     }
