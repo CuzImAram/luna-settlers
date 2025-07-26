@@ -155,8 +155,6 @@ public class HudComponent extends HBox {
     // Store previous building values for diff tooltip
     private Map<BuildingEnum, Integer> previousBuildings;
 
-    private Popup settingsPopup;
-
     // _______ Injects _____________
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
@@ -274,7 +272,7 @@ public class HudComponent extends HBox {
      */
     @OnRender(2)
     public void renderSoundToggle() {
-        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSettingsButton,
+        SettingsComponent.getSettingsPopup(app, openSettingsButton,
             settingsComponentProvider, false);
     }
 
@@ -1189,7 +1187,8 @@ public class HudComponent extends HBox {
         int remainingCards = devCardService.calculateRemainingDevCards();
         // Include isBuildRoadPhase in the locking condition
         isDevCardLocked =
-            !hasEnough || remainingCards <= 0 || isBuildRoadPhase || activeGameCache.getExpectedMoves().stream()
+            !hasEnough || remainingCards <= 0 || isBuildRoadPhase
+                || activeGameCache.getExpectedMoves().stream()
                 .filter(m -> "founding-settlement-2".equals(m.action())).anyMatch(m -> true);
         devCardImage.setOpacity(isDevCardLocked ? 0.5 : 1.0);
         if (isDevCardLocked) {

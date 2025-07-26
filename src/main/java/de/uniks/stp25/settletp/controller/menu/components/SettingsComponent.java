@@ -14,6 +14,7 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Objects;
 import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -130,11 +131,12 @@ public class SettingsComponent extends HBox {
             app.stage().heightProperty().removeListener(stageHeightListener);
         }
 
-        stageWidthListener = (obs, o, n) -> {
-            SettingsComponent.SETTINGS_POPUP.setAnchorX(app.stage().getX() + 2);
-        };
+        stageWidthListener = (obs, o, n) -> SettingsComponent.SETTINGS_POPUP.setAnchorX(
+            app.stage().getX() + 1);
         stageHeightListener = (obs, o, n) -> {
-            SettingsComponent.SETTINGS_POPUP.setAnchorY(app.stage().getY() + 2);
+            Bounds b = app.stage().getScene().getRoot()
+                .localToScreen(app.stage().getScene().getRoot().getBoundsInLocal());
+            SettingsComponent.SETTINGS_POPUP.setAnchorY(b.getMinY() - app.stage().getY() + 1);
         };
 
         app.stage().widthProperty().addListener(stageWidthListener);
@@ -144,7 +146,10 @@ public class SettingsComponent extends HBox {
         settingsComponent.setPrefHeight(settingsComponent.backgroundBox.getHeight());
 
         openSettingsButton.setOnAction(ev -> {
-            SETTINGS_POPUP.show(app.stage(), app.stage().getX() + 2, app.stage().getY() + 2);
+            Bounds b = app.stage().getScene().getRoot()
+                .localToScreen(app.stage().getScene().getRoot().getBoundsInLocal());
+            SETTINGS_POPUP.show(app.stage(), app.stage().getX() + 1,
+                b.getMinY() - app.stage().getY() + 1);
             settingsComponent.update();
         });
 

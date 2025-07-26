@@ -24,7 +24,6 @@ import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 
 @Controller
@@ -62,10 +61,6 @@ public class StatisticsController extends SimpleController {
     public StatisticsController() {
     }
 
-    @OnInit
-    public void init() {
-    }
-
     @OnRender
     public void render() {
         robberStatisticsBox.getChildren()
@@ -83,7 +78,8 @@ public class StatisticsController extends SimpleController {
             .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image", new Image(
                     Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
                         "/de/uniks/stp25/settletp/assets/devCards/getDevCard.png"))), "count",
-                GameStatisticsCache.developmentCardsPlayed + GameStatisticsCache.victoryCardCount)));
+                GameStatisticsCache.developmentCardsPlayed
+                    + GameStatisticsCache.victoryCardCount)));
 
         this.backButton.setOnAction(this::handleBackButton);
         this.leaveGameButton.setOnAction(this::handleLeaveButton);

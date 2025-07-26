@@ -84,7 +84,6 @@ public class MainMenuController extends SimpleController {
      */
     @FXML
     private void handleMapEditorButton() {
-        // TODO but not my job
         app.show("editMenu");
     }
 

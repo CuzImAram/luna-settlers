@@ -1,26 +1,28 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Harbor;
-import de.uniks.stp25.settletp.model.HexCorner;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.EventDispatcher;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableMap;
-import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.disposables.Disposable;
+import javafx.embed.swing.JFXPanel;
 import org.fulib.fx.controller.Subscriber;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeAll;
-import javafx.embed.swing.JFXPanel;
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 public class ActiveGameServiceExtraTest {
 
@@ -32,9 +34,6 @@ public class ActiveGameServiceExtraTest {
 
     private ActiveGameService service;
     private ActiveGameCache cache;
-    private PioneersService pioneers;
-    private Subscriber subscriber;
-    private EventDispatcher dispatcher;
     private GameActionManager gameActionManager;
     private TradingManager tradingManager;
 
@@ -42,9 +41,9 @@ public class ActiveGameServiceExtraTest {
     void setUp() {
         service = new ActiveGameService();
         cache = mock(ActiveGameCache.class);
-        pioneers = mock(PioneersService.class);
-        subscriber = mock(Subscriber.class);
-        dispatcher = mock(EventDispatcher.class);
+        PioneersService pioneers = mock(PioneersService.class);
+        Subscriber subscriber = mock(Subscriber.class);
+        EventDispatcher dispatcher = mock(EventDispatcher.class);
         gameActionManager = mock(GameActionManager.class);
         tradingManager = mock(TradingManager.class);
 

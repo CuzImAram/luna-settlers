@@ -59,9 +59,54 @@ import org.fulib.fx.controller.Subscriber;
 public class DirectMessageComponent extends AnchorPane {
 
     private static final Logger logger = LogManager.getLogger(DirectMessageComponent.class);
-
+    private static final Image OFFLINE_STATUS_ICON = new Image(
+        Objects.requireNonNull(ChatUserComponent.class.getResource(
+                "/de/uniks/stp25/settletp/assets/icons/offline.png"))
+            .toExternalForm()
+    );
+    private static final Image ONLINE_STATUS_ICON = new Image(
+        Objects.requireNonNull(
+                ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png"))
+            .toExternalForm()
+    );
+    public final Region clickBlocker = new Region();
+    final ObservableList<Message> messages = FXCollections.observableArrayList();
+    private final Set<String> subscribedGroups = new HashSet<>();
+    @Inject
+    public FxFor fxFor;
+    @Inject
+    public Subscriber subscriber;
+    @FXML
+    public VBox messageContainer;
+    @FXML
+    public TextField messageField;
+    @Param("chatPartner")
+    public User chatPartner;
     @Inject
     App app;
+    @Inject
+    WebSocketBus webSocketBus;
+    @Inject
+    GroupsService groupsService;
+    @Inject
+    TokenProvider tokenProvider;
+    @Inject
+    MessageComponent messageComponent;
+    @Inject
+    Provider<MessageComponent> messageComponentProvider;
+    @Inject
+    ControllerManager controllerManager;
+    @Inject
+    MessageService messageService;
+    @Inject
+    FriendsService friendsService;
+    @FXML
+    Button sendButton;
+    @Param("newMessages")
+    ObservableList<User> newMessages;
+    @Param("friends")
+    ObservableList<Friend> friends;
+    boolean atBottom = false;
     @FXML
     private ImageView profileImage;
     @FXML
@@ -75,80 +120,17 @@ public class DirectMessageComponent extends AnchorPane {
     @FXML
     private ScrollPane scrollPane;
     @FXML
-    public VBox messageContainer;
-    @FXML
-    public TextField messageField;
-    @FXML
-    Button sendButton;
-    @FXML
     private Button burgerMenuButton;
     @FXML
     private Button newMessagesButton;
-    @Inject
-    WebSocketBus webSocketBus;
-
-    @Inject
-    GroupsService groupsService;
-
-    @Inject
-    TokenProvider tokenProvider;
-
     private boolean chatVisible = false;
-    public final Region clickBlocker = new Region();
     private StackPane parentRoot;
-
-    private static final Image OFFLINE_STATUS_ICON = new Image(
-        Objects.requireNonNull(ChatUserComponent.class.getResource(
-                "/de/uniks/stp25/settletp/assets/icons/offline.png"))
-            .toExternalForm()
-    );
-    private static final Image ONLINE_STATUS_ICON = new Image(
-        Objects.requireNonNull(
-                ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png"))
-            .toExternalForm()
-    );
-
-    @Param("chatPartner")
-    public User chatPartner;
-    @Param("newMessages")
-    ObservableList<User> newMessages;
-    @Param("friends")
-    ObservableList<Friend> friends;
+    private String groupID = null;
+    private Message editingMessage = null;
 
     @Inject
     public DirectMessageComponent() {
     }
-
-    @Inject
-    MessageComponent messageComponent;
-
-    @Inject
-    public FxFor fxFor;
-
-    @Inject
-    Provider<MessageComponent> messageComponentProvider;
-
-    @Inject
-    public Subscriber subscriber;
-
-    @Inject
-    ControllerManager controllerManager;
-
-    @Inject
-    MessageService messageService;
-    @Inject
-    FriendsService friendsService;
-
-    boolean atBottom = false;
-
-    private String groupID = null;
-
-    final ObservableList<Message> messages = FXCollections.observableArrayList();
-
-    private Message editingMessage = null;
-
-    private final Set<String> subscribedGroups = new HashSet<>();
-
 
     @OnInit
     public void init() {
@@ -178,7 +160,6 @@ public class DirectMessageComponent extends AnchorPane {
         }
     }
 
-
     @OnRender
     public void render() {
         chatPartnerName.setText(chatPartner.name());
@@ -195,7 +176,7 @@ public class DirectMessageComponent extends AnchorPane {
                 newMessagesButton.setManaged(false);
             }
         });
-        updateSendFriendRequestVisibility(); // 👈 use the new method
+        updateSendFriendRequestVisibility();
 
         newMessagesButton.setVisible(false);
         newMessagesButton.setManaged(false);
@@ -253,8 +234,7 @@ public class DirectMessageComponent extends AnchorPane {
             ).disposable()
         );
 
-        setupFriendListListener(); // 👈 Add this line here
-
+        setupFriendListListener();
         openMenu();
     }
 
@@ -492,8 +472,7 @@ public class DirectMessageComponent extends AnchorPane {
     }
 
     /**
-     * Dispose all active subscriptions when the component is destroyed (fallback if closeMenu is
-     * not triggered).
+     * Dispose all active subscriptions when the component is destroyed
      */
     @OnDestroy
     public void destroy() {
