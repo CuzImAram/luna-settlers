@@ -41,7 +41,7 @@ public record Harbor(
     }
 
 
-    public static Image EDGE_IMAGE;
+    public static final Image EDGE_IMAGE;
 
     static {
         InputStream in = Harbor.class.getResourceAsStream(

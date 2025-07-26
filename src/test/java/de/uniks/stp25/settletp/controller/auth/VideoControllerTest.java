@@ -1,18 +1,22 @@
 package de.uniks.stp25.settletp.controller.auth;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ControllerTest;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.model.User;
 import javafx.application.Platform;
 import javafx.scene.input.KeyCode;
 import javafx.scene.media.MediaPlayer;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -61,7 +65,7 @@ public class VideoControllerTest extends ControllerTest {
         Platform.runLater(() -> videoController.handleVideoEnd());
         waitForFxEvents();
 
-        // Assert - Check that we navigated to login
+        // Assert - Check that we navigated to lo gin
         assertEquals("Luna Settlers - Login", stage.getTitle());
     }
 
@@ -73,10 +77,10 @@ public class VideoControllerTest extends ControllerTest {
         testController.tokenProvider = null;
 
         // Act - Run on JavaFX thread
-        Platform.runLater(() -> testController.handleVideoEnd());
+        Platform.runLater(testController::handleVideoEnd);
         waitForFxEvents();
 
-        // Assert - Should navigate to login when tokenProvider is null
+        // Assert - Should navigate to lo gin when tokenProvider is null
         assertEquals("Luna Settlers - Login", stage.getTitle());
     }
 
@@ -260,7 +264,8 @@ public class VideoControllerTest extends ControllerTest {
         when(testComponent.tokenProvider().getCurrentUser()).thenReturn(null);
 
         // Act & Assert - Run on JavaFX thread
-        Platform.runLater(() -> assertDoesNotThrow(() -> videoController.handleKeyPressed(createKeyEvent(KeyCode.ESCAPE))));
+        Platform.runLater(() -> assertDoesNotThrow(
+            () -> videoController.handleKeyPressed(createKeyEvent(KeyCode.ESCAPE))));
         waitForFxEvents();
         assertEquals("Luna Settlers - Login", stage.getTitle());
     }

@@ -45,14 +45,14 @@ public class AppLogger {
         }
     }
 
-    // ERROR ohne Exception
+    // ERROR without Exception
     public void error(String prefix, String msg, Object... params) {
         if (logger.isEnabled(Level.ERROR, null, null)) {
             logger.logIfEnabled(FQCN, Level.ERROR, null, format(prefix, msg), params);
         }
     }
 
-    // ERROR mit Throwable
+    // ERROR with Throwable
     public void error(String prefix, String msg, Throwable t) {
         if (logger.isEnabled(Level.ERROR, null, null)) {
             logger.logIfEnabled(FQCN, Level.ERROR, null, format(prefix, msg), t);

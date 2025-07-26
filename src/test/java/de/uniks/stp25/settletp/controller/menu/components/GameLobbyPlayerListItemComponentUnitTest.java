@@ -11,27 +11,18 @@ import org.junit.jupiter.api.BeforeEach;
  */
 class GameLobbyPlayerListItemComponentUnitTest {
 
-    private GameLobbyPlayerListItemComponent comp;
-    private ImageView avatarImage;
-    private Label playerName;
-    private ImageView hostIcon;
-    private Button kickButton;
-    private Button readyButton;
-    private Member member;
-
     @BeforeEach
     void setUp() throws Exception {
-        comp = new GameLobbyPlayerListItemComponent();
+        GameLobbyPlayerListItemComponent comp = new GameLobbyPlayerListItemComponent();
         // Create dummy member
-        member = new Member("c", "u", "g1", "user1", false, null, false);
-        comp.member = member;
+        comp.member = new Member("c", "u", "g1", "user1", false, null, false);
 
         // Prepare UI controls
-        avatarImage = new ImageView();
-        playerName = new Label();
-        hostIcon = new ImageView();
-        kickButton = new Button();
-        readyButton = new Button();
+        ImageView avatarImage = new ImageView();
+        Label playerName = new Label();
+        ImageView hostIcon = new ImageView();
+        Button kickButton = new Button();
+        Button readyButton = new Button();
 
         // Inject private FXML fields via reflection
         for (String name : new String[]{"avatarImage", "playerNameLabel", "hostIcon", "kickButton",

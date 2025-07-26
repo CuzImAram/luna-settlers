@@ -25,6 +25,7 @@ import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "GameLobbyMapSelectItemComponent.fxml")
 public class GameLobbyMapSelectItemComponent extends StackPane {
+
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(GameLobbyMapSelectItemComponent.class);
 
@@ -59,7 +60,7 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
     public GameLobbyMapMenuComponent parentComponent;
 
     /* __________ Vars __________ */
-    private boolean isSelected = false;
+    private final boolean isSelected = false;
     // Track votes per user for this map
     private final Map<String, Integer> userVotes = new HashMap<>(); // userId -> vote (1 for upvote, -1 for downvote, 0 for no vote)
     private int totalVotes = 0;
@@ -116,7 +117,8 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
         } else {
             // Use fallback image
             mapImage.setImage(new Image(Objects.requireNonNull(
-                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/map_fallback.png"))));
+                getClass().getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/icons/map_fallback.png"))));
         }
     }
 
@@ -189,7 +191,6 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
         updateVoteDisplay();
         updateVoteButtonStates();
 
-
         log.info("MapVote", "User {} removed vote for map {}", userId, mapTemplate.name());
     }
 
@@ -198,7 +199,8 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
      */
     private void sendVoteMessage(String userId, int vote) {
         String gameId = gameCache.get()._id();
-        String message = String.format("%s|%s|%s|%d", VOTE_MESSAGE_PREFIX, mapTemplate._id(), userId, vote);
+        String message = String.format("%s|%s|%s|%d", VOTE_MESSAGE_PREFIX, mapTemplate._id(),
+            userId, vote);
 
         subscriber.subscribe(
             messageService.createMessage("games", gameId, message)
@@ -226,7 +228,8 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
     /**
      * Handles incoming vote messages.
      */
-    private void handleVoteMessage(de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message> event) {
+    private void handleVoteMessage(
+        de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message> event) {
         try {
             String messageBody = event.data().body();
             String[] parts = messageBody.split("\\|");
@@ -256,7 +259,8 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
                         updateVoteButtonStates();
                     });
 
-                    log.debug("MapVote", "Processed vote message: user={}, vote={}, map={}", userId, vote, mapTemplate.name());
+                    log.debug("MapVote", "Processed vote message: user={}, vote={}, map={}", userId,
+                        vote, mapTemplate.name());
                 }
             }
         } catch (Exception e) {
@@ -343,27 +347,29 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
         upvoteButton.setOnMouseEntered(event -> {
             if (!upvoteButton.isDisabled()) {
                 upvoteButton.setImage(new Image(Objects.requireNonNull(
-                    getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/upvote-hover.png"))));
+                    getClass().getResourceAsStream(
+                        "/de/uniks/stp25/settletp/assets/icons/upvote-hover.png"))));
             }
         });
 
-        upvoteButton.setOnMouseExited(event -> {
-            upvoteButton.setImage(new Image(Objects.requireNonNull(
-                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/upvote.png"))));
-        });
+        upvoteButton.setOnMouseExited(
+            event -> upvoteButton.setImage(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/icons/upvote.png")))));
 
         // Downvote button hover effects
         downvoteButton.setOnMouseEntered(event -> {
             if (!downvoteButton.isDisabled()) {
                 downvoteButton.setImage(new Image(Objects.requireNonNull(
-                    getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/downvote-hover.png"))));
+                    getClass().getResourceAsStream(
+                        "/de/uniks/stp25/settletp/assets/icons/downvote-hover.png"))));
             }
         });
 
-        downvoteButton.setOnMouseExited(event -> {
-            downvoteButton.setImage(new Image(Objects.requireNonNull(
-                getClass().getResourceAsStream("/de/uniks/stp25/settletp/assets/icons/downvote.png"))));
-        });
+        downvoteButton.setOnMouseExited(
+            event -> downvoteButton.setImage(new Image(Objects.requireNonNull(
+                getClass().getResourceAsStream(
+                    "/de/uniks/stp25/settletp/assets/icons/downvote.png")))));
     }
 
     @OnDestroy
@@ -373,6 +379,7 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
 
     /**
      * Gets the total vote count for this map.
+     *
      * @return the total vote count (positive votes minus negative votes)
      */
     public int getTotalVotes() {
@@ -381,6 +388,7 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
 
     /**
      * Gets the map template associated with this component.
+     *
      * @return the map template
      */
     public MapTemplate getMapTemplate() {

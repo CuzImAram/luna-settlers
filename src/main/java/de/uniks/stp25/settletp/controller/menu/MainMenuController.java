@@ -56,11 +56,10 @@ public class MainMenuController extends SimpleController {
     @Inject
     public Provider<SettingsComponent> settingsComponentProvider;
 
-    public static Subscriber subscriber = new Subscriber();
+    public static final Subscriber subscriber = new Subscriber();
 
     public SettingsComponent settingsComponent;
-    private ObservableList<Node> savedChildes = FXCollections.observableArrayList();
-
+    private final ObservableList<Node> savedChildes = FXCollections.observableArrayList();
 
     @Inject
     public MainMenuController() {

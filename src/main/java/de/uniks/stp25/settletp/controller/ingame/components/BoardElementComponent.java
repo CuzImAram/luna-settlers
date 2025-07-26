@@ -13,8 +13,8 @@ public abstract class BoardElementComponent extends StackPane {
      * Convenience helper that displays a simple JavaFX information dialog. Can be used by all board
      * elements to present basic details when clicked.
      *
-     * @param header  short header text (may be {@code null})
-     * @param content main information to display (may be {@code null})
+     * @param header  short header text (maybe {@code null})
+     * @param content main information to display (maybe {@code null})
      */
     protected void openInfoDialog(String header, String content) {
         javafx.application.Platform.runLater(() -> {

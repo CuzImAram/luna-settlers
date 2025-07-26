@@ -1,30 +1,29 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
-import javafx.application.Platform;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.control.Button;
-import javafx.scene.input.ScrollEvent;
-
-import de.uniks.stp25.settletp.services.ActiveGameService;
-
-import static org.mockito.ArgumentMatchers.anyMap;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
+import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import java.lang.reflect.Method;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.scene.control.Button;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
-
-import de.uniks.stp25.settletp.model.enums.Resources;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class TradeOfferComponentTest extends InGameControllerTest {
 
@@ -32,7 +31,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
     private ActiveGameService activeGameService;
 
     @BeforeEach
-    public void setUp() throws Exception {
+    public void setUp() {
         component = inGameController.hudComponentProvider.get().tradeOfferComponentProvider.get();
         activeGameService = mock(ActiveGameService.class);
         component.activeGameService = activeGameService;
@@ -48,20 +47,20 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * Renders resource controls for all resources and checks component creation.
      */
     @Test
-    public void testRenderResourceControls() throws Exception {
+    public void testRenderResourceControls() {
         Platform.runLater(() -> component.renderResourceControls());
         waitForFxEvents();
         int expected = Resources.values().length - 1;
         assertEquals(expected, component.resourceContainer.getChildren().size());
         assertTrue(component.resourceContainer.getChildren()
-            .get(0) instanceof TradeOfferResourceComponent);
+            .getFirst() instanceof TradeOfferResourceComponent);
     }
 
     /**
      * Toggles bank trade button enabled state based on service evaluation.
      */
     @Test
-    public void testUpdateBankButtonState() throws Exception {
+    public void testUpdateBankButtonState() {
         when(activeGameService.evaluateBankTradeValid(anyMap())).thenReturn(true);
         Platform.runLater(() -> component.prepareButtons());
         waitForFxEvents();
@@ -77,7 +76,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * Cancelling trade removes the component from the in-game pane.
      */
     @Test
-    public void testHandleCancelButtonCloses() throws Exception {
+    public void testHandleCancelButtonCloses() {
         Platform.runLater(() -> {
             component.ingamePane.getChildren().add(component);
             component.handleCancelButton(new ActionEvent());
@@ -90,7 +89,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * Calling handleNotMyTurn closes the component when it's not the player's turn.
      */
     @Test
-    public void testHandleNotMyTurnCloses() throws Exception {
+    public void testHandleNotMyTurnCloses() {
         Platform.runLater(() -> {
             component.ingamePane.getChildren().add(component);
             component.handleNotMyTurn();
@@ -103,7 +102,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * Firing the bank trade button invokes bankTrade() on the activeGameService.
      */
     @Test
-    public void testHandleTradeBankButtonCallsService() throws Exception {
+    public void testHandleTradeBankButtonCallsService() {
         when(activeGameService.evaluateBankTradeValid(anyMap())).thenReturn(true);
         Platform.runLater(() -> {
             component.renderResourceControls();
@@ -118,7 +117,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * Firing the players trade button invokes startTrade() on the activeGameService.
      */
     @Test
-    public void testHandleTradePlayersButtonCallsService() throws Exception {
+    public void testHandleTradePlayersButtonCallsService() {
         Platform.runLater(() -> {
             component.renderResourceControls();
             component.prepareButtons();
@@ -133,7 +132,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * After trading with players, component resets its position and re-renders controls.
      */
     @Test
-    public void testHandleTradeButtonRepositionsAndRerenders() throws Exception {
+    public void testHandleTradeButtonRepositionsAndRerenders() {
         Platform.runLater(() -> {
             component.renderResourceControls();
             component.ingamePane.getChildren().add(component);
@@ -193,12 +192,12 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * increment / decrement its internal resource count label.
      */
     @Test
-    public void testResourceButtonClicksAdjustCount() throws Exception {
+    public void testResourceButtonClicksAdjustCount() {
         Platform.runLater(() -> {
             component.renderResourceControls();
             // pick first resource component (any resource is fine)
             TradeOfferResourceComponent res =
-                (TradeOfferResourceComponent) component.resourceContainer.getChildren().get(0);
+                (TradeOfferResourceComponent) component.resourceContainer.getChildren().getFirst();
 
             // initial 0
             assertEquals(0, res.getResourceCount());
@@ -218,11 +217,11 @@ public class TradeOfferComponentTest extends InGameControllerTest {
      * Scrolling up should add 1; scrolling down should subtract 1. Verifies the onScroll handler.
      */
     @Test
-    public void testResourceScrollAdjustsCount() throws Exception {
+    public void testResourceScrollAdjustsCount() {
         Platform.runLater(() -> {
             component.renderResourceControls();
             TradeOfferResourceComponent res =
-                (TradeOfferResourceComponent) component.resourceContainer.getChildren().get(0);
+                (TradeOfferResourceComponent) component.resourceContainer.getChildren().getFirst();
             // Build scroll events (JavaFX 21)
             ScrollEvent scrollDown = new ScrollEvent(
                 ScrollEvent.SCROLL,

@@ -1,15 +1,14 @@
 package de.uniks.stp25.settletp.model.cache;
 
+import static de.uniks.stp25.settletp.model.enums.Resources.UNKNOWN;
+
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.util.AppLogger;
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.util.Arrays;
 import java.util.HashMap;
-
-import static de.uniks.stp25.settletp.model.enums.Resources.UNKNOWN;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 /**
  * Manages game statistics including resource tracking, dice rolls, and development cards.
@@ -65,19 +64,21 @@ public class GameStatisticsCache {
 
         resourcesReceived.replaceAll((key, originalValue) ->
             originalValue + Math.max(
-                newPlayer.resources().getOrDefault(key, 0) - oldPlayer.resources().getOrDefault(key, 0),
+                newPlayer.resources().getOrDefault(key, 0) - oldPlayer.resources()
+                    .getOrDefault(key, 0),
                 0)
         );
 
         resourcesSpent.replaceAll((key, originalValue) ->
             originalValue + Math.max(
-                oldPlayer.resources().getOrDefault(key, 0) - newPlayer.resources().getOrDefault(key, 0),
+                oldPlayer.resources().getOrDefault(key, 0) - newPlayer.resources()
+                    .getOrDefault(key, 0),
                 0)
         );
     }
 
     /**
-     * Records a dice roll in the statistics.
+     * Records a die roll in the statistics.
      */
     public void recordDiceRoll(int roll) {
         diceValuesRolled.compute(roll, (k, v) -> v == null ? 1 : v + 1);

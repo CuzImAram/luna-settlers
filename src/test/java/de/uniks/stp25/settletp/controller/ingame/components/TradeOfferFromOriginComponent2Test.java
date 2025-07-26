@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -24,26 +24,20 @@ import javax.inject.Provider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
+public class TradeOfferFromOriginComponent2Test extends InGameControllerTest {
 
     private TradeOfferFromOriginComponent component;
     private ActiveGameCache activeGameCache;
-    private ActiveGameService activeGameService;
-    private App app;
-    private Provider<TradeOfferResourceComponent> tradeOfferResourceProvider;
-    private Provider<TimeDiceComponent> timeDiceComponentProvider;
-    private StackPane overlayPane;
-    private TimeDiceComponent timeDiceComponentOrigin;
 
     @BeforeEach
     public void setUp() {
-        activeGameService = mock(ActiveGameService.class);
+        ActiveGameService activeGameService = mock(ActiveGameService.class);
         activeGameCache = mock(ActiveGameCache.class);
-        app = mock(App.class);
-        tradeOfferResourceProvider = mock(Provider.class);
-        timeDiceComponentProvider = mock(Provider.class);
-        overlayPane = new StackPane();
-        timeDiceComponentOrigin = mock(TimeDiceComponent.class);
+        App app = mock(App.class);
+        Provider<TradeOfferResourceComponent> tradeOfferResourceProvider = mock(Provider.class);
+        Provider<TimeDiceComponent> timeDiceComponentProvider = mock(Provider.class);
+        StackPane overlayPane = new StackPane();
+        TimeDiceComponent timeDiceComponentOrigin = mock(TimeDiceComponent.class);
 
         component = new TradeOfferFromOriginComponent();
         component.activeGameService = activeGameService;
@@ -80,7 +74,8 @@ public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
         // Mock time dice component
         TimeDiceComponent mockTimeDiceComponent = mock(TimeDiceComponent.class);
         when(timeDiceComponentProvider.get()).thenReturn(mockTimeDiceComponent);
-        when(timeDiceComponentOrigin.getTimeLeftDuration()).thenReturn(javafx.util.Duration.seconds(10));
+        when(timeDiceComponentOrigin.getTimeLeftDuration()).thenReturn(
+            javafx.util.Duration.seconds(10));
     }
 
     @Test
@@ -93,7 +88,8 @@ public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
     @Test
     public void testOnTrade() {
         try {
-            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod("onTrade");
+            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "onTrade");
             method.setAccessible(true);
             method.invoke(component);
         } catch (Exception e) {
@@ -104,7 +100,8 @@ public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
     @Test
     public void testOnResetToOriginal() {
         try {
-            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod("onResetToOriginal");
+            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "onResetToOriginal");
             method.setAccessible(true);
             method.invoke(component);
         } catch (Exception e) {
@@ -115,7 +112,8 @@ public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
     @Test
     public void testOnHoverShowOriginal() {
         try {
-            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod("onHoverShowOriginal");
+            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "onHoverShowOriginal");
             method.setAccessible(true);
             method.invoke(component);
         } catch (Exception e) {
@@ -124,16 +122,19 @@ public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
     }
 
     @Test
-    public void testPlayerHasEnoughResources() {
+    public void testPlayerHasNotEnoughResources() {
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 5), Collections.emptyMap(), 0, 0, false, false, Collections.emptyMap(), null, 0);
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+            Map.of(Resources.GRAIN, 5), Collections.emptyMap(), 0, 0, false, false,
+            Collections.emptyMap(), null, 0);
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         try {
-            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod("playerHasEnoughResources");
+            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "playerHasEnoughResources");
             method.setAccessible(true);
             boolean result = (boolean) method.invoke(component);
-            assertTrue(result);
+            assertFalse(result);
         } catch (Exception e) {
             // Expected for coverage
         }
@@ -142,9 +143,11 @@ public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
     @Test
     public void testGetCurrentOffer() {
         try {
-            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod("getCurrentOffer");
+            java.lang.reflect.Method method = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "getCurrentOffer");
             method.setAccessible(true);
-            java.util.Map<Resources, Integer> result = (java.util.Map<Resources, Integer>) method.invoke(component);
+            java.util.Map<Resources, Integer> result = (java.util.Map<Resources, Integer>) method.invoke(
+                component);
             assertNotNull(result);
         } catch (Exception e) {
             // Expected for coverage

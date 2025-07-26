@@ -18,7 +18,9 @@ public class MockingUtil {
     }
 
     public static <T> Observable<T> error(String msg, String err, Integer code, String errorCode) {
-        String body = String.join("", "{\"message\":\"", msg, "\",\"error\":\"", err, "\",\"statusCode\":", code.toString(), ",\"errorCode\":\"", errorCode, "\"}");
-        return Observable.error(new HttpException(Response.error(code, ResponseBody.create(MediaType.get("application/json"), body))));
+        String body = String.join("", "{\"message\":\"", msg, "\",\"error\":\"", err,
+            "\",\"statusCode\":", code.toString(), ",\"errorCode\":\"", errorCode, "\"}");
+        return Observable.error(new HttpException(Response.error(code,
+            ResponseBody.Companion.create(MediaType.get("application/json"), body))));
     }
 }

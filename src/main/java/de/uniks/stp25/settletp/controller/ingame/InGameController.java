@@ -136,7 +136,7 @@ public class InGameController extends SimpleController {
     WebSocketBus webSocketBus;
     ObservableList<Player> players = FXCollections.observableArrayList();
     /* -------------------- new geometry / binding service -------------------- */
-    ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
+    final ObservableList<Map<String, String>> states = FXCollections.observableArrayList();
     Move move;
     @Inject
     App app;

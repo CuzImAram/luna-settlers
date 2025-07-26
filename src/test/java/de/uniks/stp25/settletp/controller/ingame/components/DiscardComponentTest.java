@@ -1,42 +1,53 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.EventDispatcher;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import org.junit.jupiter.api.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javax.inject.Provider;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class DiscardComponentTest extends InGameControllerTest {
 
     private DiscardComponent component;
     private ActiveGameCache activeGameCache;
-    private ActiveGameService activeGameService;
     private App app;
-    private TokenProvider tokenProvider;
-    private EventDispatcher eventDispatcher;
-    private Provider<DiscardResourceComponent> discardResourceProvider;
+    private Provider discardResourceProvider;
     private StackPane overlayPane;
 
     @BeforeEach
     public void setUp() {
-        activeGameService = mock(ActiveGameService.class);
+        ActiveGameService activeGameService = mock(ActiveGameService.class);
         activeGameCache = mock(ActiveGameCache.class);
         app = mock(App.class);
-        tokenProvider = mock(TokenProvider.class);
-        eventDispatcher = mock(EventDispatcher.class);
+        TokenProvider tokenProvider = mock(TokenProvider.class);
+        EventDispatcher eventDispatcher = mock(EventDispatcher.class);
         discardResourceProvider = mock(Provider.class);
         overlayPane = new StackPane();
 
@@ -72,7 +83,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Should discard 5 resources (10/2)
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 3, Resources.WOOL, 7),
-            Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null,0);
+            Collections.emptyMap(), 0, 0, false, false, Collections.emptyMap(), null, 0);
 
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
             new SimpleObjectProperty<>(player));
@@ -106,7 +117,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         when(app.initAndRender(eq(grainComponent), any(Map.class))).thenReturn(grainComponent);
         when(app.initAndRender(eq(woolComponent), any(Map.class))).thenReturn(woolComponent);
 
-        // Manually setup the component state to avoid JavaFX issues
+        // Manually set up the component state to avoid JavaFX issues
         try {
             // Set the resourcesToDiscardCount directly
             java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField(
@@ -234,7 +245,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 4, Resources.WOOL, 6),
-            Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null,0);
+            Collections.emptyMap(), 0, 0, false, false, Collections.emptyMap(), null, 0);
 
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
             new SimpleObjectProperty<>(player));
@@ -289,7 +300,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         // Setup player with limited resources
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 2, Resources.WOOL, 4),
-            Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null, 0);
+            Collections.emptyMap(), 0, 0, false, false, Collections.emptyMap(), null, 0);
 
         when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
             new SimpleObjectProperty<>(player));

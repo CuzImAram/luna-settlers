@@ -169,6 +169,9 @@ public class TradeBackToOriginComponent extends StackPane {
         // render resource count labels
         Platform.runLater(() -> {
             var offer = activeGameCache.getCurrentTradeOffer();
+            if (offer == null) {
+                return;
+            }
             updateResourceCountLabel(resourceCountFood, offer.getOrDefault(Resources.GRAIN, 0));
             updateResourceCountLabel(resourceCountBiofiber, offer.getOrDefault(Resources.WOOL, 0));
             updateResourceCountLabel(resourceCountCarbonfiber,

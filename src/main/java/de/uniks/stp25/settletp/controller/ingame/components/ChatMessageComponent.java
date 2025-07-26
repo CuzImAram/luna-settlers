@@ -177,7 +177,7 @@ public class ChatMessageComponent extends HBox {
 
         // === Event handlers ===
 
-        // Show the delete popup on right-click
+        // Show delete popup on right-click
         messageBox.setOnMousePressed(event -> {
             if (event.getButton() == MouseButton.SECONDARY) {
                 if (activeDeletePopup != null) {
@@ -190,7 +190,7 @@ public class ChatMessageComponent extends HBox {
             }
         });
 
-        // Hide the delete popup on other clicks
+        // Hide delete popup on other clicks
         this.setOnMousePressed(event -> {
             if (event.getButton() != MouseButton.SECONDARY) {
                 if (activeDeletePopup != null) {
