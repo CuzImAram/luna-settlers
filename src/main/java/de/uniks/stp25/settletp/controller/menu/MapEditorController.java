@@ -19,7 +19,6 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
@@ -139,7 +138,6 @@ public class MapEditorController extends SimpleController {
                 harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
             }
         }
-
 
         // In a BorderPane the buttonsBox is already placed on the right. Ensure it sticks to the top.
         BorderPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
@@ -308,7 +306,8 @@ public class MapEditorController extends SimpleController {
         int radius = 4;
         if (!tiles.isEmpty()) {
             radius = tiles.stream()
-                .mapToInt(t -> Math.max(Math.max(Math.abs(t.x()), Math.abs(t.y())), Math.abs(t.z())))
+                .mapToInt(
+                    t -> Math.max(Math.max(Math.abs(t.x()), Math.abs(t.y())), Math.abs(t.z())))
                 .max()
                 .orElse(4);
         }
@@ -317,7 +316,7 @@ public class MapEditorController extends SimpleController {
         // width = sqrt(3) * size * (2R + 1)
         // height = 1.5 * size * (2R + 1)
         int columns = 2 * radius + 1;
-        double sizeByWidth = availableW / (HexGridUtil.SQRT3 * columns + 0.1); // small padding
+        double sizeByWidth = availableW / (HexCoordUtil.SQRT3 * columns + 0.1); // small padding
         double sizeByHeight = availableH / (1.5 * columns + 0.1);
         double size = Math.floor(Math.min(sizeByWidth, sizeByHeight));
         if (size < 5) {
