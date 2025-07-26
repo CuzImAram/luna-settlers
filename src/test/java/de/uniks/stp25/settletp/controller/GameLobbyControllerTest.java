@@ -609,7 +609,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Check that overlay was added
         StackPane overlayPane = lookup("#overlayPane").query();
-        assertTrue(!overlayPane.getChildren().isEmpty(),
+        assertFalse(overlayPane.getChildren().isEmpty(),
             "Overlay should contain map selection menu");
     }
 
