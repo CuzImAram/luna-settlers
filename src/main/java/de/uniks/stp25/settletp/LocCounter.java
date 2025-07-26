@@ -3,7 +3,7 @@ package de.uniks.stp25.settletp;
 
 import java.io.*;
 public class LocCounter {
-    private static final String FILE_PATH = "C:\\Users\\arama\\Code\\UNI\\STP\\stp-25-team-l\\src\\main\\java\\de\\uniks\\stp25\\settletp\\controller\\ingame\\components\\TimeDiceComponent.java"; //insert the path to your Java file here
+    private static final String FILE_PATH = ""; //insert the path to your Java file here
 
     public static void main(String[] args) throws IOException {
         BufferedReader in = new BufferedReader(new FileReader(FILE_PATH));
