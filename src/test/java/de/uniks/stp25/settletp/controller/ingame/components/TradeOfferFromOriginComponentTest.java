@@ -1,23 +1,36 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.services.*;
-import java.util.*;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.*;
-import javafx.scene.control.*;
+import javafx.collections.FXCollections;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import org.junit.jupiter.api.*;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javax.inject.Provider;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
 
@@ -26,9 +39,6 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     private ActiveGameService activeGameService;
     private App app;
     private Provider<TradeOfferResourceComponent> tradeOfferResourceProvider;
-    private Provider<TimeDiceComponent> timeDiceComponentProvider;
-    private StackPane overlayPane;
-    private TimeDiceComponent timeDiceComponentOrigin;
 
     @BeforeEach
     public void setUp() {
@@ -36,9 +46,9 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         activeGameCache = mock(ActiveGameCache.class);
         app = mock(App.class);
         tradeOfferResourceProvider = mock(Provider.class);
-        timeDiceComponentProvider = mock(Provider.class);
-        overlayPane = new StackPane();
-        timeDiceComponentOrigin = mock(TimeDiceComponent.class);
+        Provider<TimeDiceComponent> timeDiceComponentProvider = mock(Provider.class);
+        StackPane overlayPane = new StackPane();
+        TimeDiceComponent timeDiceComponentOrigin = mock(TimeDiceComponent.class);
 
         component = new TradeOfferFromOriginComponent();
         component.activeGameService = activeGameService;
@@ -75,15 +85,18 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         // Mock time dice component
         TimeDiceComponent mockTimeDiceComponent = mock(TimeDiceComponent.class);
         when(timeDiceComponentProvider.get()).thenReturn(mockTimeDiceComponent);
-        when(timeDiceComponentOrigin.getTimeLeftDuration()).thenReturn(javafx.util.Duration.seconds(10));
+        when(timeDiceComponentOrigin.getTimeLeftDuration()).thenReturn(
+            javafx.util.Duration.seconds(10));
     }
 
     @Test
     public void testUpdateButtonStatesInsufficientResources() {
         // Setup player with insufficient resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 0), Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null, 0);
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+            Map.of(Resources.GRAIN, 0), Collections.emptyMap(), 0, 0, false, false,
+            Collections.emptyMap(), null, 0);
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Mock resource components that require more resources than player has
         TradeOfferResourceComponent mockComponent = mock(TradeOfferResourceComponent.class);
@@ -91,10 +104,12 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(mockComponent.getResourceCount()).thenReturn(-5); // Player offers 5 grain but has 0
 
         try {
-            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(component);
+            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(
+                component);
             resourceComponents.add(mockComponent);
 
             component.updateButtonStates();
@@ -107,12 +122,15 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesEmptyCounterOffer() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, false, false,Collections.emptyMap(), null, 0);
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, false, false,
+            Collections.emptyMap(), null, 0);
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Mock original offer to be non-empty so offer is not original
         try {
-            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField("originalOffer");
+            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "originalOffer");
             originalOfferField.setAccessible(true);
             originalOfferField.set(component, Map.of(Resources.GRAIN, 1));
         } catch (Exception e) {
@@ -125,10 +143,12 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(mockComponent.getResourceCount()).thenReturn(0); // Empty offer
 
         try {
-            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(component);
+            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(
+                component);
             resourceComponents.add(mockComponent);
 
             component.updateButtonStates();
@@ -141,12 +161,15 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesGiftResources() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, false, false,Collections.emptyMap(), null, 0);
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, false, false,
+            Collections.emptyMap(), null, 0);
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Mock original offer to be different so offer is not original
         try {
-            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField("originalOffer");
+            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "originalOffer");
             originalOfferField.setAccessible(true);
             originalOfferField.set(component, Map.of(Resources.GRAIN, 1));
         } catch (Exception e) {
@@ -159,10 +182,12 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(mockComponent.getResourceCount()).thenReturn(-2); // Only giving, no receiving
 
         try {
-            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(component);
+            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(
+                component);
             resourceComponents.add(mockComponent);
 
             component.updateButtonStates();
@@ -175,12 +200,15 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesRequestGift() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, false, false,Collections.emptyMap(), null, 0);
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+            Map.of(Resources.GRAIN, 10), Collections.emptyMap(), 0, 0, false, false,
+            Collections.emptyMap(), null, 0);
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Mock original offer to be different so offer is not original
         try {
-            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField("originalOffer");
+            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "originalOffer");
             originalOfferField.setAccessible(true);
             originalOfferField.set(component, Map.of(Resources.GRAIN, -1));
         } catch (Exception e) {
@@ -193,10 +221,12 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(mockComponent.getResourceCount()).thenReturn(2); // Only receiving, no giving
 
         try {
-            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(component);
+            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(
+                component);
             resourceComponents.add(mockComponent);
 
             component.updateButtonStates();
@@ -209,12 +239,15 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
     public void testUpdateButtonStatesValidCounterOffer() {
         // Setup player with resources
         Player player = new Player("game1", "user1", "red", false, 0,
-            Map.of(Resources.GRAIN, 10, Resources.WOOL, 5), Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null, 0);
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+            Map.of(Resources.GRAIN, 10, Resources.WOOL, 5), Collections.emptyMap(), 0, 0, false,
+            false, Collections.emptyMap(), null, 0);
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Mock original offer to be different so offer is not original
         try {
-            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField("originalOffer");
+            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "originalOffer");
             originalOfferField.setAccessible(true);
             originalOfferField.set(component, Map.of(Resources.GRAIN, 1));
         } catch (Exception e) {
@@ -231,10 +264,12 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(mockComponent2.getResourceCount()).thenReturn(1); // Receiving wool
 
         try {
-            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(component);
+            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(
+                component);
             resourceComponents.add(mockComponent1);
             resourceComponents.add(mockComponent2);
 
@@ -255,10 +290,11 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         // Setup player with sufficient resources
         Player player = new Player("game1", "user1", "red", false, 0,
             Map.of(Resources.GRAIN, 10, Resources.LUMBER, 10),
-            Collections.emptyMap(), 0, 0,false, false, Collections.emptyMap(), null, 0);
+            Collections.emptyMap(), 0, 0, false, false, Collections.emptyMap(), null, 0);
 
         when(activeGameCache.getCurrentTradeOffer()).thenReturn(initialOffer);
-        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(player));
+        when(activeGameCache.getCurrentPlayerProperty()).thenReturn(
+            new SimpleObjectProperty<>(player));
 
         // Create mock resource components
         TradeOfferResourceComponent grainComponent = mock(TradeOfferResourceComponent.class);
@@ -284,20 +320,24 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         // Instead of calling render() which has JavaFX issues, manually setup the component state
         try {
             // Initialize the tradeButtonTooltip to prevent NullPointerException
-            java.lang.reflect.Field tooltipField = TradeOfferFromOriginComponent.class.getDeclaredField("tradeButtonTooltip");
+            java.lang.reflect.Field tooltipField = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "tradeButtonTooltip");
             tooltipField.setAccessible(true);
             tooltipField.set(component, new Tooltip());
 
             // Set the original offer directly
-            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField("originalOffer");
+            java.lang.reflect.Field originalOfferField = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "originalOffer");
             originalOfferField.setAccessible(true);
             originalOfferField.set(component, initialOffer);
 
             // Add mock components to the resource components list directly
-            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField("resourceComponents");
+            java.lang.reflect.Field field = TradeOfferFromOriginComponent.class.getDeclaredField(
+                "resourceComponents");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(component);
+            List<TradeOfferResourceComponent> resourceComponents = (List<TradeOfferResourceComponent>) field.get(
+                component);
             resourceComponents.add(grainComponent);
             resourceComponents.add(lumberComponent);
         } catch (Exception e) {
@@ -317,7 +357,8 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         component.updateButtonStates();
 
         // Verify that reset button is enabled when offer is modified
-        assertFalse(component.reShowOriginButton.isDisabled()); // Should be enabled when offer is modified
+        assertFalse(
+            component.reShowOriginButton.isDisabled()); // Should be enabled when offer is modified
 
         // Step 4: Simulate clicking reShowOriginButton to reset to original offer
         when(grainComponent.getResourceCount()).thenReturn(1); // Reset to original
@@ -326,12 +367,14 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
 
         // Verify buttons are in correct state after reset
         assertFalse(component.tradeButton.isDisabled());
-        assertTrue(component.reShowOriginButton.isDisabled()); // Should be disabled when offer is original
+        assertTrue(
+            component.reShowOriginButton.isDisabled()); // Should be disabled when offer is original
 
         // Test 1: Simulate clicking declineTradeButton
         try {
             // Use reflection to call the private onDecline method instead of firing the button
-            java.lang.reflect.Method onDeclineMethod = TradeOfferFromOriginComponent.class.getDeclaredMethod("onDecline");
+            java.lang.reflect.Method onDeclineMethod = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "onDecline");
             onDeclineMethod.setAccessible(true);
             onDeclineMethod.invoke(component);
         } catch (Exception e) {
@@ -347,18 +390,21 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(grainComponent.getResourceCount()).thenReturn(1); // Original offer
         when(lumberComponent.getResourceCount()).thenReturn(-1); // Original offer
         component.updateButtonStates();
-        assertFalse(component.tradeButton.isDisabled()); // Should be enabled since offer matches original
+        assertFalse(
+            component.tradeButton.isDisabled()); // Should be enabled since offer matches original
 
         try {
             // Use reflection to call the private onTrade method
-            java.lang.reflect.Method onTradeMethod = TradeOfferFromOriginComponent.class.getDeclaredMethod("onTrade");
+            java.lang.reflect.Method onTradeMethod = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "onTrade");
             onTradeMethod.setAccessible(true);
             onTradeMethod.invoke(component);
         } catch (Exception e) {
             // If reflection fails, just verify the expected behavior
             component.tradeButton.fire();
         }
-        verify(activeGameService, atLeastOnce()).acceptOfferAsTradePartner(); // Should accept since offer is original
+        verify(activeGameService,
+            atLeastOnce()).acceptOfferAsTradePartner(); // Should accept since offer is original
 
         // Reset the mock for counter-offer test
         reset(activeGameService);
@@ -367,17 +413,20 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(grainComponent.getResourceCount()).thenReturn(2); // Modified offer
         when(lumberComponent.getResourceCount()).thenReturn(-1); // Original lumber value
         component.updateButtonStates();
-        assertFalse(component.tradeButton.isDisabled()); // Should still be enabled for counter-offer
+        assertFalse(
+            component.tradeButton.isDisabled()); // Should still be enabled for counter-offer
 
         try {
             // Use reflection to call the private onTrade method for counter-offer
-            java.lang.reflect.Method onTradeMethod = TradeOfferFromOriginComponent.class.getDeclaredMethod("onTrade");
+            java.lang.reflect.Method onTradeMethod = TradeOfferFromOriginComponent.class.getDeclaredMethod(
+                "onTrade");
             onTradeMethod.setAccessible(true);
             onTradeMethod.invoke(component);
         } catch (Exception e) {
             // If reflection fails, just verify the expected behavior
             component.tradeButton.fire();
         }
-        verify(activeGameService, atLeastOnce()).counterTradeFromOrigin(any(Map.class)); // Should send counter-offer
+        verify(activeGameService, atLeastOnce()).counterTradeFromOrigin(
+            any(Map.class)); // Should send counter-offer
     }
 }
