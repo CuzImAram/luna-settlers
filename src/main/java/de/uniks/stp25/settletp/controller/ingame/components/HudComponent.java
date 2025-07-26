@@ -64,6 +64,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 import org.fulib.fx.controller.Subscriber;
+import org.jetbrains.annotations.NotNull;
 
 @Component(view = "HudComponent.fxml")
 public class HudComponent extends HBox {
@@ -322,15 +323,7 @@ public class HudComponent extends HBox {
                 if (previousResources != null) {
                     if (TimeDiceComponent.getClickedButton()) {
                         TimeDiceComponent.setClickedButton(false);
-                        PauseTransition pause = new PauseTransition(
-                            Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
-                        pause.setOnFinished(event -> {
-                            toolTipResourceCheckAll(newResources);
-                            updateResources(newResources);
-                            updateTooltipStyles(player);
-                            updateDevCardState(player);
-                            previousResources = new HashMap<>(newResources);
-                        });
+                        PauseTransition pause = getPauseTransition(player, newResources);
                         pause.play();
                     } else {
                         updateResources(newResources);
@@ -391,6 +384,21 @@ public class HudComponent extends HBox {
 
             }
         });
+    }
+
+    @NotNull
+    private PauseTransition getPauseTransition(Player player,
+        Map<Resources, Integer> newResources) {
+        PauseTransition pause = new PauseTransition(
+            Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()));
+        pause.setOnFinished(event -> {
+            toolTipResourceCheckAll(newResources);
+            updateResources(newResources);
+            updateTooltipStyles(player);
+            updateDevCardState(player);
+            previousResources = new HashMap<>(newResources);
+        });
+        return pause;
     }
 
     public void toolTipResourceCheckAll(Map<Resources, Integer> newResources) {
@@ -849,9 +857,7 @@ public class HudComponent extends HBox {
         if (playersChangeListener != null) {
             activeGameCache.getPlayers().removeListener(playersChangeListener);
         }
-        if (chatPopup != null) {
-            chatPopup.hide();
-        }
+        chatPopup.hide();
         chatTimer.stop();
 
         // Remove dynamically added stage listeners / event filters

@@ -119,9 +119,8 @@ public class StatisticsController extends SimpleController {
 
         XYChart.Series<String, Number> series = new XYChart.Series<>();
 
-        GameStatisticsCache.diceValuesRolled.forEach((key, value) -> {
-            series.getData().add(new XYChart.Data<>(String.valueOf(key), value));
-        });
+        GameStatisticsCache.diceValuesRolled.forEach(
+            (key, value) -> series.getData().add(new XYChart.Data<>(String.valueOf(key), value)));
 
         diceStatisticsBox.getData().add(series);
     }

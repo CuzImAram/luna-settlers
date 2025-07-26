@@ -19,8 +19,8 @@ import org.mockito.ArgumentCaptor;
 
 class WebSocketClientTest {
 
-    WebSocket webSocket = mock(WebSocket.class);
-    CustomObjectMapper objectMapper = mock(CustomObjectMapper.class);
+    final WebSocket webSocket = mock(WebSocket.class);
+    final CustomObjectMapper objectMapper = mock(CustomObjectMapper.class);
     WebSocketClient client;
 
     @AfterEach
@@ -46,7 +46,7 @@ class WebSocketClientTest {
     }
 
     @Test
-    void testListen_messageReceivesEvent() throws Exception {
+    void testListen_messageReceivesEvent() {
         client = new WebSocketClient();
         client.objectMapper = objectMapper;
         client.webSocket = webSocket;
@@ -70,7 +70,7 @@ class WebSocketClientTest {
         handlerCaptor.getValue().accept(json);
 
         // Assert
-        Event<String> event = testObserver.values().get(0);
+        Event<String> event = testObserver.values().getFirst();
         assertEquals("test.created", event.event());
         assertEquals("payload", event.data());
 
@@ -78,7 +78,7 @@ class WebSocketClientTest {
     }
 
     @Test
-    void testListen_messageWithoutEventIsIgnored() throws Exception {
+    void testListen_messageWithoutEventIsIgnored() {
         System.setProperty("testfx.headless", "false");
 
         client = new WebSocketClient();
@@ -105,7 +105,7 @@ class WebSocketClientTest {
     }
 
     @Test
-    void testListen_messageWithEventButNullData() throws Exception {
+    void testListen_messageWithEventButNullData() {
         client = new WebSocketClient();
         client.objectMapper = objectMapper;
         client.webSocket = webSocket;
@@ -126,13 +126,13 @@ class WebSocketClientTest {
         handlerCaptor.getValue().accept(json);
 
         // Assert
-        Event<String> event = testObserver.values().get(0);
+        Event<String> event = testObserver.values().getFirst();
         assertEquals("event.updated", event.event());
         assertNull(event.data());
     }
 
     @Test
-    void testListen_messageDeserializationFails() throws Exception {
+    void testListen_messageDeserializationFails() {
         client = new WebSocketClient();
         client.objectMapper = objectMapper;
         client.webSocket = webSocket;

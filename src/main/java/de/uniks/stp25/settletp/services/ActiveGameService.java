@@ -1,42 +1,22 @@
 package de.uniks.stp25.settletp.services;
 
-import static java.util.Collections.emptyMap;
-
 import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.ExpectedMove;
-import de.uniks.stp25.settletp.model.Harbor;
-import de.uniks.stp25.settletp.model.HexCorner;
-import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.cache.GameStatisticsCache;
 import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.dto.RobDto;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.EventDispatcher;
-import de.uniks.stp25.settletp.util.EventUtil;
-import de.uniks.stp25.settletp.util.HexTopologyUtil;
-import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
-import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.controller.Subscriber;
 
 @Singleton
@@ -136,11 +116,13 @@ public class ActiveGameService {
     }
 
     // Trading Methods (delegated to TradingManager)
-    public void startTrade(Map<Resources, Integer> resources, Runnable onSuccess, Runnable onFailure) {
+    public void startTrade(Map<Resources, Integer> resources, Runnable onSuccess,
+        Runnable onFailure) {
         tradingManager.startTrade(resources, onSuccess, onFailure);
     }
 
-    public void bankTrade(Map<Resources, Integer> resources, Runnable onSuccess, Runnable onFailure) {
+    public void bankTrade(Map<Resources, Integer> resources, Runnable onSuccess,
+        Runnable onFailure) {
         tradingManager.bankTrade(resources, onSuccess, onFailure);
     }
 
@@ -177,11 +159,13 @@ public class ActiveGameService {
         return placementValidator.validateRoadPlacement(x, y, z, side, buildingType);
     }
 
-    public boolean validateBuildingPlacement(int x, int y, int z, int side, BuildingEnum buildingType) {
+    public boolean validateBuildingPlacement(int x, int y, int z, int side,
+        BuildingEnum buildingType) {
         return placementValidator.validateBuildingPlacement(x, y, z, side, buildingType);
     }
 
-    public boolean validateSettlementPlacement(int x, int y, int z, int side, boolean foundingPhase) {
+    public boolean validateSettlementPlacement(int x, int y, int z, int side,
+        boolean foundingPhase) {
         return placementValidator.validateSettlementPlacement(x, y, z, side, foundingPhase);
     }
 

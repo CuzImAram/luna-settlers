@@ -14,17 +14,16 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 /**
  * Handles building creation, robbing, resource dropping, and victory point tracking
@@ -235,7 +234,8 @@ public class GameActionManager {
                 if (difference != 0) {
                     victoryPointsSnapshot.put(player.userId(), player.victoryPoints());
                     ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
-                    moves.add(new de.uniks.stp25.settletp.model.Move((difference + ""), "42", activeGameCache.getGameId(),
+                    moves.add(new de.uniks.stp25.settletp.model.Move((difference + ""), "42",
+                        activeGameCache.getGameId(),
                         player.userId(), "victory-point", 0, null, null, null, null, null));
                 }
             }
@@ -256,8 +256,9 @@ public class GameActionManager {
             if (player.userId().equals(longestRoad) && !longestRoadHolder.equals(player.userId())) {
                 longestRoad = null;
                 ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
-                moves.add(new de.uniks.stp25.settletp.model.Move("0", "42", activeGameCache.getGameId(),
-                    player.userId(), "longest-road", 0, null, null, null, null, null));
+                moves.add(
+                    new de.uniks.stp25.settletp.model.Move("0", "42", activeGameCache.getGameId(),
+                        player.userId(), "longest-road", 0, null, null, null, null, null));
             }
         }
 
@@ -266,8 +267,9 @@ public class GameActionManager {
                 && !player.userId().equals(longestRoad)) {
                 longestRoad = player.userId();
                 ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
-                moves.add(new de.uniks.stp25.settletp.model.Move("1", "42", activeGameCache.getGameId(),
-                    player.userId(), "longest-road", 0, null, null, null, null, null));
+                moves.add(
+                    new de.uniks.stp25.settletp.model.Move("1", "42", activeGameCache.getGameId(),
+                        player.userId(), "longest-road", 0, null, null, null, null, null));
             }
         }
     }
@@ -279,11 +281,12 @@ public class GameActionManager {
      */
     public int calculateLongestRoad(String userId) {
         HashSet<Set<String>> roads = new HashSet<>();
-        HashSet<String> allEndpoints = new HashSet<String>();
+        HashSet<String> allEndpoints = new HashSet<>();
 
         for (Building building : activeGameCache.getBuildings()) {
             if (building.owner().equals(userId) && building.type().equals(BuildingEnum.ROAD)) {
-                Set<String> endPoints = BuildingPlacementValidator.getRoadEndpointKeys(building.x(), building.z(),
+                Set<String> endPoints = BuildingPlacementValidator.getRoadEndpointKeys(building.x(),
+                    building.z(),
                     building.side());
                 roads.add(endPoints);
                 allEndpoints.addAll(endPoints);

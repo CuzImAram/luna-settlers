@@ -1,20 +1,21 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.*;
-import java.awt.image.*;
-import java.io.*;
-import java.net.*;
-import java.nio.charset.*;
-import java.util.*;
-import java.util.List;
-import java.util.jar.*;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Objects;
 import javafx.scene.image.Image;
-import javax.imageio.*;
+import javax.imageio.ImageIO;
 
 /**
  * Utility class for handling map template images.
  */
 public class MapTemplateUtil {
+
     public static final AppLogger log = AppLogger.of(MapTemplateUtil.class);
     private static final String DATA_URI_PREFIX = "data:image";
 

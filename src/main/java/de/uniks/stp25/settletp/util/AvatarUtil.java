@@ -1,18 +1,27 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.util.*;
-import java.awt.*;
-import java.awt.image.*;
-import java.io.*;
-import java.net.*;
-import java.nio.charset.*;
-import java.util.*;
+import de.uniks.stp25.settletp.Constants;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Enumeration;
 import java.util.List;
-import java.util.jar.*;
-import javafx.scene.image.*;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import javafx.scene.image.Image;
-import javax.imageio.*;
+import javax.imageio.ImageIO;
 
 /**
  * Utility class for handling avatar images.

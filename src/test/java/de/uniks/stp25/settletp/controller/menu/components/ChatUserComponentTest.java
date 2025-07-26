@@ -1,21 +1,30 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.mockito.Mockito.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
-import de.uniks.stp25.settletp.controller.*;
-import de.uniks.stp25.settletp.model.*;
-import javafx.beans.property.*;
-import javafx.scene.input.*;
-import org.fulib.fx.controller.*;
-import org.junit.jupiter.api.*;
+import de.uniks.stp25.settletp.controller.ControllerTest;
+import de.uniks.stp25.settletp.model.User;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.scene.input.MouseEvent;
+import org.fulib.fx.controller.Subscriber;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class ChatUserComponentTest extends ControllerTest {
 
     Subscriber subscriber;
     ChatUserComponent component;
 
-    public ObjectProperty<User> mockCurrentUserProperty = new SimpleObjectProperty<>(OWN_USER);
+    public final ObjectProperty<User> mockCurrentUserProperty = new SimpleObjectProperty<>(
+        OWN_USER);
 
     @BeforeEach
     public void setup() {

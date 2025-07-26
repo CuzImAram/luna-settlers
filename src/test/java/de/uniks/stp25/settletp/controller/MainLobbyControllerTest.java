@@ -52,11 +52,10 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     protected MainLobbyController mainLobbyController;
 
-    public Subject<Event<Game>> gamesSubject = BehaviorSubject.create();
-    public Subject<Event<User>> usersSubject = BehaviorSubject.create();
-    public Subject<Event<Friend>> friendsSubject = BehaviorSubject.create();
-    public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
-    public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
+    public final Subject<Event<Game>> gamesSubject = BehaviorSubject.create();
+    public final Subject<Event<User>> usersSubject = BehaviorSubject.create();
+    public final Subject<Event<Friend>> friendsSubject = BehaviorSubject.create();
+    public final Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -157,7 +156,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testGameCreatedAndDeleted() throws Exception {
+    public void testGameCreatedAndDeleted() {
         // reset list initially
         interact(() -> mainLobbyController.gamesList.clear());
         waitForFxEvents();
@@ -201,7 +200,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testRenderPlayersRefresh() throws Exception {
+    public void testRenderPlayersRefresh() {
         // override users stub to one offline and one online
         User offline = new User("4", "offlineUser", "offline", "0", "0", null);
         User online = new User("3", "onlineUser", "online", "0", "0", null);
@@ -217,20 +216,20 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(3, mainLobbyController.playersListView.getItems().size());
         // Sorted list should put the online user first
-        User first = mainLobbyController.playersListView.getItems().get(0);
+        User first = mainLobbyController.playersListView.getItems().getFirst();
         assertEquals("onlineUser", first.name());
         assertEquals("online", first.status());
     }
 
     @Test
-    public void testHandleLogoutButton() throws Exception {
+    public void testHandleLogoutButton() {
         Platform.runLater(() -> mainLobbyController.handleMainMenuButton());
         waitForFxEvents();
         verify(app).show("/login/mainMenu");
     }
 
     @Test
-    public void testHandleCreateGameButton() throws Exception {
+    public void testHandleCreateGameButton() {
         int initial = mainLobbyController.overlayPane.getChildren().size();
         Platform.runLater(() -> mainLobbyController.handleCreateGameButton());
         waitForFxEvents();
@@ -240,7 +239,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testBurgerMenuToggle() throws Exception {
+    public void testBurgerMenuToggle() {
         // locate burger menu component in overlayPane
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
             .filter(c -> c instanceof BurgerMenuComponent)
@@ -255,7 +254,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testFriendListCloseMenu() throws Exception {
+    public void testFriendListCloseMenu() {
         // Open friend list menu first
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
@@ -278,7 +277,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testFriendListPendingToAccepted() throws Exception {
+    public void testFriendListPendingToAccepted() {
         // ensure users list has these users for friend list component
         Platform.runLater(() -> {
             mainLobbyController.users.clear();
@@ -320,7 +319,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testFriendListSearchFiltering() throws Exception {
+    public void testFriendListSearchFiltering() {
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                 .filter(c -> c instanceof BurgerMenuComponent)
@@ -337,7 +336,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             .reduce((first, second) -> second)
             .orElseThrow();
         // ensure at least one non-friend present
-        assertTrue(flc.addableListView.getItems().size() >= 1);
+        assertTrue(!flc.addableListView.getItems().isEmpty());
         TextField search = (TextField) flc.lookup("#searchField");
         Button searchBtn = (Button) flc.lookup("#searchButton");
         interact(() -> search.setText("nomatch"));
@@ -386,7 +385,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testBurgerMenuFriendListRendering() throws Exception {
+    public void testBurgerMenuFriendListRendering() {
         // locate burger menu component
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
             .filter(c -> c instanceof BurgerMenuComponent)
@@ -419,7 +418,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testConnectPlayersToWS_UserCreated() throws Exception {
+    public void testConnectPlayersToWS_UserCreated() {
         int initial = mainLobbyController.playersListView.getItems().size();
         User newUser = new User("3", "new user", "online", "0", "0", null);
         Event<User> evt = new Event<>("users.created", newUser);
@@ -427,12 +426,12 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(initial + 1, mainLobbyController.playersListView.getItems().size());
         // new user should now be first in sorted list because they are online
-        User first = mainLobbyController.playersListView.getItems().get(0);
+        User first = mainLobbyController.playersListView.getItems().getFirst();
         assertEquals("new user", first.name());
     }
 
     @Test
-    public void testConnectPlayersToWS_UserUpdated() throws Exception {
+    public void testConnectPlayersToWS_UserUpdated() {
         // simulate status change of USER_2 to online
         User updated = new User(USER_2._id(), USER_2.name(), "online", USER_2.createdAt(),
             USER_2.updatedAt(), null);
@@ -441,12 +440,12 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         // The number of displayed players does not change – still three users are present
         assertEquals(3, mainLobbyController.playersListView.getItems().size());
-        User first = mainLobbyController.playersListView.getItems().get(0);
+        User first = mainLobbyController.playersListView.getItems().getFirst();
         assertEquals(USER_2._id(), first._id());
     }
 
     @Test
-    public void testConnectGamesToWS_GameUpdated() throws Exception {
+    public void testConnectGamesToWS_GameUpdated() {
         // create then update event
         Event<Game> createEvt = new Event<>("games.created", TestConstants.GAME_1);
         Platform.runLater(() -> gamesSubject.onNext(createEvt));
@@ -461,7 +460,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         Platform.runLater(() -> gamesSubject.onNext(updateEvt));
         waitForFxEvents();
         assertEquals(1, mainLobbyController.openGamesListView.getItems().size());
-        Game firstGame = mainLobbyController.openGamesListView.getItems().get(0);
+        Game firstGame = mainLobbyController.openGamesListView.getItems().getFirst();
         assertEquals("newgame", firstGame.name());
     }
 
@@ -525,8 +524,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         Platform.runLater(
             () -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
         waitForFxEvents();
-        Node joinGamePane = joinGameComponent; // The component itself is the pane
-        assertTrue(joinGamePane.isVisible());
+        // The component itself is the pane
+        assertTrue(joinGameComponent.isVisible());
 
         // 2. Click Cancel
         clickOn("Cancel");
@@ -554,7 +553,7 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Disabled("too complicated")
     @Test
-    public void testDirectMessageOpenCloseAndMessaging() throws Exception {
+    public void testDirectMessageOpenCloseAndMessaging() {
         // WS subject
         Subject<Event<Message>> groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)

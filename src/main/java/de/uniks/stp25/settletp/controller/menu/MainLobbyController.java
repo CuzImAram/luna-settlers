@@ -107,8 +107,8 @@ public class MainLobbyController extends SimpleController {
     public Provider<MainLobbyPlayersComponent> playersComponentProvider;
     @Inject
     public Provider<SettingsComponent> settingsComponentProvider;
-    TextField searchField = new TextField();
-    Label gameHeaderLabel = new Label("Games");
+    final TextField searchField = new TextField();
+    final Label gameHeaderLabel = new Label("Games");
     @Inject
     Provider<DirectMessageComponent> directMessageComponentProvider;
     @Inject

@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.model.cache;
 
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
@@ -17,13 +19,10 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.beans.property.ObjectProperty;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
-
 import javax.inject.Inject;
 import javax.inject.Singleton;
-
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 /**
  * Manages all WebSocket event subscriptions and real-time updates for the active game.
@@ -71,15 +70,15 @@ public class GameWebSocketManager {
      * Initializes WebSocket connections and sets up all event subscriptions.
      */
     public void initializeWebSocketConnections(String gameId,
-                                               ObservableList<Player> players,
-                                               ObservableMap<String, User> users,
-                                               ObservableList<Building> buildings,
-                                               ObservableList<ExpectedMove> expectedMoves,
-                                               ObservableList<Move> moves,
-                                               ObjectProperty<Move> currentMove,
-                                               ObjectProperty<State> state,
-                                               ObjectProperty<String> tradeOriginUserId,
-                                               ObjectProperty<Player> currentPlayer) {
+        ObservableList<Player> players,
+        ObservableMap<String, User> users,
+        ObservableList<Building> buildings,
+        ObservableList<ExpectedMove> expectedMoves,
+        ObservableList<Move> moves,
+        ObjectProperty<Move> currentMove,
+        ObjectProperty<State> state,
+        ObjectProperty<String> tradeOriginUserId,
+        ObjectProperty<Player> currentPlayer) {
         this.gameId = gameId;
         this.players = players;
         this.users = users;
@@ -111,7 +110,8 @@ public class GameWebSocketManager {
                 playerEvt -> logger.info("WS", "Player event: {}", playerEvt.event()),
                 addEvt -> {
                     Player p = addEvt.data();
-                    if (players.stream().noneMatch(existing -> existing.userId().equals(p.userId()))) {
+                    if (players.stream()
+                        .noneMatch(existing -> existing.userId().equals(p.userId()))) {
                         players.add(p);
                         fetchAndCacheUser(p.userId());
                     }
@@ -123,16 +123,16 @@ public class GameWebSocketManager {
                         .findFirst()
                         .orElse(null);
 
-                    if (p.userId().equals(tokenProvider.getCurrentUser()._id()) && oldPlayer != null) {
+                    if (p.userId().equals(tokenProvider.getCurrentUser()._id())
+                        && oldPlayer != null) {
                         statisticsCache.updateResourceStatistics(oldPlayer, p);
                     }
 
                     players.removeIf(existing -> existing.userId().equals(p.userId()));
                     players.add(p);
                 },
-                removeEvt -> {
-                    players.removeIf(existing -> existing.userId().equals(removeEvt.data().userId()));
-                },
+                removeEvt -> players.removeIf(
+                    existing -> existing.userId().equals(removeEvt.data().userId())),
                 error -> logger.error("WS", "Player WebSocket error", error)
             )
         );
@@ -312,17 +312,17 @@ public class GameWebSocketManager {
             resourceCache.setCurrentTradeOffer(move.resources());
         } else if (move.action().equals("offer")) {
             resourceCache.setTradePartnerOffer(Resources.invert(move.resources()));
-        } else if (!move.action().equals("offer")) {
+        } else {
             resourceCache.setCurrentTradeOffer(null);
             tradeOriginUserId.set(move.userId());
         }
 
         // Play sound effects for building actions
         if ((move.action().equals("build") ||
-             move.action().equals("founding-settlement-1") ||
-             move.action().equals("founding-settlement-2") ||
-             move.action().equals("founding-road-1") ||
-             move.action().equals("founding-road-2")) &&
+            move.action().equals("founding-settlement-1") ||
+            move.action().equals("founding-settlement-2") ||
+            move.action().equals("founding-road-1") ||
+            move.action().equals("founding-road-2")) &&
             move.building() != null) {
             soundService.playSoundEffect(SoundEnum.PLACEMENT_SOUND);
         }

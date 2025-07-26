@@ -1,14 +1,23 @@
 package de.uniks.stp25.settletp.util;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.image.*;
-import java.io.*;
-import java.util.*;
-import javafx.embed.swing.*;
-import javafx.scene.image.*;
-import javax.imageio.*;
-import org.junit.jupiter.api.*;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.util.Base64;
+import javafx.embed.swing.JFXPanel;
+import javafx.scene.image.Image;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class MapTemplateUtilTest {
 
@@ -36,7 +45,8 @@ class MapTemplateUtilTest {
     @Test
     void getBase64MapTemplate_nullOrMissingFile() {
         assertNull(MapTemplateUtil.getBase64MapTemplate(null));
-        assertThrows(RuntimeException.class, () -> MapTemplateUtil.getBase64MapTemplate("notfound.png"));
+        assertThrows(RuntimeException.class,
+            () -> MapTemplateUtil.getBase64MapTemplate("notfound.png"));
     }
 
     @Test
@@ -135,7 +145,7 @@ class MapTemplateUtilTest {
         MapTemplateUtil.loadMapTemplate(null, 64, 64);
 
         // Clear cache should not throw exception
-        assertDoesNotThrow(() -> MapTemplateUtil.clearCache());
+        assertDoesNotThrow(MapTemplateUtil::clearCache);
 
         // Should still be able to load images after cache clear
         Image img = MapTemplateUtil.loadMapTemplate(null, 64, 64);
@@ -166,7 +176,8 @@ class MapTemplateUtilTest {
         File tmp = File.createTempFile("empty", ".png");
         // Don't write anything to it, leaving it empty
 
-        assertThrows(RuntimeException.class, () -> MapTemplateUtil.getBase64MapTemplate(tmp.getAbsolutePath()));
+        assertThrows(RuntimeException.class,
+            () -> MapTemplateUtil.getBase64MapTemplate(tmp.getAbsolutePath()));
         tmp.delete();
     }
 }

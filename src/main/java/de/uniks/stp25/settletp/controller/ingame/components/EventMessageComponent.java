@@ -15,6 +15,7 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
@@ -22,10 +23,10 @@ import javafx.fxml.FXML;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
-import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
+import org.jetbrains.annotations.NotNull;
 
 @Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
@@ -43,8 +44,6 @@ public class EventMessageComponent extends VBox {
     @Param("move")
     public Move move;
 
-    //    @Param("user")
-//    public User user;
     @Inject
     ActiveGameCache activeGameCache;
 
@@ -114,14 +113,12 @@ public class EventMessageComponent extends VBox {
                 int totalLost = 0;
 
                 Map<Resources, Integer> resources = move.resources();
-                for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+                for (Entry<Resources, Integer> entry : resources.entrySet()) {
                     totalLost += Math.abs(entry.getValue());
                 }
                 eventLabel.setText(playerName + " dropped " + totalLost + " resources.");
             }
-            case "rob" -> {
-                robString();
-            }
+            case "rob" -> robString();
             case "accept" -> {
                 if (move.partner() != null) {
                     buildTradeString(activeGameCache.getTradePartnerOffer());
@@ -134,13 +131,12 @@ public class EventMessageComponent extends VBox {
                 // In case players need to discard their cards this notifier is also shown
                 double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
                 PauseTransition pause = new PauseTransition(Duration.millis(delay));
-                pause.setOnFinished(event -> {
-                    eventLabel.setText(
-                        "A 7 was rolled. Players with more than 7 cards must discard half of them.");
-                });
+                pause.setOnFinished(event -> eventLabel.setText(
+                    "A 7 was rolled. Players with more than 7 cards must discard half of them."));
 
                 pause.play();
             }
+            default -> throw new IllegalStateException("Unexpected value: " + move.action());
         }
 
         eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));
@@ -161,6 +157,22 @@ public class EventMessageComponent extends VBox {
     }
 
     private void robString() {
+        String resource = getResource();
+        log.debug("EMC", move.toString());
+
+        if (move.rob().target() == null) {
+            eventLabel.setText(playerName + " placed the robber on " + resource + ".");
+        } else {
+            userService.getUserById(move.rob().target())
+                .subscribe(user -> eventLabel.setText(
+                    playerName + " placed the robber on " + resource +
+                        " " + playerName + " robbed " + activeGameCache.getUsers()
+                        .get(move.rob().target()).name() + "."));
+        }
+    }
+
+    @NotNull
+    private String getResource() {
         Point3D lastRob = activeGameCache.getLastRob();
         ObservableList<Tile> tiles = activeGameCache.getTiles();
         String resource = "";
@@ -178,21 +190,7 @@ public class EventMessageComponent extends VBox {
                 }
             }
         }
-        log.debug("EMC", move.toString());
-
-        String finalResource = resource;
-
-        if (move.rob().target() == null) {
-            eventLabel.setText(playerName + " placed the robber on " + finalResource + ".");
-        } else {
-            userService.getUserById(move.rob().target())
-                .subscribe(user -> {
-                    eventLabel.setText(
-                        playerName + " placed the robber on " + finalResource +
-                            " " + playerName + " robbed " + activeGameCache.getUsers()
-                            .get(move.rob().target()).name() + ".");
-                });
-        }
+        return resource;
     }
 
     private void developmentCardString(Move move) {
@@ -207,7 +205,7 @@ public class EventMessageComponent extends VBox {
                 }
                 String resource = move.resources().entrySet().stream()
                     .filter(entry -> entry.getValue() > 0)
-                    .map(Map.Entry::getKey)
+                    .map(Entry::getKey)
                     .findFirst()
                     .map(Resources::name)
                     .orElse("unknown resource");
@@ -227,7 +225,7 @@ public class EventMessageComponent extends VBox {
         String tradePartnerID = move.partner();
         String tradePartnerName = "the bank";
 
-        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+        for (Entry<Resources, Integer> entry : resources.entrySet()) {
             String resource = "";
             switch (entry.getKey()) {
                 case ORE -> resource = "Helium";

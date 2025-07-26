@@ -929,9 +929,8 @@ public class BoardService {
      * The calculation is intentionally kept straight-forward and relies exclusively on HexXXXUtil’s
      * canonical helpers: • {@link HexTopologyUtil#deduceEdgeIndex(int, int, int, int)} to determine
      * the unique edge of <em>this</em> tile that the REST-API side value refers to (no manual
-     * coordinate manipulation required). • {@link #roadCenter(Point2D, double, int)} and
-     * {@link HexCoordUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
-     * of that edge.
+     * coordinate manipulation required). {@link HexCoordUtil#roadOrientationDeg(int)} to obtain the
+     * exact pixel position and rotation of that edge.
      * <p>
      * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
      * earlier edge-sharing heuristic.  Since the canonical {@code deduceEdgeIndex} already handles
@@ -988,9 +987,8 @@ public class BoardService {
     public String currentFoundingAction = null;
 
     /**
-     * Backwards-compatibility overload without parameters. Delegates to
-     * {@link #activateRoadPreview(java.util.function.Predicate, String)} with {@code null}
-     * arguments so existing call sites keep compiling.
+     * Backwards-compatibility overload without parameters. Delegates to with {@code null} arguments
+     * so existing call sites keep compiling.
      */
     public void activateRoadPreview() {
         activateRoadPreview(null, null, true);

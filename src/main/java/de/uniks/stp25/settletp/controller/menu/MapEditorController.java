@@ -84,8 +84,8 @@ public class MapEditorController extends SimpleController {
     @Param("map")
     MapTemplate mapTemplate;
 
-    List<Tile> tiles = new ArrayList<>();
-    List<Harbor> harbors = new ArrayList<>();
+    final List<Tile> tiles = new ArrayList<>();
+    final List<Harbor> harbors = new ArrayList<>();
 
     public static final AppLogger log = AppLogger.of(MapEditorController.class);
 

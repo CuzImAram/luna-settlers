@@ -3,17 +3,14 @@ package de.uniks.stp25.settletp.services;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.ExpectedMove;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
 import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.cache.GameStatisticsCache;
@@ -23,7 +20,6 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.EventDispatcher;
-import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
 import java.util.Map;
 import javafx.application.Platform;
@@ -99,8 +95,12 @@ class ActiveGameServiceTest {
     @Test
     void testValidateRoadPlacement() {
         // Mock the BuildingPlacementValidator's validateRoadPlacement method
-        when(ags.placementValidator.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.ROAD)).thenReturn(true);
-        when(ags.placementValidator.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.CITY)).thenReturn(false);
+        when(
+            ags.placementValidator.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.ROAD)).thenReturn(
+            true);
+        when(
+            ags.placementValidator.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.CITY)).thenReturn(
+            false);
 
         boolean valid = ags.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.ROAD);
         assertTrue(valid);
@@ -115,8 +115,10 @@ class ActiveGameServiceTest {
     @Test
     void testValidateBuildingPlacement() {
         // Mock the BuildingPlacementValidator's validateBuildingPlacement method
-        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT)).thenReturn(false);
-        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.ROAD)).thenReturn(false);
+        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0, 0,
+            BuildingEnum.SETTLEMENT)).thenReturn(false);
+        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0, 0,
+            BuildingEnum.ROAD)).thenReturn(false);
 
         boolean invalid = ags.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
         assertFalse(invalid);
@@ -124,16 +126,20 @@ class ActiveGameServiceTest {
         boolean invalid2 = ags.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
         assertFalse(invalid2);
 
-        verify(ags.placementValidator).validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
+        verify(ags.placementValidator).validateBuildingPlacement(0, 0, 0, 0,
+            BuildingEnum.SETTLEMENT);
         verify(ags.placementValidator).validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
     }
 
     @Test
     void testEvaluateBankTradeValid() {
         // Mock the TradingManager's evaluateBankTradeValid method
-        when(ags.tradingManager.evaluateBankTradeValid(Map.of(Resources.BRICK, -2, Resources.ORE, 1))).thenReturn(true);
-        when(ags.tradingManager.evaluateBankTradeValid(Map.of(Resources.BRICK, -3, Resources.ORE, 1))).thenReturn(false);
-        when(ags.tradingManager.evaluateBankTradeValid(Map.of(Resources.BRICK, -2))).thenReturn(false);
+        when(ags.tradingManager.evaluateBankTradeValid(
+            Map.of(Resources.BRICK, -2, Resources.ORE, 1))).thenReturn(true);
+        when(ags.tradingManager.evaluateBankTradeValid(
+            Map.of(Resources.BRICK, -3, Resources.ORE, 1))).thenReturn(false);
+        when(ags.tradingManager.evaluateBankTradeValid(Map.of(Resources.BRICK, -2))).thenReturn(
+            false);
 
         var valid = ags.evaluateBankTradeValid(Map.of(Resources.BRICK, -2, Resources.ORE, 1));
         var invalid = ags.evaluateBankTradeValid(Map.of(Resources.BRICK, -3, Resources.ORE, 1));
@@ -143,18 +149,24 @@ class ActiveGameServiceTest {
         assertFalse(invalid);
         assertFalse(invalid2);
 
-        verify(ags.tradingManager).evaluateBankTradeValid(Map.of(Resources.BRICK, -2, Resources.ORE, 1));
-        verify(ags.tradingManager).evaluateBankTradeValid(Map.of(Resources.BRICK, -3, Resources.ORE, 1));
+        verify(ags.tradingManager).evaluateBankTradeValid(
+            Map.of(Resources.BRICK, -2, Resources.ORE, 1));
+        verify(ags.tradingManager).evaluateBankTradeValid(
+            Map.of(Resources.BRICK, -3, Resources.ORE, 1));
         verify(ags.tradingManager).evaluateBankTradeValid(Map.of(Resources.BRICK, -2));
     }
 
     @Test
     void testEvaluatePlayerTradeValid() {
         // Mock the TradingManager's evaluatePlayerTradeValid method
-        when(ags.tradingManager.evaluatePlayerTradeValid(Map.of(Resources.BRICK, 0))).thenReturn(false);
-        when(ags.tradingManager.evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1))).thenReturn(false);
-        when(ags.tradingManager.evaluatePlayerTradeValid(Map.of(Resources.BRICK, 1))).thenReturn(false);
-        when(ags.tradingManager.evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1, Resources.ORE, 1))).thenReturn(true);
+        when(ags.tradingManager.evaluatePlayerTradeValid(Map.of(Resources.BRICK, 0))).thenReturn(
+            false);
+        when(ags.tradingManager.evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1))).thenReturn(
+            false);
+        when(ags.tradingManager.evaluatePlayerTradeValid(Map.of(Resources.BRICK, 1))).thenReturn(
+            false);
+        when(ags.tradingManager.evaluatePlayerTradeValid(
+            Map.of(Resources.BRICK, -1, Resources.ORE, 1))).thenReturn(true);
 
         assertFalse(ags.evaluatePlayerTradeValid(Map.of(Resources.BRICK, 0)));
         assertFalse(ags.evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1)));
@@ -164,7 +176,8 @@ class ActiveGameServiceTest {
         verify(ags.tradingManager).evaluatePlayerTradeValid(Map.of(Resources.BRICK, 0));
         verify(ags.tradingManager).evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1));
         verify(ags.tradingManager).evaluatePlayerTradeValid(Map.of(Resources.BRICK, 1));
-        verify(ags.tradingManager).evaluatePlayerTradeValid(Map.of(Resources.BRICK, -1, Resources.ORE, 1));
+        verify(ags.tradingManager).evaluatePlayerTradeValid(
+            Map.of(Resources.BRICK, -1, Resources.ORE, 1));
     }
 
     @Test
@@ -184,7 +197,8 @@ class ActiveGameServiceTest {
         assertTrue(label.isEmpty());
 
         // Test with actual data
-        when(ags.gameFlowManager.getGameStateLabel()).thenReturn(Map.of("name", "Hans", "action", "roll"));
+        when(ags.gameFlowManager.getGameStateLabel()).thenReturn(
+            Map.of("name", "Hans", "action", "roll"));
         label = ags.getGameStateLabel();
         assertEquals("Hans", label.get("name"));
         assertEquals("roll", label.get("action"));
@@ -207,7 +221,8 @@ class ActiveGameServiceTest {
         // Since handleExpectedMoves is now in GameFlowManager and package-private,
         // we test the public API behavior by simulating expected moves through the cache
         ags.activeGameCache.getCurrentPlayerProperty().set(
-            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, false, false, Map.of(), null, 0)
+            new Player("game", "me", "", true, 0, Map.of(), Map.of(), 0, 0, false, false, Map.of(),
+                null, 0)
         );
 
         var actions = List.of(
@@ -265,7 +280,8 @@ class ActiveGameServiceTest {
 
     @Test
     void testCounterDeclineCancelAcceptRobDropEtc() {
-        Player partner = new Player("game", "partner", "", true, 0, Map.of(), Map.of(), 0, 0, false, false, Map.of(), null, 0);
+        Player partner = new Player("game", "partner", "", true, 0, Map.of(), Map.of(), 0, 0, false,
+            false, Map.of(), null, 0);
 
         // Test TradingManager delegation
         ags.counterTradeFromOrigin(Map.of());

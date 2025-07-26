@@ -284,11 +284,6 @@ public class ControllerUtil {
     }
 
     /**
-     * Returns a tinted copy of the supplied image by multiplying each pixel’s RGB values with the
-     * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
-     * the original texture remains untouched.
-     */
-    /**
      * Returns a tinted variant of the supplied image. The calculation is expensive because all
      * pixels have to be processed individually. To avoid repeating the same work over and over –
      * e.g. every time the mouse hovers a vertex hit-box – the results are cached in memory. The

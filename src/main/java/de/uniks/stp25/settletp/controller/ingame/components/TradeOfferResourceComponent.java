@@ -9,6 +9,7 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.Objects;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.value.ChangeListener;
@@ -158,11 +159,8 @@ public class TradeOfferResourceComponent extends VBox {
      * Initializes the ratio label with the player's trade ratio for this resource.
      */
     private void initRatioLabel() {
-        if (showRatio != null) {
-            ratioLabel.setVisible(showRatio);
-        } else {
-            ratioLabel.setVisible(true); // Default to true
-        }
+        // Default to true
+        ratioLabel.setVisible(Objects.requireNonNullElse(showRatio, true));
 
         if (!ratioLabel.isVisible()) {
             return;

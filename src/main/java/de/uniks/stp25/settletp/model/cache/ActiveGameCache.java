@@ -19,6 +19,9 @@ import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
 import io.reactivex.rxjava3.core.Observable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -27,14 +30,10 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableMap;
 import javafx.scene.image.Image;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
-
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 @Singleton
 public class ActiveGameCache {
@@ -137,7 +136,8 @@ public class ActiveGameCache {
                         logger.info("AGC", "Init map in active game cache: {}", mapEvt);
                         boardCache.updateMap(mapEvt);
                     },
-                    throwable -> logger.error("AGC", "Error fetching map for game {}", gameId, throwable)
+                    throwable -> logger.error("AGC", "Error fetching map for game {}", gameId,
+                        throwable)
                 )
         );
 
@@ -154,7 +154,8 @@ public class ActiveGameCache {
                             expectedMove.addAll(state.expectedMoves());
                         }
                     },
-                    throwable -> logger.error("AGC", "Error fetching state for game {}", gameId, throwable)
+                    throwable -> logger.error("AGC", "Error fetching state for game {}", gameId,
+                        throwable)
                 )
         );
 
@@ -206,15 +207,13 @@ public class ActiveGameCache {
             return;
         }
         String currentUserId = currentUserFromToken._id();
-        Platform.runLater(() -> {
-            players.stream()
-                .filter(p -> p.userId().equals(currentUserId))
-                .findFirst()
-                .ifPresentOrElse(
-                    currentPlayer::set,
-                    () -> currentPlayer.set(null)
-                );
-        });
+        Platform.runLater(() -> players.stream()
+            .filter(p -> p.userId().equals(currentUserId))
+            .findFirst()
+            .ifPresentOrElse(
+                currentPlayer::set,
+                () -> currentPlayer.set(null)
+            ));
     }
 
     /**
@@ -272,11 +271,13 @@ public class ActiveGameCache {
     }
 
     public List<ResourceDetail> getHyperlaneResourcesCache() {
-        return resourceCache != null ? resourceCache.getHyperlaneResourcesCache() : new ArrayList<>();
+        return resourceCache != null ? resourceCache.getHyperlaneResourcesCache()
+            : new ArrayList<>();
     }
 
     public List<ResourceDetail> getStarbaseResourcesCache() {
-        return resourceCache != null ? resourceCache.getStarbaseResourcesCache() : new ArrayList<>();
+        return resourceCache != null ? resourceCache.getStarbaseResourcesCache()
+            : new ArrayList<>();
     }
 
     public List<ResourceDetail> getDevCardResourcesCache() {
@@ -284,7 +285,8 @@ public class ActiveGameCache {
     }
 
     public java.util.Map<Image, Resources> getImageToResourceTypeMapCache() {
-        return resourceCache != null ? resourceCache.getImageToResourceTypeMapCache() : fallbackImageToResourceMap;
+        return resourceCache != null ? resourceCache.getImageToResourceTypeMapCache()
+            : fallbackImageToResourceMap;
     }
 
     public ObservableMap<Resources, Integer> getTradeRatios() {
