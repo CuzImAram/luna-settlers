@@ -1,33 +1,81 @@
 package de.uniks.stp25.settletp.controller;
 
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.controller.menu.*;
-import de.uniks.stp25.settletp.controller.menu.components.*;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
+import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuItemComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapSelectItemComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameSettingsComponent;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.network.*;
-import de.uniks.stp25.settletp.services.*;
-import io.reactivex.rxjava3.subjects.*;
-import java.util.*;
+import de.uniks.stp25.settletp.model.MapTemplate;
+import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
+import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.services.GameCache;
+import de.uniks.stp25.settletp.services.MapTemplateCache;
+import io.reactivex.rxjava3.subjects.BehaviorSubject;
+import io.reactivex.rxjava3.subjects.Subject;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.*;
-import javafx.beans.property.*;
+import java.util.function.Predicate;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.text.*;
-import javafx.stage.*;
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.extension.*;
-import org.mockito.junit.jupiter.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.ColorPicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
@@ -502,9 +550,10 @@ public class GameLobbyControllerTest extends ControllerTest {
             gameLobbyController.renderPlayerInfos();
             // Force update control states after host status is set
             try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod("updateControlStates");
+                java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
+                    "updateControlStates");
                 method.setAccessible(true);
-                method.invoke(gameLobbyController);
+                method.invoke(gameLobbyController.getGameSettingsComponent());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -520,16 +569,18 @@ public class GameLobbyControllerTest extends ControllerTest {
             gameLobbyController.renderPlayerInfos();
             // Force update control states after host status is changed
             try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod("updateControlStates");
+                java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
+                    "updateControlStates");
                 method.setAccessible(true);
-                method.invoke(gameLobbyController);
+                method.invoke(gameLobbyController.getGameSettingsComponent());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
         });
         waitForFxEvents();
 
-        assertFalse(chooseMapBtn.isVisible(), "Choose map button should not be visible for non-host");
+        assertFalse(chooseMapBtn.isVisible(),
+            "Choose map button should not be visible for non-host");
     }
 
     @Test
@@ -541,9 +592,10 @@ public class GameLobbyControllerTest extends ControllerTest {
             gameLobbyController.renderPlayerInfos();
             // Force update control states
             try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod("updateControlStates");
+                java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
+                    "updateControlStates");
                 method.setAccessible(true);
-                method.invoke(gameLobbyController);
+                method.invoke(gameLobbyController.getGameSettingsComponent());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -556,7 +608,8 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Check that overlay was added
         StackPane overlayPane = lookup("#overlayPane").query();
-        assertTrue(!overlayPane.getChildren().isEmpty(), "Overlay should contain map selection menu");
+        assertTrue(!overlayPane.getChildren().isEmpty(),
+            "Overlay should contain map selection menu");
     }
 
     @Test
@@ -568,9 +621,10 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> {
             gameLobbyController.renderPlayerInfos();
             try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod("updateControlStates");
+                java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
+                    "updateControlStates");
                 method.setAccessible(true);
-                method.invoke(gameLobbyController);
+                method.invoke(gameLobbyController.getGameSettingsComponent());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -585,12 +639,13 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         // Manually call the method (simulating unauthorized access)
-        interact(() -> gameLobbyController.handleChooseMapButton());
+        interact(() -> gameLobbyController.handleChooseMapButton(null));
         waitForFxEvents();
 
         // Overlay should remain empty
         StackPane overlayPane = lookup("#overlayPane").query();
-        assertEquals(0, overlayPane.getChildren().size(), "Non-host should not be able to open map selection");
+        assertEquals(0, overlayPane.getChildren().size(),
+            "Non-host should not be able to open map selection");
     }
 
     @Test
@@ -681,7 +736,8 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Verify container was cleared
         HBox mapContainer = lookup("#mapContainer").query();
-        assertEquals(0, mapContainer.getChildren().size(), "Map container should be cleared when no maps provided");
+        assertEquals(0, mapContainer.getChildren().size(),
+            "Map container should be cleared when no maps provided");
     }
 
     @Test
@@ -764,10 +820,10 @@ public class GameLobbyControllerTest extends ControllerTest {
         // Test private method via reflection
         Boolean result = null;
         try {
-            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
+            java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
                 "areMapsOutForVoting");
             method.setAccessible(true);
-            result = (Boolean) method.invoke(gameLobbyController);
+            result = (Boolean) method.invoke(gameLobbyController.getGameSettingsComponent());
         } catch (Exception e) {
             fail("Should be able to check if maps are out for voting");
         }
@@ -786,10 +842,10 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         Boolean result = null;
         try {
-            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
+            java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
                 "areMapsOutForVoting");
             method.setAccessible(true);
-            result = (Boolean) method.invoke(gameLobbyController);
+            result = (Boolean) method.invoke(gameLobbyController.getGameSettingsComponent());
         } catch (Exception e) {
             fail("Should be able to check if maps are out for voting");
         }
@@ -815,13 +871,15 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         interact(() -> {
             gameLobbyController.playerList.clear();
-            gameLobbyController.playerList.add(TestConstants.GAME_1_MEMBER_1); // Host (always ready)
+            gameLobbyController.playerList.add(
+                TestConstants.GAME_1_MEMBER_1); // Host (always ready)
             gameLobbyController.playerList.add(readyMember);
         });
         waitForFxEvents();
 
         // Set up a selected map with correct constructor parameters
-        MapTemplate selectedMap = new MapTemplate("2023-01-01", "2023-01-01", "selectedMap", "Selected Map",
+        MapTemplate selectedMap = new MapTemplate("2023-01-01", "2023-01-01", "selectedMap",
+            "Selected Map",
             "selectedIcon", "Selected map description", "test-author", 0, null, null);
 
         interact(() -> {
@@ -855,9 +913,10 @@ public class GameLobbyControllerTest extends ControllerTest {
         // Verify that maps are out for voting before starting (indirect verification)
         Boolean areMapsOut = null;
         try {
-            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod("areMapsOutForVoting");
+            java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
+                "areMapsOutForVoting");
             method.setAccessible(true);
-            areMapsOut = (Boolean) method.invoke(gameLobbyController);
+            areMapsOut = (Boolean) method.invoke(gameLobbyController.getGameSettingsComponent());
         } catch (Exception e) {
             fail("Should be able to check if maps are out for voting");
         }
@@ -867,14 +926,16 @@ public class GameLobbyControllerTest extends ControllerTest {
         // Verify that the selected map ID can be retrieved
         String selectedMapId = null;
         try {
-            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod("getHighestVotedMapId");
+            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
+                "getHighestVotedMapId");
             method.setAccessible(true);
             selectedMapId = (String) method.invoke(gameLobbyController);
         } catch (Exception e) {
             fail("Should be able to get highest voted map ID");
         }
 
-        assertEquals("selectedMap", selectedMapId, "Selected map ID should be available for game start");
+        assertEquals("selectedMap", selectedMapId,
+            "Selected map ID should be available for game start");
     }
 
     @Test
@@ -916,7 +977,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         // Verify that the message service was called at least once
-        verify(testComponent.messagesRepository(), atLeastOnce()).getMessages("games", GAME_1._id());
+        verify(testComponent.messagesRepository(), atLeastOnce()).getMessages("games",
+            GAME_1._id());
 
         // Give some time for async operations
         try {
@@ -1096,7 +1158,8 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         interact(() -> mapMenuComponent.deselectMap(MAP_1));
         waitForFxEvents();
-        assertFalse(mapMenuComponent.isMapSelected(MAP_1), "Map should not be selected after deselection");
+        assertFalse(mapMenuComponent.isMapSelected(MAP_1),
+            "Map should not be selected after deselection");
     }
 
     @Test
@@ -1118,7 +1181,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(confirmButton::fire);
         waitForFxEvents();
 
-        assertTrue(callbackCalled.get(), "Callback should be called when confirm button is clicked");
+        assertTrue(callbackCalled.get(),
+            "Callback should be called when confirm button is clicked");
     }
 
     @Test
@@ -1133,7 +1197,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(confirmButton::fire);
         waitForFxEvents();
 
-        assertEquals(6, overlayPane.getChildren().size(), "Component should be removed from overlay");
+        assertEquals(6, overlayPane.getChildren().size(),
+            "Component should be removed from overlay");
     }
 
     @Test
@@ -1142,7 +1207,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // Click on the map box
         HBox mapBox = firstItem.mapBox;
@@ -1151,7 +1217,8 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         GameLobbyMapMenuComponent mapMenuComponent = getMapMenuComponent();
         assertTrue(mapMenuComponent.isMapSelected(MAP_1), "Map should be selected after clicking");
-        assertTrue(mapBox.getStyleClass().contains("map-box-selected"), "Map box should have selected style");
+        assertTrue(mapBox.getStyleClass().contains("map-box-selected"),
+            "Map box should have selected style");
     }
 
     @Test
@@ -1164,7 +1231,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // Update the item to reflect selection
         firstItem.setItem(MAP_1);
@@ -1175,7 +1243,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> mapBox.getOnMouseClicked().handle(null));
         waitForFxEvents();
 
-        assertFalse(mapMenuComponent.isMapSelected(MAP_1), "Map should be deselected after clicking again");
+        assertFalse(mapMenuComponent.isMapSelected(MAP_1),
+            "Map should be deselected after clicking again");
         assertTrue(mapBox.getStyleClass().contains("map-box"), "Map box should have normal style");
     }
 
@@ -1193,7 +1262,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent fourthItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(3);
+        GameLobbyMapMenuItemComponent fourthItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(3);
         fourthItem.setItem(MAP_4);
         waitForFxEvents();
 
@@ -1215,7 +1285,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // Set the same item - should do nothing
         firstItem.setItem(MAP_1);
@@ -1239,8 +1310,10 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         javafx.scene.Node firstChild = mapItemListPane.getChildren().get(0);
         if (!(firstChild instanceof GameLobbyMapMenuItemComponent)) {
-            fail("Expected GameLobbyMapMenuItemComponent but got " + firstChild.getClass().getSimpleName() +
-                ". All children: " + mapItemListPane.getChildren().stream().map(n -> n.getClass().getSimpleName()).toList());
+            fail("Expected GameLobbyMapMenuItemComponent but got " + firstChild.getClass()
+                .getSimpleName() +
+                ". All children: " + mapItemListPane.getChildren().stream()
+                .map(n -> n.getClass().getSimpleName()).toList());
         }
 
         GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) firstChild;
@@ -1274,7 +1347,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // The item should automatically update when the mapTemplateCache is initialized
         assertEquals("Test Map 1", firstItem.mapNameLabel.getText());
@@ -1293,7 +1367,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         );
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // Instead of trying to mock the final field, just test with the null data map directly
         firstItem.setItem(nullDataMap);
@@ -1310,7 +1385,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // Set mapTemplate to null
         firstItem.mapTemplate = null;
@@ -1331,7 +1407,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // Set parentComponent to null
         firstItem.parentComponent = null;
@@ -1352,7 +1429,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         // Set mapBox to null and try to update style - should not crash
         firstItem.mapBox = null;
@@ -1360,7 +1438,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         // This should not throw an exception
         assertDoesNotThrow(() -> {
             try {
-                java.lang.reflect.Method method = GameLobbyMapMenuItemComponent.class.getDeclaredMethod("updateSelectionStyle");
+                java.lang.reflect.Method method = GameLobbyMapMenuItemComponent.class.getDeclaredMethod(
+                    "updateSelectionStyle");
                 method.setAccessible(true);
                 method.invoke(firstItem);
             } catch (Exception e) {
@@ -1375,7 +1454,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         TilePane mapItemListPane = lookup("#mapItemListPane").query();
-        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren().get(0);
+        GameLobbyMapMenuItemComponent firstItem = (GameLobbyMapMenuItemComponent) mapItemListPane.getChildren()
+            .get(0);
 
         firstItem.setItem(MAP_2);
         waitForFxEvents();
@@ -1393,9 +1473,10 @@ public class GameLobbyControllerTest extends ControllerTest {
             gameLobbyController.renderPlayerInfos();
             // Force update control states
             try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod("updateControlStates");
+                java.lang.reflect.Method method = GameSettingsComponent.class.getDeclaredMethod(
+                    "updateControlStates");
                 method.setAccessible(true);
-                method.invoke(gameLobbyController);
+                method.invoke(gameLobbyController.getGameSettingsComponent());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -1412,7 +1493,8 @@ public class GameLobbyControllerTest extends ControllerTest {
         GameLobbyMapMenuComponent mapMenuComponent = getMapMenuComponent();
 
         // Set up the test data on the component
-        mapMenuComponent.mapTemplateList = FXCollections.observableArrayList(MAP_1, MAP_2, MAP_3, MAP_4);
+        mapMenuComponent.mapTemplateList = FXCollections.observableArrayList(MAP_1, MAP_2, MAP_3,
+            MAP_4);
 
         // Re-render the map list with our test data
         interact(() -> mapMenuComponent.renderMapList());
@@ -1431,11 +1513,12 @@ public class GameLobbyControllerTest extends ControllerTest {
         }
 
         // If not found, throw a more descriptive error
-        throw new IllegalStateException("GameLobbyMapMenuComponent not found in overlay pane. Found: " +
-            overlayPane.getChildren().stream()
-                .map(child -> child.getClass().getSimpleName())
-                .reduce((a, b) -> a + ", " + b)
-                .orElse("no children"));
+        throw new IllegalStateException(
+            "GameLobbyMapMenuComponent not found in overlay pane. Found: " +
+                overlayPane.getChildren().stream()
+                    .map(child -> child.getClass().getSimpleName())
+                    .reduce((a, b) -> a + ", " + b)
+                    .orElse("no children"));
     }
 
     private GameLobbyMapMenuComponent findMapMenuComponentRecursively(javafx.scene.Parent parent) {
@@ -1445,7 +1528,8 @@ public class GameLobbyControllerTest extends ControllerTest {
             }
             // If child is a Parent (like StackPane), search recursively
             if (child instanceof javafx.scene.Parent) {
-                GameLobbyMapMenuComponent found = findMapMenuComponentRecursively((javafx.scene.Parent) child);
+                GameLobbyMapMenuComponent found = findMapMenuComponentRecursively(
+                    (javafx.scene.Parent) child);
                 if (found != null) {
                     return found;
                 }
