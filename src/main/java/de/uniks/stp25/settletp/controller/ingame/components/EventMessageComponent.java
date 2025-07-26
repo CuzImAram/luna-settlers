@@ -267,12 +267,12 @@ public class EventMessageComponent extends VBox {
     private void developmentCardString(Move move) {
         switch (move.developmentCard()) {
             case "new" -> eventLabel.setText(playerName + " purchased a development card.");
-            case "knight" -> eventLabel.setText(playerName + " used an alien card.");
+            case "knight" -> eventLabel.setText(playerName + " played an alien card.");
             case "road-building" ->
-                eventLabel.setText(playerName + " used a Hyperlane Building card.");
+                eventLabel.setText(playerName + " played a Hyperlane Building card.");
             case "monopoly" -> eventLabel.setText(playerName + " played a Monopoly card");
             case "year-of-plenty" ->
-                eventLabel.setText(playerName + " used a Year of the Plenty card");
+                eventLabel.setText(playerName + " played a Year of the Plenty card");
         }
     }
 
