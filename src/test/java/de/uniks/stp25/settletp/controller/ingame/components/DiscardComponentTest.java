@@ -117,7 +117,7 @@ public class DiscardComponentTest extends InGameControllerTest {
         when(app.initAndRender(eq(grainComponent), any(Map.class))).thenReturn(grainComponent);
         when(app.initAndRender(eq(woolComponent), any(Map.class))).thenReturn(woolComponent);
 
-        // Manually setup the component state to avoid JavaFX issues
+        // Manually set up the component state to avoid JavaFX issues
         try {
             // Set the resourcesToDiscardCount directly
             java.lang.reflect.Field resourcesToDiscardField = DiscardComponent.class.getDeclaredField(

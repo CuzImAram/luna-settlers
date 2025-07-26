@@ -225,7 +225,7 @@ public class BuildingComponent extends BoardElementComponent {
             buildingImageView.setPreserveRatio(true);
             buildingImageView.setMouseTransparent(true);
             buildingImageView.setManaged(false);
-            getChildren().addFirst(buildingImageView); // unter Hitbox
+            getChildren().addFirst(buildingImageView); // below Hitbox
         }
 
         hitboxCircle.setRadius(baseSize);

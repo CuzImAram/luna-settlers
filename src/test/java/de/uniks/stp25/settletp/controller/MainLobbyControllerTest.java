@@ -136,7 +136,7 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testWelcomeLabel() {
-        // welcome label should show current user's name
+        // The welcome label should show current user's name
         String expected = "Welcome, " + OWN_USER.name();
         assertEquals(expected, mainLobbyController.welcomeLabel.getText());
     }
@@ -414,7 +414,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         // friendsList should include the accepted friend
         assertTrue(flc.friendsList.getItems().stream()
             .anyMatch(u -> u.name().equals(USER_2.name())));
-        // addableListView should show other users (may be empty if none)
+        // addableListView should show other users (maybe empty if none)
     }
 
     @Test

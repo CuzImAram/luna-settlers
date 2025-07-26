@@ -989,7 +989,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         }
         waitForFxEvents();
 
-        // Verify map container was populated (may be async)
+        // Verify map container was populated (maybe async)
         HBox mapContainer = lookup("#mapContainer").query();
         // Note: Due to async nature, we may need to wait for the UI update
         // The exact assertion may need adjustment based on implementation timing

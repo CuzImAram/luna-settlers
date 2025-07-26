@@ -1006,9 +1006,8 @@ public class BoardService {
     /**
      * Activates the road preview on every edge placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the controller falls back to
-     * the internal validation using {@link #validateRoadPlacement(int, int, int, BuildingEnum)}.
-     * The {@code action} string is forwarded to the backend when the player actually places the
-     * road.
+     * the internal validation using. The {@code action} string is forwarded to the backend when the
+     * player actually places the road.
      *
      * @param placementPredicate Optional predicate that receives the int[4] cube coordinate (x, y,
      *                           z, side) of a road and returns {@code true} if the preview should
@@ -1342,11 +1341,10 @@ public class BoardService {
 
     /**
      * Activates the settlement preview on every vertex placeholder that matches the supplied
-     * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic
-     * ({@link #validateSettlementPlacement(int, int, int, boolean)}) is used instead – thereby
-     * preserving the existing behaviour.  The {@code action} string is forwarded to
-     * {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the user confirms
-     * the placement.
+     * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic is
+     * used instead – thereby preserving the existing behaviour.  The {@code action} string is
+     * forwarded to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the
+     * user confirms the placement.
      * <p>
      * The original no-argument variant of this method is kept for backwards compatibility and
      * delegates to this overload with {@code null} arguments.

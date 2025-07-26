@@ -65,7 +65,7 @@ public class VideoControllerTest extends ControllerTest {
         Platform.runLater(() -> videoController.handleVideoEnd());
         waitForFxEvents();
 
-        // Assert - Check that we navigated to login
+        // Assert - Check that we navigated to lo gin
         assertEquals("Luna Settlers - Login", stage.getTitle());
     }
 
@@ -80,7 +80,7 @@ public class VideoControllerTest extends ControllerTest {
         Platform.runLater(testController::handleVideoEnd);
         waitForFxEvents();
 
-        // Assert - Should navigate to login when tokenProvider is null
+        // Assert - Should navigate to lo gin when tokenProvider is null
         assertEquals("Luna Settlers - Login", stage.getTitle());
     }
 

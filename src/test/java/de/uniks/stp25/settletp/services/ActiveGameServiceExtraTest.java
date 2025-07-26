@@ -82,7 +82,7 @@ public class ActiveGameServiceExtraTest {
      * Strips the side suffix from road endpoint keys to yield the coordinate set.
      */
     @Test
-    void testEndpointCoordSet_stripsSuffix() {
+    void testEndpointCordSet_stripsSuffix() {
         Set<String> coords = ActiveGameService.endpointCoordSet(0, 0, 3);
         assertEquals(Set.of("1,0,-1", "0,-1,1"), coords);
     }

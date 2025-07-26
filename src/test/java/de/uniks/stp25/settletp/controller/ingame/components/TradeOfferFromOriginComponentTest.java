@@ -317,7 +317,7 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
         when(app.initAndRender(eq(grainComponent), any(Map.class))).thenReturn(grainComponent);
         when(app.initAndRender(eq(lumberComponent), any(Map.class))).thenReturn(lumberComponent);
 
-        // Instead of calling render() which has JavaFX issues, manually setup the component state
+        // Instead of calling render() which has JavaFX issues, manually set up the component state
         try {
             // Initialize the tradeButtonTooltip to prevent NullPointerException
             java.lang.reflect.Field tooltipField = TradeOfferFromOriginComponent.class.getDeclaredField(

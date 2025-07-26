@@ -83,7 +83,7 @@ public class GameManagementService {
      * Workflow per game:
      * <ol>
      *     <li>Fetch a current member list.</li>
-     *     <li>If the current user is not part of the game the game is skipped.</li>
+     *     <li>If the current user is not part of the game is skipped.</li>
      *     <li>Otherwise apply {@link #leaveGame(Game, List)}.</li>
      * </ol>
      * All REST calls are executed sequentially. The resulting Observable completes after all

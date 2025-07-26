@@ -152,7 +152,7 @@ public class AvatarUtil {
             }
             return encodeImageWithLimit(image);
         } catch (IOException e) {
-            throw new RuntimeException("Error encoding avatar immage from path", e);
+            throw new RuntimeException("Error encoding avatar image from path", e);
         }
     }
 

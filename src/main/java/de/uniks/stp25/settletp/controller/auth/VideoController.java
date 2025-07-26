@@ -90,7 +90,7 @@ public class VideoController extends SimpleController {
             app.show("/login/mainMenu");
             log.info("Video", "User already logged in, redirecting to main menu");
         } else {
-            // No user logged in, go to login screen
+            // No user logged in, go to log in screen
             app.show("/login/login");
             log.info("Video", "No user logged in, redirecting to login screen");
         }

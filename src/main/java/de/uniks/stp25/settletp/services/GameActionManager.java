@@ -148,7 +148,7 @@ public class GameActionManager {
      * Sends a move to the server to drop resources.
      *
      * @param resources A map of resources being dropped, where keys are Resources and values are
-     *                  the amounts (non inverted).
+     *                  the amounts (non-inverted).
      */
     public void dropResources(
         Map<Resources, Integer> resources

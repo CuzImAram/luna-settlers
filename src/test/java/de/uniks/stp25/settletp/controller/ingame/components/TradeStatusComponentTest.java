@@ -72,7 +72,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     }
 
     /**
-     * When status is 0, the player box should be disabled, name text white, and no counter offer
+     * When status is 0, the player box should be disabled, name text white, and no counteroffer
      * visible.
      */
     @Test
@@ -97,7 +97,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     }
 
     /**
-     * When status is 3, the player box should be enabled, name text white, and counter offer
+     * When status is 3, the player box should be enabled, name text white, and counteroffer
      * visible.
      */
     @Test
