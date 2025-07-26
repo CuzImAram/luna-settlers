@@ -369,16 +369,8 @@ public class ActiveGameCache {
         return players;
     }
 
-    public Observable<Player> getPlayer(String gameId, String playerId) {
-        return pioneersService.getPlayer(gameId, playerId).observeOn(FulibFxApp.FX_SCHEDULER);
-    }
-
     public ObservableMap<String, User> getUsers() {
         return users;
-    }
-
-    public int getSizeRessources(Player player) {
-        return 0;
     }
 
     public ObjectProperty<Move> getCurrentMove() {
@@ -397,10 +389,6 @@ public class ActiveGameCache {
         return currentPlayer;
     }
 
-    public ObjectProperty<Integer> getLastRollProperty() {
-        return lastRoll;
-    }
-
     public String getGameId() {
         return gameId;
     }
@@ -411,10 +399,6 @@ public class ActiveGameCache {
 
     public void setGameStateLabelMap(java.util.Map<String, String> labelMap) {
         gameStateLabelMap.addFirst(labelMap);
-    }
-
-    public ObservableList<java.util.Map<String, String>> getGameStateLabelMap() {
-        return gameStateLabelMap;
     }
 
     public User getUserById(String userId) {

@@ -24,7 +24,7 @@ import javax.inject.Provider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class TradeOfferFromOriginComponentTest2 extends InGameControllerTest {
+public class TradeOfferFromOriginComponent2Test extends InGameControllerTest {
 
     private TradeOfferFromOriginComponent component;
     private ActiveGameCache activeGameCache;

@@ -331,11 +331,7 @@ public class GameWebSocketManager {
     private void fetchAndCacheUser(String userId) {
         try {
             User fetched = userService.getUserById(userId).blockingFirst();
-            if (fetched != null) {
-                users.put(userId, fetched);
-            } else {
-                logger.warn("WS", "Fetched user for id {} is null", userId);
-            }
+            users.put(userId, fetched);
         } catch (Exception e) {
             logger.error("WS", "Error fetching user {} for new player", userId, e);
         }

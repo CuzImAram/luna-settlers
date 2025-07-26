@@ -328,10 +328,10 @@ public class DevCardService {
         int multiplier = playerCount > 4 ? (int) Math.ceil((playerCount - 4) / 2.0) : 0;
 
         int knights = 14 + 6 * multiplier;
-        int victoryPoints = 5 + 0 * multiplier;
-        int roadBuilding = 2 + 1 * multiplier;
-        int monopoly = 2 + 1 * multiplier;
-        int yearOfPlenty = 2 + 1 * multiplier;
+        int victoryPoints = 5;
+        int roadBuilding = 2 + multiplier;
+        int monopoly = 2 + multiplier;
+        int yearOfPlenty = 2 + multiplier;
 
         return knights + victoryPoints + roadBuilding + monopoly + yearOfPlenty;
     }

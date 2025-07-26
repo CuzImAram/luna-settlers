@@ -96,39 +96,39 @@ class ActiveGameServiceTest {
     void testValidateRoadPlacement() {
         // Mock the BuildingPlacementValidator's validateRoadPlacement method
         when(
-            ags.placementValidator.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.ROAD)).thenReturn(
+            ags.placementValidator.validateRoadPlacement(0, 0, 3, BuildingEnum.ROAD)).thenReturn(
             true);
         when(
-            ags.placementValidator.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.CITY)).thenReturn(
+            ags.placementValidator.validateRoadPlacement(0, 0, 3, BuildingEnum.CITY)).thenReturn(
             false);
 
-        boolean valid = ags.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.ROAD);
+        boolean valid = ags.validateRoadPlacement(0, 0, 3, BuildingEnum.ROAD);
         assertTrue(valid);
 
-        boolean invalid = ags.validateRoadPlacement(0, 0, 0, 3, BuildingEnum.CITY);
+        boolean invalid = ags.validateRoadPlacement(0, 0, 3, BuildingEnum.CITY);
         assertFalse(invalid);
 
-        verify(ags.placementValidator).validateRoadPlacement(0, 0, 0, 3, BuildingEnum.ROAD);
-        verify(ags.placementValidator).validateRoadPlacement(0, 0, 0, 3, BuildingEnum.CITY);
+        verify(ags.placementValidator).validateRoadPlacement(0, 0, 3, BuildingEnum.ROAD);
+        verify(ags.placementValidator).validateRoadPlacement(0, 0, 3, BuildingEnum.CITY);
     }
 
     @Test
     void testValidateBuildingPlacement() {
         // Mock the BuildingPlacementValidator's validateBuildingPlacement method
-        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0, 0,
+        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0,
             BuildingEnum.SETTLEMENT)).thenReturn(false);
-        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0, 0,
+        when(ags.placementValidator.validateBuildingPlacement(0, 0, 0,
             BuildingEnum.ROAD)).thenReturn(false);
 
-        boolean invalid = ags.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.SETTLEMENT);
+        boolean invalid = ags.validateBuildingPlacement(0, 0, 0, BuildingEnum.SETTLEMENT);
         assertFalse(invalid);
 
-        boolean invalid2 = ags.validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
+        boolean invalid2 = ags.validateBuildingPlacement(0, 0, 0, BuildingEnum.ROAD);
         assertFalse(invalid2);
 
-        verify(ags.placementValidator).validateBuildingPlacement(0, 0, 0, 0,
+        verify(ags.placementValidator).validateBuildingPlacement(0, 0, 0,
             BuildingEnum.SETTLEMENT);
-        verify(ags.placementValidator).validateBuildingPlacement(0, 0, 0, 0, BuildingEnum.ROAD);
+        verify(ags.placementValidator).validateBuildingPlacement(0, 0, 0, BuildingEnum.ROAD);
     }
 
     @Test

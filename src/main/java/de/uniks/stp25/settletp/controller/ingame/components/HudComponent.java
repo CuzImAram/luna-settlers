@@ -273,7 +273,7 @@ public class HudComponent extends HBox {
      */
     @OnRender(2)
     public void renderSoundToggle() {
-        SettingsComponent.getSettingsPopup(app, openSettingsButton,
+        SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
             settingsComponentProvider, false);
     }
 
@@ -1380,7 +1380,7 @@ public class HudComponent extends HBox {
                  * neighbouring settlements.
                  */
                 try {
-                    return activeGameService.validateSettlementPlacement(x, y, z, side, false);
+                    return activeGameService.validateSettlementPlacement(x, z, side, false);
                 } catch (Exception ex) {
                     log.warn("Preview", "Settlement predicate validation failed: {}",
                         ex.getMessage());

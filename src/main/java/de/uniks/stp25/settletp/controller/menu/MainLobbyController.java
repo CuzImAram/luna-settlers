@@ -144,7 +144,8 @@ public class MainLobbyController extends SimpleController {
 
         }
         // init setting popup
-        SettingsComponent.getSettingsPopup(app, openSettingsButton, settingsComponentProvider,
+        SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
+            settingsComponentProvider,
             true);
 
         // start continuous music

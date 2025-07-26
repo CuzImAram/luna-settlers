@@ -143,8 +143,7 @@ public class MapEditorController extends SimpleController {
         );
 
         // List with ALL mode buttons (tile buttons + remove + harbor)
-        java.util.List<Button> allButtons = new java.util.ArrayList<>();
-        allButtons.addAll(placeMapping.keySet());
+        List<Button> allButtons = new ArrayList<>(placeMapping.keySet());
         allButtons.add(harborButton);
         allButtons.add(removeButton);
 

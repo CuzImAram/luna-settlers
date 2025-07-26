@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 import javafx.scene.image.Image;
 
 /**
@@ -32,6 +33,7 @@ final class FigureTextures {
         if (filename == null) {
             return null;
         }
-        return new Image(FigureTextures.class.getResourceAsStream(BASE_PATH + filename));
+        return new Image(
+            Objects.requireNonNull(FigureTextures.class.getResourceAsStream(BASE_PATH + filename)));
     }
 }

@@ -58,7 +58,7 @@ public class MapEditorService {
         if (initHarbors != null) {
             harbors.addAll(initHarbors);
         }
-        canvasService.init(canvasBox, tiles, harbors);
+        canvasService.init(canvasBox);
 
         double hexSize = geometryService.hexSizeProperty().get();
         Platform.runLater(() -> canvasService.redrawCanvas(hexSize));
@@ -312,19 +312,13 @@ public class MapEditorService {
                 dr = -1;
             }
             case 3 -> dq = 1;
-            case 5 -> {
-                dr = 1;
-            }
+            case 5 -> dr = 1;
             case 7 -> {
                 dq = -1;
                 dr = 1;
             }
-            case 9 -> {
-                dq = -1;
-            }
-            case 11 -> {
-                dr = -1;
-            }
+            case 9 -> dq = -1;
+            case 11 -> dr = -1;
             default -> {
             }
         }
@@ -380,9 +374,8 @@ public class MapEditorService {
         for (Harbor h : harbors) {
             harborsTemplate.add(new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
-        UpdateMapTemplateDto dto = new UpdateMapTemplateDto("name", null, "hi", tileTemplates,
+        return new UpdateMapTemplateDto("name", null, "hi", tileTemplates,
             harborsTemplate);
-        return dto;
     }
 
     @OnDestroy

@@ -105,7 +105,7 @@ public class SettingsComponent extends HBox {
     public SettingsComponent() {
     }
 
-    public static Popup getSettingsPopup(FulibFxApp app, Button openSettingsButton,
+    public static void initAndDisplaySettingsPopup(FulibFxApp app, Button openSettingsButton,
         Provider<SettingsComponent> settingsComponentProvider, boolean showDeleteOption) {
 
         SettingsComponent settingsComponent = app.initAndRender(settingsComponentProvider.get());
@@ -155,7 +155,6 @@ public class SettingsComponent extends HBox {
 
         log.info("SC", "Settings popup prepared");
 
-        return SETTINGS_POPUP;
     }
 
     @OnRender

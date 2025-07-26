@@ -11,8 +11,6 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.PioneersService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.EventDispatcher;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
@@ -47,10 +45,6 @@ public class ActiveGameService {
     GameActionManager gameActionManager;
     @Inject
     BuildingPlacementValidator placementValidator;
-
-    // _______ Fields ______________
-    boolean gameInFoundingPhase = true;
-    List<String> finishedFoundingSteps = new ArrayList<>();
 
     /**
      * Constructor for ActiveGameService. Injected by Dagger.
@@ -155,18 +149,18 @@ public class ActiveGameService {
     }
 
     // Building Placement Validation Methods (delegated to BuildingPlacementValidator)
-    public boolean validateRoadPlacement(int x, int y, int z, int side, BuildingEnum buildingType) {
-        return placementValidator.validateRoadPlacement(x, y, z, side, buildingType);
+    public boolean validateRoadPlacement(int x, int z, int side, BuildingEnum buildingType) {
+        return placementValidator.validateRoadPlacement(x, z, side, buildingType);
     }
 
-    public boolean validateBuildingPlacement(int x, int y, int z, int side,
+    public boolean validateBuildingPlacement(int x, int z, int side,
         BuildingEnum buildingType) {
-        return placementValidator.validateBuildingPlacement(x, y, z, side, buildingType);
+        return placementValidator.validateBuildingPlacement(x, z, side, buildingType);
     }
 
-    public boolean validateSettlementPlacement(int x, int y, int z, int side,
+    public boolean validateSettlementPlacement(int x, int z, int side,
         boolean foundingPhase) {
-        return placementValidator.validateSettlementPlacement(x, y, z, side, foundingPhase);
+        return placementValidator.validateSettlementPlacement(x, z, side, foundingPhase);
     }
 
     // Static utility methods (kept for backward compatibility)
