@@ -224,7 +224,8 @@ public class MapEditorService {
      */
     private boolean isSideValid(int q, int r, int side) {
         // Use the same direction mapping that Harbor.toAxial() uses.
-        int nq, nr;
+        int nq = q;
+        int nr = r;
         switch (side) {
             case 1 -> {
                 nq = q + 1;
@@ -312,7 +313,7 @@ public class MapEditorService {
     }
 
     public void saveMap(String name, String id) {
-        UpdateMapTemplateDto dto = getUpdateMapTemplateDto();
+        UpdateMapTemplateDto dto = getUpdateMapTemplateDto(name);
 
         subscriber.subscribe(
             this.mapTemplatesService.updateMapTemplate(id, dto)
@@ -326,7 +327,7 @@ public class MapEditorService {
     }
 
     @NotNull
-    private UpdateMapTemplateDto getUpdateMapTemplateDto() {
+    private UpdateMapTemplateDto getUpdateMapTemplateDto(String name) {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
@@ -342,6 +343,7 @@ public class MapEditorService {
         }
         UpdateMapTemplateDto dto = new UpdateMapTemplateDto(name, null, "hi", tileTemplates,
             harborsTemplate);
+        return dto;
     }
 
     @OnDestroy
