@@ -73,6 +73,11 @@ public class MapEditorController extends SimpleController {
     private boolean tileButtonsConfigured = false;
     private boolean numberTokenBoxConfigured = false;
 
+    /* ---------------------------------------------- layout constants --------------- */
+    private static final double HEX_MARGIN = 0.95; // 5 % safety margin around the board
+    private static final double MIN_HEX_SIZE = 5.0;
+    private static final double MAX_HEX_SIZE = 150.0;
+
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
 
@@ -190,8 +195,7 @@ public class MapEditorController extends SimpleController {
         );
 
         // List with ALL mode buttons (tile buttons + remove + harbor)
-        java.util.List<Button> allButtons = new java.util.ArrayList<>();
-        allButtons.addAll(placeMapping.keySet());
+        List<Button> allButtons = new ArrayList<>(placeMapping.keySet());
         allButtons.add(harborButton);
         allButtons.add(removeButton);
 
@@ -323,35 +327,57 @@ public class MapEditorController extends SimpleController {
             return;
         }
 
-        double availableW = boardCanvas.getWidth();
-        double availableH = boardCanvas.getHeight();
+        double availableW = boardCanvas.getWidth() * HEX_MARGIN;
+        double availableH = boardCanvas.getHeight() * HEX_MARGIN;
         if (availableW <= 0 || availableH <= 0) {
             return; // layout not ready yet
         }
 
-        // Determine board radius using existing tiles (fallback to 4 if empty)
-        int radius = 4;
-        if (!tiles.isEmpty()) {
-            radius = tiles.stream()
-                .mapToInt(
-                    t -> Math.max(Math.max(Math.abs(t.x()), Math.abs(t.y())), Math.abs(t.z())))
-                .max()
-                .orElse(4);
-        }
+        int radius = computeBoardRadius();
 
-        // Formulas for pointy-top hex grid overall dimensions
-        // width = sqrt(3) * size * (2R + 1)
-        // height = 1.5 * size * (2R + 1)
-        int columns = 2 * radius + 1;
-        double sizeByWidth = availableW / (HexCoordUtil.SQRT3 * columns + 0.1); // small padding
-        double sizeByHeight = availableH / (1.5 * columns + 0.1);
+        // Conservative formulas for pointy-top hex grids
+        // totalWidth  = sqrt(3) * size * (2R + 1)
+        // totalHeight = size * (3R + 2)
+        double sizeByWidth = availableW / (HexCoordUtil.SQRT3 * (2 * radius + 1));
+        double sizeByHeight = availableH / (3 * radius + 2);
+
         double size = Math.floor(Math.min(sizeByWidth, sizeByHeight));
-        if (size < 5) {
-            size = 5; // avoid too tiny rendering
+
+        // Clamp to sensible limits
+        if (size < MIN_HEX_SIZE) {
+            size = MIN_HEX_SIZE;
+        } else if (size > MAX_HEX_SIZE) {
+            size = MAX_HEX_SIZE;
         }
 
         boardGeometryService.hexSizeProperty().set(size);
         editorService.canvasService.redrawCanvas(size);
+    }
+
+    /**
+     * Calculates the logical board radius that needs to be displayed. It inspects all tiles and
+     * harbors currently known to the editor and takes the maximum cube-coordinate distance from
+     * the origin, then adds a safety buffer of +1 so that outer borders are never clipped. The
+     * radius is clamped to a minimum of 4 to guarantee a reasonable default grid even for empty
+     * maps.
+     */
+    private int computeBoardRadius() {
+        int max = tiles.stream()
+            .mapToInt(t -> Math.max(Math.max(Math.abs(t.x()), Math.abs(t.y())), Math.abs(t.z())))
+            .max()
+            .orElse(0);
+
+        int harborMax = harbors.stream()
+            .mapToInt(h -> Math.max(Math.max(Math.abs(h.x()), Math.abs(h.y())), Math.abs(h.z())))
+            .max()
+            .orElse(0);
+
+        int radius = Math.max(max, harborMax) + 1; // +1 safety buffer
+
+        if (radius < 4) {
+            radius = 4;
+        }
+        return radius;
     }
 
 

@@ -38,12 +38,12 @@
 
    <!-- Canvas (map drawing area) in the center -->
    <center>
-      <VBox fx:id="canvasBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="0.0" minWidth="0.0" prefHeight="654.0" prefWidth="640.0" />
+      <VBox fx:id="canvasBox" minHeight="0.0" minWidth="0.0" VBox.vgrow="ALWAYS" />
    </center>
 
    <!-- Settings / tools panel on the right side -->
    <right>
-      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" maxWidth="360.0" minHeight="0.0" minWidth="360.0" prefWidth="360.0">
+      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" minHeight="0.0" minWidth="260.0" maxWidth="260.0">
          <children>
            <!-- Container for tool elements, with background image -->
            <VBox maxWidth="360.0" spacing="10.0" style="-fx-background-radius: 20;" styleClass="editor-tool-bg">
