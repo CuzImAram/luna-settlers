@@ -43,7 +43,7 @@
 
    <!-- Settings / tools panel on the right side -->
    <right>
-      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" minHeight="0.0" minWidth="260.0" maxWidth="260.0">
+      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" minHeight="0.0" minWidth="360.0" maxWidth="360.0">
          <children>
            <!-- Container for tool elements, with background image -->
            <VBox maxWidth="360.0" spacing="10.0" style="-fx-background-radius: 20;" styleClass="editor-tool-bg">

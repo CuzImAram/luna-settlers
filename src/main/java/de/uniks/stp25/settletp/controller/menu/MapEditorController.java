@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.HarborTemplate;
 import de.uniks.stp25.settletp.model.MapTemplate;
@@ -14,7 +15,9 @@ import de.uniks.stp25.settletp.util.HexCoordUtil;
 import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -173,8 +176,6 @@ public class MapEditorController extends SimpleController {
     public void handleSaveButton() {
         log.info("MapEditor", "Save button clicked");
         String name = mapNameField.getText();
-        List<TileTemplate> tileTemplates = new ArrayList<>();
-        List<HarborTemplate> harborTemplates = new ArrayList<>();
         editorService.saveMap(name, mapTemplate._id());
 
         // Navigate back to the map overview menu after saving
@@ -237,10 +238,9 @@ public class MapEditorController extends SimpleController {
         }
 
         // create and render the popup component via FulibFX to enable DI
-        harborPopup = (de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent)
-            app.initAndRender(
-                new de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent(),
-                java.util.Map.of());
+        harborPopup = app.initAndRender(
+            new HarborPopupComponent(),
+            Map.of());
 
         harborPopup.setManaged(false); // allow absolute positioning
         pane.getChildren().add(harborPopup);
@@ -259,7 +259,7 @@ public class MapEditorController extends SimpleController {
             this.boardCanvas = editorService.canvasService.getBoardCanvas();
 
             // Recalculate hex size if canvas is resized
-            javafx.beans.value.ChangeListener<Number> resizeListener = (obs, o, n) -> recalcHexSize();
+            ChangeListener<Number> resizeListener = (obs, o, n) -> recalcHexSize();
             boardCanvas.widthProperty().addListener(resizeListener);
             boardCanvas.heightProperty().addListener(resizeListener);
             recalcHexSize();
@@ -356,10 +356,9 @@ public class MapEditorController extends SimpleController {
 
     /**
      * Calculates the logical board radius that needs to be displayed. It inspects all tiles and
-     * harbors currently known to the editor and takes the maximum cube-coordinate distance from
-     * the origin, then adds a safety buffer of +1 so that outer borders are never clipped. The
-     * radius is clamped to a minimum of 4 to guarantee a reasonable default grid even for empty
-     * maps.
+     * harbors currently known to the editor and takes the maximum cube-coordinate distance from the
+     * origin, then adds a safety buffer of +1 so that outer borders are never clipped. The radius
+     * is clamped to a minimum of 4 to guarantee a reasonable default grid even for empty maps.
      */
     private int computeBoardRadius() {
         int max = tiles.stream()
