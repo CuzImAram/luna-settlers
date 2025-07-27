@@ -1,29 +1,40 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import de.uniks.stp25.settletp.controller.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.services.*;
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexCoordUtil.*;
-import java.util.*;
-import javafx.application.*;
-import javafx.fxml.*;
-import javafx.geometry.*;
-import javafx.scene.canvas.*;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
+import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.HarborTemplate;
+import de.uniks.stp25.settletp.model.MapTemplate;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.TileTemplate;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.services.BoardGeometryService;
+import de.uniks.stp25.settletp.services.MapEditorService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Button;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
+import javax.inject.Inject;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
 
 @Controller
 public class MapEditorController extends SimpleController {
 
     @FXML
-    public StackPane pane;
+    public BorderPane pane;
     @FXML
     public VBox canvasBox;
     @FXML
@@ -43,13 +54,17 @@ public class MapEditorController extends SimpleController {
     @FXML
     public Button heliumTileButton;
     @FXML
+    public Button desertTileButton;
+    @FXML
+    public Button randomTileButton;
+    @FXML
     public Button harborButton;
     @FXML
     public Button removeButton;
     @FXML
     public javafx.scene.control.TextField mapNameField;
     @FXML
-    public javafx.scene.control.Slider numberTokenSlider;
+    public javafx.scene.control.ComboBox<String> numberTokenBox;
 
     public Canvas boardCanvas;
 
@@ -59,6 +74,12 @@ public class MapEditorController extends SimpleController {
     @Inject
     public de.uniks.stp25.settletp.services.MapEditorService editorService;
     private boolean tileButtonsConfigured = false;
+    private boolean numberTokenBoxConfigured = false;
+
+    /* ---------------------------------------------- layout constants --------------- */
+    private static final double HEX_MARGIN = 0.95; // 5 % safety margin around the board
+    private static final double MIN_HEX_SIZE = 5.0;
+    private static final double MAX_HEX_SIZE = 150.0;
 
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
@@ -84,10 +105,41 @@ public class MapEditorController extends SimpleController {
     @Inject
     public MapEditorController() {
         // set initial size
-        Platform.runLater(() -> {
-            app.stage().setWidth(1920);
-            app.stage().setHeight(1080);
-        });
+        // Maximise the application window when the Map-Editor is opened. Users can still
+        // manually resize afterwards because maximised state can be toggled.
+        Platform.runLater(() -> app.stage().setMaximized(true));
+    }
+
+    /* ---------------------------------------------- number token combo box ----------- */
+    private void configureNumberTokenBox() {
+        java.util.List<String> tokens = new java.util.ArrayList<>();
+        for (int i = 2; i <= 12; i++) {
+            tokens.add(String.valueOf(i));
+        }
+
+        // Populate combo box with the deterministic number tokens only (2-12)
+        numberTokenBox.getItems().addAll(tokens);
+
+        // Apply custom styling defined in CSS
+        numberTokenBox.getStyleClass().add("number-token-box");
+
+        // Fallback inline styling in case the stylesheet has not been loaded
+        numberTokenBox.setStyle("-fx-background-color: #333333; -fx-text-fill: white;");
+
+        // Make the combo box height equal to the resource tile buttons for visual consistency
+        double btnHeight = foodTileButton.getPrefHeight() > 0 ? foodTileButton.getPrefHeight()
+            : foodTileButton.getHeight();
+        if (btnHeight > 0) {
+            numberTokenBox.setPrefHeight(btnHeight);
+            numberTokenBox.setMinHeight(btnHeight);
+            numberTokenBox.setMaxHeight(btnHeight);
+        }
+
+        // Keep the width compact so it aligns nicely with the buttons column
+        numberTokenBox.setPrefWidth(80);
+        numberTokenBox.setMaxWidth(80);
+
+        numberTokenBox.setValue("6"); // default
     }
 
 
@@ -101,6 +153,11 @@ public class MapEditorController extends SimpleController {
             tileButtonsConfigured = true;
         }
 
+        if (!numberTokenBoxConfigured) {
+            configureNumberTokenBox();
+            numberTokenBoxConfigured = true;
+        }
+
         if (mapTemplate != null) {
             for (TileTemplate t : mapTemplate.tiles()) {
                 tiles.add(
@@ -111,27 +168,31 @@ public class MapEditorController extends SimpleController {
             }
         }
 
-        StackPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
+        // In a BorderPane the buttonsBox is already placed on the right. Ensure it sticks to the top.
+        BorderPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
     }
 
     @FXML
     public void handleSaveButton() {
         log.info("MapEditor", "Save button clicked");
         String name = mapNameField.getText();
-        List<TileTemplate> tileTemplates = new ArrayList<>();
-        List<HarborTemplate> harborTemplates = new ArrayList<>();
         editorService.saveMap(name, mapTemplate._id());
+
+        // Navigate back to the map overview menu after saving
+        app.show("/login/mainMenu/editMenu");
     }
 
     /* ------------------------------------------------ tile selector -------------------- */
 
     private void configureTileButtons() {
-        java.util.Map<Button, TileType> placeMapping = java.util.Map.of(
-            foodTileButton, TileType.FIELDS,
-            biofiberTileButton, TileType.PASTURE,
-            carbonfiberTileButton, TileType.FOREST,
-            alloysTileButton, TileType.HILLS,
-            heliumTileButton, TileType.MOUNTAINS
+        java.util.Map<Button, TileType> placeMapping = java.util.Map.ofEntries(
+            java.util.Map.entry(desertTileButton, TileType.DESERT),
+            java.util.Map.entry(foodTileButton, TileType.FIELDS),
+            java.util.Map.entry(biofiberTileButton, TileType.PASTURE),
+            java.util.Map.entry(carbonfiberTileButton, TileType.FOREST),
+            java.util.Map.entry(alloysTileButton, TileType.HILLS),
+            java.util.Map.entry(heliumTileButton, TileType.MOUNTAINS),
+            java.util.Map.entry(randomTileButton, TileType.RANDOM)
         );
 
         // List with ALL mode buttons (tile buttons + remove + harbor)
@@ -143,9 +204,10 @@ public class MapEditorController extends SimpleController {
         placeMapping.forEach((btn, type) -> btn.setOnAction(evt -> {
             mode = Mode.PLACE;
             selectedTileType = type;
-            // Visual feedback
+            // reset styles
             allButtons.forEach(b -> b.setStyle(""));
-            btn.setStyle("-fx-border-color: #ffae00; -fx-border-width: 3px;");
+            // highlight selected
+            btn.setStyle("-fx-background-color: #72817D;");
             log.info("MapEditor", "Selected tile type: " + type);
         }));
 
@@ -153,7 +215,7 @@ public class MapEditorController extends SimpleController {
         removeButton.setOnAction(evt -> {
             mode = Mode.REMOVE;
             allButtons.forEach(b -> b.setStyle(""));
-            removeButton.setStyle("-fx-border-color: #d9534f; -fx-border-width: 3px;");
+            removeButton.setStyle("-fx-background-color: #72817D;");
             log.info("MapEditor", "Remove mode enabled");
         });
 
@@ -161,7 +223,7 @@ public class MapEditorController extends SimpleController {
         harborButton.setOnAction(evt -> {
             mode = Mode.HARBOR;
             allButtons.forEach(b -> b.setStyle(""));
-            harborButton.setStyle("-fx-border-color: #007bff; -fx-border-width: 3px;");
+            harborButton.setStyle("-fx-background-color: #72817D;");
             log.info("MapEditor", "Harbor placement mode enabled");
         });
 
@@ -177,25 +239,34 @@ public class MapEditorController extends SimpleController {
 
         // create and render the popup component via FulibFX to enable DI
         harborPopup = app.initAndRender(
-            new de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent(),
-            java.util.Map.of());
+            new HarborPopupComponent(),
+            Map.of());
 
         harborPopup.setManaged(false); // allow absolute positioning
         pane.getChildren().add(harborPopup);
-        StackPane.setAlignment(harborPopup, Pos.TOP_LEFT);
+        BorderPane.setAlignment(harborPopup, Pos.TOP_LEFT);
     }
 
     private Harbor currentPopupHarbor;
 
     @OnRender(1)
     public void renderCanvas() {
-        // Shrink tiles so a radius-4 board fits comfortably on typical screens.
-        boardGeometryService.hexSizeProperty().set(60.0);
+        // Hex size will be calculated dynamically after canvas is available.
 
         // Initialise editor service on first call
         if (boardCanvas == null) {
             editorService.initialize(canvasBox, tiles, harbors);
             this.boardCanvas = editorService.canvasService.getBoardCanvas();
+
+            // Recalculate hex size if canvas is resized
+            ChangeListener<Number> resizeListener = (obs, o, n) -> recalcHexSize();
+            boardCanvas.widthProperty().addListener(resizeListener);
+            boardCanvas.heightProperty().addListener(resizeListener);
+            recalcHexSize();
+
+            // Ensure a second recalculation after the initial JavaFX layout pass to catch
+            // the final canvas size once the scene is shown.
+            javafx.application.Platform.runLater(this::recalcHexSize);
         }
         boardCanvas.setOnMouseClicked(mouseEvent -> {
             double clickX = mouseEvent.getX();
@@ -218,7 +289,8 @@ public class MapEditorController extends SimpleController {
             log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
                 clickY, axial));
 
-            int token = (int) Math.round(numberTokenSlider.getValue());
+            String sel = numberTokenBox.getValue();
+            int token = sel == null ? 6 : Integer.parseInt(sel);
             editorService.handleCanvasClick(mouseEvent.getX(), mouseEvent.getY(),
                 MapEditorService.Mode.valueOf(mode.name()), selectedTileType, token);
 
@@ -242,6 +314,69 @@ public class MapEditorController extends SimpleController {
                 log.info("MapEditor", "Clicked tile has no harbor – popup hidden");
             }
         });
+    }
+
+    /**
+     * Dynamically calculates an appropriate hex radius so that the entire map fits inside the
+     * current canvas size. Works by determining the board radius (maximum cube distance from the
+     * origin across all tiles) and choosing the largest hex size that satisfies both width and
+     * height constraints.
+     */
+    private void recalcHexSize() {
+        if (boardCanvas == null || editorService == null) {
+            return;
+        }
+
+        double availableW = boardCanvas.getWidth() * HEX_MARGIN;
+        double availableH = boardCanvas.getHeight() * HEX_MARGIN;
+        if (availableW <= 0 || availableH <= 0) {
+            return; // layout not ready yet
+        }
+
+        int radius = computeBoardRadius();
+
+        // Conservative formulas for pointy-top hex grids
+        // totalWidth  = sqrt(3) * size * (2R + 1)
+        // totalHeight = size * (3R + 2)
+        double sizeByWidth = availableW / (HexCoordUtil.SQRT3 * (2 * radius + 1));
+        double sizeByHeight = availableH / (3 * radius + 2);
+
+        double size = Math.floor(Math.min(sizeByWidth, sizeByHeight));
+
+        // Clamp to sensible limits
+        if (size < MIN_HEX_SIZE) {
+            size = MIN_HEX_SIZE;
+        } else if (size > MAX_HEX_SIZE) {
+            size = MAX_HEX_SIZE;
+        }
+
+        boardGeometryService.hexSizeProperty().set(size);
+        editorService.canvasService.redrawCanvas(size);
+    }
+
+    /**
+     * Calculates the logical board radius that needs to be displayed. It inspects all tiles and
+     * harbors currently known to the editor and takes the maximum cube-coordinate distance from the
+     * origin, then adds a safety buffer of +1 so that outer borders are never clipped. The radius
+     * is clamped to a minimum of 4 to guarantee a reasonable default grid even for empty maps.
+     */
+    private int computeBoardRadius() {
+        int max = tiles.stream()
+            .mapToInt(t -> Math.max(Math.max(Math.abs(t.x()), Math.abs(t.y())), Math.abs(t.z())))
+            .max()
+            .orElse(0);
+
+        int harborMax = harbors.stream()
+            .mapToInt(h -> Math.max(Math.max(Math.abs(h.x()), Math.abs(h.y())), Math.abs(h.z())))
+            .max()
+            .orElse(0);
+
+        int radius = Math.max(max, harborMax) + 1; // +1 safety buffer
+
+        if (radius < 4) {
+            radius = 4;
+        }
+        return radius;
     }
 
 

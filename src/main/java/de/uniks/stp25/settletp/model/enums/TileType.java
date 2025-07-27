@@ -18,8 +18,9 @@ public enum TileType {
     @SerializedName("pasture")
     PASTURE("tile-space-whales-square.png"),
     @SerializedName("backup")
-    SPACER(null);
+    SPACER(null),
     @SerializedName("random")
+    RANDOM("tile-spacer.png");
 
 
     private final String assetFileName;

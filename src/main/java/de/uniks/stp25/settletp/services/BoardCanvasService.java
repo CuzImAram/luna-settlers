@@ -1,24 +1,30 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.*;
-import static de.uniks.stp25.settletp.util.HexTopologyUtil.*;
-import static java.lang.Math.*;
+import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
+import static java.lang.Math.max;
 
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.util.*;
-import de.uniks.stp25.settletp.util.HexCoordUtil.*;
-import java.io.*;
-import java.util.*;
-import javafx.geometry.*;
-import javafx.scene.canvas.*;
-import javafx.scene.effect.*;
-import javafx.scene.image.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.text.*;
-import javax.inject.*;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.Tile;
+import de.uniks.stp25.settletp.model.enums.TileType;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import java.io.InputStream;
+import java.util.List;
+import javafx.geometry.Point2D;
+import javafx.geometry.VPos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.effect.BlurType;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.image.Image;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.TextAlignment;
+import javax.inject.Inject;
 
 public class BoardCanvasService {
 
@@ -41,11 +47,25 @@ public class BoardCanvasService {
     public void init(Pane parent) {
         destroy();
         this.boardPane = parent;
+        // Store initial data so the first redraw shows the board immediately
+        updateTiles(tiles);
+        updateHarbors(harbors);
 
         boardCanvas = new Canvas();
 
         // Keep canvas at the back so dynamic nodes render on top
         this.boardPane.getChildren().addFirst(boardCanvas);
+
+        // Ensure the Canvas expands with its parent so window resizing immediately reflects
+        // on the drawing surface size.
+        if (this.boardPane instanceof javafx.scene.layout.VBox vbox) {
+            javafx.scene.layout.VBox.setVgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+        } else if (this.boardPane instanceof javafx.scene.layout.HBox hbox) {
+            javafx.scene.layout.HBox.setHgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+            javafx.scene.layout.VBox.setVgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+        } else if (this.boardPane instanceof javafx.scene.layout.BorderPane bp) {
+            javafx.scene.layout.BorderPane.setAlignment(boardCanvas, javafx.geometry.Pos.CENTER);
+        }
 
         // Bind canvas size so it always matches boardPane
         this.boardCanvas.widthProperty().bind(this.boardPane.widthProperty());
