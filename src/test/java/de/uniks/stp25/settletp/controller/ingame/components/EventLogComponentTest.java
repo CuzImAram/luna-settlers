@@ -5,20 +5,15 @@ import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
 import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
 import static de.uniks.stp25.settletp.controller.TestConstants.RESOURCES;
 import static de.uniks.stp25.settletp.controller.TestConstants.ROB;
-import static de.uniks.stp25.settletp.model.enums.Resources.GRAIN;
-import static de.uniks.stp25.settletp.model.enums.Resources.WOOL;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
 import de.uniks.stp25.settletp.model.Move;
 import de.uniks.stp25.settletp.model.network.Event;
-import java.util.Map;
 import javafx.animation.PauseTransition;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.util.Duration;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class EventLogComponentTest extends InGameControllerTest {
