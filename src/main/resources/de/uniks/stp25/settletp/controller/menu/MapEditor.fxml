@@ -151,13 +151,15 @@
                      </children>
                   </HBox>
 
-                  <!-- Save map button occupying full width -->
-                  <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" />
               </children>
               <padding>
                  <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
               </padding>
            </VBox>
+
+           <!-- Save map button below tool area -->
+           <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" styleClass="auth-button" />
+
          </children>
       </VBox>
    </right>
