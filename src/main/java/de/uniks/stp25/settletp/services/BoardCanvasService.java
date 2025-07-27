@@ -47,13 +47,25 @@ public class BoardCanvasService {
     public void init(Pane parent) {
         destroy();
         this.boardPane = parent;
-        //this.tiles.addAll(tiles);
-        //this.harbors.addAll(harbors);
+        // Store initial data so the first redraw shows the board immediately
+        updateTiles(tiles);
+        updateHarbors(harbors);
 
         boardCanvas = new Canvas();
 
         // Keep canvas at the back so dynamic nodes render on top
         this.boardPane.getChildren().addFirst(boardCanvas);
+
+        // Ensure the Canvas expands with its parent so window resizing immediately reflects
+        // on the drawing surface size.
+        if (this.boardPane instanceof javafx.scene.layout.VBox vbox) {
+            javafx.scene.layout.VBox.setVgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+        } else if (this.boardPane instanceof javafx.scene.layout.HBox hbox) {
+            javafx.scene.layout.HBox.setHgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+            javafx.scene.layout.VBox.setVgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+        } else if (this.boardPane instanceof javafx.scene.layout.BorderPane bp) {
+            javafx.scene.layout.BorderPane.setAlignment(boardCanvas, javafx.geometry.Pos.CENTER);
+        }
 
         // Bind canvas size so it always matches boardPane
         this.boardCanvas.widthProperty().bind(this.boardPane.widthProperty());

@@ -51,7 +51,7 @@ public class MapEditorService {
      * Must be called once by the controller after construction.
      */
     public void initialize(Pane canvasBox, List<Tile> initTiles, List<Harbor> initHarbors) {
-        initializeDefaultGrid(4);
+        initializeDefaultGrid();
         if (initTiles != null) {
             tiles.addAll(initTiles);
         }
@@ -177,7 +177,7 @@ public class MapEditorService {
             // least one sea (Spacer) tile.
             if (centreTile.type() != TileType.SPACER && centreTile.type() != TileType.DESERT &&
                 hasSpacerNeighbour(q, r)) {
-                int side = findFirstAvailableSide(q, r, 1, null);
+                int side = findFirstAvailableSide(q, r);
                 if (side != -1) {
                     harbors.add(new Harbor(q, y, r, null, side));
                 }
@@ -193,7 +193,7 @@ public class MapEditorService {
             int newSide = harbor.side();
             for (int i = 1; i <= sides.length; i++) {
                 int candidate = sides[(idx + i) % sides.length];
-                if (isSideValid(q, r, candidate) && !isDisplayTileFree(q, r, candidate,
+                if (isSideValid(q, r, candidate) && isDisplayTileNotOccupied(q, r, candidate,
                     harbor)) {
                     newSide = candidate;
                     break;
@@ -203,20 +203,6 @@ public class MapEditorService {
             harbors.remove(harbor);
             harbors.add(new Harbor(q, y, r, harbor.type(), newSide));
         }
-    }
-
-    private boolean hasNonSpacerNeighbour(int q, int r) {
-        int[][] dirs = {{1, 0}, {1, -1}, {0, -1}, {-1, 0}, {-1, 1}, {0, 1}};
-        for (int[] d : dirs) {
-            int nq = q + d[0];
-            int nr = r + d[1];
-            for (Tile t : tiles) {
-                if (t.x() == nq && t.z() == nr && t.type() != TileType.SPACER) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private boolean hasSpacerNeighbour(int q, int r) {
@@ -238,32 +224,21 @@ public class MapEditorService {
      */
     private boolean isSideValid(int q, int r, int side) {
         // Use the same direction mapping that Harbor.toAxial() uses.
-        int nq, nr;
+        int nq = q;
+        int nr = r;
         switch (side) {
             case 1 -> {
                 nq = q + 1;
                 nr = r - 1;
             }
-            case 3 -> {
-                nq = q + 1;
-                nr = r;
-            }
-            case 5 -> {
-                nq = q;
-                nr = r + 1;
-            }
+            case 3 -> nq = q + 1;
+            case 5 -> nr = r + 1;
             case 7 -> {
                 nq = q - 1;
                 nr = r + 1;
             }
-            case 9 -> {
-                nq = q - 1;
-                nr = r;
-            }
-            case 11 -> {
-                nq = q;
-                nr = r - 1;
-            }
+            case 9 -> nq = q - 1;
+            case 11 -> nr = r - 1;
             default -> {
                 return false;
             }
@@ -277,33 +252,25 @@ public class MapEditorService {
     }
 
     /**
-     * Finds the first side starting from the given preferred side that is valid (neighbour is
-     * Spacer).
-     */
-    private int findFirstValidSide(int q, int r, int preferredSide) {
-        return findFirstAvailableSide(q, r, preferredSide, null);
-    }
-
-    /**
      * Like findFirstValidSide but also ensures that the display tile is not already occupied by
      * another harbour (optionally ignoring a given harbour e.g. during rotation).
      */
-    private int findFirstAvailableSide(int q, int r, int preferredSide, Harbor ignore) {
+    private int findFirstAvailableSide(int q, int r) {
         int[] sides = {1, 3, 5, 7, 9, 11};
-        int idx = java.util.Arrays.binarySearch(sides, preferredSide);
+        int idx = java.util.Arrays.binarySearch(sides, 1);
         if (idx < 0) {
             idx = 0;
         }
         for (int i = 0; i < sides.length; i++) {
             int candidate = sides[(idx + i) % sides.length];
-            if (isSideValid(q, r, candidate) && !isDisplayTileFree(q, r, candidate, ignore)) {
+            if (isSideValid(q, r, candidate) && isDisplayTileNotOccupied(q, r, candidate, null)) {
                 return candidate;
             }
         }
         return -1;
     }
 
-    private boolean isDisplayTileFree(int q, int r, int side, Harbor ignore) {
+    private boolean isDisplayTileNotOccupied(int q, int r, int side, Harbor ignore) {
         // Determine where the harbour would be displayed
         int dq = 0, dr = 0;
         switch (side) {
@@ -326,18 +293,18 @@ public class MapEditorService {
         int targetR = r + dr;
         return harbors.stream()
             .filter(h -> h != ignore)
-            .anyMatch(h -> {
+            .noneMatch(h -> {
                 Axial a = h.toAxial();
                 return a.q() == targetQ && a.r() == targetR;
             });
     }
 
-    private void initializeDefaultGrid(int radius) {
+    private void initializeDefaultGrid() {
         tiles.clear();
         harbors.clear();
-        for (int q = -radius; q <= radius; q++) {
-            int r1 = Math.max(-radius, -q - radius);
-            int r2 = Math.min(radius, -q + radius);
+        for (int q = -4; q <= 4; q++) {
+            int r1 = Math.max(-4, -q - 4);
+            int r2 = Math.min(4, -q + 4);
             for (int r = r1; r <= r2; r++) {
                 int y = -q - r;
                 tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
@@ -346,7 +313,7 @@ public class MapEditorService {
     }
 
     public void saveMap(String name, String id) {
-        UpdateMapTemplateDto dto = getUpdateMapTemplateDto();
+        UpdateMapTemplateDto dto = getUpdateMapTemplateDto(name);
 
         subscriber.subscribe(
             this.mapTemplatesService.updateMapTemplate(id, dto)
@@ -360,7 +327,7 @@ public class MapEditorService {
     }
 
     @NotNull
-    private UpdateMapTemplateDto getUpdateMapTemplateDto() {
+    private UpdateMapTemplateDto getUpdateMapTemplateDto(String name) {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
@@ -374,8 +341,9 @@ public class MapEditorService {
         for (Harbor h : harbors) {
             harborsTemplate.add(new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
-        return new UpdateMapTemplateDto("name", null, "hi", tileTemplates,
+        UpdateMapTemplateDto dto = new UpdateMapTemplateDto(name, null, "hi", tileTemplates,
             harborsTemplate);
+        return dto;
     }
 
     @OnDestroy
