@@ -108,8 +108,16 @@ public class MapEditorController extends SimpleController {
         for (int i = 2; i <= 12; i++) {
             tokens.add(String.valueOf(i));
         }
-        tokens.add("Random");
+
+        // Populate combo box with the deterministic number tokens only (2-12)
         numberTokenBox.getItems().addAll(tokens);
+
+        // Apply custom styling defined in CSS
+        numberTokenBox.getStyleClass().add("number-token-box");
+
+        // Fallback inline styling in case the stylesheet has not been loaded
+        numberTokenBox.setStyle("-fx-background-color: #333333; -fx-text-fill: white;");
+
         numberTokenBox.setValue("6"); // default
     }
 
@@ -231,6 +239,10 @@ public class MapEditorController extends SimpleController {
             boardCanvas.widthProperty().addListener(resizeListener);
             boardCanvas.heightProperty().addListener(resizeListener);
             recalcHexSize();
+
+            // Ensure a second recalculation after the initial JavaFX layout pass to catch
+            // the final canvas size once the scene is shown.
+            javafx.application.Platform.runLater(this::recalcHexSize);
         }
         boardCanvas.setOnMouseClicked(mouseEvent -> {
             double clickX = mouseEvent.getX();
@@ -253,13 +265,8 @@ public class MapEditorController extends SimpleController {
             log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
                 clickY, axial));
 
-            int token;
             String sel = numberTokenBox.getValue();
-            if (sel == null || sel.equalsIgnoreCase("Random")) {
-                token = 0; // special marker for random later
-            } else {
-                token = Integer.parseInt(sel);
-            }
+            int token = sel == null ? 6 : Integer.parseInt(sel);
             editorService.handleCanvasClick(mouseEvent.getX(), mouseEvent.getY(),
                 MapEditorService.Mode.valueOf(mode.name()), selectedTileType, token);
 
