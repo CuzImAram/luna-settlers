@@ -1,29 +1,18 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Harbor;
-import de.uniks.stp25.settletp.model.HexCorner;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.cache.GameStatisticsCache;
-import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
-import de.uniks.stp25.settletp.model.dto.RobDto;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.rest.PioneersService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.Dialog;
-import java.util.HashMap;
-import java.util.HashSet;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import java.util.Set;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
+import javafx.collections.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.controller.*;
 
 /**
  * Handles building creation, robbing, resource dropping, and victory point tracking
@@ -111,37 +100,39 @@ public class GameActionManager {
             log.warn("GAM", "Unable to apply optimistic building update: {}", ex.getMessage());
         }
 
-        pioneersService.build(
-                activeGameCache.getGameId(),
-                action,
-                building
-            )
-            .observeOn(FulibFxApp.FX_SCHEDULER)
-            .subscribe(
-                move -> {
-                    log.info("GAM", "Building created successfully");
-                    if (optimisticHolder[0] != null) {
-                        Building tmp = optimisticHolder[0];
-                        Building replaced = new Building(
-                            tmp.x(), tmp.y(), tmp.z(),
-                            move.building(),
-                            tmp.side(), tmp.type(), tmp.gameId(), tmp.owner()
-                        );
-                        int idx = activeGameCache.getBuildings().indexOf(tmp);
-                        if (idx >= 0) {
-                            activeGameCache.getBuildings().set(idx, replaced);
-                            optimisticHolder[0] = replaced;
+        subscriber.subscribe(
+            pioneersService.build(
+                    activeGameCache.getGameId(),
+                    action,
+                    building
+                )
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    move -> {
+                        log.info("GAM", "Building created successfully");
+                        if (optimisticHolder[0] != null) {
+                            Building tmp = optimisticHolder[0];
+                            Building replaced = new Building(
+                                tmp.x(), tmp.y(), tmp.z(),
+                                move.building(),
+                                tmp.side(), tmp.type(), tmp.gameId(), tmp.owner()
+                            );
+                            int idx = activeGameCache.getBuildings().indexOf(tmp);
+                            if (idx >= 0) {
+                                activeGameCache.getBuildings().set(idx, replaced);
+                                optimisticHolder[0] = replaced;
+                            }
                         }
+                    },
+                    throwable -> {
+                        log.error("GAM", "Error creating building: {}", throwable);
+                        if (optimisticHolder[0] != null) {
+                            activeGameCache.getBuildings().remove(optimisticHolder[0]);
+                        }
+                        Dialog.error(throwable, "Error creating building: " + building);
                     }
-                },
-                throwable -> {
-                    log.error("GAM", "Error creating building: {}", throwable);
-                    if (optimisticHolder[0] != null) {
-                        activeGameCache.getBuildings().remove(optimisticHolder[0]);
-                    }
-                    Dialog.error(throwable, "Error creating building: " + building);
-                }
-            );
+                )
+        );
     }
 
     /**

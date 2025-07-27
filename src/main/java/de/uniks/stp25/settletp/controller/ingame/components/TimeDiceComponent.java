@@ -3,36 +3,24 @@
 
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.annotation.OnEvent;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.EventDispatcher;
-import de.uniks.stp25.settletp.util.EventUtil;
-import java.util.Arrays;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Random;
-import javafx.animation.KeyFrame;
-import javafx.animation.PauseTransition;
-import javafx.animation.Timeline;
-import javafx.fxml.FXML;
-import javafx.geometry.Point2D;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.shape.Line;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.jetbrains.annotations.NotNull;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.annotation.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
+import javafx.animation.*;
+import javafx.fxml.*;
+import javafx.geometry.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import javafx.scene.shape.*;
+import javafx.util.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.jetbrains.annotations.*;
 
 @Component(view = "TimeDiceComponent.fxml")
 public class TimeDiceComponent extends VBox {

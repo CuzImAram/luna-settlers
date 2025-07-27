@@ -1,25 +1,20 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Harbor;
-import de.uniks.stp25.settletp.model.HarborTemplate;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.TileTemplate;
-import de.uniks.stp25.settletp.model.dto.UpdateMapTemplateDto;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
-import de.uniks.stp25.settletp.util.HexCoordUtil;
-import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
-import java.util.ArrayList;
-import java.util.List;
-import javafx.application.Platform;
-import javafx.geometry.Point2D;
-import javafx.scene.layout.Pane;
-import javax.inject.Inject;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.controller.Subscriber;
-import org.jetbrains.annotations.NotNull;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.util.HexCoordUtil.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.geometry.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.controller.*;
+import org.jetbrains.annotations.*;
 
 /**
  * Encapsulates the pure business logic of the map editor (tile + harbour data and mutation rules)
@@ -193,7 +188,7 @@ public class MapEditorService {
             int newSide = harbor.side();
             for (int i = 1; i <= sides.length; i++) {
                 int candidate = sides[(idx + i) % sides.length];
-                if (isSideValid(q, r, candidate) && !isDisplayTileFree(q, r, candidate,
+                if (isSideValid(q, r, candidate) && isDisplayTileNotFree(q, r, candidate,
                     harbor)) {
                     newSide = candidate;
                     break;
@@ -296,14 +291,14 @@ public class MapEditorService {
         }
         for (int i = 0; i < sides.length; i++) {
             int candidate = sides[(idx + i) % sides.length];
-            if (isSideValid(q, r, candidate) && !isDisplayTileFree(q, r, candidate, ignore)) {
+            if (isSideValid(q, r, candidate) && isDisplayTileNotFree(q, r, candidate, ignore)) {
                 return candidate;
             }
         }
         return -1;
     }
 
-    private boolean isDisplayTileFree(int q, int r, int side, Harbor ignore) {
+    private boolean isDisplayTileNotFree(int q, int r, int side, Harbor ignore) {
         // Determine where the harbour would be displayed
         int dq = 0, dr = 0;
         switch (side) {
@@ -326,7 +321,7 @@ public class MapEditorService {
         int targetR = r + dr;
         return harbors.stream()
             .filter(h -> h != ignore)
-            .anyMatch(h -> {
+            .noneMatch(h -> {
                 Axial a = h.toAxial();
                 return a.q() == targetQ && a.r() == targetR;
             });

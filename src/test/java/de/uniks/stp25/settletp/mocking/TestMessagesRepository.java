@@ -1,21 +1,14 @@
 package de.uniks.stp25.settletp.mocking;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.mocking.MockingUtil.success;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static de.uniks.stp25.settletp.mocking.MockingUtil.*;
 
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
-import de.uniks.stp25.settletp.model.dto.UpdateMessageDto;
-import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.network.repositories.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 public class TestMessagesRepository implements MessagesRepository {
 
@@ -33,15 +26,16 @@ public class TestMessagesRepository implements MessagesRepository {
     @Override
     public Observable<Message> createMessage(String namespace, String parent,
         CreateMessageDto createMessageDto) {
+        Message m4 = new Message("2021-01-01T12:03:00Z", "2021-01-01T12:03:00Z", "m4",
+            OWN_USER._id(),
+            createMessageDto.body());
         if (namespace.equals("games") && parent.equals(GAME_1._id())) {
             return success(
-                new Message("2021-01-01T12:03:00Z", "2021-01-01T12:03:00Z", "m4", OWN_USER._id(),
-                    createMessageDto.body()));
+                m4);
         }
         if (namespace.equals("groups") && parent.equals(GROUP_1._id())) {
             return success(
-                new Message("2021-01-01T12:03:00Z", "2021-01-01T12:03:00Z", "m4", OWN_USER._id(),
-                    createMessageDto.body()));
+                m4);
         }
         return Observable.never();
     }

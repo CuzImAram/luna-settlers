@@ -1,64 +1,86 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.net.URL?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.chart.BarChart?>
-<?import javafx.scene.chart.CategoryAxis?>
-<?import javafx.scene.chart.NumberAxis?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Text?>
-
-<VBox alignment="TOP_CENTER" minHeight="600.0" minWidth="900.0" prefHeight="1080.0" prefWidth="1920.0" spacing="20.0" styleClass="background" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/21" fx:controller="de.uniks.stp25.settletp.controller.gameover.StatisticsController">
+<?import java.net.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+<VBox alignment="TOP_CENTER" minHeight="600.0" minWidth="900.0" prefHeight="1080.0"
+    prefWidth="1920.0" spacing="20.0" styleClass="background" xmlns:fx="http://javafx.com/fxml/1"
+    xmlns="http://javafx.com/javafx/21"
+    fx:controller="de.uniks.stp25.settletp.controller.gameover.StatisticsController">
     <stylesheets>
-        <URL value="@../../style/general.css" />
-        <URL value="@../../style/gameover.css" />
+        <URL value="@../../style/general.css"/>
+        <URL value="@../../style/gameover.css"/>
     </stylesheets>
-    <Text strokeType="OUTSIDE" strokeWidth="0.0" style="-fx-font-size: 100; -fx-stroke: black; -fx-stroke-width: 4;" text="Statistics" />
-    <HBox alignment="BOTTOM_CENTER" prefHeight="100.0" prefWidth="200.0" spacing="80.0" VBox.vgrow="ALWAYS">
-        <VBox alignment="CENTER" fillWidth="false" maxHeight="200.0" prefWidth="600.0" spacing="10.0" styleClass="dark-pane">
-            <Text strokeType="OUTSIDE" strokeWidth="0.0" style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Total Received Resources" />
-            <HBox fx:id="receivedStatisticsBox" />
+    <Text strokeType="OUTSIDE" strokeWidth="0.0"
+        style="-fx-font-size: 100; -fx-stroke: black; -fx-stroke-width: 4;" text="Statistics"/>
+    <HBox alignment="BOTTOM_CENTER" prefHeight="100.0" prefWidth="200.0" spacing="80.0"
+        VBox.vgrow="ALWAYS">
+        <VBox alignment="CENTER" fillWidth="false" maxHeight="200.0" prefWidth="600.0"
+            spacing="10.0" styleClass="dark-pane">
+            <Text strokeType="OUTSIDE" strokeWidth="0.0"
+                style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
+                text="Total Received Resources"/>
+            <HBox fx:id="receivedStatisticsBox"/>
         </VBox>
-        <VBox alignment="CENTER" fillWidth="false" layoutX="10.0" layoutY="10.0" spacing="20.0" styleClass="dark-pane" HBox.hgrow="ALWAYS">
-            <Text strokeType="OUTSIDE" strokeWidth="0.0" style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Dice Statistics" />
-            <BarChart fx:id="diceStatisticsBox" animated="false" horizontalGridLinesVisible="false" horizontalZeroLineVisible="false" verticalGridLinesVisible="false" verticalZeroLineVisible="false">
+        <VBox alignment="CENTER" fillWidth="false" layoutX="10.0" layoutY="10.0" spacing="20.0"
+            styleClass="dark-pane" HBox.hgrow="ALWAYS">
+            <Text strokeType="OUTSIDE" strokeWidth="0.0"
+                style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
+                text="Dice Statistics"/>
+            <BarChart fx:id="diceStatisticsBox" animated="false" horizontalGridLinesVisible="false"
+                horizontalZeroLineVisible="false" verticalGridLinesVisible="false"
+                verticalZeroLineVisible="false">
                 <xAxis>
-                    <CategoryAxis animated="false" side="BOTTOM" />
+                    <CategoryAxis animated="false" side="BOTTOM"/>
                 </xAxis>
                 <yAxis>
-                    <NumberAxis animated="false" minorTickCount="0" side="LEFT" tickLabelGap="5.0" tickMarkVisible="false" />
+                    <NumberAxis animated="false" minorTickCount="0" side="LEFT" tickLabelGap="5.0"
+                        tickMarkVisible="false"/>
                 </yAxis>
             </BarChart>
         </VBox>
-        <VBox alignment="CENTER" fillWidth="false" layoutX="10.0" layoutY="186.0" maxHeight="200.0" prefWidth="600.0" spacing="10.0" styleClass="dark-pane">
-            <Text strokeType="OUTSIDE" strokeWidth="0.0" style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Total Spent Resources" />
-            <HBox fx:id="spentStatisticsBox" />
+        <VBox alignment="CENTER" fillWidth="false" layoutX="10.0" layoutY="186.0" maxHeight="200.0"
+            prefWidth="600.0" spacing="10.0" styleClass="dark-pane">
+            <Text strokeType="OUTSIDE" strokeWidth="0.0"
+                style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
+                text="Total Spent Resources"/>
+            <HBox fx:id="spentStatisticsBox"/>
         </VBox>
     </HBox>
-    <HBox alignment="CENTER" layoutX="10.0" layoutY="241.0" prefHeight="100.0" prefWidth="200.0" spacing="160.0" VBox.vgrow="ALWAYS">
-        <VBox fx:id="robberStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0" prefWidth="400.0" spacing="10.0" styleClass="dark-pane">
-            <Text strokeType="OUTSIDE" strokeWidth="0.0" style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Robber Placements" />
+    <HBox alignment="CENTER" layoutX="10.0" layoutY="241.0" prefHeight="100.0" prefWidth="200.0"
+        spacing="160.0" VBox.vgrow="ALWAYS">
+        <VBox fx:id="robberStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0"
+            prefWidth="400.0" spacing="10.0" styleClass="dark-pane">
+            <Text strokeType="OUTSIDE" strokeWidth="0.0"
+                style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
+                text="Robber Placements"/>
         </VBox>
-        <VBox fx:id="roundsStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0" minWidth="400.0" spacing="10.0" styleClass="dark-pane">
-            <Text strokeType="OUTSIDE" strokeWidth="0.0" style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Rounds" />
+        <VBox fx:id="roundsStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0"
+            minWidth="400.0" spacing="10.0" styleClass="dark-pane">
+            <Text strokeType="OUTSIDE" strokeWidth="0.0"
+                style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Rounds"/>
         </VBox>
-      <VBox fx:id="devCardsStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0" minWidth="400.0" spacing="10.0" styleClass="dark-pane">
-         <children>
-            <Text strokeType="OUTSIDE" strokeWidth="0.0" style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Development Cards" />
-         </children>
-      </VBox>
+        <VBox fx:id="devCardsStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0"
+            minWidth="400.0" spacing="10.0" styleClass="dark-pane">
+            <Text strokeType="OUTSIDE" strokeWidth="0.0"
+                style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
+                text="Development Cards"/>
+        </VBox>
     </HBox>
     <HBox alignment="CENTER" spacing="20.0" VBox.vgrow="NEVER">
-        <Button fx:id="leaveGameButton" mnemonicParsing="false" prefWidth="240.0" styleClass="auth-button" text="Leave Game">
+        <Button fx:id="leaveGameButton" mnemonicParsing="false" prefWidth="240.0"
+            styleClass="auth-button" text="Leave Game">
             <HBox.margin>
-                <Insets />
+                <Insets/>
             </HBox.margin>
         </Button>
-        <Button fx:id="backButton" layoutX="223.0" layoutY="20.0" mnemonicParsing="false" prefWidth="240.0" styleClass="auth-button" text="Back" />
+        <Button fx:id="backButton" layoutX="223.0" layoutY="20.0" mnemonicParsing="false"
+            prefWidth="240.0" styleClass="auth-button" text="Back"/>
     </HBox>
     <padding>
-        <Insets bottom="40.0" left="80.0" right="80.0" top="80.0" />
+        <Insets bottom="40.0" left="80.0" right="80.0" top="80.0"/>
     </padding>
 </VBox>

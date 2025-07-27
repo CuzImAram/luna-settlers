@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.media.MediaView?>
-
-<StackPane fx:id="videoPane" style="-fx-background-color: black;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.auth.VideoController">
-   <children>
-      <MediaView fx:id="mediaView" />
-   </children>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.media.*?>
+<StackPane fx:id="videoPane" style="-fx-background-color: black;"
+    xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.auth.VideoController">
+    <MediaView fx:id="mediaView"/>
 </StackPane>

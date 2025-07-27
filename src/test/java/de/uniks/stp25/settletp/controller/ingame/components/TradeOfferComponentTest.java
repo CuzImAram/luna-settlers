@@ -1,29 +1,20 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.anyMap;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import java.lang.reflect.Method;
-import javafx.application.Platform;
-import javafx.event.ActionEvent;
-import javafx.scene.control.Button;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.ScrollEvent;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import java.lang.reflect.*;
+import javafx.application.*;
+import javafx.event.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import org.junit.jupiter.api.*;
 
 public class TradeOfferComponentTest extends InGameControllerTest {
 
@@ -52,8 +43,9 @@ public class TradeOfferComponentTest extends InGameControllerTest {
         waitForFxEvents();
         int expected = Resources.values().length - 1;
         assertEquals(expected, component.resourceContainer.getChildren().size());
-        assertTrue(component.resourceContainer.getChildren()
-            .getFirst() instanceof TradeOfferResourceComponent);
+        assertInstanceOf(TradeOfferResourceComponent.class,
+            component.resourceContainer.getChildren()
+                .getFirst());
     }
 
     /**
@@ -165,7 +157,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
             }
         });
         waitForFxEvents();
-        assertTrue(component.tradeButton.getGraphic() instanceof ImageView);
+        assertInstanceOf(ImageView.class, component.tradeButton.getGraphic());
         ImageView hoverView = (ImageView) component.tradeButton.getGraphic();
         assertEquals(64, (int) hoverView.getFitWidth());
         assertEquals(64, (int) hoverView.getFitHeight());
@@ -181,7 +173,7 @@ public class TradeOfferComponentTest extends InGameControllerTest {
             }
         });
         waitForFxEvents();
-        assertTrue(component.tradeButton.getGraphic() instanceof ImageView);
+        assertInstanceOf(ImageView.class, component.tradeButton.getGraphic());
         ImageView normalView = (ImageView) component.tradeButton.getGraphic();
         assertEquals(64, (int) normalView.getFitWidth());
         assertEquals(64, (int) normalView.getFitHeight());

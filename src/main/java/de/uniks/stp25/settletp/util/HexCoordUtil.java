@@ -1,9 +1,9 @@
 package de.uniks.stp25.settletp.util;
 
 
-import java.util.ArrayList;
-import java.util.List;
-import javafx.geometry.Point2D;
+import java.util.*;
+import javafx.geometry.*;
+import org.jetbrains.annotations.*;
 
 public final class HexCoordUtil {
 
@@ -177,6 +177,7 @@ public final class HexCoordUtil {
             return r;
         }
 
+        @NotNull
         @Override
         public String toString() {
             return "Axial(" + q + ", " + r + ")";
@@ -215,6 +216,7 @@ public final class HexCoordUtil {
             }
         }
 
+        @NotNull
         @Override
         public String toString() {
             return "Cube(" + x + ", " + y + ", " + z + ")";

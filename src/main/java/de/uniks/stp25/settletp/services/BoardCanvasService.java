@@ -1,30 +1,24 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
-import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
-import static java.lang.Math.max;
+import static de.uniks.stp25.settletp.model.enums.Resources.*;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.*;
+import static java.lang.Math.*;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.model.Harbor;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.util.HexCoordUtil;
-import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
-import java.io.InputStream;
-import java.util.List;
-import javafx.geometry.Point2D;
-import javafx.geometry.VPos;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.effect.BlurType;
-import javafx.scene.effect.DropShadow;
-import javafx.scene.image.Image;
-import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
-import javafx.scene.text.TextAlignment;
-import javax.inject.Inject;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.util.HexCoordUtil.*;
+import java.io.*;
+import java.util.*;
+import javafx.geometry.*;
+import javafx.scene.canvas.*;
+import javafx.scene.effect.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.text.*;
+import javax.inject.*;
 
 public class BoardCanvasService {
 
@@ -47,8 +41,6 @@ public class BoardCanvasService {
     public void init(Pane parent) {
         destroy();
         this.boardPane = parent;
-        //this.tiles.addAll(tiles);
-        //this.harbors.addAll(harbors);
 
         boardCanvas = new Canvas();
 

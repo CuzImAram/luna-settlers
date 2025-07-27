@@ -1,36 +1,23 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
-import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import java.util.Collections;
-import java.util.List;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import java.util.*;
 import java.util.Map;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
-import javax.inject.Provider;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import javafx.beans.property.*;
+import javafx.collections.*;
+import javafx.scene.control.*;
+import javafx.scene.image.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.junit.jupiter.api.*;
 
 public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
 
@@ -314,8 +301,8 @@ public class TradeOfferFromOriginComponentTest extends InGameControllerTest {
             .thenReturn(lumberComponent);
 
         // Mock app.initAndRender to return the same component
-        when(app.initAndRender(eq(grainComponent), any(Map.class))).thenReturn(grainComponent);
-        when(app.initAndRender(eq(lumberComponent), any(Map.class))).thenReturn(lumberComponent);
+        when(app.initAndRender(eq(grainComponent), any())).thenReturn(grainComponent);
+        when(app.initAndRender(eq(lumberComponent), any())).thenReturn(lumberComponent);
 
         // Instead of calling render() which has JavaFX issues, manually set up the component state
         try {
