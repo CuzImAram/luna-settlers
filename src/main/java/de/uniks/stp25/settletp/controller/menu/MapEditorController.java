@@ -171,6 +171,9 @@ public class MapEditorController extends SimpleController {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborTemplates = new ArrayList<>();
         editorService.saveMap(name, mapTemplate._id());
+
+        // Navigate back to the map overview menu after saving
+        app.show("/login/mainMenu/editMenu");
     }
 
     /* ------------------------------------------------ tile selector -------------------- */
