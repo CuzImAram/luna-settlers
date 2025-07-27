@@ -118,6 +118,19 @@ public class MapEditorController extends SimpleController {
         // Fallback inline styling in case the stylesheet has not been loaded
         numberTokenBox.setStyle("-fx-background-color: #333333; -fx-text-fill: white;");
 
+        // Make the combo box height equal to the resource tile buttons for visual consistency
+        double btnHeight = foodTileButton.getPrefHeight() > 0 ? foodTileButton.getPrefHeight()
+            : foodTileButton.getHeight();
+        if (btnHeight > 0) {
+            numberTokenBox.setPrefHeight(btnHeight);
+            numberTokenBox.setMinHeight(btnHeight);
+            numberTokenBox.setMaxHeight(btnHeight);
+        }
+
+        // Keep the width compact so it aligns nicely with the buttons column
+        numberTokenBox.setPrefWidth(80);
+        numberTokenBox.setMaxWidth(80);
+
         numberTokenBox.setValue("6"); // default
     }
 
