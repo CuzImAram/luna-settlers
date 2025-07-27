@@ -19,6 +19,7 @@ import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.controller.Subscriber;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Encapsulates the pure business logic of the map editor (tile + harbour data and mutation rules)
@@ -57,7 +58,7 @@ public class MapEditorService {
         if (initHarbors != null) {
             harbors.addAll(initHarbors);
         }
-        canvasService.init(canvasBox, tiles, harbors);
+        canvasService.init(canvasBox);
 
         double hexSize = geometryService.hexSizeProperty().get();
         Platform.runLater(() -> canvasService.redrawCanvas(hexSize));
@@ -223,7 +224,7 @@ public class MapEditorService {
      */
     private boolean isSideValid(int q, int r, int side) {
         // Use the same direction mapping that Harbor.toAxial() uses.
-        int nq = q, nr = r;
+        int nq, nr;
         switch (side) {
             case 1 -> {
                 nq = q + 1;
@@ -311,6 +312,21 @@ public class MapEditorService {
     }
 
     public void saveMap(String name, String id) {
+        UpdateMapTemplateDto dto = getUpdateMapTemplateDto();
+
+        subscriber.subscribe(
+            this.mapTemplatesService.updateMapTemplate(id, dto)
+                .observeOn(FulibFxApp.FX_SCHEDULER)
+                .subscribe(
+                    response -> log.info("MapEditorService", "Map saved successfully: " + response),
+                    error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
+                    )
+                ));
+
+    }
+
+    @NotNull
+    private UpdateMapTemplateDto getUpdateMapTemplateDto() {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
@@ -326,16 +342,6 @@ public class MapEditorService {
         }
         UpdateMapTemplateDto dto = new UpdateMapTemplateDto(name, null, "hi", tileTemplates,
             harborsTemplate);
-
-        subscriber.subscribe(
-            this.mapTemplatesService.updateMapTemplate(id, dto)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    response -> log.info("MapEditorService", "Map saved successfully: " + response),
-                    error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
-                    )
-                ));
-
     }
 
     @OnDestroy

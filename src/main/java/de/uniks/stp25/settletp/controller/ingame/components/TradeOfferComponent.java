@@ -3,6 +3,7 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.menu.components.ConfirmComponent;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.annotation.OnEvent;
@@ -31,7 +32,6 @@ import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
-import de.uniks.stp25.settletp.model.enums.Resources;
 
 @Component(view = "TradeOfferComponent.fxml")
 public class TradeOfferComponent extends AnchorPane {
@@ -170,9 +170,7 @@ public class TradeOfferComponent extends AnchorPane {
         resourceContainer.getChildren().add(component);
         // Add listener to update bank button state on resource count change
         component.resourceCountProperty()
-            .addListener((obs, oldVal, newVal) -> {
-                updateTradeButtonState();
-            });
+            .addListener((obs, oldVal, newVal) -> updateTradeButtonState());
         tradeOfferResourceComponents.add(component);
     }
 

@@ -24,7 +24,7 @@ class MessagesDispatcherTest {
 
 
     @Test
-    void testHandlerNotCalledIfPatternDoesNotMatch() throws Exception {
+    void testHandlerNotCalledIfPatternDoesNotMatch() {
         AtomicBoolean called = new AtomicBoolean(false);
         dispatcher.addHandler(Pattern.compile("other\\.event"), m -> called.set(true));
 
@@ -38,7 +38,7 @@ class MessagesDispatcherTest {
     }
 
     @Test
-    void testRemoveHandler() throws Exception {
+    void testRemoveHandler() {
         AtomicBoolean called = new AtomicBoolean(false);
         Consumer<String> handler = m -> called.set(true);
 
@@ -88,7 +88,7 @@ class MessagesDispatcherTest {
     }
 
     @Test
-    void testMultipleHandlersMatch() throws Exception {
+    void testMultipleHandlersMatch() {
         AtomicBoolean called1 = new AtomicBoolean(false);
         AtomicBoolean called2 = new AtomicBoolean(false);
 

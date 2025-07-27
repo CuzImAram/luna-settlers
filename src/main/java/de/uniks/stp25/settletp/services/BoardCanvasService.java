@@ -44,7 +44,7 @@ public class BoardCanvasService {
      *  Canvas-based tile drawing
      * ------------------------------------------------------------------ */
 
-    public void init(Pane parent, List<Tile> tiles, List<Harbor> harbors) {
+    public void init(Pane parent) {
         destroy();
         this.boardPane = parent;
         // Store initial data so the first redraw shows the board immediately

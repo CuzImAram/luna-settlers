@@ -9,7 +9,7 @@ public class HexCorner {
     public int x;
     public int y;
     public int z;
-    public int side;
+    public final int side;
 
     public HexCorner(int x, int y, int z, int side) {
         this.x = x;

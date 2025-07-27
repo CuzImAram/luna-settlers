@@ -143,8 +143,7 @@ public class BoardService {
                 activeGameCache.getTiles().addListener(tileChangeListener);
             }
 
-            boardCanvasService.init(boardPane, activeGameCache.getTiles(),
-                activeGameCache.getHarbors());
+            boardCanvasService.init(boardPane);
 
             // Initial components: tiles manual
             updateTileComponents();
@@ -575,7 +574,7 @@ public class BoardService {
                     if (ud instanceof int[] data && data.length >= 4) {
                         try {
                             validForPreview = activeGameService.validateSettlementPlacement(
-                                data[0], data[1], data[2], data[3], foundingMode);
+                                data[0], data[2], data[3], foundingMode);
                         } catch (Exception ex) {
                             log.warn("Preview", "Validation threw during updateVertexVisuals: {}",
                                 ex.getMessage());
@@ -592,7 +591,7 @@ public class BoardService {
                             return;
                         }
                         boolean stillValid = activeGameService.validateSettlementPlacement(
-                            clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
+                            clickData[0], clickData[2], clickData[3], foundingMode);
                         if (!stillValid) {
                             evt.consume();
                             return;
@@ -706,7 +705,7 @@ public class BoardService {
             }
             int x = data[0], y = data[1], z = data[2], side = data[3];
 
-            RoadLayout lay = computeRoadLayout(x, y, z, side, hexSize, roadWidth);
+            RoadLayout lay = computeRoadLayout(x, z, side, hexSize, roadWidth);
 
             rc.setLength(hexSize);
             rc.setStrokeThickness(roadWidth);
@@ -929,9 +928,8 @@ public class BoardService {
      * The calculation is intentionally kept straight-forward and relies exclusively on HexXXXUtil’s
      * canonical helpers: • {@link HexTopologyUtil#deduceEdgeIndex(int, int, int, int)} to determine
      * the unique edge of <em>this</em> tile that the REST-API side value refers to (no manual
-     * coordinate manipulation required). • {@link #roadCenter(Point2D, double, int)} and
-     * {@link HexCoordUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
-     * of that edge.
+     * coordinate manipulation required). {@link HexCoordUtil#roadOrientationDeg(int)} to obtain the
+     * exact pixel position and rotation of that edge.
      * <p>
      * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
      * earlier edge-sharing heuristic.  Since the canonical {@code deduceEdgeIndex} already handles
@@ -941,7 +939,6 @@ public class BoardService {
      * the standard Settlers board.
      */
     private RoadLayout computeRoadLayout(int cubeX,
-        int cubeY,
         int cubeZ,
         int apiSide,
         double hexSize,
@@ -988,9 +985,8 @@ public class BoardService {
     public String currentFoundingAction = null;
 
     /**
-     * Backwards-compatibility overload without parameters. Delegates to
-     * {@link #activateRoadPreview(java.util.function.Predicate, String)} with {@code null}
-     * arguments so existing call sites keep compiling.
+     * Backwards-compatibility overload without parameters. Delegates to with {@code null} arguments
+     * so existing call sites keep compiling.
      */
     public void activateRoadPreview() {
         activateRoadPreview(null, null, true);
@@ -1010,9 +1006,8 @@ public class BoardService {
     /**
      * Activates the road preview on every edge placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the controller falls back to
-     * the internal validation using
-     * {@link ActiveGameService#validateRoadPlacement(int, int, int, int, BuildingEnum)}. The
-     * {@code action} string is forwarded to the backend when the player actually places the road.
+     * the internal validation using. The {@code action} string is forwarded to the backend when the
+     * player actually places the road.
      *
      * @param placementPredicate Optional predicate that receives the int[4] cube coordinate (x, y,
      *                           z, side) of a road and returns {@code true} if the preview should
@@ -1191,7 +1186,7 @@ public class BoardService {
             } else {
                 try {
                     valid = activeGameService.validateRoadPlacement(
-                        data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+                        data[0], data[2], data[3], BuildingEnum.ROAD);
                 } catch (Exception ex) {
                     log.warn("Preview", "Road validation threw: {}", ex.getMessage());
                     valid = false;
@@ -1313,7 +1308,7 @@ public class BoardService {
             boolean valid;
             try {
                 valid = activeGameService.validateRoadPlacement(
-                    data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+                    data[0], data[2], data[3], BuildingEnum.ROAD);
             } catch (Exception ex) {
                 log.warn("Preview", "Road validation threw during reapply: {}",
                     ex.getMessage());
@@ -1346,11 +1341,10 @@ public class BoardService {
 
     /**
      * Activates the settlement preview on every vertex placeholder that matches the supplied
-     * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic
-     * ({@link ActiveGameService#validateSettlementPlacement(int, int, int, int, boolean)}) is used
-     * instead – thereby preserving the existing behaviour.  The {@code action} string is forwarded
-     * to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the user confirms
-     * the placement.
+     * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic is
+     * used instead – thereby preserving the existing behaviour.  The {@code action} string is
+     * forwarded to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the
+     * user confirms the placement.
      * <p>
      * The original no-argument variant of this method is kept for backwards compatibility and
      * delegates to this overload with {@code null} arguments.
@@ -1440,7 +1434,7 @@ public class BoardService {
                 // Fallback to old validation logic
                 try {
                     valid = activeGameService.validateSettlementPlacement(
-                        data[0], data[1], data[2], data[3], foundingMode);
+                        data[0], data[2], data[3], foundingMode);
                 } catch (Exception ex) {
                     log.warn("Preview", "Settlement validation threw: {}",
                         ex.getMessage());
@@ -1464,7 +1458,7 @@ public class BoardService {
                 hoverPredicate = ignored -> placementPredicate.test(data);
             } else {
                 hoverPredicate = ignored -> activeGameService.validateSettlementPlacement(
-                    vx, vy, vz, vSide, foundingMode);
+                    vx, vz, vSide, foundingMode);
             }
 
             bc.enablePreview(playerColor, BuildingType.SETTLEMENT, hoverPredicate);
@@ -1481,7 +1475,7 @@ public class BoardService {
                     stillValid = placementPredicate.test(clickData);
                 } else {
                     stillValid = activeGameService.validateSettlementPlacement(
-                        clickData[0], clickData[1], clickData[2], clickData[3],
+                        clickData[0], clickData[2], clickData[3],
                         foundingMode);
                 }
 
@@ -1713,6 +1707,8 @@ public class BoardService {
         cityPreviewActive = false;
 
         boardRenderingSetupDone = false;
+
+        destroy();
     }
 
 }

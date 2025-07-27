@@ -28,7 +28,6 @@ public class WebSocket extends Endpoint {
 
     Session session;
     private final MessageDispatcher dispatcher = new MessageDispatcher();
-    private final String uri = "wss://pioneers.uniks.de/ws/v4/events";
     private String jwt;
     private final Set<String> subscribedPatterns = ConcurrentHashMap.newKeySet();
     final Map<String, Set<Consumer<String>>> patternHandlers = new ConcurrentHashMap<>();
@@ -65,7 +64,7 @@ public class WebSocket extends Endpoint {
             // indicator that the requested endpoint is no longer supported, therefore we try v2
             // first.
 
-            String primaryUri = this.uri;
+            String primaryUri = "wss://pioneers.uniks.de/ws/v4/events";
             try {
                 container.connectToServer(this, config, URI.create(primaryUri));
                 log.info("WS", "Connected to WebSocket endpoint {}", primaryUri);

@@ -23,7 +23,7 @@ public class ControllerTest extends ApplicationTest {
     @Spy
     public App app = new App();
     @Spy
-    public Subscriber subscriber = new Subscriber();
+    public final Subscriber subscriber = new Subscriber();
 
     protected Stage stage;
     protected TestComponent testComponent;

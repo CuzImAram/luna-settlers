@@ -11,12 +11,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
-import javafx.stage.Stage;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
 import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 
 @Title("Luna Settlers - Intro Video")
@@ -37,11 +35,6 @@ public class VideoController extends SimpleController {
 
     @Inject
     public VideoController() {
-    }
-
-    @OnInit
-    public void init() {
-        super.init();
     }
 
     @OnRender
@@ -97,7 +90,7 @@ public class VideoController extends SimpleController {
             app.show("/login/mainMenu");
             log.info("Video", "User already logged in, redirecting to main menu");
         } else {
-            // No user logged in, go to login screen
+            // No user logged in, go to log in screen
             app.show("/login/login");
             log.info("Video", "No user logged in, redirecting to login screen");
         }
@@ -109,7 +102,8 @@ public class VideoController extends SimpleController {
 
     void handleKeyPressed(KeyEvent event) { // Changed from private to package-private for testing
         // Skip video on any key press (especially Escape or Space)
-        if (event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE || event.getCode() == KeyCode.ENTER) {
+        if (event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE
+            || event.getCode() == KeyCode.ENTER) {
             skipVideo();
         }
     }

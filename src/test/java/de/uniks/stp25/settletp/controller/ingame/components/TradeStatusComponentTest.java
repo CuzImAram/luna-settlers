@@ -1,30 +1,33 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import java.util.*;
-import javafx.application.*;
-import javafx.scene.control.*;
-import javafx.scene.image.*;
-import javafx.scene.layout.*;
-import org.junit.jupiter.api.*;
+import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import java.util.Collections;
+import javafx.application.Platform;
+import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 
 public class TradeStatusComponentTest extends InGameControllerTest {
 
     private TradeStatusComponent component;
-    private ActiveGameCache activeGameCache;
     private Player player;
-    private User user;
 
     @BeforeEach
     public void setUp() {
-        activeGameCache = mock(ActiveGameCache.class);
+        ActiveGameCache activeGameCache = mock(ActiveGameCache.class);
         component = new TradeStatusComponent();
         component.activeGameCache = activeGameCache;
 
@@ -44,14 +47,13 @@ public class TradeStatusComponentTest extends InGameControllerTest {
             Collections.emptyMap(),
             Collections.emptyMap(),
             0,
-            0,false, false,
+            0, false, false,
             Collections.emptyMap()
             , null, 0
         );
 
         component.player = player;
-        user = new User("u1", "Alice", "avatar.png", "", "", null);
-        component.user = user;
+        component.user = new User("u1", "Alice", "avatar.png", "", "", null);
 
         // stub cache
 
@@ -70,7 +72,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     }
 
     /**
-     * When status is 0, the player box should be disabled, name text white, and no counter offer
+     * When status is 0, the player box should be disabled, name text white, and no counteroffer
      * visible.
      */
     @Test
@@ -95,7 +97,7 @@ public class TradeStatusComponentTest extends InGameControllerTest {
     }
 
     /**
-     * When status is 3, the player box should be enabled, name text white, and counter offer
+     * When status is 3, the player box should be enabled, name text white, and counteroffer
      * visible.
      */
     @Test

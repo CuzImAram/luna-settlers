@@ -1,10 +1,8 @@
 package de.uniks.stp25.settletp.services;
 
 import de.uniks.stp25.settletp.model.MapTemplate;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
-import de.uniks.stp25.settletp.services.rest.UserService;
 import io.reactivex.rxjava3.core.Observable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -30,7 +28,7 @@ public class MapTemplateCache extends GenericCache<MapTemplate> {
      * Constructs and initializes the UserCache.
      *
      * @param mapTemplatesService REST service for templates
-     * @param subscriber  Rx subscriber manager
+     * @param subscriber          Rx subscriber manager
      */
     public MapTemplateCache(MapTemplatesService mapTemplatesService, Subscriber subscriber,
         Observable<Event<MapTemplate>> wsEvents) {

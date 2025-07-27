@@ -1,7 +1,6 @@
 package de.uniks.stp25.settletp;
 
 import de.uniks.stp25.settletp.util.AvatarUtil;
-import de.uniks.stp25.settletp.util.MapTemplateUtil;
 
 public class Constants {
 

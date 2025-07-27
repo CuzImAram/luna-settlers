@@ -32,7 +32,7 @@ import org.fulib.fx.controller.Subscriber;
 public class FriendListService {
 
     private final AppLogger log = AppLogger.of(FriendListService.class);
-    public Subscriber subscriber = new Subscriber();
+    public final Subscriber subscriber = new Subscriber();
 
     @Inject
     public WebSocketBus webSocketBus;

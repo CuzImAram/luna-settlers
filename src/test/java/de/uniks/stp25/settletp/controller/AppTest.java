@@ -130,8 +130,7 @@ public class AppTest extends InGameControllerTest {
         Mockito.lenient()
             .when(pioneersServiceSpy.move(any(), any(), any(), any(), any(), any(), any()))
             .thenAnswer(inv -> {
-                CreateBuildingDto dto =
-                    inv.getArgument(2);
+                inv.getArgument(2);
                 return Observable.just(new Move(
                     "m" + System.nanoTime(), "0", inGameController.game._id(), OWN_USER._id(),
                     "build", 0, "", null, null, null, null));

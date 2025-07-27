@@ -128,29 +128,27 @@ public class PlayerComponent extends StackPane {
             resourceCountLabel.setVisible(false);
             resourceImageView.setVisible(false);
 
-            currentPlayerListener = (obs, oldPlayer, newPlayer) -> {
-                Platform.runLater(() -> {
-                    if (activeGameCache.getCurrentPlayerProperty().get() != null) {
-                        victoryPointCountLabel.setText(
-                            activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
+            currentPlayerListener = (obs, oldPlayer, newPlayer) -> Platform.runLater(() -> {
+                if (activeGameCache.getCurrentPlayerProperty().get() != null) {
+                    victoryPointCountLabel.setText(
+                        activeGameCache.getCurrentPlayerProperty().get().victoryPoints() + "");
 
-                        longestRoadCountLabel.setText(player.longestRoad() + "");
+                    longestRoadCountLabel.setText(player.longestRoad() + "");
 
-                        alienInvasionCountLabel.setText(countOpenAlienCards() + "");
+                    alienInvasionCountLabel.setText(countOpenAlienCards() + "");
 
-                        updateDevCardCount();
+                    updateDevCardCount();
 
-                        if (player.resources() != null) {
-                            resourceCountLabel.setText(
-                                activeGameCache.getCurrentPlayerProperty().get().resources()
-                                    .values()
-                                    .stream().mapToInt(Integer::intValue).sum() + "");
-                        } else {
-                            resourceCountLabel.setText("0");
-                        }
+                    if (player.resources() != null) {
+                        resourceCountLabel.setText(
+                            activeGameCache.getCurrentPlayerProperty().get().resources()
+                                .values()
+                                .stream().mapToInt(Integer::intValue).sum() + "");
+                    } else {
+                        resourceCountLabel.setText("0");
                     }
-                });
-            };
+                }
+            });
             activeGameCache.getCurrentPlayerProperty().addListener(currentPlayerListener);
         }
     }
@@ -177,7 +175,6 @@ public class PlayerComponent extends StackPane {
         highlightVictoryPoints(activeGameCache.getPlayers().stream()
             .noneMatch(p -> p.victoryPoints() > player.victoryPoints()));
 
-
         highlightLargestArmy(player.hasLargestArmy());
 
         if (activeGameCache.getState().get() != null
@@ -186,7 +183,7 @@ public class PlayerComponent extends StackPane {
                 activeGameCache.getState().get().longestRoadHolder().equals(player.userId()));
         }
 
-       // highlightLongestRoad(player.hasLongestRoad());
+        // highlightLongestRoad(player.hasLongestRoad());
     }
 
     @OnRender
@@ -199,11 +196,11 @@ public class PlayerComponent extends StackPane {
     }
 
     private int countOpenAlienCards() {
-        if(player.developmentCards() == null) {
+        if (player.developmentCards() == null) {
             return 0;
         }
         int amount = 0;
-        for (DevelopmentCard card: player.developmentCards()) {
+        for (DevelopmentCard card : player.developmentCards()) {
             if (card.revealed() && card.type().equals(("knight"))) {
                 amount++;
             }

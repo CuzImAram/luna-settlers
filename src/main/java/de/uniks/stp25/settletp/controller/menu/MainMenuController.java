@@ -35,15 +35,15 @@ public class MainMenuController extends SimpleController {
     @FXML
     public Button mainLobbyButton;
     @FXML
-    private Button mapEditorButton;
+    public Button mapEditorButton;
     @FXML
-    private Button bigSettingsButton;
+    public Button bigSettingsButton;
     @FXML
     Button logoutButton;
     @FXML
     public Button closeButton;
     @FXML
-    private StackPane overlayPane;
+    public StackPane overlayPane;
 
     @Inject
     public FulibFxApp app;
@@ -56,11 +56,10 @@ public class MainMenuController extends SimpleController {
     @Inject
     public Provider<SettingsComponent> settingsComponentProvider;
 
-    public static Subscriber subscriber = new Subscriber();
+    public static final Subscriber subscriber = new Subscriber();
 
-    private SettingsComponent settingsComponent;
-    private ObservableList<Node> savedChildes = FXCollections.observableArrayList();
-
+    public SettingsComponent settingsComponent;
+    private final ObservableList<Node> savedChildes = FXCollections.observableArrayList();
 
     @Inject
     public MainMenuController() {
@@ -84,8 +83,7 @@ public class MainMenuController extends SimpleController {
      */
     @FXML
     private void handleMapEditorButton() {
-        // TODO but not my job
-        app.show("editMenu");
+        app.show("/login/mainMenu/editMenu");
     }
 
     /**
