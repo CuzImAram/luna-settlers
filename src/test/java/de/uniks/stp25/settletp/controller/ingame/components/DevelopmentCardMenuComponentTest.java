@@ -164,4 +164,66 @@ public class DevelopmentCardMenuComponentTest extends InGameControllerTest {
         openMenuButtonField.setAccessible(true);
         assertFalse(((javafx.scene.control.Button) openMenuButtonField.get(developmentCardMenuComponent)).isDisabled());
     }
+
+    @Test
+    public void testCheckBoxAction() throws Exception {
+        // Use reflection to get the devCardContainer
+        Field devCardContainerField = DevelopmentCardMenuComponent.class.getDeclaredField("devCardContainer");
+        devCardContainerField.setAccessible(true);
+        javafx.scene.layout.HBox devCardContainer = (javafx.scene.layout.HBox) devCardContainerField.get(developmentCardMenuComponent);
+
+        // Use reflection to get the selectedComponent property
+        Field selectedComponentField = DevelopmentCardMenuComponent.class.getDeclaredField("selectedComponent");
+        selectedComponentField.setAccessible(true);
+        javafx.beans.property.ObjectProperty<DevCardComponent> selectedComponent = (javafx.beans.property.ObjectProperty<DevCardComponent>) selectedComponentField.get(developmentCardMenuComponent);
+
+        // Use reflection to get the checkBox
+        Field checkBoxField = DevelopmentCardMenuComponent.class.getDeclaredField("checkBox");
+        checkBoxField.setAccessible(true);
+        javafx.scene.control.Button checkBox = (javafx.scene.control.Button) checkBoxField.get(developmentCardMenuComponent);
+
+        // Test for YEAR_OF_PLENTY
+        Platform.runLater(() -> {
+            DevCardComponent yearOfPlentyCard = (DevCardComponent) devCardContainer.getChildren().stream()
+                .filter(node -> node instanceof DevCardComponent && ((DevCardComponent) node).cardType == DevelopmentCardType.YEAR_OF_PLENTY)
+                .findFirst()
+                .orElse(null);
+            selectedComponent.set(yearOfPlentyCard);
+            checkBox.fire();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Test for MONOPOLY
+        Platform.runLater(() -> {
+            DevCardComponent monopolyCard = (DevCardComponent) devCardContainer.getChildren().stream()
+                .filter(node -> node instanceof DevCardComponent && ((DevCardComponent) node).cardType == DevelopmentCardType.MONOPOLY)
+                .findFirst()
+                .orElse(null);
+            selectedComponent.set(monopolyCard);
+            checkBox.fire();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Test for KNIGHT
+        Platform.runLater(() -> {
+            DevCardComponent knightCard = (DevCardComponent) devCardContainer.getChildren().stream()
+                .filter(node -> node instanceof DevCardComponent && ((DevCardComponent) node).cardType == DevelopmentCardType.KNIGHT)
+                .findFirst()
+                .orElse(null);
+            selectedComponent.set(knightCard);
+            checkBox.fire();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Test for ROAD_BUILDING
+        Platform.runLater(() -> {
+            DevCardComponent roadBuildingCard = (DevCardComponent) devCardContainer.getChildren().stream()
+                .filter(node -> node instanceof DevCardComponent && ((DevCardComponent) node).cardType == DevelopmentCardType.ROAD_BUILDING)
+                .findFirst()
+                .orElse(null);
+            selectedComponent.set(roadBuildingCard);
+            checkBox.fire();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+    }
 }

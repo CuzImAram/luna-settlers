@@ -111,7 +111,9 @@ public class DevelopmentCardMenuComponent extends StackPane {
             if (selected != null) {
                 if (selected.cardType == DevelopmentCardType.YEAR_OF_PLENTY) {
                     // Add dimmer overlay
-                    parentOverlay.getChildren().add(overlayPaneDim);
+                    if (!parentOverlay.getChildren().contains(overlayPaneDim)) {
+                        parentOverlay.getChildren().add(overlayPaneDim);
+                    }
                     ControllerUtil.dimmer(overlayPaneDim);
 
                     // Render Year of Plenty component
@@ -123,7 +125,9 @@ public class DevelopmentCardMenuComponent extends StackPane {
                     StackPane.setAlignment(yearOfPlentyComponent, Pos.CENTER);
                 } else if (selected.cardType == DevelopmentCardType.MONOPOLY) {
                     // Add dimmer overlay
-                    parentOverlay.getChildren().add(overlayPaneDim);
+                    if (!parentOverlay.getChildren().contains(overlayPaneDim)) {
+                        parentOverlay.getChildren().add(overlayPaneDim);
+                    }
                     ControllerUtil.dimmer(overlayPaneDim);
 
                     // Render Monopoly component
