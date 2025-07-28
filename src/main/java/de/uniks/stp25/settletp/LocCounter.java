@@ -6,7 +6,8 @@ public class LocCounter {
     private static final String FILE_PATH = ""; //insert the path to your Java file here
 
     public static void main(String[] args) throws IOException {
-        BufferedReader in = new BufferedReader(new FileReader(FILE_PATH));
+        String filePath = args.length > 0 ? args[0] : FILE_PATH;
+        BufferedReader in = new BufferedReader(new FileReader(filePath));
         String line;
         boolean inBlock = false;
         int count = 0;

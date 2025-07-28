@@ -44,10 +44,10 @@ public class MonopolyComponent extends StackPane {
     @Param("dimmerPane")
     public Pane dimmerPane;
 
-    private final List<ResourceSingleButtonComponent> resourceComponents = new ArrayList<>();
-    private final ObjectProperty<ResourceSingleButtonComponent> selectedComponent = new SimpleObjectProperty<>(
+    public final List<ResourceSingleButtonComponent> resourceComponents = new ArrayList<>();
+    public final ObjectProperty<ResourceSingleButtonComponent> selectedComponent = new SimpleObjectProperty<>(
         null);
-    private final ObjectProperty<ResourceSingleButtonComponent> hoveredComponent = new SimpleObjectProperty<>(
+    public final ObjectProperty<ResourceSingleButtonComponent> hoveredComponent = new SimpleObjectProperty<>(
         null);
 
     @Inject
@@ -100,7 +100,7 @@ public class MonopolyComponent extends StackPane {
         });
     }
 
-    private void handleMonopolyAction(Resources selectedResource) {
+    public void handleMonopolyAction(Resources selectedResource) {
         log.info("Monopoly", "Playing Monopoly card for resource: " + selectedResource);
         devCardService.sendMonopoly(Map.of(selectedResource, 1));
 
@@ -121,7 +121,7 @@ public class MonopolyComponent extends StackPane {
         closeComponent();
     }
 
-    private void closeComponent() {
+    public void closeComponent() {
         if (parentOverlay != null) {
             if (dimmerPane != null) {
                 parentOverlay.getChildren().remove(dimmerPane);
@@ -130,7 +130,7 @@ public class MonopolyComponent extends StackPane {
         }
     }
 
-    private void updateAcceptButtonImage() {
+    public void updateAcceptButtonImage() {
         ImageView imageView = (ImageView) acceptButton.getGraphic();
         boolean enabled = !acceptButton.isDisabled();
         String imagePath = enabled ?
