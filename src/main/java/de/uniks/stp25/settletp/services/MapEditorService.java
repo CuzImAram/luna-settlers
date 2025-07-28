@@ -119,8 +119,9 @@ public class MapEditorService {
                 });
 
                 if (!harborOnDisplayedTile && existing.type() == TileType.SPACER) {
+                    int token = selectedType == TileType.DESERT ? 7 : numberToken;
                     replaceTile(new Tile(existing.x(), existing.y(), existing.z(), selectedType,
-                        numberToken));
+                        token));
                     log.info("MapEditorService", String.format(
                         "Placed tile %s at (%d,%d,%d) with token %d", selectedType.name(),
                         existing.x(), existing.y(), existing.z(), numberToken));
