@@ -70,6 +70,7 @@ public class EventMessageComponent extends VBox {
             case "build" -> buildEvent();
             case "victory-point" -> victoryPointString();
             case "longest-road" -> longestRoadString();
+            case "biggest-alien-invasion" -> biggestAlienInvasionString();
             case "drop" -> dropString();
             case "rob" -> robString();
             case "accept" -> acceptString();
@@ -79,6 +80,11 @@ public class EventMessageComponent extends VBox {
         }
 
         eventLabel.wrappingWidthProperty().bind(Bindings.createDoubleBinding(() -> 350.0));
+    }
+
+    private void biggestAlienInvasionString() {
+        String gainOrStole = Integer.parseInt(move._id()) == 0 ? "gained" : "stole";
+        eventLabel.setText(playerName + " " + gainOrStole + " the biggest alien invasion.");
     }
 
     private void longestRoadString() {

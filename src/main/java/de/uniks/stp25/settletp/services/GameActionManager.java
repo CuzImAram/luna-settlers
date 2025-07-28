@@ -47,11 +47,13 @@ public class GameActionManager {
     private final ListChangeListener<Player> playerAddedListener = e -> {
         checkNewVictoryPoint();
         checkNewLongestRoad();
+        checkBiggestAlienInvasion();
     };
 
     // Snapshots for tracking changes
     private final Map<String, Integer> victoryPointsSnapshot = new HashMap<>();
     private String longestRoad = null;
+    private String biggestAlienInvasion = null;
 
     @Inject
     public GameActionManager() {
@@ -261,6 +263,27 @@ public class GameActionManager {
                 moves.add(
                     new de.uniks.stp25.settletp.model.Move("1", "42", activeGameCache.getGameId(),
                         player.userId(), "longest-road", 0, null, null, null, null, null));
+            }
+        }
+    }
+
+    void checkBiggestAlienInvasion() {
+        ObservableList<Player> players = activeGameCache.getPlayers();
+        for (Player player : players) {
+            if(player.hasLargestArmy() && !player.userId().equals(biggestAlienInvasion)) {
+                if (biggestAlienInvasion == null) {
+                    ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
+                    moves.add(
+                        new de.uniks.stp25.settletp.model.Move("0", "42", activeGameCache.getGameId(),
+                            player.userId(), "biggest-alien-invasion", 0, null, null, null, null, null));
+                }
+                else {
+                    ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
+                    moves.add(
+                        new de.uniks.stp25.settletp.model.Move("1", "42", activeGameCache.getGameId(),
+                            player.userId(), "biggest-alien-invasion", 0, null, null, null, null, null));
+                }
+                biggestAlienInvasion = player.userId();
             }
         }
     }
