@@ -105,9 +105,11 @@ public class MapEditorService {
                 });
 
                 if (!harborOnDisplayedTile && existing.type() == TileType.SPACER) {
-                    tiles.remove(existing);
-                    tiles.add(new Tile(existing.x(), existing.y(), existing.z(), selectedType,
+                    replaceTile(new Tile(existing.x(), existing.y(), existing.z(), selectedType,
                         numberToken));
+                    log.info("MapEditorService", String.format(
+                        "Placed tile %s at (%d,%d,%d) with token %d", selectedType.name(),
+                        existing.x(), existing.y(), existing.z(), numberToken));
                 }
             }
             case REMOVE -> {
@@ -129,9 +131,8 @@ public class MapEditorService {
                 } else {
                     // Regular tile removal logic
                     if (existing.type() != TileType.SPACER) {
-                        tiles.remove(existing);
-                        tiles.add(
-                            new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER, 0));
+                        replaceTile(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER,
+                            0));
                     }
                     // Remove possible harbor anchored on the centre tile (rare but keep previous
                     // behaviour)
@@ -142,6 +143,7 @@ public class MapEditorService {
             case HARBOR -> processHarbor(existing);
         }
 
+        deduplicateSpacers();
         canvasService.updateTiles(tiles);
         canvasService.updateHarbors(harbors);
         canvasService.redrawCanvas(size);
@@ -193,6 +195,8 @@ public class MapEditorService {
                 int side = findFirstAvailableSide(q, r);
                 if (side != -1) {
                     harbors.add(new Harbor(q, y, r, null, side));
+                    log.info("MapEditorService", String.format(
+                        "Placed harbor at (%d,%d,%d) with side %d", q, y, r, side));
                 }
             }
         } else {
@@ -216,6 +220,36 @@ public class MapEditorService {
             harbors.remove(harbor);
             harbors.add(new Harbor(q, y, r, harbor.type(), newSide));
         }
+    }
+
+    /* ------------------------------------------------- internal helpers -------------- */
+
+    /**
+     * Replaces any existing tile at the same axial cube coordinates with the given tile.
+     * This guarantees that at most one tile exists per board position and therefore prevents
+     * the creation of duplicate entries that previously caused the "double click to remove"
+     * issue in the editor.
+     */
+    private void replaceTile(Tile tile) {
+        tiles.removeIf(t -> t.x() == tile.x() && t.z() == tile.z());
+        tiles.add(tile);
+    }
+
+    /**
+     * Removes duplicate spacer tiles that may have been introduced by earlier bugs. A spacer is
+     * considered duplicate if more than one spacer is stored for the same axial coordinates.
+     * The method keeps exactly one entry (the last encountered) per coordinate.
+     */
+    private void deduplicateSpacers() {
+        java.util.Map<String, Tile> unique = new java.util.HashMap<>();
+        for (Tile t : tiles) {
+            String key = t.x() + "|" + t.z();
+            // Always override – the last value wins so the final board state corresponds to the
+            // most recently placed tile for the coordinate.
+            unique.put(key, t);
+        }
+        tiles.clear();
+        tiles.addAll(unique.values());
     }
 
     private boolean hasSpacerNeighbour(int q, int r) {
