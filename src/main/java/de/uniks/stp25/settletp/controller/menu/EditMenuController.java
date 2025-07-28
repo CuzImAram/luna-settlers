@@ -72,18 +72,6 @@ public class EditMenuController extends SimpleController {
                         "Error loading map templates: " + error.getMessage())
                 )
         );
-
-        disposables.subscribe(
-            subscribeEvent(webSocketBus.mapTemplateEvents(
-                    map -> map.data().createdBy().equals(this.tokenProvider.getCurrentUser()._id())),
-                addevt -> this.mapList.add(addevt.data()),
-                updateEvt -> {
-                    this.mapList.removeIf(map -> map._id().equals(updateEvt.data()._id()));
-                    this.mapList.add(updateEvt.data());
-                },
-                deleteEvt -> this.mapList.removeIf(map -> map._id().equals(deleteEvt.data()._id())),
-                error -> logger.error("EDIT", "WebSocket error: " + error.getMessage()))
-        );
     }
 
     @OnRender
@@ -96,9 +84,7 @@ public class EditMenuController extends SimpleController {
             mapList,
             mapTemp -> app.initAndRender(editMenuComponentProvider.get(),
                 Map.of("item", mapTemp, "currentUserId", tokenProvider.getCurrentUser()._id())),
-            Comparator.comparing(
-                map -> !map.createdBy().equals(tokenProvider.getCurrentUser()._id())
-            ),
+            Comparator.comparing(MapTemplate::updatedAt, Comparator.reverseOrder()),
             false
 
         );
@@ -114,9 +100,10 @@ public class EditMenuController extends SimpleController {
     private void handleNewMapButton(MouseEvent mouseEvent) {
         List<TileTemplate> emptyTiles = new ArrayList<>();
         List<HarborTemplate> emptyHarbors = new ArrayList<>();
+        String mapPicture = MapTemplateUtil.getBase64MapTemplate(null);
         CreateMapTemplateDto dto = new CreateMapTemplateDto(
             "Untitled Map",
-            null,            // icon (maybe base64 or URL later)
+            mapPicture,            // icon (maybe base64 or URL later)
             "Hello World",            // description
             emptyTiles,     // tiles (empty list instead of null)
             emptyHarbors      // harbors (empty list instead of null)

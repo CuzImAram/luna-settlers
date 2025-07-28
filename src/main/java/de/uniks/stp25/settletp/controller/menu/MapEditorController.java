@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -61,12 +62,14 @@ public class MapEditorController extends SimpleController {
     public Button harborButton;
     @FXML
     public Button removeButton;
+    @FXML Button saveAsCopyButton;
     @FXML
     public javafx.scene.control.TextField mapNameField;
     @FXML
     public javafx.scene.control.ComboBox<String> numberTokenBox;
 
     public Canvas boardCanvas;
+
 
     private de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent harborPopup;
 
@@ -83,6 +86,15 @@ public class MapEditorController extends SimpleController {
 
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
+
+    public void handleSaveAsCopy(ActionEvent actionEvent) {
+        log.info("MapEditor", "Save as copy button clicked");
+        String name = mapNameField.getText();
+        editorService.saveMapAsCopy(name, mapTemplate._id());
+
+        // Navigate back to the map overview menu after saving
+        app.show("/login/mainMenu/editMenu");
+    }
 
     private enum Mode {PLACE, REMOVE, HARBOR}
 

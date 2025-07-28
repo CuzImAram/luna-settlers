@@ -4,6 +4,8 @@ import de.uniks.stp25.settletp.model.MapTemplate;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import java.util.Map;
+
+import de.uniks.stp25.settletp.util.MapTemplateUtil;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -60,6 +62,7 @@ public class EditMenuComponent extends HBox {
 
         this.deleteButton.setOnMouseClicked(this::handleDelete);
         this.editButton.setOnMouseClicked(this::handleEdit);
+        this.iconImageView.setImage(MapTemplateUtil.loadMapTemplate(mapTemplate.icon(),128,128));
 
     }
 

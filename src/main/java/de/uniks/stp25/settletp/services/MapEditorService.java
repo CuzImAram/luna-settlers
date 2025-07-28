@@ -4,18 +4,29 @@ import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.HarborTemplate;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.TileTemplate;
+import de.uniks.stp25.settletp.model.dto.CreateMapTemplateDto;
 import de.uniks.stp25.settletp.model.dto.UpdateMapTemplateDto;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.HexCoordUtil;
 import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+
+import de.uniks.stp25.settletp.util.MapTemplateUtil;
+import de.uniks.stp25.settletp.util.ScreenshotUtil;
 import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
 import javax.inject.Inject;
+
+import javafx.scene.layout.VBox;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.controller.Subscriber;
@@ -31,7 +42,7 @@ public class MapEditorService {
 
     private final List<Tile> tiles = new ArrayList<>();
     private final List<Harbor> harbors = new ArrayList<>();
-
+    public Pane canvas;
     public static final de.uniks.stp25.settletp.util.AppLogger log =
         de.uniks.stp25.settletp.util.AppLogger.of(MapEditorService.class);
 
@@ -43,6 +54,8 @@ public class MapEditorService {
 
     @Inject
     MapTemplatesService mapTemplatesService;
+    @Inject
+    FulibFxApp app;
 
     @Inject
     public BoardCanvasService canvasService;
@@ -59,7 +72,7 @@ public class MapEditorService {
             harbors.addAll(initHarbors);
         }
         canvasService.init(canvasBox);
-
+        canvas = canvasBox;
         double hexSize = geometryService.hexSizeProperty().get();
         Platform.runLater(() -> canvasService.redrawCanvas(hexSize));
     }
@@ -313,21 +326,9 @@ public class MapEditorService {
     }
 
     public void saveMap(String name, String id) {
-        UpdateMapTemplateDto dto = getUpdateMapTemplateDto(name);
+        ScreenshotUtil screenshotUtil = new ScreenshotUtil();
+        String base64Screenshot = screenshotUtil.captureAppBase64(app,canvas);
 
-        subscriber.subscribe(
-            this.mapTemplatesService.updateMapTemplate(id, dto)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    response -> log.info("MapEditorService", "Map saved successfully: " + response),
-                    error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
-                    )
-                ));
-
-    }
-
-    @NotNull
-    private UpdateMapTemplateDto getUpdateMapTemplateDto(String name) {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
@@ -336,14 +337,57 @@ public class MapEditorService {
                 continue;
             }
             tileTemplates.add(
-                new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+                    new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
         }
+
         for (Harbor h : harbors) {
-            harborsTemplate.add(new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
+            harborsTemplate.add(
+                    new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
-        UpdateMapTemplateDto dto = new UpdateMapTemplateDto(name, null, "hi", tileTemplates,
-            harborsTemplate);
-        return dto;
+
+        UpdateMapTemplateDto dto = new UpdateMapTemplateDto(name, base64Screenshot, "No Description", tileTemplates,
+                harborsTemplate);
+
+
+        this.mapTemplatesService.updateMapTemplate(id, dto)
+            .blockingSubscribe(
+                response -> log.info("MapEditorService", "Map saved successfully: " + response),
+                error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
+                )
+            );
+    }
+
+    public void saveMapAsCopy(String name, String s) {
+        ScreenshotUtil screenshotUtil = new ScreenshotUtil();
+        String base64Screenshot = screenshotUtil.captureAppBase64(app,canvas);
+
+        List<TileTemplate> tileTemplates = new ArrayList<>();
+        List<HarborTemplate> harborsTemplate = new ArrayList<>();
+
+        for (Tile t : tiles) {
+            if (t.type().equals(TileType.SPACER)) {
+                continue;
+            }
+            tileTemplates.add(
+                    new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+        }
+
+        for (Harbor h : harbors) {
+            harborsTemplate.add(
+                    new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
+        }
+        CreateMapTemplateDto dto = new CreateMapTemplateDto(name, base64Screenshot, "No Description", tileTemplates,
+                harborsTemplate);
+
+        this.mapTemplatesService.createMapTemplate(dto)
+                .blockingSubscribe(
+                        response -> {
+                            log.info("MapEditorService", "Map saved successfully: " + response);
+                        },
+                        error -> {
+                            log.error("MapEditorService", "Error saving map as copy: " + error.getMessage());
+                        }
+                );
     }
 
     @OnDestroy

@@ -24,15 +24,34 @@
 
             <Button fx:id="newMapButton" text="new map" styleClass="auth-button" prefWidth="200"/>
 
-            <HBox spacing="40.0" alignment="CENTER_LEFT"
-                style="-fx-border-color: #09283F; -fx-border-width: 0 0 5 0;">
+            <HBox spacing="20.0" alignment="CENTER_LEFT"
+                  style="-fx-border-color: #09283F; -fx-border-width: 0 0 5 0;">
                 <padding>
                     <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
                 </padding>
 
-                <Label text="Map" styleClass="table-header"/>
-                <Label text="Name" styleClass="table-header"/>
-                <Label text="Created" styleClass="table-header"/>
+                <!-- "Map" aligns with icon (minWidth = 120), so no large right margin needed -->
+                <Label text="Map" style='-fx-font-size: 24px;' styleClass="table-header">
+                    <HBox.margin>
+                        <Insets right="70" left="50"/>
+                    </HBox.margin>
+                </Label>
+
+                <!-- "Name" aligns naturally (minWidth = 400) -->
+                <Label text="Name" styleClass="table-header" style='-fx-font-size: 24px;'>
+                    <HBox.margin>
+                        <Insets right="350"/>
+                    </HBox.margin>
+                </Label>
+
+                <!-- "Created" aligns with next 400-width block -->
+                <Label text="Created" styleClass="table-header" style='-fx-font-size: 24px;'>
+                    <HBox.margin>
+                        <Insets right="150"/>
+                    </HBox.margin>
+                </Label>
+
+                <!-- Push buttons to the right -->
                 <Region HBox.hgrow="ALWAYS"/>
             </HBox>
 
