@@ -28,17 +28,15 @@ class UserCacheTest {
     private final User USER_B = new User("u2", "Bob", "offline", "t0", "t0", null);
     private final User USER_A_UPDATED =
         new User("u1", "AliceX", "away", "t0", "t1", null);
-    /* --------------------------------------------------------------------- */
 
     @BeforeAll
     static void initFxToolkit() {
-        // Eine Instanz reicht, um JavaFX in dieser JVM zu initialisieren
         new JFXPanel();
     }
 
     @BeforeEach
     void setUp() {
-        // REST-Service stub: liefert leere Liste
+        // REST service stub
         UserService userService = mock(UserService.class);
         when(userService.getUsers()).thenReturn(Observable.just(List.of()));
 
@@ -47,8 +45,6 @@ class UserCacheTest {
 
         userCache = new UserCache(userService, subscriber, wsSubject);
     }
-
-    /* --------------------------------------------------------------------- */
 
     @Test
     void testCreatedEventAddsUser() {
@@ -89,8 +85,6 @@ class UserCacheTest {
         assertEquals("u2", userCache.users.getFirst()._id());
     }
 
-    /* --------------------------------------------------------------------- */
-    /* kleine Hilfsroutine, um geplante FX-Tasks abzuarbeiten                 */
     private static void waitForFx() {
         CountDownLatch latch = new CountDownLatch(1);
         Platform.runLater(latch::countDown);
