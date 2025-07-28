@@ -1,50 +1,27 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_3;
-import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.NEW_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.PENDING;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.verify;
-import static org.testfx.api.FxAssert.verifyThat;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.testfx.api.FxAssert.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
-import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
-import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
-import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
-import de.uniks.stp25.settletp.controller.menu.components.JoinGameComponent;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import io.reactivex.rxjava3.subjects.Subject;
-import java.util.List;
-import javafx.application.Platform;
-import javafx.scene.Node;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.testfx.matcher.base.NodeMatchers;
+import de.uniks.stp25.settletp.controller.menu.*;
+import de.uniks.stp25.settletp.controller.menu.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.subjects.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.*;
+import org.mockito.junit.jupiter.*;
+import org.testfx.matcher.base.*;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -336,7 +313,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             .reduce((first, second) -> second)
             .orElseThrow();
         // ensure at least one non-friend present
-        assertTrue(!flc.addableListView.getItems().isEmpty());
+        assertFalse(flc.addableListView.getItems().isEmpty());
         TextField search = (TextField) flc.lookup("#searchField");
         Button searchBtn = (Button) flc.lookup("#searchButton");
         interact(() -> search.setText("nomatch"));

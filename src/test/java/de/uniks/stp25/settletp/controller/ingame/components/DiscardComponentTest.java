@@ -1,44 +1,30 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
-import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.anyInt;
-import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.util.EventDispatcher;
-import java.util.Collections;
-import java.util.List;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
-import javax.inject.Provider;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import javafx.beans.property.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.junit.jupiter.api.*;
 
 public class DiscardComponentTest extends InGameControllerTest {
 
     private DiscardComponent component;
     private ActiveGameCache activeGameCache;
     private App app;
-    private Provider discardResourceProvider;
+    private Provider<DiscardResourceComponent> discardResourceProvider;
     private StackPane overlayPane;
 
     @BeforeEach
@@ -114,8 +100,8 @@ public class DiscardComponentTest extends InGameControllerTest {
             .thenReturn(woolComponent);
 
         // Mock app.initAndRender to return the same component
-        when(app.initAndRender(eq(grainComponent), any(Map.class))).thenReturn(grainComponent);
-        when(app.initAndRender(eq(woolComponent), any(Map.class))).thenReturn(woolComponent);
+        when(app.initAndRender(eq(grainComponent), any())).thenReturn(grainComponent);
+        when(app.initAndRender(eq(woolComponent), any())).thenReturn(woolComponent);
 
         // Manually set up the component state to avoid JavaFX issues
         try {

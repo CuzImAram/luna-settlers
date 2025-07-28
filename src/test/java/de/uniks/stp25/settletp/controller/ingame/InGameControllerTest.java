@@ -1,33 +1,18 @@
 package de.uniks.stp25.settletp.controller.ingame;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.lenient;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.mockito.Mockito.*;
 
-import de.uniks.stp25.settletp.controller.ControllerTest;
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.Member;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.State;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import io.reactivex.rxjava3.subjects.Subject;
-import java.util.List;
-import java.util.function.Predicate;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.stage.Stage;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.subjects.*;
+import java.util.*;
+import javafx.beans.property.*;
+import javafx.stage.*;
+import org.junit.jupiter.api.extension.*;
+import org.mockito.junit.jupiter.*;
 
 
 // This class is used to declare variables and mocking for InGameTests
@@ -64,33 +49,33 @@ public class InGameControllerTest extends ControllerTest {
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject)
             .when(testComponent.webSocketBus())
-            .memberEvents(any(Predicate.class));
+            .memberEvents(any());
         doReturn(messagesSubject)
             .when(testComponent.webSocketBus())
-            .gameMessageEvents(any(Predicate.class));
+            .gameMessageEvents(any());
         doReturn(ownPlayerSubject)
             .when(testComponent.webSocketBus())
-            .playerEvents(any(Predicate.class));
+            .playerEvents(any());
         doReturn(stateSubject).when(testComponent.webSocketBus())
-            .stateEvents(any(Predicate.class));
+            .stateEvents(any());
         doReturn(mapSubject)
             .when(testComponent.webSocketBus())
-            .mapEvents(any(Predicate.class));
+            .mapEvents(any());
         doReturn(buildingSubject)
             .when(testComponent.webSocketBus())
-            .buildingEvents(any(Predicate.class));
+            .buildingEvents(any());
         doReturn(moveSubject)
             .when(testComponent.webSocketBus())
-            .moveEvents(any(Predicate.class));
+            .moveEvents(any());
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject).when(testComponent.webSocketBus())
-            .gameEvents(any(Predicate.class));
+            .gameEvents(any());
 
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject).when(testComponent.webSocketBus())
-            .memberEvents(any(Predicate.class));
+            .memberEvents(any());
         doReturn(messagesSubject).when(testComponent.webSocketBus())
-            .gameMessageEvents(any(Predicate.class));
+            .gameMessageEvents(any());
 
         doReturn(null)
             .when(app).show(any());

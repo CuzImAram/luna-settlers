@@ -1,47 +1,25 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.menu.components.EditMenuComponent;
-import de.uniks.stp25.settletp.model.HarborTemplate;
-import de.uniks.stp25.settletp.model.MapTemplate;
-import de.uniks.stp25.settletp.model.TileTemplate;
-import de.uniks.stp25.settletp.model.dto.CreateMapTemplateDto;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.controller.menu.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.dto.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.ListView;
-import javafx.scene.input.MouseEvent;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.Title;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-
-import javax.inject.Inject;
-import javax.inject.Provider;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-
-import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import javafx.collections.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.input.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
 
 @Title("Luna Settlers - Edit Menu")
 @Controller
@@ -118,7 +96,7 @@ public class EditMenuController extends SimpleController {
             mapList,
             mapTemp -> app.initAndRender(editMenuComponentProvider.get(),
                 Map.of("item", mapTemp, "currentUserId", tokenProvider.getCurrentUser()._id())),
-            Comparator.<MapTemplate, Boolean>comparing(
+            Comparator.comparing(
                 map -> !map.createdBy().equals(tokenProvider.getCurrentUser()._id())
             ),
             false

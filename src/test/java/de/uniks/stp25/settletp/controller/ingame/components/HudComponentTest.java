@@ -1,27 +1,17 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.ResourceDetail;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.List;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import java.lang.reflect.*;
+import java.util.*;
 import java.util.Map;
-import javafx.embed.swing.JFXPanel;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.WritableImage;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
+import javafx.embed.swing.*;
+import javafx.scene.image.*;
+import org.junit.jupiter.api.*;
+import org.mockito.*;
 
 /**
  * Unit-tests for several private helper methods of {@link HudComponent}. The logic is covered via
@@ -79,8 +69,8 @@ class HudComponentTest {
             resources,
             remaining,
             0,
-            0,false, false,
-            Map.<Resources, Integer>of(),
+            0, false, false,
+            Map.of(),
             null,
             0);
 
@@ -115,8 +105,8 @@ class HudComponentTest {
             resources,
             remaining,
             0,
-            0,false, false,
-            Map.<Resources, Integer>of(),
+            0, false, false,
+            Map.of(),
             null,
             0);
 
@@ -148,7 +138,7 @@ class HudComponentTest {
             Map.of(),
             Map.of(),
             0,
-            0,false, false,
+            0, false, false,
             Map.of(),
             null,
             0);
@@ -181,7 +171,7 @@ class HudComponentTest {
             Map.of(),
             Map.of(),
             0,
-            0,false, false,
+            0, false, false,
             Map.of(),
             null,
             0);

@@ -1,31 +1,24 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Move;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.Point3D;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.services.ActiveGameService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import java.util.ArrayList;
-import java.util.List;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
 import java.util.Map;
-import javafx.animation.PauseTransition;
-import javafx.beans.binding.Bindings;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
+import javafx.animation.*;
+import javafx.beans.binding.*;
+import javafx.collections.*;
+import javafx.fxml.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import javafx.util.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
 
 @Component(view = "EventMessageComponent.fxml")
 public class EventMessageComponent extends VBox {
@@ -50,7 +43,6 @@ public class EventMessageComponent extends VBox {
     ActiveGameService activeGameService;
     @Inject
     UserService userService;
-    private User user;
 
     @Inject
     public EventMessageComponent() {
@@ -58,7 +50,7 @@ public class EventMessageComponent extends VBox {
 
     @OnRender
     public void renderEventMessage() {
-        user = activeGameCache.getUserById(move.userId());
+        User user = activeGameCache.getUserById(move.userId());
         actionType = move.action();
         playerName = user.name();
 
@@ -196,18 +188,18 @@ public class EventMessageComponent extends VBox {
                 }
             }
         } else if (move.resources().size() == 2) {
-            String message = "and took one ";
+            StringBuilder message = new StringBuilder("and took one ");
             boolean secondResource = false;
             for (Resources r : move.resources().keySet()) {
                 if (!secondResource) {
-                    message += getResourceName(r) + " and one ";
+                    message.append(getResourceName(r)).append(" and one ");
                     secondResource = true;
                 } else {
-                    message += getResourceName(r) + ".";
+                    message.append(getResourceName(r)).append(".");
                 }
             }
 
-            eventLabel.setText(message);
+            eventLabel.setText(message.toString());
         } else {
             eventLabel.setText("and took resources.");
         }
@@ -252,13 +244,10 @@ public class EventMessageComponent extends VBox {
         if (move.rob().target() == null) {
             eventLabel.setText(playerName + " placed the robber on " + finalResource + ".");
         } else {
-            userService.getUserById(move.rob().target())
-                .subscribe(user -> {
-                    eventLabel.setText(
-                        playerName + " placed the robber on " + finalResource +
-                            " " + playerName + " robbed " + activeGameCache.getUsers()
-                            .get(move.rob().target()).name() + ".");
-                });
+            eventLabel.setText(
+                playerName + " placed the robber on " + finalResource +
+                    " " + playerName + " robbed " + activeGameCache.getUserById(move.rob().target())
+                    .name() + ".");
         }
     }
 
