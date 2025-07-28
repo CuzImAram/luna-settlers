@@ -128,8 +128,8 @@ public class MapEditorController extends SimpleController {
         for (int i = 2; i <= 12; i++) {
             tokens.add(String.valueOf(i));
         }
+        tokens.add("Random");
 
-        // Populate combo box with the deterministic number tokens only (2-12)
         numberTokenBox.getItems().addAll(tokens);
 
         // Apply custom styling defined in CSS
@@ -172,8 +172,17 @@ public class MapEditorController extends SimpleController {
 
         if (mapTemplate != null) {
             for (TileTemplate t : mapTemplate.tiles()) {
-                tiles.add(
-                    new Tile(t.x(), t.y(), t.z(), t.type(), Integer.parseInt(t.numberToken())));
+                int token;
+                if ("random".equalsIgnoreCase(t.numberToken())) {
+                    token = 0;
+                } else {
+                    try {
+                        token = Integer.parseInt(t.numberToken());
+                    } catch (NumberFormatException e) {
+                        token = 0;
+                    }
+                }
+                tiles.add(new Tile(t.x(), t.y(), t.z(), t.type(), token));
             }
             for (HarborTemplate h : mapTemplate.harbors()) {
                 harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
@@ -302,7 +311,18 @@ public class MapEditorController extends SimpleController {
                 clickY, axial));
 
             String sel = numberTokenBox.getValue();
-            int token = sel == null ? 6 : Integer.parseInt(sel);
+            int token;
+            if (sel == null) {
+                token = 6;
+            } else if ("Random".equalsIgnoreCase(sel)) {
+                token = 0;
+            } else {
+                try {
+                    token = Integer.parseInt(sel);
+                } catch (NumberFormatException e) {
+                    token = 0; // Fallback
+                }
+            }
             editorService.handleCanvasClick(mouseEvent.getX(), mouseEvent.getY(),
                 MapEditorService.Mode.valueOf(mode.name()), selectedTileType, token);
 

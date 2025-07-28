@@ -404,8 +404,8 @@ public class MapEditorService {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
             }
-            tileTemplates.add(
-                    new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+            String tokenStr = t.numberToken() == 0 ? "random" : String.valueOf(t.numberToken());
+            tileTemplates.add(new TileTemplate(t.x(), t.y(), t.z(), t.type(), tokenStr));
         }
 
         for (Harbor h : harbors) {
@@ -436,8 +436,8 @@ public class MapEditorService {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
             }
-            tileTemplates.add(
-                    new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+            String tokenStr2 = t.numberToken() == 0 ? "random" : String.valueOf(t.numberToken());
+            tileTemplates.add(new TileTemplate(t.x(), t.y(), t.z(), t.type(), tokenStr2));
         }
 
         for (Harbor h : harbors) {
