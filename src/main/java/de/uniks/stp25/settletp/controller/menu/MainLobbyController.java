@@ -4,7 +4,6 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
@@ -139,10 +138,6 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        if (!Constants.DEV_MODE) {
-            app.stage().setMaximized(true);
-
-        }
         // init setting popup
         SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
             settingsComponentProvider,
