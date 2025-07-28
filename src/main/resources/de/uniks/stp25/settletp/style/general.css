@@ -47,7 +47,7 @@
   -fx-background-radius: 15;
   -fx-border-radius: 15;
 
-  -fx-border-color: rgba(20, 38, 57);
+  -fx-border-color: rgb(20, 38, 57);
   -fx-border-width: 5;
   -fx-border-style: solid;
 }
@@ -332,6 +332,7 @@
   -fx-border-width: 2;
 
 }
+
 .edit-button {
   -fx-background-color: transparent;
   -fx-padding: 0;
@@ -523,7 +524,7 @@ Text {
   -fx-font-size: 40px;
 
   -fx-border-radius: 40;
-  -fx-border-color:#1E3446;
+  -fx-border-color: #1E3446;
   -fx-border-width: 4;
   -fx-padding: 8 20;
 }
