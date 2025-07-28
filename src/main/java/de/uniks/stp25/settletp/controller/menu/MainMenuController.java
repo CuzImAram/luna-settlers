@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -9,10 +10,15 @@ import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
 import org.fulib.fx.annotation.controller.Title;
@@ -24,7 +30,7 @@ import org.fulib.fx.controller.Subscriber;
 @Controller
 public class MainMenuController extends SimpleController {
 
-    public static final AppLogger log = AppLogger.of(MainMenuController.class);
+    private static final AppLogger log = AppLogger.of(MainMenuController.class);
 
     @FXML
     public Button mainLobbyButton;
@@ -33,10 +39,11 @@ public class MainMenuController extends SimpleController {
     @FXML
     public Button bigSettingsButton;
     @FXML
-    public Button logoutButton;
+    Button logoutButton;
     @FXML
     public Button closeButton;
-
+    @FXML
+    public StackPane overlayPane;
 
     @Inject
     public FulibFxApp app;
@@ -46,9 +53,13 @@ public class MainMenuController extends SimpleController {
     public AuthService authService;
     @Inject
     public UserService userService;
+    @Inject
+    public Provider<SettingsComponent> settingsComponentProvider;
 
-    public static Subscriber subscriber = new Subscriber();
+    public static final Subscriber subscriber = new Subscriber();
 
+    public SettingsComponent settingsComponent;
+    private final ObservableList<Node> savedChildes = FXCollections.observableArrayList();
 
     @Inject
     public MainMenuController() {
@@ -72,8 +83,7 @@ public class MainMenuController extends SimpleController {
      */
     @FXML
     private void handleMapEditorButton() {
-        // TODO but not my job
-        app.show("editMenu");
+        app.show("/login/mainMenu/editMenu");
     }
 
     /**
@@ -81,7 +91,22 @@ public class MainMenuController extends SimpleController {
      */
     @FXML
     private void handleBigSettingsButton() {
-        // TODO but not my job
+
+        if (this.settingsComponent == null) {
+            this.settingsComponent = app.initAndRender(settingsComponentProvider.get());
+            this.settingsComponent.setShowBackdrop(true);
+            this.settingsComponent.setShowDeleteOption(true);
+            this.settingsComponent.update();
+            this.savedChildes.addAll(this.overlayPane.getChildren());
+        }
+
+        this.overlayPane.getChildren().clear();
+        this.overlayPane.getChildren().add(settingsComponent);
+
+        settingsComponent.setBackButtonAction(() -> {
+            this.overlayPane.getChildren().clear();
+            this.overlayPane.getChildren().addAll(this.savedChildes);
+        });
     }
 
     /**

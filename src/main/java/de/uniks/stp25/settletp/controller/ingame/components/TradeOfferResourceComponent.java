@@ -2,9 +2,6 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import static de.uniks.stp25.settletp.util.ControllerUtil.updateResourceCountLabel;
 
-import javafx.beans.property.IntegerProperty;
-import javafx.beans.property.SimpleIntegerProperty;
-
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
@@ -12,19 +9,21 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.util.AppLogger;
-import javafx.collections.ObservableMap;
+import java.util.Objects;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.MapChangeListener;
+import javafx.collections.ObservableMap;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.beans.value.ChangeListener;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -89,15 +88,6 @@ public class TradeOfferResourceComponent extends VBox {
     }
 
     /* __________ Methods __________ */
-
-    /**
-     * Called automatically when the component is initialized. Currently empty but reserved for
-     * setup logic.
-     */
-    @OnInit
-    public void init() {
-
-    }
 
     /**
      * Called every time this component is rendered. Updates the image, initializes the counter and
@@ -169,11 +159,8 @@ public class TradeOfferResourceComponent extends VBox {
      * Initializes the ratio label with the player's trade ratio for this resource.
      */
     private void initRatioLabel() {
-        if (showRatio != null) {
-            ratioLabel.setVisible(showRatio);
-        } else {
-            ratioLabel.setVisible(true); // Default to true
-        }
+        // Default to true
+        ratioLabel.setVisible(Objects.requireNonNullElse(showRatio, true));
 
         if (!ratioLabel.isVisible()) {
             return;

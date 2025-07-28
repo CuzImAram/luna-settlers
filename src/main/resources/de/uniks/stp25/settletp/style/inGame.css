@@ -29,7 +29,8 @@
 /* Map editor tool background */
 .editor-tool-bg {
     -fx-background-image: url("../assets/backgrounds/background_editor.png");
-    -fx-background-size: cover;
+    /* Hintergrund exakt auf die Box skalieren (volle Breite & Höhe) */
+    -fx-background-size: 100% 100%;
     -fx-background-repeat: no-repeat;
     -fx-background-position: center center;
 }

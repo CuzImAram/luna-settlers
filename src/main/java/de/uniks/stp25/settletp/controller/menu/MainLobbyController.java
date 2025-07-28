@@ -4,7 +4,6 @@ import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
 import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.Constants;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
@@ -26,8 +25,6 @@ import de.uniks.stp25.settletp.services.rest.GroupsService;
 import de.uniks.stp25.settletp.services.rest.UserService;
 import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
-import de.uniks.stp25.settletp.util.JavaFxUtil;
-import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Comparator;
 import java.util.Map;
 import javafx.application.Platform;
@@ -43,8 +40,6 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
-import javafx.stage.Popup;
-import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
 import org.fulib.fx.FulibFxApp;
@@ -60,7 +55,9 @@ import org.fulib.fx.controller.Subscriber;
 public class MainLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(MainLobbyController.class);
-
+    public final ObservableList<User> users = FXCollections.observableArrayList();
+    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
+    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
     @FXML
     public ListView<User> playersListView;
     @FXML
@@ -72,11 +69,9 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public Label welcomeLabel;
     @FXML
-    public Button openSetingsButton;
+    public Button openSettingsButton;
     @FXML
     public Button createGameButton;
-    @FXML
-    public Button logoutButton;
     @FXML
     public Button burgerMenuButton;
     @FXML
@@ -87,10 +82,6 @@ public class MainLobbyController extends SimpleController {
     public CheckBox searchButton;
     @FXML
     public StackPane searchPane;
-
-    TextField searchField = new TextField();
-    Label gameHeaderLabel = new Label("Games");
-
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
@@ -100,8 +91,6 @@ public class MainLobbyController extends SimpleController {
     @Inject
     public FulibFxApp app;
     @Inject
-    Provider<DirectMessageComponent> directMessageComponentProvider;
-    @Inject
     public TokenProvider tokenProvider;
     @Inject
     public Subscriber subscriber;
@@ -110,30 +99,27 @@ public class MainLobbyController extends SimpleController {
     @Inject
     public UserService userService;
     @Inject
-    FriendsService friendsService;
-    @Inject
-    GroupsService groupsService;
-    @Inject
     public SoundService soundService;
-    @Inject
-    WebSocketBus webSocketBus;
-    @Inject
-    AuthService authService;
     @Inject
     public Provider<GamesComponent> gamesComponentProvider;
     @Inject
     public Provider<MainLobbyPlayersComponent> playersComponentProvider;
     @Inject
     public Provider<SettingsComponent> settingsComponentProvider;
-
-    public final ObservableList<User> users = FXCollections.observableArrayList();
-    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
-    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
-
+    final TextField searchField = new TextField();
+    final Label gameHeaderLabel = new Label("Games");
+    @Inject
+    Provider<DirectMessageComponent> directMessageComponentProvider;
+    @Inject
+    FriendsService friendsService;
+    @Inject
+    GroupsService groupsService;
+    @Inject
+    WebSocketBus webSocketBus;
+    @Inject
+    AuthService authService;
     BurgerMenuComponent burgerMenuComponent;
     CreateGameComponent createGameComponent;
-
-    private Popup settingsPopup;
 
     @Inject
     public MainLobbyController() {
@@ -152,15 +138,12 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        if (!Constants.DEV_MODE) {
-            app.stage().setMaximized(true);
-
-        }
         // init setting popup
-        this.settingsPopup = SettingsComponent.getSettingsPopup(app, openSetingsButton,
-            settingsComponentProvider, true);
+        SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
+            settingsComponentProvider,
+            true);
 
-        // start continous music !!!
+        // start continuous music
         soundService.playMusic();
     }
 
@@ -323,7 +306,7 @@ public class MainLobbyController extends SimpleController {
 
             filterList(filteredList);
             configureListView(
-                    (App) app,
+                (App) app,
                 openGamesListView,
                 filteredList.filtered(game -> !game.started()),
                 game -> app.initAndRender(gamesComponentProvider.get(),

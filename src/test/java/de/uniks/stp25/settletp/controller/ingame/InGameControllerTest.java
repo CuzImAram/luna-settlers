@@ -9,7 +9,6 @@ import de.uniks.stp25.settletp.model.Map;
 import de.uniks.stp25.settletp.model.network.*;
 import io.reactivex.rxjava3.subjects.*;
 import java.util.*;
-import java.util.function.*;
 import javafx.beans.property.*;
 import javafx.stage.*;
 import org.junit.jupiter.api.extension.*;
@@ -24,19 +23,20 @@ public class InGameControllerTest extends ControllerTest {
     protected InGameController inGameController;
 
 
-    public Subject<Event<Game>> gameSubject = BehaviorSubject.create();
-    public Subject<Event<Member>> membersSubject = BehaviorSubject.create();
-    public Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
+    public final Subject<Event<Game>> gameSubject = BehaviorSubject.create();
+    public final Subject<Event<Member>> membersSubject = BehaviorSubject.create();
+    public final Subject<Event<Message>> messagesSubject = BehaviorSubject.create();
     public Subject<Event<List<User>>> usersSubject = BehaviorSubject.create();
     public Subject<Event<List<Friend>>> friendsSubject = BehaviorSubject.create();
     public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
     public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
-    public Subject<Event<Player>> ownPlayerSubject = BehaviorSubject.create();
-    public Subject<Event<Building>> buildingSubject = BehaviorSubject.create();
-    public Subject<Event<Map>> mapSubject = BehaviorSubject.create();
-    public Subject<Event<State>> stateSubject = BehaviorSubject.create();
-    public Subject<Event<Move>> moveSubject = BehaviorSubject.create();
-    public ObjectProperty<User> mockCurrentUserProperty = new SimpleObjectProperty<>(OWN_USER);
+    public final Subject<Event<Player>> ownPlayerSubject = BehaviorSubject.create();
+    public final Subject<Event<Building>> buildingSubject = BehaviorSubject.create();
+    public final Subject<Event<Map>> mapSubject = BehaviorSubject.create();
+    public final Subject<Event<State>> stateSubject = BehaviorSubject.create();
+    public final Subject<Event<Move>> moveSubject = BehaviorSubject.create();
+    public final ObjectProperty<User> mockCurrentUserProperty = new SimpleObjectProperty<>(
+        OWN_USER);
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -49,33 +49,33 @@ public class InGameControllerTest extends ControllerTest {
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject)
             .when(testComponent.webSocketBus())
-            .memberEvents(any(Predicate.class));
+            .memberEvents(any());
         doReturn(messagesSubject)
             .when(testComponent.webSocketBus())
-            .gameMessageEvents(any(Predicate.class));
+            .gameMessageEvents(any());
         doReturn(ownPlayerSubject)
             .when(testComponent.webSocketBus())
-            .playerEvents(any(Predicate.class));
+            .playerEvents(any());
         doReturn(stateSubject).when(testComponent.webSocketBus())
-            .stateEvents(any(Predicate.class));
+            .stateEvents(any());
         doReturn(mapSubject)
             .when(testComponent.webSocketBus())
-            .mapEvents(any(Predicate.class));
+            .mapEvents(any());
         doReturn(buildingSubject)
             .when(testComponent.webSocketBus())
-            .buildingEvents(any(Predicate.class));
+            .buildingEvents(any());
         doReturn(moveSubject)
             .when(testComponent.webSocketBus())
-            .moveEvents(any(Predicate.class));
+            .moveEvents(any());
         // MOCK WEBSOCKET BUS for game cache update events
         doReturn(gameSubject).when(testComponent.webSocketBus())
-            .gameEvents(any(Predicate.class));
+            .gameEvents(any());
 
         // MOCK WEBSOCKET BUS for member and chat message events
         doReturn(membersSubject).when(testComponent.webSocketBus())
-            .memberEvents(any(Predicate.class));
+            .memberEvents(any());
         doReturn(messagesSubject).when(testComponent.webSocketBus())
-            .gameMessageEvents(any(Predicate.class));
+            .gameMessageEvents(any());
 
         doReturn(null)
             .when(app).show(any());

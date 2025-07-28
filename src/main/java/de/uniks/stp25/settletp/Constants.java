@@ -16,6 +16,4 @@ public class Constants {
      * overhead.
      */
     public static final boolean DEV_MODE = true;
-    public static final boolean FULLSCREEN = false;
-
 }

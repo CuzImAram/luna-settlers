@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.MapEditorService;
-import java.util.Map;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
@@ -11,8 +10,8 @@ import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnInit;
 
 /**
- * Popup that allows the user to assign a {@link Resources} type to a {@link Harbor}
- * in the map editor. The layout is defined in {@code HarborPopupComponent.fxml}.
+ * Popup that allows the user to assign a {@link Resources} type to a {@link Harbor} in the map
+ * editor. The layout is defined in {@code HarborPopupComponent.fxml}.
  */
 @Component(view = "HarborPopupComponent.fxml")
 public class HarborPopupComponent extends HBox {

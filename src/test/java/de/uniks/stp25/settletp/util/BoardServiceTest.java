@@ -1,18 +1,14 @@
 package de.uniks.stp25.settletp.util;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.BuildingEnum;
-import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.services.BoardService;
-import java.util.EnumMap;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import java.util.*;
 import java.util.Map;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 
 class BoardServiceTest {
 
@@ -47,14 +43,14 @@ class BoardServiceTest {
             remaining,
             0,
             0, false, false,
-            Map.<Resources, Integer>of(),
+            Map.of(),
             null,
             0);
         cache.getCurrentPlayerProperty().set(p);
 
         assertDoesNotThrow(bs::activateCityPreview);
         // ensure flag still false
-        assertFalse((Boolean) getField(bs, "cityPreviewActive"));
+        assertFalse((Boolean) getCityPreviewActive(bs));
     }
 
     @Test
@@ -63,7 +59,7 @@ class BoardServiceTest {
         BoardService bs = new BoardService();
         // no exception, flag remains false
         assertDoesNotThrow(bs::deactivateCityPreview);
-        assertFalse((Boolean) getField(bs, "cityPreviewActive"));
+        assertFalse((Boolean) getCityPreviewActive(bs));
     }
 
     @Test
@@ -72,7 +68,7 @@ class BoardServiceTest {
         BoardService bs = new BoardService();
         inject(bs, "cityPreviewActive", true);
         assertDoesNotThrow(bs::deactivateCityPreview);
-        assertFalse((Boolean) getField(bs, "cityPreviewActive"));
+        assertFalse((Boolean) getCityPreviewActive(bs));
     }
 
     // Helpers for injection and reflection
@@ -82,8 +78,8 @@ class BoardServiceTest {
         f.set(target, value);
     }
 
-    private static Object getField(Object target, String field) throws Exception {
-        var f = target.getClass().getDeclaredField(field);
+    private static Object getCityPreviewActive(Object target) throws Exception {
+        var f = target.getClass().getDeclaredField("cityPreviewActive");
         f.setAccessible(true);
         return f.get(target);
     }

@@ -100,7 +100,6 @@ public class EventLogComponentTest extends InGameControllerTest {
         EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>) inGameController.eventLogListView.getChildrenUnmodifiable()
             .getFirst()).getCell(0).getGraphic();
 
-
         assertEquals(OWN_USER.name() + " traded 4 Alloy for 1 Carbonfiber with the bank.",
             emc.eventLabel.getText());
         assertEquals("build", emc.move.action());
@@ -147,13 +146,17 @@ public class EventLogComponentTest extends InGameControllerTest {
 
     @Test
     public void updateEventLogLossLongestRoadTest() {
-        moveSubject.onNext(new Event<>("games.moves.created", new Move("0", "0", GAME_2._id(), OWN_USER._id(), "longest-road", 6, null, null, null, null, null)));
+        moveSubject.onNext(new Event<>("games.moves.created",
+            new Move("0", "0", GAME_2._id(), OWN_USER._id(), "longest-road", 6, null, null, null,
+                null, null)));
         waitForFxEvents();
 
         assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
-        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>)inGameController.eventLogListView.getChildrenUnmodifiable().getFirst()).getCell(0).getGraphic();
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>) inGameController.eventLogListView.getChildrenUnmodifiable()
+            .getFirst()).getCell(0).getGraphic();
 
-        assertEquals(OWN_USER.name() + " lost the longest Hyperlane route.", emc.eventLabel.getText());
+        assertEquals(OWN_USER.name() + " lost the longest Hyperlane route.",
+            emc.eventLabel.getText());
         assertEquals("longest-road", emc.move.action());
     }
 
@@ -175,9 +178,10 @@ public class EventLogComponentTest extends InGameControllerTest {
     }
 
     @Test
-    public void updateEventLogEndedTurn() {
+    public void updateEventLogLostVictoryPoint() {
         moveSubject.onNext(new Event<>("games.moves.created",
-            new Move("-2", "0", GAME_2._id(), OWN_USER._id(), "victory-point", 6, null, null, null, null,
+            new Move("-2", "0", GAME_2._id(), OWN_USER._id(), "victory-point", 6, null, null, null,
+                null,
                 null)));
         waitForFxEvents();
 
@@ -188,4 +192,6 @@ public class EventLogComponentTest extends InGameControllerTest {
         assertEquals(OWN_USER.name() + " lost 2 victory points.", emc.eventLabel.getText());
         assertEquals("victory-point", emc.move.action());
     }
+
+
 }

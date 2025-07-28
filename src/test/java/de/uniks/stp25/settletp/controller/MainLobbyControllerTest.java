@@ -1,50 +1,27 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.GAME_3;
-import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
-import static de.uniks.stp25.settletp.controller.TestConstants.NEW_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static de.uniks.stp25.settletp.controller.TestConstants.PENDING;
-import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.verify;
-import static org.testfx.api.FxAssert.verifyThat;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.testfx.api.FxAssert.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
 
-import de.uniks.stp25.settletp.controller.menu.MainLobbyController;
-import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.ChatUserComponent;
-import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
-import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
-import de.uniks.stp25.settletp.controller.menu.components.JoinGameComponent;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.Message;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.network.Event;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import io.reactivex.rxjava3.subjects.Subject;
-import java.util.List;
-import javafx.application.Platform;
-import javafx.scene.Node;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.testfx.matcher.base.NodeMatchers;
+import de.uniks.stp25.settletp.controller.menu.*;
+import de.uniks.stp25.settletp.controller.menu.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.network.*;
+import io.reactivex.rxjava3.subjects.*;
+import java.util.*;
+import javafx.application.*;
+import javafx.scene.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.*;
+import org.mockito.junit.jupiter.*;
+import org.testfx.matcher.base.*;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -52,11 +29,10 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     protected MainLobbyController mainLobbyController;
 
-    public Subject<Event<Game>> gamesSubject = BehaviorSubject.create();
-    public Subject<Event<User>> usersSubject = BehaviorSubject.create();
-    public Subject<Event<Friend>> friendsSubject = BehaviorSubject.create();
-    public Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
-    public Subject<Event<User>> ownUserSubject = BehaviorSubject.create();
+    public final Subject<Event<Game>> gamesSubject = BehaviorSubject.create();
+    public final Subject<Event<User>> usersSubject = BehaviorSubject.create();
+    public final Subject<Event<Friend>> friendsSubject = BehaviorSubject.create();
+    public final Subject<Event<Message>> groupMessageSubject = BehaviorSubject.create();
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -137,7 +113,7 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Test
     public void testWelcomeLabel() {
-        // welcome label should show current user's name
+        // The welcome label should show current user's name
         String expected = "Welcome, " + OWN_USER.name();
         assertEquals(expected, mainLobbyController.welcomeLabel.getText());
     }
@@ -157,7 +133,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testGameCreatedAndDeleted() throws Exception {
+    public void testGameCreatedAndDeleted() {
         // reset list initially
         interact(() -> mainLobbyController.gamesList.clear());
         waitForFxEvents();
@@ -201,7 +177,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testRenderPlayersRefresh() throws Exception {
+    public void testRenderPlayersRefresh() {
         // override users stub to one offline and one online
         User offline = new User("4", "offlineUser", "offline", "0", "0", null);
         User online = new User("3", "onlineUser", "online", "0", "0", null);
@@ -217,20 +193,20 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(3, mainLobbyController.playersListView.getItems().size());
         // Sorted list should put the online user first
-        User first = mainLobbyController.playersListView.getItems().get(0);
+        User first = mainLobbyController.playersListView.getItems().getFirst();
         assertEquals("onlineUser", first.name());
         assertEquals("online", first.status());
     }
 
     @Test
-    public void testHandleLogoutButton() throws Exception {
+    public void testHandleLogoutButton() {
         Platform.runLater(() -> mainLobbyController.handleMainMenuButton());
         waitForFxEvents();
         verify(app).show("/login/mainMenu");
     }
 
     @Test
-    public void testHandleCreateGameButton() throws Exception {
+    public void testHandleCreateGameButton() {
         int initial = mainLobbyController.overlayPane.getChildren().size();
         Platform.runLater(() -> mainLobbyController.handleCreateGameButton());
         waitForFxEvents();
@@ -240,7 +216,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testBurgerMenuToggle() throws Exception {
+    public void testBurgerMenuToggle() {
         // locate burger menu component in overlayPane
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
             .filter(c -> c instanceof BurgerMenuComponent)
@@ -255,7 +231,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testFriendListCloseMenu() throws Exception {
+    public void testFriendListCloseMenu() {
         // Open friend list menu first
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
@@ -278,7 +254,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testFriendListPendingToAccepted() throws Exception {
+    public void testFriendListPendingToAccepted() {
         // ensure users list has these users for friend list component
         Platform.runLater(() -> {
             mainLobbyController.users.clear();
@@ -320,7 +296,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testFriendListSearchFiltering() throws Exception {
+    public void testFriendListSearchFiltering() {
         Platform.runLater(() -> {
             BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
                 .filter(c -> c instanceof BurgerMenuComponent)
@@ -337,7 +313,7 @@ public class MainLobbyControllerTest extends ControllerTest {
             .reduce((first, second) -> second)
             .orElseThrow();
         // ensure at least one non-friend present
-        assertTrue(flc.addableListView.getItems().size() >= 1);
+        assertFalse(flc.addableListView.getItems().isEmpty());
         TextField search = (TextField) flc.lookup("#searchField");
         Button searchBtn = (Button) flc.lookup("#searchButton");
         interact(() -> search.setText("nomatch"));
@@ -386,7 +362,7 @@ public class MainLobbyControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testBurgerMenuFriendListRendering() throws Exception {
+    public void testBurgerMenuFriendListRendering() {
         // locate burger menu component
         BurgerMenuComponent burger = mainLobbyController.overlayPane.getChildren().stream()
             .filter(c -> c instanceof BurgerMenuComponent)
@@ -415,11 +391,11 @@ public class MainLobbyControllerTest extends ControllerTest {
         // friendsList should include the accepted friend
         assertTrue(flc.friendsList.getItems().stream()
             .anyMatch(u -> u.name().equals(USER_2.name())));
-        // addableListView should show other users (may be empty if none)
+        // addableListView should show other users (maybe empty if none)
     }
 
     @Test
-    public void testConnectPlayersToWS_UserCreated() throws Exception {
+    public void testConnectPlayersToWS_UserCreated() {
         int initial = mainLobbyController.playersListView.getItems().size();
         User newUser = new User("3", "new user", "online", "0", "0", null);
         Event<User> evt = new Event<>("users.created", newUser);
@@ -427,12 +403,12 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         assertEquals(initial + 1, mainLobbyController.playersListView.getItems().size());
         // new user should now be first in sorted list because they are online
-        User first = mainLobbyController.playersListView.getItems().get(0);
+        User first = mainLobbyController.playersListView.getItems().getFirst();
         assertEquals("new user", first.name());
     }
 
     @Test
-    public void testConnectPlayersToWS_UserUpdated() throws Exception {
+    public void testConnectPlayersToWS_UserUpdated() {
         // simulate status change of USER_2 to online
         User updated = new User(USER_2._id(), USER_2.name(), "online", USER_2.createdAt(),
             USER_2.updatedAt(), null);
@@ -441,12 +417,12 @@ public class MainLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
         // The number of displayed players does not change – still three users are present
         assertEquals(3, mainLobbyController.playersListView.getItems().size());
-        User first = mainLobbyController.playersListView.getItems().get(0);
+        User first = mainLobbyController.playersListView.getItems().getFirst();
         assertEquals(USER_2._id(), first._id());
     }
 
     @Test
-    public void testConnectGamesToWS_GameUpdated() throws Exception {
+    public void testConnectGamesToWS_GameUpdated() {
         // create then update event
         Event<Game> createEvt = new Event<>("games.created", TestConstants.GAME_1);
         Platform.runLater(() -> gamesSubject.onNext(createEvt));
@@ -461,7 +437,7 @@ public class MainLobbyControllerTest extends ControllerTest {
         Platform.runLater(() -> gamesSubject.onNext(updateEvt));
         waitForFxEvents();
         assertEquals(1, mainLobbyController.openGamesListView.getItems().size());
-        Game firstGame = mainLobbyController.openGamesListView.getItems().get(0);
+        Game firstGame = mainLobbyController.openGamesListView.getItems().getFirst();
         assertEquals("newgame", firstGame.name());
     }
 
@@ -525,8 +501,8 @@ public class MainLobbyControllerTest extends ControllerTest {
         Platform.runLater(
             () -> mainLobbyController.overlayPane.getChildren().add(joinGameComponent));
         waitForFxEvents();
-        Node joinGamePane = joinGameComponent; // The component itself is the pane
-        assertTrue(joinGamePane.isVisible());
+        // The component itself is the pane
+        assertTrue(joinGameComponent.isVisible());
 
         // 2. Click Cancel
         clickOn("Cancel");
@@ -554,7 +530,7 @@ public class MainLobbyControllerTest extends ControllerTest {
 
     @Disabled("too complicated")
     @Test
-    public void testDirectMessageOpenCloseAndMessaging() throws Exception {
+    public void testDirectMessageOpenCloseAndMessaging() {
         // WS subject
         Subject<Event<Message>> groupSubj = BehaviorSubject.create();
         doReturn(groupSubj)

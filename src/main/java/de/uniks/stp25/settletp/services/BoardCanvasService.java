@@ -1,14 +1,15 @@
 package de.uniks.stp25.settletp.services;
 
 import static de.uniks.stp25.settletp.model.enums.Resources.getHarborTexture;
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
 import static java.lang.Math.max;
 
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.io.InputStream;
 import java.util.List;
 import javafx.geometry.Point2D;
@@ -43,16 +44,28 @@ public class BoardCanvasService {
      *  Canvas-based tile drawing
      * ------------------------------------------------------------------ */
 
-    public void init(Pane parent, List<Tile> tiles, List<Harbor> harbors) {
+    public void init(Pane parent) {
         destroy();
         this.boardPane = parent;
-        //this.tiles.addAll(tiles);
-        //this.harbors.addAll(harbors);
+        // Store initial data so the first redraw shows the board immediately
+        updateTiles(tiles);
+        updateHarbors(harbors);
 
         boardCanvas = new Canvas();
 
         // Keep canvas at the back so dynamic nodes render on top
         this.boardPane.getChildren().addFirst(boardCanvas);
+
+        // Ensure the Canvas expands with its parent so window resizing immediately reflects
+        // on the drawing surface size.
+        if (this.boardPane instanceof javafx.scene.layout.VBox vbox) {
+            javafx.scene.layout.VBox.setVgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+        } else if (this.boardPane instanceof javafx.scene.layout.HBox hbox) {
+            javafx.scene.layout.HBox.setHgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+            javafx.scene.layout.VBox.setVgrow(boardCanvas, javafx.scene.layout.Priority.ALWAYS);
+        } else if (this.boardPane instanceof javafx.scene.layout.BorderPane bp) {
+            javafx.scene.layout.BorderPane.setAlignment(boardCanvas, javafx.geometry.Pos.CENTER);
+        }
 
         // Bind canvas size so it always matches boardPane
         this.boardCanvas.widthProperty().bind(this.boardPane.widthProperty());
@@ -127,7 +140,7 @@ public class BoardCanvasService {
             new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
         center = new Point2D(center.getX(), center.getY() - hexSize / 4);
         // Hex corners in screen space
-        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+        Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
         double[] xs = new double[6];
         double[] ys = new double[6];
@@ -167,12 +180,12 @@ public class BoardCanvasService {
 
 
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
-        Point2D hexCoords = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(tile.x(), tile.z()), hexSize);
+        Point2D hexCoords = HexCoordUtil.axialToPixel(
+            new Axial(tile.x(), tile.z()), hexSize);
         Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
             hexCoords.getY() + boardPane.getHeight() / 2);
         // Hex corners in screen space
-        Point2D[] corners = HexGridUtil.getHexCorners(center, hexSize);
+        Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
         double[] xs = new double[6];
         double[] ys = new double[6];
@@ -214,8 +227,8 @@ public class BoardCanvasService {
     }
 
     private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
-        Point2D hexCoords = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+        Point2D hexCoords = HexCoordUtil.axialToPixel(
+            new Axial(t.x(), t.z()), hexSize);
         Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
             hexCoords.getY() + boardPane.getHeight() / 2);
         if (t.numberToken() > 0 && t.numberToken() != 7) {

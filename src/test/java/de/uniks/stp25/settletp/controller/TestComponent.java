@@ -101,7 +101,12 @@ public interface TestComponent extends MainComponent {
 
     Provider<HudComponent> hudComponent();
 
+    Provider<VideoController> videoController();
+
     Provider<MainMenuController> mainMenuController();
+
+    Provider<GameLobbyMapMenuComponent> gameLobbyMapMenuComponent();
+    Provider<GameLobbyMapSelectItemComponent> gameLobbyMapSelectItemComponent();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------

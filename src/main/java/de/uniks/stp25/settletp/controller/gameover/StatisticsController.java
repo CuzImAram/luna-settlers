@@ -1,22 +1,30 @@
 package de.uniks.stp25.settletp.controller.gameover;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.controller.*;
-import de.uniks.stp25.settletp.controller.gameover.components.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
-import javafx.event.*;
-import javafx.fxml.*;
-import javafx.scene.chart.*;
-import javafx.scene.control.*;
-import javafx.scene.image.*;
-import javafx.scene.layout.*;
-import javax.inject.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.controller.SimpleController;
+import de.uniks.stp25.settletp.controller.gameover.components.StatisticsCountComponent;
+import de.uniks.stp25.settletp.model.cache.GameOverCache;
+import de.uniks.stp25.settletp.model.cache.GameStatisticsCache;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.services.rest.GameManagementService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Objects;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
+import javafx.scene.control.Button;
+import javafx.scene.image.Image;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javax.inject.Inject;
+import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.controller.Title;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnRender;
 
 @Controller
 @Title("Luna Settlers - Statistics")
@@ -38,6 +46,8 @@ public class StatisticsController extends SimpleController {
     public Button leaveGameButton;
     @FXML
     public Button backButton;
+    @FXML
+    public VBox devCardsStatisticsBox;
 
     @Inject
     public GameManagementService gameManagementService;
@@ -51,11 +61,6 @@ public class StatisticsController extends SimpleController {
     public StatisticsController() {
     }
 
-    @OnInit
-    public void init() {
-
-    }
-
     @OnRender
     public void render() {
         robberStatisticsBox.getChildren()
@@ -63,12 +68,18 @@ public class StatisticsController extends SimpleController {
                     Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
                         "/de/uniks/stp25/settletp/assets/map/robber/robber.png"))),
                 "count",
-                ActiveGameCache.robbersMoved)));
+                GameStatisticsCache.robbersMoved)));
         roundsStatisticsBox.getChildren()
             .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image", new Image(
                     Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
                         "/de/uniks/stp25/settletp/assets/general/rounds.png"))), "count",
-                ActiveGameCache.rounds)));
+                GameStatisticsCache.rounds)));
+        devCardsStatisticsBox.getChildren()
+            .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image", new Image(
+                    Objects.requireNonNull(StatisticsController.class.getResourceAsStream(
+                        "/de/uniks/stp25/settletp/assets/devCards/getDevCard.png"))), "count",
+                GameStatisticsCache.developmentCardsPlayed
+                    + GameStatisticsCache.victoryCardCount)));
 
         this.backButton.setOnAction(this::handleBackButton);
         this.leaveGameButton.setOnAction(this::handleLeaveButton);
@@ -92,7 +103,6 @@ public class StatisticsController extends SimpleController {
             logger.warn("Logout", "Could not leave games: {}", e.getMessage());
         }
         // goto main lobby
-        app.stage().setFullScreen(false);
         app.show("/mainMenu/mainLobby");
     }
 
@@ -105,23 +115,22 @@ public class StatisticsController extends SimpleController {
         yAxis.setForceZeroInRange(true);
         yAxis.setAutoRanging(false);
         yAxis.setLowerBound(0);
-        yAxis.setUpperBound(Collections.max(ActiveGameCache.diceValuesRolled.values()) + 1);
+        yAxis.setUpperBound(Collections.max(GameStatisticsCache.diceValuesRolled.values()) + 1);
 
         XYChart.Series<String, Number> series = new XYChart.Series<>();
 
-        ActiveGameCache.diceValuesRolled.forEach((key, value) -> {
-            series.getData().add(new XYChart.Data<>(String.valueOf(key), value));
-        });
+        GameStatisticsCache.diceValuesRolled.forEach(
+            (key, value) -> series.getData().add(new XYChart.Data<>(String.valueOf(key), value)));
 
         diceStatisticsBox.getData().add(series);
     }
 
     @OnRender(1)
     public void renderResources() {
-        ActiveGameCache.resourcesReceived.forEach((k, v) -> receivedStatisticsBox.getChildren()
+        GameStatisticsCache.resourcesReceived.forEach((k, v) -> receivedStatisticsBox.getChildren()
             .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image",
                 Resources.textureFor(k), "count", v))));
-        ActiveGameCache.resourcesSpent.forEach((k, v) -> spentStatisticsBox.getChildren()
+        GameStatisticsCache.resourcesSpent.forEach((k, v) -> spentStatisticsBox.getChildren()
             .add(app.initAndRender(new StatisticsCountComponent(), Map.of("image",
                 Resources.textureFor(k), "count", v))));
     }

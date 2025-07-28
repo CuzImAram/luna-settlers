@@ -46,6 +46,11 @@ public class ControllerUtil {
     }
 
     public static boolean isFullscreenLocked(Stage stage, PersistenceManager persistenceManager) {
+        // Handle null persistenceManager (e.g., in test environments)
+        if (persistenceManager == null) {
+            return stage.isFullScreen();
+        }
+
         Boolean savedFullscreen = persistenceManager.get(KEY_FULLSCREEN, boolean.class);
         if (savedFullscreen != null
             && savedFullscreen != stage.isFullScreen()) { // sync program and save
@@ -278,11 +283,6 @@ public class ControllerUtil {
         });
     }
 
-    /**
-     * Returns a tinted copy of the supplied image by multiplying each pixel’s RGB values with the
-     * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
-     * the original texture remains untouched.
-     */
     /**
      * Returns a tinted variant of the supplied image. The calculation is expensive because all
      * pixels have to be processed individually. To avoid repeating the same work over and over –

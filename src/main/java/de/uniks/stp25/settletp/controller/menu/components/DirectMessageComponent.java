@@ -1,46 +1,112 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.*;
+import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Group;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.network.Event;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.network.websocket.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import de.uniks.stp25.settletp.services.rest.FriendsService;
+import de.uniks.stp25.settletp.services.rest.GroupsService;
+import de.uniks.stp25.settletp.services.rest.MessageService;
+import de.uniks.stp25.settletp.util.AvatarCache;
 import de.uniks.stp25.settletp.util.Dialog;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.function.*;
-import javafx.animation.*;
-import javafx.application.*;
-import javafx.collections.*;
-import javafx.event.*;
-import javafx.fxml.*;
-import javafx.geometry.*;
-import javafx.scene.control.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.text.*;
-import javafx.util.*;
-import javax.inject.*;
-import org.apache.logging.log4j.*;
-import org.fulib.fx.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
-import org.fulib.fx.constructs.forloop.*;
-import org.fulib.fx.controller.*;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Consumer;
+import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.util.Duration;
+import javax.inject.Inject;
+import javax.inject.Provider;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnDestroy;
+import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.constructs.forloop.FxFor;
+import org.fulib.fx.controller.ControllerManager;
+import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "DirectMessageComponent.fxml")
 public class DirectMessageComponent extends AnchorPane {
 
     private static final Logger logger = LogManager.getLogger(DirectMessageComponent.class);
-
+    private static final Image OFFLINE_STATUS_ICON = new Image(
+        Objects.requireNonNull(ChatUserComponent.class.getResource(
+                "/de/uniks/stp25/settletp/assets/icons/offline.png"))
+            .toExternalForm()
+    );
+    private static final Image ONLINE_STATUS_ICON = new Image(
+        Objects.requireNonNull(
+                ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png"))
+            .toExternalForm()
+    );
+    public final Region clickBlocker = new Region();
+    final ObservableList<Message> messages = FXCollections.observableArrayList();
+    private final Set<String> subscribedGroups = new HashSet<>();
+    @Inject
+    public FxFor fxFor;
+    @Inject
+    public Subscriber subscriber;
+    @FXML
+    public VBox messageContainer;
+    @FXML
+    public TextField messageField;
+    @Param("chatPartner")
+    public User chatPartner;
     @Inject
     App app;
+    @Inject
+    WebSocketBus webSocketBus;
+    @Inject
+    GroupsService groupsService;
+    @Inject
+    TokenProvider tokenProvider;
+    @Inject
+    MessageComponent messageComponent;
+    @Inject
+    Provider<MessageComponent> messageComponentProvider;
+    @Inject
+    ControllerManager controllerManager;
+    @Inject
+    MessageService messageService;
+    @Inject
+    FriendsService friendsService;
+    @FXML
+    Button sendButton;
+    @Param("newMessages")
+    ObservableList<User> newMessages;
+    @Param("friends")
+    ObservableList<Friend> friends;
+    boolean atBottom = false;
     @FXML
     private ImageView profileImage;
     @FXML
@@ -54,80 +120,17 @@ public class DirectMessageComponent extends AnchorPane {
     @FXML
     private ScrollPane scrollPane;
     @FXML
-    public VBox messageContainer;
-    @FXML
-    public TextField messageField;
-    @FXML
-    Button sendButton;
-    @FXML
     private Button burgerMenuButton;
     @FXML
     private Button newMessagesButton;
-    @Inject
-    WebSocketBus webSocketBus;
-
-    @Inject
-    GroupsService groupsService;
-
-    @Inject
-    TokenProvider tokenProvider;
-
     private boolean chatVisible = false;
-    public final Region clickBlocker = new Region();
     private StackPane parentRoot;
-
-    private static final Image OFFLINE_STATUS_ICON = new Image(
-        Objects.requireNonNull(ChatUserComponent.class.getResource(
-                "/de/uniks/stp25/settletp/assets/icons/offline.png"))
-            .toExternalForm()
-    );
-    private static final Image ONLINE_STATUS_ICON = new Image(
-        Objects.requireNonNull(
-                ChatUserComponent.class.getResource("/de/uniks/stp25/settletp/assets/icons/online.png"))
-            .toExternalForm()
-    );
-
-    @Param("chatPartner")
-    User chatPartner;
-    @Param("newMessages")
-    ObservableList<User> newMessages;
-    @Param("friends")
-    ObservableList<Friend> friends;
+    private String groupID = null;
+    private Message editingMessage = null;
 
     @Inject
     public DirectMessageComponent() {
     }
-
-    @Inject
-    MessageComponent messageComponent;
-
-    @Inject
-    public FxFor fxFor;
-
-    @Inject
-    Provider<MessageComponent> messageComponentProvider;
-
-    @Inject
-    public Subscriber subscriber;
-
-    @Inject
-    ControllerManager controllerManager;
-
-    @Inject
-    MessageService messageService;
-    @Inject
-    FriendsService friendsService;
-
-    boolean atBottom = false;
-
-    private String groupID = null;
-
-    final ObservableList<Message> messages = FXCollections.observableArrayList();
-
-    private Message editingMessage = null;
-
-    private final Set<String> subscribedGroups = new HashSet<>();
-
 
     @OnInit
     public void init() {
@@ -157,7 +160,6 @@ public class DirectMessageComponent extends AnchorPane {
         }
     }
 
-
     @OnRender
     public void render() {
         chatPartnerName.setText(chatPartner.name());
@@ -174,7 +176,7 @@ public class DirectMessageComponent extends AnchorPane {
                 newMessagesButton.setManaged(false);
             }
         });
-        updateSendFriendRequestVisibility(); // 👈 use the new method
+        updateSendFriendRequestVisibility();
 
         newMessagesButton.setVisible(false);
         newMessagesButton.setManaged(false);
@@ -232,8 +234,7 @@ public class DirectMessageComponent extends AnchorPane {
             ).disposable()
         );
 
-        setupFriendListListener(); // 👈 Add this line here
-
+        setupFriendListListener();
         openMenu();
     }
 
@@ -471,8 +472,7 @@ public class DirectMessageComponent extends AnchorPane {
     }
 
     /**
-     * Dispose all active subscriptions when the component is destroyed (fallback if closeMenu is
-     * not triggered).
+     * Dispose all active subscriptions when the component is destroyed
      */
     @OnDestroy
     public void destroy() {

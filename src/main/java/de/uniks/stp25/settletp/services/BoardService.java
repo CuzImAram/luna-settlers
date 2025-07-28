@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.util.HexGridUtil.BORDER_WIDTH_PX;
-import static de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
+import static de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 import static java.lang.Math.pow;
@@ -20,7 +20,10 @@ import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.BuildingType;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
+import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -140,8 +143,7 @@ public class BoardService {
                 activeGameCache.getTiles().addListener(tileChangeListener);
             }
 
-            boardCanvasService.init(boardPane, activeGameCache.getTiles(),
-                activeGameCache.getHarbors());
+            boardCanvasService.init(boardPane);
 
             // Initial components: tiles manual
             updateTileComponents();
@@ -362,9 +364,9 @@ public class BoardService {
                 // Store cube coordinates + side so updateAllPositions can reposition via userData
                 rc.setUserData(new int[]{rk.x(), rk.y(), rk.z(), rk.side()});
 
-                int edgeIdx = HexGridUtil.deduceEdgeIndex(
+                int edgeIdx = HexTopologyUtil.deduceEdgeIndex(
                     rk.side(), rk.x(), rk.y(), rk.z());
-                double orientation = HexGridUtil.roadOrientationDeg(
+                double orientation = HexCoordUtil.roadOrientationDeg(
                     edgeIdx);
 
                 rc.setLength(roadLen);
@@ -451,7 +453,7 @@ public class BoardService {
         }
         double baseSize = hexSize * 0.28;
 
-        for (HexGridUtil.VertexKey vk : activeGameCache.getVertexPositions()) {
+        for (VertexKey vk : activeGameCache.getVertexPositions()) {
             String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
             if (vertexComponentsByKey.containsKey(key)) {
                 continue;
@@ -531,7 +533,7 @@ public class BoardService {
                 continue; // roads handled separately
             }
 
-            String key = HexGridUtil.canonicalVertexKey(b);
+            String key = HexTopologyUtil.canonicalVertexKey(b);
             placed.put(key, b);
         }
 
@@ -572,7 +574,7 @@ public class BoardService {
                     if (ud instanceof int[] data && data.length >= 4) {
                         try {
                             validForPreview = activeGameService.validateSettlementPlacement(
-                                data[0], data[1], data[2], data[3], foundingMode);
+                                data[0], data[2], data[3], foundingMode);
                         } catch (Exception ex) {
                             log.warn("Preview", "Validation threw during updateVertexVisuals: {}",
                                 ex.getMessage());
@@ -589,7 +591,7 @@ public class BoardService {
                             return;
                         }
                         boolean stillValid = activeGameService.validateSettlementPlacement(
-                            clickData[0], clickData[1], clickData[2], clickData[3], foundingMode);
+                            clickData[0], clickData[2], clickData[3], foundingMode);
                         if (!stillValid) {
                             evt.consume();
                             return;
@@ -638,7 +640,7 @@ public class BoardService {
      * Helper that returns the canonical key for a road position so both ActiveGameCache and
      * InGameController use identical key strings.
      */
-    public static String canonicalRoadKey(HexGridUtil.RoadKey rk) {
+    public static String canonicalRoadKey(RoadKey rk) {
         return ActiveGameCache.canonicalRoadKey(
             new Building(
                 rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
@@ -665,9 +667,9 @@ public class BoardService {
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
         for (Tile t : activeGameCache.getTiles()) {
             Point2D pix = geometryService.geometryProperty().get().centre(
-                new HexGridUtil.Axial(t.x(), t.z()));
+                new Axial(t.x(), t.z()));
             if (pix == null) {
-                pix = HexGridUtil.axialToPixel(new HexGridUtil.Axial(t.x(), t.z()), hexSize);
+                pix = HexCoordUtil.axialToPixel(new Axial(t.x(), t.z()), hexSize);
             }
             if (pix.getX() < minX) {
                 minX = pix.getX();
@@ -703,7 +705,7 @@ public class BoardService {
             }
             int x = data[0], y = data[1], z = data[2], side = data[3];
 
-            RoadLayout lay = computeRoadLayout(x, y, z, side, hexSize, roadWidth);
+            RoadLayout lay = computeRoadLayout(x, z, side, hexSize, roadWidth);
 
             rc.setLength(hexSize);
             rc.setStrokeThickness(roadWidth);
@@ -727,12 +729,12 @@ public class BoardService {
             }
             int x = ud[0]/*, y = ud[1]*/, z = ud[2], side = ud[3];
 
-            HexGridUtil.Axial axial =
-                new HexGridUtil.Axial(x, z);
-            Point2D tileCenter = HexGridUtil.axialToPixel(
+            Axial axial =
+                new Axial(x, z);
+            Point2D tileCenter = HexCoordUtil.axialToPixel(
                 axial, hexSize);
-            int cornerIdx = HexGridUtil.apiSideToCornerIndex(side);
-            Point2D corner = HexGridUtil.getHexCorners(
+            int cornerIdx = HexTopologyUtil.apiSideToCornerIndex(side);
+            Point2D corner = HexCoordUtil.getHexCorners(
                 tileCenter, hexSize)[cornerIdx % 6];
             bc.setBaseSize(buildingBase);
             bc.setLayoutX(corner.getX() + offsetX);
@@ -767,8 +769,8 @@ public class BoardService {
         double minF = Double.MAX_VALUE, maxF = -Double.MAX_VALUE;
         double minG = Double.MAX_VALUE, maxG = -Double.MAX_VALUE;
         for (Tile t : activeGameCache.getTiles()) {
-            double f = HexGridUtil.SQRT3 * t.x() +
-                (HexGridUtil.SQRT3 / 2) * t.z();
+            double f = HexCoordUtil.SQRT3 * t.x() +
+                (HexCoordUtil.SQRT3 / 2) * t.z();
             double g = 1.5 * t.z();
             if (f < minF) {
                 minF = f;
@@ -923,13 +925,11 @@ public class BoardService {
      * Calculates all geometric parameters (centre position and orientation) necessary to render a
      * road or its interactive hit-box on the board.
      * <p>
-     * The calculation is intentionally kept straight-forward and relies exclusively on
-     * HexGridUtil’s canonical helpers: • {@link HexGridUtil#deduceEdgeIndex(int, int, int, int)} to
-     * determine the unique edge of <em>this</em> tile that the REST-API side value refers to (no
-     * manual coordinate manipulation required). •
-     * {@link HexGridUtil#roadCenter(javafx.geometry.Point2D, double, int, double)} and
-     * {@link HexGridUtil#roadOrientationDeg(int)} to obtain the exact pixel position and rotation
-     * of that edge.
+     * The calculation is intentionally kept straight-forward and relies exclusively on HexXXXUtil’s
+     * canonical helpers: • {@link HexTopologyUtil#deduceEdgeIndex(int, int, int, int)} to determine
+     * the unique edge of <em>this</em> tile that the REST-API side value refers to (no manual
+     * coordinate manipulation required). {@link HexCoordUtil#roadOrientationDeg(int)} to obtain the
+     * exact pixel position and rotation of that edge.
      * <p>
      * Previous versions applied additional shifts for side&nbsp;7 and&nbsp;11 to compensate for an
      * earlier edge-sharing heuristic.  Since the canonical {@code deduceEdgeIndex} already handles
@@ -939,28 +939,27 @@ public class BoardService {
      * the standard Settlers board.
      */
     private RoadLayout computeRoadLayout(int cubeX,
-        int cubeY,
         int cubeZ,
         int apiSide,
         double hexSize,
         double roadWidth) {
 
         // Determine the unique edge on the given tile that the API side refers to
-        int edgeIdx = HexGridUtil.apiSideToEdgeIndex(apiSide);
+        int edgeIdx = HexTopologyUtil.apiSideToEdgeIndex(apiSide);
 
         // Pixel position of the tile centre
-        Point2D tileCenter = HexGridUtil.axialToPixel(
-            new HexGridUtil.Axial(cubeX, cubeZ), hexSize);
+        Point2D tileCenter = HexCoordUtil.axialToPixel(
+            new Axial(cubeX, cubeZ), hexSize);
 
         // Mid-point of the chosen edge
-        Point2D edgeCenter = HexGridUtil.roadCenter(
-            tileCenter, hexSize, edgeIdx, roadWidth);
+        Point2D edgeCenter = HexCoordUtil.roadCenter(
+            tileCenter, hexSize, edgeIdx);
 
-        // No additional offset necessary – HexGridUtil.roadCenter already returns the exact centre
+        // No additional offset necessary – HexXXXUtil.roadCenter already returns the exact centre
         // of every edge.  Additional shifts caused a visible displacement (one hex height) for
         // roads of orientation side 7 / side 11.
 
-        double orientationDeg = HexGridUtil.roadOrientationDeg(
+        double orientationDeg = HexCoordUtil.roadOrientationDeg(
             edgeIdx);
 
         return new RoadLayout(edgeCenter.getX(), edgeCenter.getY(), orientationDeg,
@@ -986,12 +985,15 @@ public class BoardService {
     public String currentFoundingAction = null;
 
     /**
-     * Backwards-compatibility overload without parameters. Delegates to
-     * {@link #activateRoadPreview(java.util.function.Predicate, String)} with {@code null}
-     * arguments so existing call sites keep compiling.
+     * Backwards-compatibility overload without parameters. Delegates to with {@code null} arguments
+     * so existing call sites keep compiling.
      */
     public void activateRoadPreview() {
-        activateRoadPreview(null, null);
+        activateRoadPreview(null, null, true);
+    }
+
+    public void activateRoadPreview(String action, boolean deactivateSettlementPreviewAfterwards) {
+        activateRoadPreview(null, action, deactivateSettlementPreviewAfterwards);
     }
 
     /**
@@ -1004,9 +1006,8 @@ public class BoardService {
     /**
      * Activates the road preview on every edge placeholder that matches the supplied
      * {@code placementPredicate}.  If the predicate is {@code null} the controller falls back to
-     * the internal validation using
-     * {@link ActiveGameService#validateRoadPlacement(int, int, int, int, BuildingEnum)}. The
-     * {@code action} string is forwarded to the backend when the player actually places the road.
+     * the internal validation using. The {@code action} string is forwarded to the backend when the
+     * player actually places the road.
      *
      * @param placementPredicate Optional predicate that receives the int[4] cube coordinate (x, y,
      *                           z, side) of a road and returns {@code true} if the preview should
@@ -1016,7 +1017,7 @@ public class BoardService {
      *                           fallback.
      */
     public void activateRoadPreview(Predicate<int[]> placementPredicate,
-        String action) {
+        String action, boolean deactivateSettlementPreviewAfterwards) {
         if (roadPreviewActive) {
             throw new IllegalStateException(
                 "Road preview is already active – deactivate before reactivating.");
@@ -1098,8 +1099,8 @@ public class BoardService {
                 }
             }
 
-            List<HexGridUtil.RoadKey> incident =
-                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            List<RoadKey> incident =
+                HexTopologyUtil.enumerateRoadsAtVertex(vx, vz, vSide);
 
             foundingAllowed = new HashSet<>();
             for (RoadKey rk : incident) {
@@ -1141,10 +1142,10 @@ public class BoardService {
                 }
             }
 
-            List<HexGridUtil.RoadKey> inc =
-                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            List<RoadKey> inc =
+                HexTopologyUtil.enumerateRoadsAtVertex(vx, vz, vSide);
             foundingAllowed = new HashSet<>();
-            for (HexGridUtil.RoadKey rk : inc) {
+            for (RoadKey rk : inc) {
                 foundingAllowed.add(
                     ActiveGameCache.canonicalRoadKey(
                         new Building(rk.x(), rk.y(), rk.z(), null,
@@ -1185,7 +1186,7 @@ public class BoardService {
             } else {
                 try {
                     valid = activeGameService.validateRoadPlacement(
-                        data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+                        data[0], data[2], data[3], BuildingEnum.ROAD);
                 } catch (Exception ex) {
                     log.warn("Preview", "Road validation threw: {}", ex.getMessage());
                     valid = false;
@@ -1217,7 +1218,9 @@ public class BoardService {
 
                 rc.disableInteraction();
                 rc.showEmptyHitbox();
-                deactivateRoadPreview();
+                if (deactivateSettlementPreviewAfterwards) {
+                    deactivateRoadPreview();
+                }
                 // founding road placed – reset stored origin vertex
                 foundingOriginVertex = null;
                 evt.consume();
@@ -1269,10 +1272,10 @@ public class BoardService {
                 }
             }
 
-            List<HexGridUtil.RoadKey> inc =
-                HexGridUtil.enumerateRoadsAtVertex(vx, vz, vSide);
+            List<RoadKey> inc =
+                HexTopologyUtil.enumerateRoadsAtVertex(vx, vz, vSide);
             foundingAllowed = new java.util.HashSet<>();
-            for (HexGridUtil.RoadKey rk : inc) {
+            for (RoadKey rk : inc) {
                 String key = ActiveGameCache.canonicalRoadKey(
                     new de.uniks.stp25.settletp.model.Building(rk.x(), rk.y(), rk.z(),
                         null,
@@ -1305,7 +1308,7 @@ public class BoardService {
             boolean valid;
             try {
                 valid = activeGameService.validateRoadPlacement(
-                    data[0], data[1], data[2], data[3], BuildingEnum.ROAD);
+                    data[0], data[2], data[3], BuildingEnum.ROAD);
             } catch (Exception ex) {
                 log.warn("Preview", "Road validation threw during reapply: {}",
                     ex.getMessage());
@@ -1338,11 +1341,10 @@ public class BoardService {
 
     /**
      * Activates the settlement preview on every vertex placeholder that matches the supplied
-     * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic
-     * ({@link ActiveGameService#validateSettlementPlacement(int, int, int, int, boolean)}) is used
-     * instead – thereby preserving the existing behaviour.  The {@code action} string is forwarded
-     * to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the user confirms
-     * the placement.
+     * {@code placementPredicate}.  If the predicate is {@code null} the default validation logic is
+     * used instead – thereby preserving the existing behaviour.  The {@code action} string is
+     * forwarded to {@link ActiveGameService#createBuilding(String, CreateBuildingDto)} once the
+     * user confirms the placement.
      * <p>
      * The original no-argument variant of this method is kept for backwards compatibility and
      * delegates to this overload with {@code null} arguments.
@@ -1432,7 +1434,7 @@ public class BoardService {
                 // Fallback to old validation logic
                 try {
                     valid = activeGameService.validateSettlementPlacement(
-                        data[0], data[1], data[2], data[3], foundingMode);
+                        data[0], data[2], data[3], foundingMode);
                 } catch (Exception ex) {
                     log.warn("Preview", "Settlement validation threw: {}",
                         ex.getMessage());
@@ -1456,7 +1458,7 @@ public class BoardService {
                 hoverPredicate = ignored -> placementPredicate.test(data);
             } else {
                 hoverPredicate = ignored -> activeGameService.validateSettlementPlacement(
-                    vx, vy, vz, vSide, foundingMode);
+                    vx, vz, vSide, foundingMode);
             }
 
             bc.enablePreview(playerColor, BuildingType.SETTLEMENT, hoverPredicate);
@@ -1473,7 +1475,7 @@ public class BoardService {
                     stillValid = placementPredicate.test(clickData);
                 } else {
                     stillValid = activeGameService.validateSettlementPlacement(
-                        clickData[0], clickData[1], clickData[2], clickData[3],
+                        clickData[0], clickData[2], clickData[3],
                         foundingMode);
                 }
 
@@ -1705,6 +1707,8 @@ public class BoardService {
         cityPreviewActive = false;
 
         boardRenderingSetupDone = false;
+
+        destroy();
     }
 
 }

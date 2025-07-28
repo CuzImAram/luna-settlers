@@ -1,17 +1,12 @@
 package de.uniks.stp25.settletp.network.websocket;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Consumer;
-import java.util.regex.Pattern;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import com.fasterxml.jackson.databind.*;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import java.util.regex.*;
+import org.junit.jupiter.api.*;
 
 class MessagesDispatcherTest {
 
@@ -24,7 +19,7 @@ class MessagesDispatcherTest {
 
 
     @Test
-    void testHandlerNotCalledIfPatternDoesNotMatch() throws Exception {
+    void testHandlerNotCalledIfPatternDoesNotMatch() {
         AtomicBoolean called = new AtomicBoolean(false);
         dispatcher.addHandler(Pattern.compile("other\\.event"), m -> called.set(true));
 
@@ -38,7 +33,7 @@ class MessagesDispatcherTest {
     }
 
     @Test
-    void testRemoveHandler() throws Exception {
+    void testRemoveHandler() {
         AtomicBoolean called = new AtomicBoolean(false);
         Consumer<String> handler = m -> called.set(true);
 
@@ -88,7 +83,7 @@ class MessagesDispatcherTest {
     }
 
     @Test
-    void testMultipleHandlersMatch() throws Exception {
+    void testMultipleHandlersMatch() {
         AtomicBoolean called1 = new AtomicBoolean(false);
         AtomicBoolean called2 = new AtomicBoolean(false);
 
@@ -133,7 +128,7 @@ class MessagesDispatcherTest {
 
             assertEquals(h1, h2);
             assertEquals(h1.hashCode(), h2.hashCode());
-            assertNotEquals(h1, new Object());
+            assertNotEquals(new Object(), h1);
         } catch (Exception e) {
             fail("PatternHandler equals/hashCode test failed: " + e.getMessage());
         }

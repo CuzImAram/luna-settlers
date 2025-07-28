@@ -23,7 +23,7 @@ import de.uniks.stp25.settletp.model.Point3D;
 import de.uniks.stp25.settletp.model.Tile;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.util.HexGridUtil;
+import de.uniks.stp25.settletp.util.HexTopologyUtil;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +78,7 @@ class RobberServiceTest {
     @Mock
     Provider<RobberPopupComponent> popupProvider;
 
-    BoardMappingService mapping = new BoardMappingService();
+    final BoardMappingService mapping = new BoardMappingService();
 
     @InjectMocks
     RobberService robber;
@@ -164,8 +164,9 @@ class RobberServiceTest {
 
         Tile desert = cache.getTiles().getFirst();
 
-        try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
-            util.when(() -> HexGridUtil.adjacentOwners(eq(desert), any())).thenReturn(List.of());
+        try (var util = Mockito.mockStatic(HexTopologyUtil.class, CALLS_REAL_METHODS)) {
+            util.when(() -> HexTopologyUtil.adjacentOwners(eq(desert), any()))
+                .thenReturn(List.of());
 
             BoardMappingService mapSpy = Mockito.spy(mapping);
             doReturn(desert).when(mapSpy).tileAtPixel(any(Point2D.class), any());
@@ -298,13 +299,15 @@ class RobberServiceTest {
         set("robberPosZ", spy, 0);
 
         // current player property
-        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0,false, false, null, null, 0);
+        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, false, false, null,
+            null, 0);
         when(cache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(me));
 
         // adjacentOwners returns ONLY the same player
-        Player same = new Player(null, "me", null, false, 0, null, null, 0, 0,false, false, null, null, 0);
-        try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
-            util.when(() -> HexGridUtil.adjacentOwners(eq(target), eq(cache)))
+        Player same = new Player(null, "me", null, false, 0, null, null, 0, 0, false, false, null,
+            null, 0);
+        try (var util = Mockito.mockStatic(HexTopologyUtil.class, CALLS_REAL_METHODS)) {
+            util.when(() -> HexTopologyUtil.adjacentOwners(eq(target), eq(cache)))
                 .thenReturn(new ArrayList<>(List.of(same)));  // mutable list
 
             invokePrivate(spy, "moveRobberPos", target);
@@ -334,14 +337,16 @@ class RobberServiceTest {
         set("robberPosZ", spy, 0);
 
         // own player
-        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, false, false,null, null, 0);
+        Player me = new Player(null, "me", null, false, 0, null, null, 0, 0, false, false, null,
+            null, 0);
         when(cache.getCurrentPlayerProperty()).thenReturn(new SimpleObjectProperty<>(me));
 
         // foreign player
-        Player enemy = new Player(null, "enemy", null, false, 0, null, null, 0, 0,false, false, null, null, 0);
+        Player enemy = new Player(null, "enemy", null, false, 0, null, null, 0, 0, false, false,
+            null, null, 0);
 
-        try (var util = Mockito.mockStatic(HexGridUtil.class, CALLS_REAL_METHODS)) {
-            util.when(() -> HexGridUtil.adjacentOwners(eq(target), eq(cache)))
+        try (var util = Mockito.mockStatic(HexTopologyUtil.class, CALLS_REAL_METHODS)) {
+            util.when(() -> HexTopologyUtil.adjacentOwners(eq(target), eq(cache)))
                 .thenReturn(new ArrayList<>(List.of(me, enemy))); // mutable list
 
             invokePrivate(spy, "moveRobberPos", target);

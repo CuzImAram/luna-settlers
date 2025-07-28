@@ -1,6 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
-
-
-<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapSelectItemComponent" />
+<?import javafx.scene.layout.VBox?>
+<fx:root maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity"
+  type="StackPane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+  fx:controller="de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapSelectItemComponent">
+  <stylesheets>
+    <URL value="@../../../style/general.css"/>
+    <URL value="@../../../style/mapMenu.css"/>
+  </stylesheets>
+  <VBox alignment="CENTER" spacing="10.0">
+    <padding>
+      <Insets bottom="10.0" left="10.0" right="10.0" top="10.0"/>
+    </padding>
+    <HBox styleClass="map-box-vote">
+      <padding>
+        <Insets bottom="5.0" left="5.0" right="5.0" top="5.0"/>
+      </padding>
+      <ImageView fx:id="mapImage" fitHeight="200.0" fitWidth="200.0" pickOnBounds="true"
+        preserveRatio="true">
+        <HBox.margin>
+          <Insets/>
+        </HBox.margin>
+        <Image url="@../../../assets/icons/map_fallback.png"/>
+      </ImageView>
+    </HBox>
+    <HBox alignment="CENTER">
+      <Region HBox.hgrow="ALWAYS"/>
+      <ImageView fx:id="upvoteButton" fitHeight="56.0" fitWidth="56.0" pickOnBounds="true"
+        preserveRatio="true">
+        <HBox.margin>
+          <Insets right="20.0"/>
+        </HBox.margin>
+        <Image url="@../../../assets/icons/upvote.png"/>
+      </ImageView>
+      <Label fx:id="voteCountLabel" style="-fx-font-size: 46;" styleClass="label-outline"
+        text="0">
+        <opaqueInsets>
+          <Insets/>
+        </opaqueInsets>
+      </Label>
+      <ImageView fx:id="downvoteButton" fitHeight="56.0" fitWidth="56.0"
+        pickOnBounds="true" preserveRatio="true">
+        <HBox.margin>
+          <Insets left="20.0"/>
+        </HBox.margin>
+        <Image url="@../../../assets/icons/downvote.png"/>
+      </ImageView>
+      <Region HBox.hgrow="ALWAYS"/>
+    </HBox>
+  </VBox>
+</fx:root>

@@ -1,22 +1,16 @@
 package de.uniks.stp25.settletp.controller.auth;
 
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.util.AppLogger;
-import javafx.fxml.FXML;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.StackPane;
-import javafx.scene.media.Media;
-import javafx.scene.media.MediaPlayer;
-import javafx.scene.media.MediaView;
-import javafx.stage.Stage;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.Title;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.util.*;
+import java.util.*;
+import javafx.fxml.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.media.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
 
 @Title("Luna Settlers - Intro Video")
 @Controller
@@ -29,23 +23,21 @@ public class VideoController extends SimpleController {
     @FXML
     private MediaView mediaView;
 
-    private MediaPlayer mediaPlayer;
+    MediaPlayer mediaPlayer; // Changed from private to package-private for testing
+
+    @Inject
+    TokenProvider tokenProvider;
 
     @Inject
     public VideoController() {
-    }
-
-    @OnInit
-    public void init() {
-        super.init();
     }
 
     @OnRender
     public void render() {
         try {
             // Load the video file
-            String videoPath = getClass().getResource(
-                "/de/uniks/stp25/settletp/assets/videos/LunaSettlersIntro.mp4").toExternalForm();
+            String videoPath = Objects.requireNonNull(getClass().getResource(
+                "/de/uniks/stp25/settletp/assets/videos/LunaSettlersIntro.mp4")).toExternalForm();
             Media media = new Media(videoPath);
             mediaPlayer = new MediaPlayer(media);
 
@@ -86,23 +78,32 @@ public class VideoController extends SimpleController {
         super.dispose();
     }
 
-    private void handleVideoEnd() {
-        // Navigate to main menu after video ends
-        app.show("/login/login/");
+    void handleVideoEnd() { // Changed from private to package-private for testing
+        // Check if user is logged in from refresh token
+        if (tokenProvider != null && tokenProvider.getCurrentUser() != null) {
+            // User is already logged in, go to main menu
+            app.show("/login/mainMenu");
+            log.info("Video", "User already logged in, redirecting to main menu");
+        } else {
+            // No user logged in, go to log in screen
+            app.show("/login/login");
+            log.info("Video", "No user logged in, redirecting to login screen");
+        }
     }
 
-    private void handleSkipVideo(MouseEvent event) {
+    void handleSkipVideo(MouseEvent event) { // Changed from private to package-private for testing
         skipVideo();
     }
 
-    private void handleKeyPressed(KeyEvent event) {
+    void handleKeyPressed(KeyEvent event) { // Changed from private to package-private for testing
         // Skip video on any key press (especially Escape or Space)
-        if (event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE || event.getCode() == KeyCode.ENTER) {
+        if (event.getCode() == KeyCode.ESCAPE || event.getCode() == KeyCode.SPACE
+            || event.getCode() == KeyCode.ENTER) {
             skipVideo();
         }
     }
 
-    private void skipVideo() {
+    void skipVideo() { // Changed from private to package-private for testing
         if (mediaPlayer != null) {
             mediaPlayer.stop();
         }
