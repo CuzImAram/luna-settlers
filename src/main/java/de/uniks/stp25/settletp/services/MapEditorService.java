@@ -87,6 +87,14 @@ public class MapEditorService {
             }
         });
 
+        // Falls bereits zu diesem Zeitpunkt eine gültige Hex-Größe feststeht (z. B. bei
+        // erneutem Öffnen des Editors), sofortiges Initial-Render erzwingen, damit vorhandene
+        // Tiles angezeigt werden, ohne auf eine Größenänderung zu warten.
+        double currentSize = geometryService.hexSizeProperty().get();
+        if (currentSize > 0) {
+            javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(currentSize));
+        }
+
         // Store reference for potential external use.
         this.canvas = canvasBox;
     }

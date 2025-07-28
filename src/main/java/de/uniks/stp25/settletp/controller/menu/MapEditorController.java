@@ -182,6 +182,7 @@ public class MapEditorController extends SimpleController {
                         token = 0;
                     }
                 }
+                tiles.removeIf(ex -> ex.x() == t.x() && ex.y() == t.y() && ex.z() == t.z());
                 tiles.add(new Tile(t.x(), t.y(), t.z(), t.type(), token));
             }
             for (HarborTemplate h : mapTemplate.harbors()) {
