@@ -37,18 +37,5 @@ public class LocCounter {
         }
         in.close();
         System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
-        System.out.println("LOC: " + count);
     }
 }
