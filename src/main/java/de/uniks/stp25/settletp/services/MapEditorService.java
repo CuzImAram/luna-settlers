@@ -348,14 +348,13 @@ public class MapEditorService {
         UpdateMapTemplateDto dto = new UpdateMapTemplateDto(name, base64Screenshot, "No Description", tileTemplates,
                 harborsTemplate);
 
-        subscriber.subscribe(
-            this.mapTemplatesService.updateMapTemplate(id, dto)
-                .observeOn(FulibFxApp.FX_SCHEDULER)
-                .subscribe(
-                    response -> log.info("MapEditorService", "Map saved successfully: " + response),
-                    error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
-                    )
-                ));
+
+        this.mapTemplatesService.updateMapTemplate(id, dto)
+            .blockingSubscribe(
+                response -> log.info("MapEditorService", "Map saved successfully: " + response),
+                error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
+                )
+            );
     }
 
     public void saveMapAsCopy(String name, String s) {
@@ -380,16 +379,15 @@ public class MapEditorService {
         CreateMapTemplateDto dto = new CreateMapTemplateDto(name, base64Screenshot, "No Description", tileTemplates,
                 harborsTemplate);
 
-        subscriber.subscribe(
-                this.mapTemplatesService.createMapTemplate(dto)
-                        .observeOn(FulibFxApp.FX_SCHEDULER)
-                        .subscribe(
-                                response -> {
-                                    log.info("MapEditorService", "Map saved successfully: " + response);
-                                },
-                                error -> log.error("MapEditorService", "Error saving map as copy: " + error.getMessage()
-                        )
-                        ));
+        this.mapTemplatesService.createMapTemplate(dto)
+                .blockingSubscribe(
+                        response -> {
+                            log.info("MapEditorService", "Map saved successfully: " + response);
+                        },
+                        error -> {
+                            log.error("MapEditorService", "Error saving map as copy: " + error.getMessage());
+                        }
+                );
     }
 
     @OnDestroy
