@@ -167,4 +167,28 @@ public class EventLogDevelopmentCardTest extends InGameControllerTest {
         assertEquals("build-road", emc.move.action());
     }
 
+    @Test
+    public void updateEventLogGainBiggestAlienInvasion() {
+        moveSubject.onNext(new Event<>("games.moves.created",
+            new Move("0", "0", GAME_2._id(), OWN_USER._id(), "biggest-alien-invasion", 0, null, null, null,
+                null,null)));
+        waitForFxEvents();
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>) inGameController.eventLogListView.getChildrenUnmodifiable()
+            .getFirst()).getCell(0).getGraphic();
+        assertEquals(OWN_USER.name() + " gained the biggest alien invasion.", emc.eventLabel.getText());
+    }
+
+    @Test
+    public void updateEventLogStoleBiggestAlienInvasion() {
+        moveSubject.onNext(new Event<>("games.moves.created",
+            new Move("1", "0", GAME_2._id(), OWN_USER._id(), "biggest-alien-invasion", 0, null, null, null,
+                null,null)));
+        waitForFxEvents();
+        assertEquals(1, inGameController.eventLogListView.getChildrenUnmodifiable().size());
+        EventMessageComponent emc = (EventMessageComponent) ((VirtualFlow<?>) inGameController.eventLogListView.getChildrenUnmodifiable()
+            .getFirst()).getCell(0).getGraphic();
+        assertEquals(OWN_USER.name() + " stole the biggest alien invasion.", emc.eventLabel.getText());
+    }
+
 }
