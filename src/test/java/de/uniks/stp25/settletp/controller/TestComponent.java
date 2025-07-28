@@ -4,6 +4,7 @@ import dagger.*;
 import de.uniks.stp25.settletp.controller.auth.*;
 import de.uniks.stp25.settletp.controller.gameover.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
+import de.uniks.stp25.settletp.controller.ingame.components.DevelopmentCardMenuComponent;
 import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
 import de.uniks.stp25.settletp.controller.menu.*;
 import de.uniks.stp25.settletp.controller.menu.components.*;
@@ -106,7 +107,10 @@ public interface TestComponent extends MainComponent {
     Provider<MainMenuController> mainMenuController();
 
     Provider<GameLobbyMapMenuComponent> gameLobbyMapMenuComponent();
+
     Provider<GameLobbyMapSelectItemComponent> gameLobbyMapSelectItemComponent();
+
+    Provider<DevelopmentCardMenuComponent> developmentCardMenuComponent();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------

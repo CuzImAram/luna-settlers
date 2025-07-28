@@ -148,7 +148,7 @@ public class DevelopmentCardMenuComponent extends StackPane {
             }
         });
 
-        parentOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
+    parentOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, closeMenuHandler);
 
         parentOverlay.getChildren().add(this);
         StackPane.setAlignment(this, Pos.BOTTOM_LEFT);
