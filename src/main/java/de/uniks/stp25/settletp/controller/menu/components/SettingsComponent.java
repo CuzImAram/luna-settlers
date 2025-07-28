@@ -125,31 +125,38 @@ public class SettingsComponent extends HBox {
             SETTINGS_POPUP.getContent().clear();
         }
         SETTINGS_POPUP.getContent().add(settingsComponent);
+        SETTINGS_POPUP.setAutoFix(false); // we move popup by ourselves
 
-        if (stageWidthListener != null) {
-            app.stage().widthProperty().removeListener(stageWidthListener);
-            app.stage().heightProperty().removeListener(stageHeightListener);
-        }
-
-        stageWidthListener = (obs, o, n) -> SettingsComponent.SETTINGS_POPUP.setAnchorX(
-            app.stage().getX() + 1);
-        stageHeightListener = (obs, o, n) -> {
+        Runnable relocate = () -> {
             Bounds b = app.stage().getScene().getRoot()
-                .localToScreen(app.stage().getScene().getRoot().getBoundsInLocal());
-            SettingsComponent.SETTINGS_POPUP.setAnchorY(b.getMinY() - app.stage().getY() + 1);
+                .localToScreen(app.stage().getScene()
+                    .getRoot()
+                    .getBoundsInLocal());
+            SettingsComponent.SETTINGS_POPUP.setX(b.getMinX() + 1);
+            SettingsComponent.SETTINGS_POPUP.setY(
+                b.getMinY() + 1 + (app.stage().isFullScreen() || app.stage().isMaximized() ? 0
+                    : 22)); // fix for macOS fullscreen behaviour
         };
 
-        app.stage().widthProperty().addListener(stageWidthListener);
-        app.stage().heightProperty().addListener(stageHeightListener);
+        app.stage().widthProperty().addListener((obs, oldV, newV) -> relocate.run());
+        app.stage().heightProperty().addListener((obs, oldV, newV) -> relocate.run());
+        app.stage().xProperty().addListener((obs, oldV, newV) -> relocate.run());
+        app.stage().yProperty().addListener((obs, oldV, newV) -> relocate.run());
+        app.stage().iconifiedProperty().addListener((obs, oldV, newV) -> {
+            if (newV) {
+                SettingsComponent.SETTINGS_POPUP.hide();
+            } else {
+                SettingsComponent.SETTINGS_POPUP.show(app.stage());
+                relocate.run();
+            }
+        });
 
         settingsComponent.setPrefWidth(settingsComponent.backgroundBox.getWidth());
         settingsComponent.setPrefHeight(settingsComponent.backgroundBox.getHeight());
 
         openSettingsButton.setOnAction(ev -> {
-            Bounds b = app.stage().getScene().getRoot()
-                .localToScreen(app.stage().getScene().getRoot().getBoundsInLocal());
-            SETTINGS_POPUP.show(app.stage(), app.stage().getX() + 1,
-                b.getMinY() - app.stage().getY() + 1);
+            SettingsComponent.SETTINGS_POPUP.show(app.stage());
+            relocate.run();
             settingsComponent.update();
         });
 
