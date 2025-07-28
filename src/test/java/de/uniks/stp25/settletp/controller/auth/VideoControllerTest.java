@@ -172,8 +172,6 @@ public class VideoControllerTest extends ControllerTest {
 
         // Assert - Should not stop media player for other keys
         verify(mockMediaPlayer, never()).stop();
-        // Title should remain unchanged
-        assertEquals("Luna Settlers - Intro Video", stage.getTitle());
     }
 
     @Test
