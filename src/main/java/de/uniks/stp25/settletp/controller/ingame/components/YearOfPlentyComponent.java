@@ -43,7 +43,7 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
     @Param("dimmerPane")
     public Pane dimmerPane;
 
-    private final List<DiscardResourceComponent> resourceComponents = new ArrayList<>();
+    public final List<DiscardResourceComponent> resourceComponents = new ArrayList<>();
     private final int MAX_RESOURCES_TO_PICK = 2;
 
     @Inject
@@ -86,7 +86,7 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
         });
     }
 
-    private void handleYearOfPlentyAction() {
+    public void handleYearOfPlentyAction() {
         log.info("Year of Plenty", "Playing Year of Plenty card with selected resources");
         // Send the year of plenty action with selected resources
         devCardService.sendYearOfPlenty(getSelectedResources());
@@ -100,7 +100,7 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
      *
      * @return Map containing only resources with count > 0
      */
-    private Map<Resources, Integer> getSelectedResources() {
+    public Map<Resources, Integer> getSelectedResources() {
         Map<Resources, Integer> selectedResources = new EnumMap<>(Resources.class);
         for (DiscardResourceComponent component : resourceComponents) {
             int count = component.getCount();
@@ -143,7 +143,7 @@ public class YearOfPlentyComponent extends StackPane implements ResourceSelectio
         closeComponent();
     }
 
-    private void closeComponent() {
+    public void closeComponent() {
         if (parentOverlay != null) {
             if (dimmerPane != null) {
                 parentOverlay.getChildren().remove(dimmerPane);
