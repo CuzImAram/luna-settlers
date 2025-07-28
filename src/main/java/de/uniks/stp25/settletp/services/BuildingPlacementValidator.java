@@ -7,18 +7,17 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.util.HexTopologyUtil;
 import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 /**
  * Handles validation logic for building placement in the game
  */
-@SuppressWarnings("ALL")
+
 @Singleton
 public class BuildingPlacementValidator {
 
