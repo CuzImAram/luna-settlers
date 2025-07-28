@@ -72,9 +72,23 @@ public class MapEditorService {
             harbors.addAll(initHarbors);
         }
         canvasService.init(canvasBox);
-        canvas = canvasBox;
-        double hexSize = geometryService.hexSizeProperty().get();
-        Platform.runLater(() -> canvasService.redrawCanvas(hexSize));
+        // Provide the initial data to the canvas renderer now that tiles/harbors lists are ready.
+        canvasService.updateTiles(tiles);
+        canvasService.updateHarbors(harbors);
+
+        // Render the board whenever a (non-zero) hex size becomes available or changes. This
+        // ensures the very first render happens only after the controller has calculated a valid
+        // size in MapEditorController.recalcHexSize(). No additional size listeners or delayed
+        // run-laters are required.
+        geometryService.hexSizeProperty().addListener((obs, oldVal, newVal) -> {
+            double size = newVal.doubleValue();
+            if (size > 0) {
+                canvasService.redrawCanvas(size);
+            }
+        });
+
+        // Store reference for potential external use.
+        this.canvas = canvasBox;
     }
 
     public void handleCanvasClick(double canvasX, double canvasY, Mode mode,
@@ -357,6 +371,25 @@ public class MapEditorService {
                 tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
             }
         }
+    }
+
+    /**
+     * Tries to redraw the canvas. If the canvas has not yet obtained a size (width/height == 0)
+     * we post another redraw on the JavaFX event queue. This loop will execute only a few times
+     * during startup until the first positive size is reported and the board can finally be
+     * rendered.
+     */
+    private void redrawWhenReady(double hexSize) {
+        if (canvasService.boardCanvas == null) {
+            // Not yet initialised – try again later.
+            Platform.runLater(() -> redrawWhenReady(hexSize));
+            return;
+        }
+        if (canvasService.boardCanvas.getWidth() <= 0 || canvasService.boardCanvas.getHeight() <= 0) {
+            Platform.runLater(() -> redrawWhenReady(hexSize));
+            return;
+        }
+        canvasService.redrawCanvas(hexSize);
     }
 
     public void saveMap(String name, String id) {

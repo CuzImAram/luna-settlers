@@ -363,7 +363,6 @@ public class MapEditorController extends SimpleController {
         }
 
         boardGeometryService.hexSizeProperty().set(size);
-        editorService.canvasService.redrawCanvas(size);
     }
 
     /**
