@@ -1,40 +1,56 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+
 <fx:root type="HBox"
-    xmlns="http://javafx.com/javafx/21"
-    xmlns:fx="http://javafx.com/fxml/1"
-    fx:controller="de.uniks.stp25.settletp.controller.menu.components.EditMenuComponent"
-    alignment="CENTER_LEFT"
-    spacing="40.0"
-    stylesheets="@../../../style/general.css"
-    styleClass="dark-pane-friendlist"
-    prefHeight="70.0">
+         xmlns="http://javafx.com/javafx/21"
+         xmlns:fx="http://javafx.com/fxml/1"
+         fx:controller="de.uniks.stp25.settletp.controller.menu.components.EditMenuComponent"
+         alignment="CENTER_LEFT"
+         spacing="20.0"
+         stylesheets="@../../../style/general.css"
+         styleClass="dark-pane-friendlist"
+         prefHeight="140.0"
+         minHeight="140.0">
 
-    <ImageView fx:id="iconImageView" fitWidth="30" fitHeight="30" preserveRatio="true"/>
+    <!-- Column: Icon -->
+    <HBox minWidth="120" alignment="CENTER">
+        <ImageView fx:id="iconImageView" fitWidth="100" fitHeight="100" preserveRatio="true">
+            <HBox.margin>
+                <Insets top="10" right="10" bottom="10" left="10"/>
+            </HBox.margin>
+        </ImageView>
+    </HBox>
 
-    <Label fx:id="nameLabel" text="Map Name" styleClass="game-label"/>
-    <Label fx:id="createdLabel" text="01.01.2025" styleClass="game-label"/>
+    <!-- Column: Name -->
+    <HBox minWidth="400" alignment="CENTER_LEFT">
+        <Label fx:id="nameLabel" text="Map Name" styleClass="editor-text-size"/>
+    </HBox>
 
+    <!-- Column: Created -->
+    <HBox minWidth="400" alignment="CENTER_LEFT">
+        <Label fx:id="createdLabel" text="01.01.2025" styleClass="editor-text-size"/>
+    </HBox>
+
+    <!-- Spacer -->
     <Region HBox.hgrow="ALWAYS"/>
 
-    <!-- Responsive Button Group -->
-    <HBox spacing="10.0" alignment="CENTER">
-        <Button fx:id="editButton" styleClass="edit-button" maxHeight="Infinity"
-            maxWidth="Infinity">
+    <!-- Column: Buttons -->
+    <HBox spacing="20.0" alignment="CENTER_RIGHT" minWidth="200">
+        <Button fx:id="editButton" styleClass="edit-button" maxHeight="Infinity" maxWidth="Infinity">
             <graphic>
-                <ImageView fitHeight="50" fitWidth="50" preserveRatio="true">
+                <ImageView fitHeight="100" fitWidth="100" preserveRatio="true">
                     <Image url="@/de/uniks/stp25/settletp/assets/icons/edit_icon.png"/>
                 </ImageView>
             </graphic>
         </Button>
 
-        <Button fx:id="deleteButton" styleClass="edit-button" maxHeight="Infinity"
-            maxWidth="Infinity">
+        <Button fx:id="deleteButton" styleClass="edit-button" maxHeight="Infinity" maxWidth="Infinity">
             <graphic>
-                <ImageView fitHeight="50" fitWidth="50" preserveRatio="true">
+                <ImageView fitHeight="100" fitWidth="100" preserveRatio="true">
                     <Image url="@/de/uniks/stp25/settletp/assets/drop/card_discard.png"/>
                 </ImageView>
             </graphic>

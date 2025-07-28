@@ -157,9 +157,16 @@
               </padding>
            </VBox>
 
-           <!-- Save map button below tool area -->
-           <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" styleClass="auth-button" />
-
+            <!-- Save buttons with padding and spacing -->
+            <VBox spacing="10.0" alignment="CENTER">
+               <padding>
+                  <Insets top="10.0" bottom="10.0" />
+               </padding>
+               <children>
+                  <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" styleClass="auth-button" />
+                  <Button fx:id="saveAsCopyButton" mnemonicParsing="false" onAction="#handleSaveAsCopy" prefHeight="60.0" prefWidth="340.0" text="Save as Copy" styleClass="auth-button" />
+               </children>
+            </VBox>
          </children>
       </VBox>
    </right>
