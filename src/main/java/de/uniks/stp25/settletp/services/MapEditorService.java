@@ -87,6 +87,14 @@ public class MapEditorService {
             }
         });
 
+        // Falls bereits zu diesem Zeitpunkt eine gültige Hex-Größe feststeht (z. B. bei
+        // erneutem Öffnen des Editors), sofortiges Initial-Render erzwingen, damit vorhandene
+        // Tiles angezeigt werden, ohne auf eine Größenänderung zu warten.
+        double currentSize = geometryService.hexSizeProperty().get();
+        if (currentSize > 0) {
+            javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(currentSize));
+        }
+
         // Store reference for potential external use.
         this.canvas = canvasBox;
     }
@@ -119,8 +127,9 @@ public class MapEditorService {
                 });
 
                 if (!harborOnDisplayedTile && existing.type() == TileType.SPACER) {
+                    int token = selectedType == TileType.DESERT ? 7 : numberToken;
                     replaceTile(new Tile(existing.x(), existing.y(), existing.z(), selectedType,
-                        numberToken));
+                        token));
                     log.info("MapEditorService", String.format(
                         "Placed tile %s at (%d,%d,%d) with token %d", selectedType.name(),
                         existing.x(), existing.y(), existing.z(), numberToken));
@@ -410,8 +419,8 @@ public class MapEditorService {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
             }
-            tileTemplates.add(
-                    new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+            String tokenStr = t.numberToken() == 0 ? "random" : String.valueOf(t.numberToken());
+            tileTemplates.add(new TileTemplate(t.x(), t.y(), t.z(), t.type(), tokenStr));
         }
 
         for (Harbor h : harbors) {
@@ -449,8 +458,8 @@ public class MapEditorService {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
             }
-            tileTemplates.add(
-                    new TileTemplate(t.x(), t.y(), t.z(), t.type(), String.valueOf(t.numberToken())));
+            String tokenStr2 = t.numberToken() == 0 ? "random" : String.valueOf(t.numberToken());
+            tileTemplates.add(new TileTemplate(t.x(), t.y(), t.z(), t.type(), tokenStr2));
         }
 
         for (Harbor h : harbors) {
