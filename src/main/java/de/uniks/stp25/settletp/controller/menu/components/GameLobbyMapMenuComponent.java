@@ -1,31 +1,26 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.MapTemplate;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.services.GameCache;
-import de.uniks.stp25.settletp.services.MapTemplateCache;
-import de.uniks.stp25.settletp.util.AppLogger;
-import io.reactivex.rxjava3.disposables.Disposable;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import io.reactivex.rxjava3.disposables.*;
+import java.util.*;
 import java.util.Map;
-import java.util.ArrayList;
-import java.util.List;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.TilePane;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.annotation.param.Param;
-import org.fulib.fx.constructs.forloop.FxFor;
-import org.fulib.fx.controller.Subscriber;
+import javafx.collections.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.annotation.param.*;
+import org.fulib.fx.constructs.forloop.*;
+import org.fulib.fx.controller.*;
 
 @Component(view = "GameLobbyMapMenuComponent.fxml")
 public class GameLobbyMapMenuComponent extends StackPane {
+
     /* __________ Logger __________ */
     public static final AppLogger log = AppLogger.of(GameLobbyMapMenuComponent.class);
 
@@ -38,7 +33,8 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public Label messageLabel;
 
     /* __________ Injects __________ */
-    @Inject TokenProvider tokenProvider;
+    @Inject
+    TokenProvider tokenProvider;
     @Inject
     public Provider<GameLobbyMapMenuItemComponent> mapMenuItemComponentProvider;
     @Inject
@@ -85,6 +81,7 @@ public class GameLobbyMapMenuComponent extends StackPane {
     }
 
     public void renderMapList() {
+        mapTemplateList.sort((m1, m2) -> m2.createdAt().compareTo(m1.createdAt()));
         // Ensure TilePane fills the ScrollPane viewport
         mapItemListPane.prefWidthProperty().unbind();
         mapItemListPane.prefWidthProperty().bind(this.widthProperty());
@@ -132,7 +129,8 @@ public class GameLobbyMapMenuComponent extends StackPane {
 
         selectedMaps.add(mapTemplate);
         messageLabel.setVisible(false); // Hide any previous error message
-        log.info("GameLobby", "Selected map: {} (Total: {})", mapTemplate.name(), selectedMaps.size());
+        log.info("GameLobby", "Selected map: {} (Total: {})", mapTemplate.name(),
+            selectedMaps.size());
         return true;
     }
 
@@ -142,7 +140,8 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public void deselectMap(MapTemplate mapTemplate) {
         selectedMaps.remove(mapTemplate);
         messageLabel.setVisible(false); // Hide any error message
-        log.info("GameLobby", "Deselected map: {} (Total: {})", mapTemplate.name(), selectedMaps.size());
+        log.info("GameLobby", "Deselected map: {} (Total: {})", mapTemplate.name(),
+            selectedMaps.size());
     }
 
     /**

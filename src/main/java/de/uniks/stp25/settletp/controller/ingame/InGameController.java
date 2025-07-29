@@ -402,6 +402,8 @@ public class InGameController extends SimpleController {
         // Init GOC just before AGC is cleaned
         gameOverCache.setGameId(game._id());
 
+        FigureTextures.clear();
+
         // Remove dynamically registered listeners to prevent memory leaks and duplicate callbacks
         activeGameCache.getMoves().removeListener(moveAddedListener);
         activeGameCache.getUsers().removeListener(userChangeListener);

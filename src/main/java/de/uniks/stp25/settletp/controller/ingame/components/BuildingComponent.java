@@ -1,32 +1,25 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.BuildingType;
-import de.uniks.stp25.settletp.services.BoardGeometryService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.BoardOffsetUtil;
-import de.uniks.stp25.settletp.util.ControllerUtil;
-import de.uniks.stp25.settletp.util.HexCoordUtil;
-import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
-import de.uniks.stp25.settletp.util.HexTopologyUtil;
-import java.util.Collection;
-import java.util.function.Predicate;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.event.EventHandler;
-import javafx.geometry.Point2D;
-import javafx.scene.Parent;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
-import javafx.scene.shape.StrokeType;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.param.Param;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.util.HexCoordUtil.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.event.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.shape.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.param.*;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -239,12 +232,11 @@ public class BuildingComponent extends BoardElementComponent {
         }
 
         if (showBuilding && type != BuildingType.NONE) {
-            Image baseImg = FigureTextures.forType(type);
+            Image baseImg = FigureTextures.forType(type, buildingColor);
             if (baseImg != null) {
-                Image tinted = ControllerUtil.tintImage(baseImg, buildingColor);
                 double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
                 double size = baseSize * sizeFactor * 2;
-                buildingImageView.setImage(tinted);
+                buildingImageView.setImage(baseImg);
                 buildingImageView.setFitWidth(size);
                 buildingImageView.setFitHeight(size);
                 buildingImageView.setTranslateX(-size / 2);

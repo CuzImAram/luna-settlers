@@ -1,54 +1,32 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
-import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
-import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
-import de.uniks.stp25.settletp.controller.menu.components.GamesComponent;
-import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
-import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.SoundService;
-import de.uniks.stp25.settletp.services.rest.AuthService;
-import de.uniks.stp25.settletp.services.rest.FriendsService;
-import de.uniks.stp25.settletp.services.rest.GameService;
-import de.uniks.stp25.settletp.services.rest.GroupsService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.controller.menu.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
 import de.uniks.stp25.settletp.util.Dialog;
-import java.util.Comparator;
+import java.util.*;
 import java.util.Map;
-import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
-import javafx.event.ActionEvent;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.StackPane;
-import javafx.scene.text.Font;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.Title;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.controller.Subscriber;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.collections.transformation.*;
+import javafx.event.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.controller.*;
 
 @Title("Luna Settlers - Main Lobby")
 @Controller
@@ -138,6 +116,7 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
+        System.gc();
         // init setting popup
         SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
             settingsComponentProvider,
