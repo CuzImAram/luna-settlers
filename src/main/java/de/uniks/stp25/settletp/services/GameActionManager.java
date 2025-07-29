@@ -1,18 +1,29 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.enums.*;
-import de.uniks.stp25.settletp.model.token.*;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
-import java.util.*;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Harbor;
+import de.uniks.stp25.settletp.model.HexCorner;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.cache.GameStatisticsCache;
+import de.uniks.stp25.settletp.model.dto.CreateBuildingDto;
+import de.uniks.stp25.settletp.model.dto.RobDto;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.model.enums.Resources;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.rest.PioneersService;
+import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.Dialog;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
-import javafx.collections.*;
-import javax.inject.*;
-import org.fulib.fx.*;
-import org.fulib.fx.controller.*;
+import java.util.Set;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.controller.Subscriber;
 
 /**
  * Handles building creation, robbing, resource dropping, and victory point tracking
@@ -270,18 +281,20 @@ public class GameActionManager {
     void checkBiggestAlienInvasion() {
         ObservableList<Player> players = activeGameCache.getPlayers();
         for (Player player : players) {
-            if(player.hasLargestArmy() && !player.userId().equals(biggestAlienInvasion)) {
+            if (player.hasLargestArmy() && !player.userId().equals(biggestAlienInvasion)) {
+                ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
                 if (biggestAlienInvasion == null) {
-                    ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
                     moves.add(
-                        new de.uniks.stp25.settletp.model.Move("0", "42", activeGameCache.getGameId(),
-                            player.userId(), "biggest-alien-invasion", 0, null, null, null, null, null));
-                }
-                else {
-                    ObservableList<de.uniks.stp25.settletp.model.Move> moves = activeGameCache.getMoves();
+                        new de.uniks.stp25.settletp.model.Move("0", "42",
+                            activeGameCache.getGameId(),
+                            player.userId(), "biggest-alien-invasion", 0, null, null, null, null,
+                            null));
+                } else {
                     moves.add(
-                        new de.uniks.stp25.settletp.model.Move("1", "42", activeGameCache.getGameId(),
-                            player.userId(), "biggest-alien-invasion", 0, null, null, null, null, null));
+                        new de.uniks.stp25.settletp.model.Move("1", "42",
+                            activeGameCache.getGameId(),
+                            player.userId(), "biggest-alien-invasion", 0, null, null, null, null,
+                            null));
                 }
                 biggestAlienInvasion = player.userId();
             }
@@ -289,8 +302,8 @@ public class GameActionManager {
     }
 
     /**
-     * calculate, how many connecting roads a player has becomes unnecessary after server patch
-     * 3.5.1 I have not deleted this function, in case it is needed later (The sever has proven to
+     * calculate, how many connecting roads a player has. becomes unnecessary after server patch
+     * 3.5.1. I have not deleted this function, in case it is needed later (The sever has proven to
      * be untrustworthy, when it comes to calculating the longest road)
      */
     public int calculateLongestRoad(String userId) {
@@ -309,7 +322,7 @@ public class GameActionManager {
 
         int longestRoadLength = 0;
         for (String endPoint : allEndpoints) {
-            int length = longestRoadFromNode(endPoint, allEndpoints, roads, new HashSet<>());
+            int length = longestRoadFromNode(endPoint,  roads, new HashSet<>());
             longestRoadLength = Math.max(length, longestRoadLength);
         }
 
@@ -319,7 +332,7 @@ public class GameActionManager {
     /**
      * calculate the longest path in a graph starting at a certain node. uses backtracking (dfs)
      */
-    private int longestRoadFromNode(String start, HashSet<String> nodes, HashSet<Set<String>> edges,
+    private int longestRoadFromNode(String start, HashSet<Set<String>> edges,
         HashSet<Set<String>> visitedEdges) {
         int maxLength = 0;
         for (Set<String> edge : edges) {
@@ -331,7 +344,7 @@ public class GameActionManager {
                     }
                 }
                 visitedEdges.add(edge);
-                int length = longestRoadFromNode(secondNode, nodes, edges, visitedEdges) + 1;
+                int length = longestRoadFromNode(secondNode, edges, visitedEdges) + 1;
                 maxLength = Math.max(maxLength, length);
                 visitedEdges.remove(edge);
             }
