@@ -562,3 +562,8 @@ Text {
     -fx-text-fill: white;
     -fx-font-size: 18px;
 }
+.editor-header-size {
+  -fx-font-family: 'Orbitron';
+  -fx-text-fill: white;
+  -fx-font-size: 28px;
+}

@@ -14,24 +14,31 @@
          stylesheets="@../../../style/general.css"
          styleClass="dark-pane-friendlist"
          prefHeight="140.0"
-         minHeight="140.0">
+         minHeight="140.0"
+         prefWidth="1000.0">
 
     <!-- Column: Icon -->
-    <HBox minWidth="120" alignment="CENTER">
+    <HBox alignment="CENTER" minWidth="150">
+        <HBox.margin>
+            <Insets right="20"/>
+        </HBox.margin>
         <ImageView fx:id="iconImageView" fitWidth="100" fitHeight="100" preserveRatio="true">
             <HBox.margin>
-                <Insets top="10" right="10" bottom="10" left="10"/>
+                <Insets top="10" bottom="10"/>
             </HBox.margin>
         </ImageView>
     </HBox>
 
     <!-- Column: Name -->
-    <HBox minWidth="400" alignment="CENTER_LEFT">
+    <HBox alignment="CENTER_LEFT" minWidth="200" prefWidth="300" maxWidth="300">
         <Label fx:id="nameLabel" text="Map Name" styleClass="editor-text-size"/>
     </HBox>
 
     <!-- Column: Created -->
-    <HBox minWidth="400" alignment="CENTER_LEFT">
+    <HBox alignment="CENTER_LEFT" minWidth="200">
+        <HBox.margin>
+            <Insets right="100"/>
+        </HBox.margin>
         <Label fx:id="createdLabel" text="01.01.2025" styleClass="editor-text-size"/>
     </HBox>
 
