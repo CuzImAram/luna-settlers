@@ -399,6 +399,13 @@ public class MapEditorService {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
+        String mapName;
+
+        if(name != null){
+            mapName = name;
+        } else {
+            mapName = "Untiled Map";
+        }
         for (Tile t : tiles) {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
@@ -412,7 +419,7 @@ public class MapEditorService {
                     new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
 
-        UpdateMapTemplateDto dto = new UpdateMapTemplateDto(name, base64Screenshot, "No Description", tileTemplates,
+        UpdateMapTemplateDto dto = new UpdateMapTemplateDto(mapName, base64Screenshot, "No Description", tileTemplates,
                 harborsTemplate);
 
 
@@ -431,6 +438,13 @@ public class MapEditorService {
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
+        String mapName;
+
+        if(name != null){
+            mapName = name;
+        } else {
+            mapName = "Untiled Map";
+        }
         for (Tile t : tiles) {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
@@ -443,7 +457,7 @@ public class MapEditorService {
             harborsTemplate.add(
                     new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
-        CreateMapTemplateDto dto = new CreateMapTemplateDto(name, base64Screenshot, "No Description", tileTemplates,
+        CreateMapTemplateDto dto = new CreateMapTemplateDto(mapName, base64Screenshot, "No Description", tileTemplates,
                 harborsTemplate);
 
         this.mapTemplatesService.createMapTemplate(dto)

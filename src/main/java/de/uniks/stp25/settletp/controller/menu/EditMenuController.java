@@ -63,7 +63,10 @@ public class EditMenuController extends SimpleController {
                     maps -> {
                         logger.info("EDIT", "Loaded map templates: " + maps.size());
                         for (MapTemplate m : maps) {
-                            if (m.createdBy().equals(tokenProvider.getCurrentUser()._id())) {
+                            boolean isCreatedByCurrentUser = m.createdBy().equals(tokenProvider.getCurrentUser()._id());
+                            boolean notAlreadyInList = mapList.stream().noneMatch(existing -> existing._id().equals(m._id()));
+
+                            if (isCreatedByCurrentUser && notAlreadyInList) {
                                 mapList.add(m);
                             }
                         }
@@ -71,6 +74,25 @@ public class EditMenuController extends SimpleController {
                     error -> logger.error("EDIT",
                         "Error loading map templates: " + error.getMessage())
                 )
+        );
+
+        disposables.subscribe(
+                subscribeEvent(webSocketBus.mapTemplateEvents(
+                                map -> map.data().createdBy().equals(this.tokenProvider.getCurrentUser()._id())),
+                        addevt -> {
+                            mapList.stream()
+                                    .filter(m -> m._id().equals(addevt.data()._id()))
+                                    .findAny()
+                                    .orElseGet(() -> {
+                                        mapList.add(addevt.data());
+                                        return null;
+                                    });},
+                        updateEvt -> {
+                            this.mapList.removeIf(map -> map._id().equals(updateEvt.data()._id()));
+                            this.mapList.add(updateEvt.data());
+                        },
+                        deleteEvt -> this.mapList.removeIf(map -> map._id().equals(deleteEvt.data()._id())),
+                        error -> logger.error("EDIT", "WebSocket error: " + error.getMessage()))
         );
     }
 
@@ -122,6 +144,7 @@ public class EditMenuController extends SimpleController {
     @OnDestroy
     public void destroy() {
         this.disposables.dispose();
+        this.mapList.clear();
     }
 
 }

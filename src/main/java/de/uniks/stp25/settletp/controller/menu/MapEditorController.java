@@ -179,6 +179,12 @@ public class MapEditorController extends SimpleController {
                 harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
             }
         }
+        if (mapTemplate.name() != null) {
+            this.mapNameField.setText(mapTemplate.name());
+        } else {
+            this.mapNameField.setText("Untitled Map");
+        }
+
 
         // In a BorderPane the buttonsBox is already placed on the right. Ensure it sticks to the top.
         BorderPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
