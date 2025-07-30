@@ -22,6 +22,7 @@ import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.GameCache;
 import de.uniks.stp25.settletp.services.MapSelectionService;
 import de.uniks.stp25.settletp.services.MapTemplateCache;
+import de.uniks.stp25.settletp.services.ReadyStateService;
 import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
 import de.uniks.stp25.settletp.services.rest.GameService;
@@ -65,8 +66,7 @@ import org.fulib.fx.controller.Subscriber;
 public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
-    // Regular expression pattern for valid CSS hex color code
-    private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
+
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
@@ -97,6 +97,9 @@ public class GameLobbyController extends SimpleController {
     public MessageService messageService;
     @Inject
     public Provider<GameSettingsComponent> gameSettingsComponentProvider;
+    @Inject
+    public Provider<ReadyStateService> readyStateServiceProvider;
+
     @FXML
     public VBox settingsBox;
     @FXML
@@ -141,46 +144,19 @@ public class GameLobbyController extends SimpleController {
     private GameSettingsComponent gameSettingsComponent;
     // Flag to track if the current user is voluntarily leaving
     private boolean isVoluntaryLeaving = false;
-    // set color to string null, so server doesn't set color to #0000FF
-    private String color = "null";
     private MapSelectionService mapSelectionService;
+    private ReadyStateService readyStateService;
 
     @Inject
     public GameLobbyController() {
     }
 
+    public ReadyStateService getReadyStateService() {
+        return readyStateService;
+    }
+
     public GameSettingsComponent getGameSettingsComponent() {
         return gameSettingsComponent;
-    }
-
-    public Boolean isHost() {
-        return game.owner().equals(tokenProvider.getCurrentUser()._id());
-    }
-
-    /**
-     * Set color of own user and call update
-     *
-     * @param color as CSS hex-color-string like "#DEAD07"
-     */
-    public void setColor(String color) {
-        // handle server null value
-        if (color != null && color.equals("null")) {
-            this.color = "null";
-            // check if valid CSS hex color string
-        } else if (color != null && color.matches(HEX_COLOR_REGEX)) {
-            this.color = color;
-            // if null else just set to null
-        } else if (color == null) {
-            this.color = "null";
-        }
-        // else ignore value and just update screen
-        update_user_color();
-
-        // For hosts, ensure their ready status is properly reflected when they select a color
-        if (isHost() && this.color != null && !this.color.equals("null")) {
-            // Host should be ready when they have a valid color
-            updateHostReadyStatus();
-        }
     }
 
     @OnRender
@@ -194,6 +170,10 @@ public class GameLobbyController extends SimpleController {
         this.mapSelectionService = this.mapSelectionServiceProvider.get();
         this.mapSelectionService.init(mapContainer, overlayPane, gameSettingsComponent, gameCache,
             mapTemplateCache);
+
+        this.readyStateService = this.readyStateServiceProvider.get();
+        this.readyStateService.init(game, ownMember, gameCache, playerList, readyErrorLabel,
+            readyButton);
 
         // Subscribe to map selection messages
         this.mapSelectionService.subscribeToMapSelectionMessages();
@@ -260,9 +240,9 @@ public class GameLobbyController extends SimpleController {
                     playerList.stream().filter(m -> m.userId().equals(currentUserId)).findFirst()
                         .filter(m -> !m.ready()).ifPresent(m -> {
                             // only send, if there is a valid color set
-                            String usedColor =
-                                (this.color != null && !this.color.equals("null")) ? this.color
-                                    : m.color();
+                            String usedColor = (this.readyStateService.color != null
+                                && !this.readyStateService.color.equals("null"))
+                                ? this.readyStateService.color : m.color();
                             if (usedColor == null || usedColor.isBlank()) {
                                 log.warn("GameLobbyController", "Invalid color value");
                                 return;
@@ -389,7 +369,7 @@ public class GameLobbyController extends SimpleController {
                             != gameSettingsComponent.gameSettings.startingResources())) {
                         // Only unready non-host players when settings change
                         if (!tokenProvider.getCurrentUser()._id().equals(gameCache.get().owner())) {
-                            toggleReady(false,
+                            this.readyStateService.toggleReady(false,
                                 true); // Suppress color error when auto-un-readying due to settings change
                         }
                     }
@@ -430,7 +410,7 @@ public class GameLobbyController extends SimpleController {
              * {@code ownMember == null} and the validity of {@link #color}, therefore calling it
              * here is safe and idempotent.
              */
-            update_user_color();
+            this.readyStateService.update_user_color();
         }
         // react to host changes: update host icon, kick and ready button visibility
         gameCache.item.addListener((obs, oldVal, newVal) -> {
@@ -450,7 +430,7 @@ public class GameLobbyController extends SimpleController {
             readyButton.setVisible(isCurrentUser && !isHostItem);
         }
         boolean readyState = isHostItem || ownMember.ready();
-        updateReadyStyle(readyState);
+        this.readyStateService.updateReadyStyle(readyState);
     }
 
     @OnDestroy
@@ -462,6 +442,9 @@ public class GameLobbyController extends SimpleController {
         }
         if (this.mapSelectionService != null) {
             this.mapSelectionService.dispose();
+        }
+        if (this.readyStateService != null) {
+            this.readyStateService.dispose();
         }
     }
 
@@ -573,27 +556,9 @@ public class GameLobbyController extends SimpleController {
     private void handleColorPicker() {
         // get color as CSS hex String
         Color color = colorPicker.getValue();
-        this.setColor(String.format("#%02X%02X%02X", (int) Math.round(color.getRed() * 255),
-            (int) Math.round(color.getGreen() * 255), (int) Math.round(color.getBlue() * 255)));
-    }
-
-    /**
-     * send color update to server
-     */
-    void update_user_color() {
-        if (ownMember != null) {
-            // get ready-state of ownMember
-            boolean isReady = ownMember.ready();
-
-            if (this.color != null && !this.color.equals("null")) {
-                // rest call to update player color
-                UpdateMemberDto update = new UpdateMemberDto(isReady, this.color, null);
-                disposables.subscribe(
-                    gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
-                        update).observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {/* noop */},
-                        err -> log.error("GameLobby", "Error updating member color", err)));
-            }
-        }
+        this.readyStateService.setColor(
+            String.format("#%02X%02X%02X", (int) Math.round(color.getRed() * 255),
+                (int) Math.round(color.getGreen() * 255), (int) Math.round(color.getBlue() * 255)));
     }
 
     /**
@@ -656,100 +621,14 @@ public class GameLobbyController extends SimpleController {
     public void onReadyClicked() {
         boolean newReady = !ownMember.ready();
         // only send update if color is set correctly, because player can only be ready if color is set to
-        toggleReady(newReady);
-    }
-
-    private void toggleReady(boolean newReady) {
-        toggleReady(newReady, false);
-    }
-
-    private void toggleReady(boolean newReady, boolean suppressColorError) {
-        // Check if current user is host - host should never be toggled to unready
-        boolean isCurrentHost = tokenProvider.getCurrentUser()._id()
-            .equals(gameCache.get().owner());
-
-        if (isCurrentHost && !newReady) {
-            // Host should never be set to unready, ignore this call
-            return;
-        }
-
-        if (this.color != null && !this.color.equals("null")) {
-            subscriber.subscribe(
-                gameMembersService.updateGameMember(gameCache.get()._id(), ownMember.userId(),
-                        new UpdateMemberDto(newReady, this.color, null))
-                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(this::accept));
-        }
-        // Optimistically update the UI based on the toggled state (only for non-host)
-        if (!isCurrentHost) {
-            updateReadyStyle(newReady, suppressColorError);
-        }
-    }
-
-    /**
-     * Updates the text color based on ready status.
-     */
-    void updateReadyStyle(boolean ready) {
-        updateReadyStyle(ready, false);
-    }
-
-    /**
-     * Updates the text color based on ready status.
-     *
-     * @param ready              The ready state
-     * @param suppressColorError Whether to suppress showing the color error message
-     */
-    void updateReadyStyle(boolean ready, boolean suppressColorError) {
-        // Check if current user is host - host is always ready and should never show color errors
-        boolean isCurrentHost = tokenProvider.getCurrentUser()._id()
-            .equals(gameCache.get().owner());
-
-        if (isCurrentHost) {
-            // Host is always ready, never show error messages
-            if (readyErrorLabel != null) {
-                readyErrorLabel.setVisible(false);
-            }
-            return; // Exit early for host - no need to update ready button style
-        }
-
-        // For non-host players, check color requirements
-        boolean readyColor = true;
-        if (this.color == null || this.color.equals("null")) {
-            ready = false;
-            readyColor = false;
-            // Only show the color error message if not suppressed
-            if (readyErrorLabel != null && !suppressColorError) {
-                this.readyErrorLabel.setVisible(true);
-                this.readyErrorLabel.setText("You need to choose a color!");
-            } else if (readyErrorLabel != null) {
-                this.readyErrorLabel.setVisible(false);
-            }
-        } else {
-            if (readyErrorLabel != null) {
-                this.readyErrorLabel.setVisible(false);
-            }
-        }
-
-        // Update text and color immediately (only for non-host)
-        if (readyButton != null) {
-            readyButton.setText(ready ? "Unready" : "Ready");
-            if (!readyColor) {
-                readyButton.setStyle("-fx-text-fill: lightgray;");
-                readyButton.setOpacity(0.5);
-            } else if (ready) {
-                readyButton.setStyle("-fx-text-fill: green;");
-                readyButton.setOpacity(1);
-            } else {
-                readyButton.setStyle("-fx-text-fill: #E94C4C");
-                readyButton.setOpacity(1);
-            }
-        }
+        this.readyStateService.toggleReady(newReady);
     }
 
     /**
      * Handles the Choose Map button click.
      */
     public void handleChooseMapButton(ActionEvent unusedEvent) {
-        if (!isHost()) {
+        if (!(game.owner().equals(tokenProvider.getCurrentUser()._id()))) {
             return; // Only host can choose map
         }
 
@@ -808,32 +687,5 @@ public class GameLobbyController extends SimpleController {
         this.mapSelectionService.populateMapContainer(selectedMaps);
 
         log.info("GameLobby", "Map selection completed and sent to all members");
-    }
-
-    /**
-     * Updates the host's ready status to the server when they select a color.
-     */
-    private void updateHostReadyStatus() {
-        if (ownMember != null && this.color != null && !this.color.equals("null")) {
-            subscriber.subscribe(
-                gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
-                        new UpdateMemberDto(true, this.color, null)).observeOn(FulibFxApp.FX_SCHEDULER)
-                    .subscribe(this::accept,
-                        err -> log.error("GameLobby", "Error updating host ready status", err)));
-        }
-    }
-
-    private void accept(Member m) {
-// Update the local playerList so the UI reflects the change
-        if (playerList != null) {
-            for (int i = 0; i < playerList.size(); i++) {
-                if (playerList.get(i).userId().equals(m.userId())) {
-                    playerList.set(i, m);
-                    break;
-                }
-            }
-        }
-// Update ownMember reference
-        this.ownMember = m;
     }
 }

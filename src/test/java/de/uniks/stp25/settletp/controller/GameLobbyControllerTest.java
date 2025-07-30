@@ -1,32 +1,80 @@
 package de.uniks.stp25.settletp.controller;
 
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_1_started;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_MESSAGE_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import de.uniks.stp25.settletp.controller.ingame.components.*;
-import de.uniks.stp25.settletp.controller.menu.*;
-import de.uniks.stp25.settletp.controller.menu.components.*;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.controller.ingame.components.ChatComponent;
+import de.uniks.stp25.settletp.controller.menu.GameLobbyController;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapMenuItemComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameLobbyMapSelectItemComponent;
+import de.uniks.stp25.settletp.controller.menu.components.GameSettingsComponent;
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.Friend;
+import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.Map;
-import de.uniks.stp25.settletp.model.dto.*;
-import de.uniks.stp25.settletp.model.network.*;
-import de.uniks.stp25.settletp.services.*;
-import io.reactivex.rxjava3.subjects.*;
-import java.util.*;
-import java.util.concurrent.atomic.*;
-import javafx.beans.property.*;
-import javafx.collections.*;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.text.*;
-import javafx.stage.*;
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.extension.*;
-import org.mockito.junit.jupiter.*;
+import de.uniks.stp25.settletp.model.MapTemplate;
+import de.uniks.stp25.settletp.model.Member;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.Move;
+import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.State;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.dto.CreateMessageDto;
+import de.uniks.stp25.settletp.model.dto.UpdateMemberDto;
+import de.uniks.stp25.settletp.model.network.Event;
+import de.uniks.stp25.settletp.services.GameCache;
+import de.uniks.stp25.settletp.services.MapTemplateCache;
+import io.reactivex.rxjava3.subjects.BehaviorSubject;
+import io.reactivex.rxjava3.subjects.Subject;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.scene.control.Button;
+import javafx.scene.control.ColorPicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
@@ -355,7 +403,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> {
             ColorPicker colorPicker = lookup("#colorPicker").query();
             colorPicker.setValue(Color.RED);  // Set color to red
-            gameLobbyController.setColor("#FF0000");
+            gameLobbyController.getReadyStateService().setColor("#FF0000");
         });
 
         waitForFxEvents();
@@ -850,7 +898,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         interact(() -> {
             ColorPicker colorPicker = lookup("#colorPicker").query();
             colorPicker.setValue(Color.RED);
-            gameLobbyController.setColor("#FF0000");
+            gameLobbyController.getReadyStateService().setColor("#FF0000");
         });
         waitForFxEvents();
 
