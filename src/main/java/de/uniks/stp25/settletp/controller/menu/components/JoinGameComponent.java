@@ -108,7 +108,10 @@ public class JoinGameComponent extends VBox {
                 .on(401, e -> errorLabel.setText("Missing or invalid Bearer token"))
                 .on(403, e -> errorLabel.setText("Incorrect password"))
                 .on(404, e -> errorLabel.setText("Game not found"))
-                .on(409, e -> errorLabel.setText("Game already started or user already joined"))
+                .on(409, e -> {
+                    app.show("/login/mainMenu/mainLobby/gameLobby", Map.of("game", game));
+                    close();
+                    })
                 .on(429, e -> errorLabel.setText("Rate limit reached"))
                 .defaultHandler(e -> log.error("JoinGame", "joining failed", throwable))
                 .handle(throwable);
