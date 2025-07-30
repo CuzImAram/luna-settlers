@@ -20,6 +20,7 @@ import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.GameCache;
+import de.uniks.stp25.settletp.services.MapSelectionService;
 import de.uniks.stp25.settletp.services.MapTemplateCache;
 import de.uniks.stp25.settletp.services.SoundService;
 import de.uniks.stp25.settletp.services.rest.GameMembersService;
@@ -64,7 +65,8 @@ import org.fulib.fx.controller.Subscriber;
 public class GameLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(GameLobbyController.class);
-
+    // Regular expression pattern for valid CSS hex color code
+    private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
     @Inject
@@ -95,9 +97,27 @@ public class GameLobbyController extends SimpleController {
     public MessageService messageService;
     @Inject
     public Provider<GameSettingsComponent> gameSettingsComponentProvider;
-
     @FXML
     public VBox settingsBox;
+    @FXML
+    public HBox mapContainer;
+    @SuppressWarnings("CanBeFinal") // if final dagger will throw exception
+    @Param("playerList")
+    public ObservableList<Member> playerList = FXCollections.observableArrayList();
+    @Param("game")
+    public Game game;
+    /**
+     * Cache that keeps the {@link #game} instance in sync with server-side changes.
+     */
+    public GameCache gameCache;
+    public Member ownMember;
+    public MapTemplateCache mapTemplateCache;
+    @Inject
+    Provider<MapSelectionService> mapSelectionServiceProvider;
+    @FXML
+    Button startGameButton;
+    @FXML
+    Label readyErrorLabel;
     @FXML
     private Button openSettingsButton;
     @FXML
@@ -107,49 +127,31 @@ public class GameLobbyController extends SimpleController {
     @FXML
     private VBox playerContainer;
     @FXML
-    Button startGameButton;
-    @FXML
-    Label readyErrorLabel;
-    @FXML
     private Button leaveButton;
     @FXML
     private Button readyButton;
     @FXML
     private ColorPicker colorPicker;
     @FXML
-    public HBox mapContainer;
-    @FXML
     private VBox chatContainer;
     @FXML
     private HBox mainContentHBox;
     @FXML
     private StackPane overlayPane;
-    @SuppressWarnings("CanBeFinal") // if final dagger will throw exception
-    @Param("playerList")
-    public ObservableList<Member> playerList = FXCollections.observableArrayList();
+    private GameSettingsComponent gameSettingsComponent;
+    // Flag to track if the current user is voluntarily leaving
+    private boolean isVoluntaryLeaving = false;
+    // set color to string null, so server doesn't set color to #0000FF
+    private String color = "null";
+    private MapSelectionService mapSelectionService;
 
-    @Param("game")
-    public Game game;
-    /**
-     * Cache that keeps the {@link #game} instance in sync with server-side changes.
-     */
-    public GameCache gameCache;
-    public Member ownMember;
-    public MapTemplateCache mapTemplateCache;
+    @Inject
+    public GameLobbyController() {
+    }
 
     public GameSettingsComponent getGameSettingsComponent() {
         return gameSettingsComponent;
     }
-
-    private GameSettingsComponent gameSettingsComponent;
-
-    // Regular expression pattern for valid CSS hex color code
-    private static final String HEX_COLOR_REGEX = "^#([0-9a-fA-F]{6})$";
-    // Map selection message constants
-    private static final String MAP_SELECTION_MESSAGE_PREFIX = "##MAPSELECTION##";
-
-    // Flag to track if the current user is voluntarily leaving
-    private boolean isVoluntaryLeaving = false;
 
     public Boolean isHost() {
         return game.owner().equals(tokenProvider.getCurrentUser()._id());
@@ -179,20 +181,6 @@ public class GameLobbyController extends SimpleController {
             // Host should be ready when they have a valid color
             updateHostReadyStatus();
         }
-    }
-
-    // set color to string null, so server doesn't set color to #0000FF
-    private String color = "null";
-
-    @Inject
-    public GameLobbyController() {
-    }
-
-    @OnInit
-    public void initMapTemplateCache() {
-        this.mapTemplateCache = new MapTemplateCache(mapTemplatesService, subscriber,
-            webSocketBus.mapTemplateEvents(mapTemplateEvent -> true));
-
     }
 
     @OnRender
@@ -354,8 +342,16 @@ public class GameLobbyController extends SimpleController {
                     ErrorHandler.create().handle(throwable);
                 }));
 
+        // init MapTemplateCache
+        this.mapTemplateCache = new MapTemplateCache(mapTemplatesService, subscriber,
+            webSocketBus.mapTemplateEvents(mapTemplateEvent -> true));
+
+        this.mapSelectionService = this.mapSelectionServiceProvider.get();
+        this.mapSelectionService.init(mapContainer, overlayPane, gameSettingsComponent,
+            gameCache, mapTemplateCache);
+
         // Subscribe to map selection messages
-        subscribeToMapSelectionMessages();
+        this.mapSelectionService.subscribeToMapSelectionMessages();
     }
 
     @OnRender(1)
@@ -459,7 +455,7 @@ public class GameLobbyController extends SimpleController {
         renderSubComponents();
 
         // Reconstruct map voting state from existing messages
-        reconstructMapVotingState();
+        this.mapSelectionService.reconstructMapVotingState();
     }
 
     @OnDestroy
@@ -468,6 +464,9 @@ public class GameLobbyController extends SimpleController {
         super.dispose();
         if (this.gameSettingsComponent != null) {
             this.gameSettingsComponent.dispose();
+        }
+        if (this.mapSelectionService != null) {
+            this.mapSelectionService.dispose();
         }
     }
 
@@ -497,7 +496,7 @@ public class GameLobbyController extends SimpleController {
                 readyErrorLabel.setVisible(true);
             } else {
                 // Find the map with the highest vote count
-                String selectedMapId = getHighestVotedMapId();
+                String selectedMapId = this.mapSelectionService.getHighestVotedMapId();
 
                 // Update game settings with the selected map
                 GameSettings updatedSettings = new GameSettings(
@@ -521,50 +520,6 @@ public class GameLobbyController extends SimpleController {
         }
     }
 
-    /**
-     * Determines the map ID with the highest vote count. In case of a tie, randomly selects one of
-     * the tied maps.
-     *
-     * @return the ID of the selected map, or null if no maps are available for voting
-     */
-    private String getHighestVotedMapId() {
-        java.util.List<GameLobbyMapSelectItemComponent> mapComponents = new java.util.ArrayList<>();
-
-        // Collect all map select item components from the mapContainer
-        for (javafx.scene.Node child : mapContainer.getChildren()) {
-            if (child instanceof GameLobbyMapSelectItemComponent mapComponent) {
-                mapComponents.add(mapComponent);
-            }
-        }
-
-        if (mapComponents.isEmpty()) {
-            log.warn("GameLobby",
-                "No map voting components found, cannot determine highest voted map");
-            return null;
-        }
-
-        // Find the highest vote count
-        int maxVotes = mapComponents.stream()
-            .mapToInt(GameLobbyMapSelectItemComponent::getTotalVotes)
-            .max()
-            .orElse(0);
-
-        // Get all maps with the maximum vote count
-        java.util.List<GameLobbyMapSelectItemComponent> tiedMaps = mapComponents.stream()
-            .filter(component -> component.getTotalVotes() == maxVotes)
-            .toList();
-
-        // Randomly select one from the tied maps
-        java.util.Random random = new java.util.Random();
-        GameLobbyMapSelectItemComponent selectedComponent = tiedMaps.get(
-            random.nextInt(tiedMaps.size()));
-
-        String selectedMapId = selectedComponent.getMapTemplate()._id();
-        log.info("GameLobby", "Selected map {} with {} votes (from {} tied maps)",
-            selectedComponent.getMapTemplate().name(), maxVotes, tiedMaps.size());
-
-        return selectedMapId;
-    }
 
     /**
      * Handles the burger menu button click.
@@ -740,20 +695,7 @@ public class GameLobbyController extends SimpleController {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(gameCache.get()._id(), ownMember.userId(),
                         new UpdateMemberDto(newReady, this.color, null))
-                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {
-                        // Reflect change in shared playerList so models stay in sync
-                        if (playerList != null) {
-                            for (int i = 0; i < playerList.size(); i++) {
-                                if (playerList.get(i).userId().equals(m.userId())) {
-                                    playerList.set(i, m);
-                                    break;
-                                }
-                            }
-                        }
-                        // Update ownMember reference to reflect the new state
-                        this.ownMember = m;
-                    }, err -> log.error("GameLobby", "Error updating ready state for {}",
-                        ownMember.userId(), err)));
+                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(this::accept));
         }
         // Optimistically update the UI based on the toggled state (only for non-host)
         if (!isCurrentHost) {
@@ -878,140 +820,13 @@ public class GameLobbyController extends SimpleController {
      */
     private void handleConfirmMapSelection(List<MapTemplate> selectedMaps) {
         // Send map selection message to all lobby members
-        sendMapSelectionMessage(selectedMaps);
+        this.mapSelectionService.sendMapSelectionMessage(selectedMaps);
 
         // Populate the local map container
-        populateMapContainer(selectedMaps);
+        this.mapSelectionService.populateMapContainer(selectedMaps);
 
         log.info("GameLobby", "Map selection completed and sent to all members");
     }
-
-    /**
-     * Sends a map selection message to all lobby members.
-     */
-    private void sendMapSelectionMessage(List<MapTemplate> selectedMaps) {
-        String gameId = gameCache.get()._id();
-        StringBuilder mapIds = new StringBuilder();
-
-        for (int i = 0; i < selectedMaps.size(); i++) {
-            mapIds.append(selectedMaps.get(i)._id());
-            if (i < selectedMaps.size() - 1) {
-                mapIds.append(",");
-            }
-        }
-
-        String message = String.format("%s|%s", MAP_SELECTION_MESSAGE_PREFIX, mapIds);
-
-        subscriber.subscribe(
-            messageService.createMessage("games", gameId, message)
-                .subscribe(
-                    sent -> log.debug("MapSelection", "Map selection message sent successfully"),
-                    err -> log.error("MapSelection", "Error sending map selection message: {}", err)
-                )
-        );
-    }
-
-    /**
-     * Subscribes to map selection messages from the WebSocket.
-     */
-    private void subscribeToMapSelectionMessages() {
-        subscriber.subscribe(
-            webSocketBus.gameMessageEvents(event -> event.event().contains(gameCache.get()._id()))
-                .filter(event -> event.data().body().startsWith(MAP_SELECTION_MESSAGE_PREFIX))
-                .subscribe(
-                    this::handleMapSelectionMessage,
-                    err -> log.error("MapSelection", "Error handling map selection message: {}",
-                        err)
-                )
-        );
-    }
-
-    /**
-     * Handles incoming map selection messages.
-     */
-    private void handleMapSelectionMessage(
-        de.uniks.stp25.settletp.model.network.Event<de.uniks.stp25.settletp.model.Message> event) {
-        try {
-            String messageBody = event.data().body();
-            String[] parts = messageBody.split("\\|");
-            if (parts.length < 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
-                log.info("MapSelection", "Received empty map selection message: {}", messageBody);
-                javafx.application.Platform.runLater(() -> populateMapContainer(null));
-                return; // Invalid message format
-            }
-            if (parts.length == 2 && parts[0].equals(MAP_SELECTION_MESSAGE_PREFIX)) {
-                String mapIdsString = parts[1];
-                String[] mapIds = mapIdsString.split(",");
-
-                // Find the corresponding MapTemplate objects from the cache
-                List<MapTemplate> selectedMaps = new java.util.ArrayList<>();
-                for (String mapId : mapIds) {
-                    mapTemplateCache.templates.stream()
-                        .filter(template -> template._id().equals(mapId.trim()))
-                        .findFirst()
-                        .ifPresent(selectedMaps::add);
-                }
-
-                // Update UI on FX thread
-                javafx.application.Platform.runLater(() -> populateMapContainer(selectedMaps));
-
-                log.debug("MapSelection", "Processed map selection message with {} maps",
-                    selectedMaps.size());
-            }
-        } catch (Exception e) {
-            log.error("MapSelection", "Error parsing map selection message: {}", e.getMessage());
-        }
-    }
-
-    /**
-     * Populates the mapContainer with GameLobbyMapSelectItemComponents for the given maps. This
-     * method is called both locally (by host) and remotely (by message handler).
-     */
-    private void populateMapContainer(List<MapTemplate> selectedMaps) {
-        // Clear the current map container
-        mapContainer.getChildren().clear();
-
-        if (selectedMaps == null) {
-            log.info("GameLobby", "No maps selected, clearing mapContainer");
-            // If no maps are selected, just return
-            return;
-        }
-
-        log.info("GameLobby", "Populating mapContainer with {} selected maps", selectedMaps.size());
-
-        // Add an initial spacer region for proper spacing
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        mapContainer.getChildren().add(spacer);
-
-        // Add each selected map as a GameLobbyMapSelectItemComponent
-        for (MapTemplate mapTemplate : selectedMaps) {
-            GameLobbyMapSelectItemComponent mapSelectItem = mapSelectItemComponentProvider.get();
-
-            // Initialize the component with necessary parameters
-            app.initAndRender(mapSelectItem, Map.of(
-                "overlayPane", overlayPane,
-                "subscriber", subscriber,
-                "gameCache", gameCache,
-                "mapTemplate", mapTemplate
-            ));
-
-            // Add to the container
-            mapContainer.getChildren().add(mapSelectItem);
-
-            // Add more spacer regions for proper spacing
-            Region s = new Region();
-            HBox.setHgrow(s, javafx.scene.layout.Priority.ALWAYS);
-            mapContainer.getChildren().add(s);
-
-            log.info("GameLobby", "Added map to container: {}", mapTemplate.name());
-        }
-
-        // Update control states after map container changes
-        // This will lock/unlock the map radius slider based on whether maps are out for voting
-        gameSettingsComponent.updateControlStates();
-    }
-
 
     /**
      * Updates the host's ready status to the server when they select a color.
@@ -1021,89 +836,23 @@ public class GameLobbyController extends SimpleController {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
                         new UpdateMemberDto(true, this.color, null))
-                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(m -> {
-                        // Update the local playerList so the UI reflects the change
-                        if (playerList != null) {
-                            for (int i = 0; i < playerList.size(); i++) {
-                                if (playerList.get(i).userId().equals(m.userId())) {
-                                    playerList.set(i, m);
-                                    break;
-                                }
-                            }
-                        }
-                        // Update ownMember reference
-                        this.ownMember = m;
-                    }, err -> log.error("GameLobby", "Error updating host ready status", err)));
+                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
+                        this::accept,
+                        err -> log.error("GameLobby", "Error updating host ready status", err)));
         }
     }
 
-    /**
-     * Reconstructs the map voting state by checking existing chat messages for map selection
-     * information. This is called when a player joins a lobby that already has maps selected for
-     * voting.
-     */
-    private void reconstructMapVotingState() {
-        String gameId = gameCache.get()._id();
-
-        // If cache is empty, wait a bit and try again
-        if (mapTemplateCache.templates.isEmpty()) {
-            log.debug("MapSelection", "MapTemplateCache is empty, waiting for it to load...");
-
-            // Schedule reconstruction to run after a short delay to allow cache to load
-            javafx.application.Platform.runLater(() -> {
-                // Wait 500ms and try again
-                new Thread(() -> {
-                    try {
-                        Thread.sleep(500);
-                        javafx.application.Platform.runLater(this::reconstructMapVotingState);
-                    } catch (InterruptedException e) {
-                        log.warn("MapSelection", "Reconstruction retry interrupted");
-                    }
-                }).start();
-            });
-            return;
+    private void accept(Member m) {
+// Update the local playerList so the UI reflects the change
+        if (playerList != null) {
+            for (int i = 0; i < playerList.size(); i++) {
+                if (playerList.get(i).userId().equals(m.userId())) {
+                    playerList.set(i, m);
+                    break;
+                }
+            }
         }
-
-        subscriber.subscribe(
-            messageService.getMessages("games", gameId)
-                .subscribe(messageList -> {
-                    // Process each message in the list
-                    for (de.uniks.stp25.settletp.model.Message message : messageList) {
-                        if (message.body().startsWith(MAP_SELECTION_MESSAGE_PREFIX)) {
-                            String body = message.body();
-                            String[] parts = body.split("\\|");
-
-                            if (parts.length == 2 && parts[0].equals(
-                                MAP_SELECTION_MESSAGE_PREFIX)) {
-                                String mapIdsString = parts[1];
-                                String[] mapIds = mapIdsString.split(",");
-
-                                // Find the corresponding MapTemplate objects from the cache
-                                List<MapTemplate> selectedMaps = new java.util.ArrayList<>();
-                                for (String mapId : mapIds) {
-                                    String trimmedMapId = mapId.trim();
-
-                                    mapTemplateCache.templates.stream()
-                                        .filter(template -> template._id().equals(trimmedMapId))
-                                        .findFirst()
-                                        .ifPresent(selectedMaps::add);
-                                }
-
-                                // Update UI on FX thread
-                                javafx.application.Platform.runLater(
-                                    () -> populateMapContainer(selectedMaps));
-
-                                log.debug("MapSelection",
-                                    "Reconstructed map voting state with {} maps",
-                                    selectedMaps.size());
-
-                                // Break after processing the first (most recent) map selection message
-                                break;
-                            }
-                        }
-                    }
-                }, err -> log.error("MapSelection", "Error reconstructing map voting state: {}",
-                    err))
-        );
+// Update ownMember reference
+        this.ownMember = m;
     }
 }
