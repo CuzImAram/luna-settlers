@@ -188,12 +188,15 @@ public class GameLobbyController extends SimpleController {
         SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
             settingsComponentProvider, false);
 
-        this.gameSettingsComponent = app.initAndRender(
-            gameSettingsComponentProvider.get(),
-            Map.of("game", game,
-                "mapContainer", mapContainer,
-                "startGameButton", startGameButton
-            ));
+        this.gameSettingsComponent = app.initAndRender(gameSettingsComponentProvider.get(),
+            Map.of("game", game, "mapContainer", mapContainer, "startGameButton", startGameButton));
+
+        this.mapSelectionService = this.mapSelectionServiceProvider.get();
+        this.mapSelectionService.init(mapContainer, overlayPane, gameSettingsComponent, gameCache,
+            mapTemplateCache);
+
+        // Subscribe to map selection messages
+        this.mapSelectionService.subscribeToMapSelectionMessages();
 
         this.settingsBox.getChildren().clear();
         this.settingsBox.getChildren().add(gameSettingsComponent);
@@ -232,12 +235,71 @@ public class GameLobbyController extends SimpleController {
                 }
             });
         }
-    }
 
-    @OnRender
-    public void renderGameSettings() {
         // Set up event handlers for the new controls
         gameSettingsComponent.setupNewSettingsControls();
+
+        // -----------------------------------------
+        // Keep the current game instance up-to-date
+        // -----------------------------------------
+        gameCache.item.addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                this.game = newVal;
+                // Update UI (e.g., name label) on FX thread
+                gameNameLabel.setText(newVal.name());
+
+                // Update control states when host changes
+                gameSettingsComponent.updateControlStates();
+
+                // Ensure that a user who becomes the new host is always ready.
+                // If the owner of the game changed to the current user and this user is currently
+                // marked as not ready, update the ready status via the REST service.
+                String currentUserId = tokenProvider.getCurrentUser()._id();
+                if (newVal.owner().equals(currentUserId)) {
+                    // find the member representation of the current user
+                    playerList.stream().filter(m -> m.userId().equals(currentUserId)).findFirst()
+                        .filter(m -> !m.ready()).ifPresent(m -> {
+                            // only send, if there is a valid color set
+                            String usedColor =
+                                (this.color != null && !this.color.equals("null")) ? this.color
+                                    : m.color();
+                            if (usedColor == null || usedColor.isBlank()) {
+                                log.warn("GameLobbyController", "Invalid color value");
+                                return;
+                            }
+                            disposables.subscribe(
+                                gameMembersService.updateGameMember(newVal._id(), currentUserId,
+                                        new UpdateMemberDto(true, usedColor, null))
+                                    .subscribe(updated -> {/* noop */}, ErrorHandler.create()::handle));
+                        });
+                }
+
+                updateStartButton();
+            } else {
+                // Game was deleted – leave a lobby gracefully
+                app.show("/mainMenu/mainLobby");
+            }
+        });
+        gameNameLabel.setText(game.name());
+
+        // Update the start button on any change to player list
+        playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
+        // Clear before loading (keep any pre-seeded items but avoid duplicates)
+        //playerList.clear();
+        // Initial button state
+        updateStartButton();
+
+        // render chat box and player list
+        renderSubComponents();
+
+        // Reconstruct map voting state from existing messages
+        this.mapSelectionService.reconstructMapVotingState();
+
+        // init BurgerMenu
+        BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
+        app.initAndRender(burgerMenuComponent,
+            Map.of("parent", overlayPane, "button", burgerMenuButton));
+        burgerMenuComponent.prepare();
     }
 
     @OnInit
@@ -345,13 +407,6 @@ public class GameLobbyController extends SimpleController {
         // init MapTemplateCache
         this.mapTemplateCache = new MapTemplateCache(mapTemplatesService, subscriber,
             webSocketBus.mapTemplateEvents(mapTemplateEvent -> true));
-
-        this.mapSelectionService = this.mapSelectionServiceProvider.get();
-        this.mapSelectionService.init(mapContainer, overlayPane, gameSettingsComponent,
-            gameCache, mapTemplateCache);
-
-        // Subscribe to map selection messages
-        this.mapSelectionService.subscribeToMapSelectionMessages();
     }
 
     @OnRender(1)
@@ -398,66 +453,6 @@ public class GameLobbyController extends SimpleController {
         updateReadyStyle(readyState);
     }
 
-    @OnRender
-    public void manageMemberList() {
-        // -----------------------------------------
-        // Keep the current game instance up-to-date
-        // -----------------------------------------
-        gameCache.item.addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                this.game = newVal;
-                // Update UI (e.g., name label) on FX thread
-                gameNameLabel.setText(newVal.name());
-
-                // Update control states when host changes
-                gameSettingsComponent.updateControlStates();
-
-                // Ensure that a user who becomes the new host is always ready.
-                // If the owner of the game changed to the current user and this user is currently
-                // marked as not ready, update the ready status via the REST service.
-                String currentUserId = tokenProvider.getCurrentUser()._id();
-                if (newVal.owner().equals(currentUserId)) {
-                    // find the member representation of the current user
-                    playerList.stream().filter(m -> m.userId().equals(currentUserId)).findFirst()
-                        .filter(m -> !m.ready()).ifPresent(m -> {
-                            // only send, if there is a valid color set
-                            String usedColor =
-                                (this.color != null && !this.color.equals("null")) ? this.color
-                                    : m.color();
-                            if (usedColor == null || usedColor.isBlank()) {
-                                log.warn("GameLobbyController", "Invalid color value");
-                                return;
-                            }
-                            disposables.subscribe(
-                                gameMembersService.updateGameMember(newVal._id(), currentUserId,
-                                        new UpdateMemberDto(true, usedColor, null))
-                                    .subscribe(updated -> {/* noop */},
-                                        ErrorHandler.create()::handle));
-                        });
-                }
-
-                updateStartButton();
-            } else {
-                // Game was deleted – leave a lobby gracefully
-                app.show("/mainMenu/mainLobby");
-            }
-        });
-        gameNameLabel.setText(game.name());
-
-        // Update the start button on any change to player list
-        playerList.addListener((ListChangeListener<Member>) change -> updateStartButton());
-        // Clear before loading (keep any pre-seeded items but avoid duplicates)
-        //playerList.clear();
-        // Initial button state
-        updateStartButton();
-
-        // render chat box and player list
-        renderSubComponents();
-
-        // Reconstruct map voting state from existing messages
-        this.mapSelectionService.reconstructMapVotingState();
-    }
-
     @OnDestroy
     public void onDestroy() {
         // dispose from events
@@ -501,11 +496,9 @@ public class GameLobbyController extends SimpleController {
                 // Update game settings with the selected map
                 GameSettings updatedSettings = new GameSettings(
                     gameSettingsComponent.gameSettings.mapRadius(),
-                    gameSettingsComponent.gameSettings.victoryPoints(),
-                    selectedMapId,
+                    gameSettingsComponent.gameSettings.victoryPoints(), selectedMapId,
                     gameSettingsComponent.gameSettings.roll7(),
-                    gameSettingsComponent.gameSettings.startingResources()
-                );
+                    gameSettingsComponent.gameSettings.startingResources());
 
                 // proceed to in-game view immediately for responsive UI, update the game state
                 // asynchronously in the background. The unit tests assert the navigation only.
@@ -654,17 +647,6 @@ public class GameLobbyController extends SimpleController {
         }
         // hide the error label on any state change
         readyErrorLabel.setVisible(false);
-    }
-
-    /**
-     * Adds functionality to the top right burger menu button.
-     */
-    @OnRender(1)
-    public void prepareBurgerMenu() {
-        BurgerMenuComponent burgerMenuComponent = burgerMenuComponentProvider.get();
-        app.initAndRender(burgerMenuComponent,
-            Map.of("parent", overlayPane, "button", burgerMenuButton));
-        burgerMenuComponent.prepare();
     }
 
     /**
@@ -835,9 +817,8 @@ public class GameLobbyController extends SimpleController {
         if (ownMember != null && this.color != null && !this.color.equals("null")) {
             subscriber.subscribe(
                 gameMembersService.updateGameMember(ownMember.gameId(), ownMember.userId(),
-                        new UpdateMemberDto(true, this.color, null))
-                    .observeOn(FulibFxApp.FX_SCHEDULER).subscribe(
-                        this::accept,
+                        new UpdateMemberDto(true, this.color, null)).observeOn(FulibFxApp.FX_SCHEDULER)
+                    .subscribe(this::accept,
                         err -> log.error("GameLobby", "Error updating host ready status", err)));
         }
     }

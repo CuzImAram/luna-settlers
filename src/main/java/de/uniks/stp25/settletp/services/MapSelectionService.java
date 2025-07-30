@@ -292,6 +292,8 @@ public class MapSelectionService {
     public void init(HBox mapContainer, StackPane overlayPane,
         GameSettingsComponent gameSettingsComponent, GameCache gameCache,
         MapTemplateCache mapTemplateCache) {
+        log.info("MSS", "init MapSelectionService {}, {}, {}, {}, {}", mapContainer, overlayPane,
+            gameSettingsComponent, gameCache, mapTemplateCache);
         this.mapContainer = mapContainer;
         this.overlayPane = overlayPane;
         this.gameSettingsComponent = gameSettingsComponent;
@@ -300,6 +302,7 @@ public class MapSelectionService {
     }
 
     public void dispose() {
+        log.info("MSS", "disposed MapSelectionService");
         this.subscriber.dispose();
         this.mapContainer = null;
         this.overlayPane = null;
