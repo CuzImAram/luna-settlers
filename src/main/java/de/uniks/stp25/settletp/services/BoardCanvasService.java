@@ -36,6 +36,14 @@ public class BoardCanvasService {
 
     private List<Harbor> harbors;
 
+    private double offsetX = 0;
+    private double offsetY = 0;
+
+    public void setOffset(double x, double y) {
+        this.offsetX = x;
+        this.offsetY = y;
+    }
+
     @Inject
     public BoardCanvasService() {
     }
@@ -136,9 +144,12 @@ public class BoardCanvasService {
 
 
     private void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
-        Point2D center = harbor.getRenderPosition(hexSize,
-            new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
-        center = new Point2D(center.getX(), center.getY() - hexSize / 4);
+        Point2D center = harbor.getRenderPosition(
+            hexSize,
+            new Point2D(boardPane.getWidth() / 2 + offsetX,
+                boardPane.getHeight() / 2 + offsetY));
+        center = new Point2D(center.getX(),
+            center.getY() - hexSize / 4);
         // Hex corners in screen space
         Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
@@ -182,8 +193,9 @@ public class BoardCanvasService {
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexCoordUtil.axialToPixel(
             new Axial(tile.x(), tile.z()), hexSize);
-        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
-            hexCoords.getY() + boardPane.getHeight() / 2);
+        Point2D center = new Point2D(
+            hexCoords.getX() + offsetX,
+            hexCoords.getY() + offsetY);
         // Hex corners in screen space
         Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
@@ -229,8 +241,9 @@ public class BoardCanvasService {
     private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
         Point2D hexCoords = HexCoordUtil.axialToPixel(
             new Axial(t.x(), t.z()), hexSize);
-        Point2D center = new Point2D(hexCoords.getX() + boardPane.getWidth() / 2,
-            hexCoords.getY() + boardPane.getHeight() / 2);
+        Point2D center = new Point2D(
+            hexCoords.getX() + offsetX,
+            hexCoords.getY() + offsetY);
         if (t.numberToken() > 0 && t.numberToken() != 7) {
             // Draw the number token value with white fill and a thin black outline so the
             // text remains legible on every texture.  Stroke width scales with the font size.
