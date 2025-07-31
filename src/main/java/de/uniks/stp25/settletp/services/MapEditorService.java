@@ -89,14 +89,14 @@ public class MapEditorService {
         geometryService.hexSizeProperty().addListener((obs, oldVal, newVal) -> {
             double size = newVal.doubleValue();
             if (size > 0) {
-                canvasService.redrawCanvas(size);
+                javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(size));
             }
         });
 
-        double currentSize = geometryService.hexSizeProperty().get();
-        if (currentSize > 0) {
-            javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(currentSize));
-        }
+//        double currentSize = geometryService.hexSizeProperty().get();
+//        if (currentSize > 0) {
+//            javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(currentSize));
+//        }
 
         // Store reference for potential external use.
         this.canvas = canvasBox;
