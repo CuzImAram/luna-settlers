@@ -419,7 +419,9 @@ public class GameLobbyController extends SimpleController {
             readyButton.setVisible(isCurrentUser && !isHostItem);
         }
         boolean readyState = isHostItem || ownMember.ready();
-        this.readyStateService.updateReadyStyle(readyState, false);
+        if (this.readyStateService != null) {
+            this.readyStateService.updateReadyStyle(readyState, false);
+        }
     }
 
     @OnDestroy
