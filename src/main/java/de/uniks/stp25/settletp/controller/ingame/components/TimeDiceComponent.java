@@ -73,7 +73,7 @@ public class TimeDiceComponent extends VBox {
     @Inject
     ActiveGameCache activeGameCache;
     // Countdown timer constants and variables
-    private Duration currentTime;
+    Duration currentTime;
     private Timeline countdownTimeline;
     private Timeline offerCountdownTimeline;
     private boolean isCountdownRunning = false;
