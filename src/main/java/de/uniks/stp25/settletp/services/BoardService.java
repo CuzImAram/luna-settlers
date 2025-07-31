@@ -442,7 +442,7 @@ public class BoardService {
     /**
      * Creates {@link BuildingComponent} placeholders for every vertex of the board.
      */
-    private void createGlobalVertexComponents() {
+    void createGlobalVertexComponents() {
         if (!vertexComponentsByKey.isEmpty()) {
             return; // already initialised
         }
@@ -1005,7 +1005,7 @@ public class BoardService {
      * founding phase.  Used to restrict the subsequent road preview to the three edges incident to
      * this particular vertex.
      */
-    private int[] foundingOriginVertex = null;
+    int[] foundingOriginVertex = null;
 
     /**
      * Activates the road preview on every edge placeholder that matches the supplied
