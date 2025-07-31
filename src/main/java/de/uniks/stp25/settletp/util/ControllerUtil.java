@@ -13,6 +13,8 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.SortedList;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -24,7 +26,9 @@ import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.paint.Color;
+import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.fulib.fx.FulibFxApp;
 
@@ -390,5 +394,30 @@ public class ControllerUtil {
 
     public static void dimmer(Node node) {
         node.setStyle("-fx-background-color: rgba(0, 0, 0, 0.6);");
+    }
+
+    /**
+     * removes the custom color option from the java fx color picker
+     */
+    public static void hideColorPickerCustomLink() {
+        for (Window win : Window.getWindows()) {
+            if (!(win instanceof PopupWindow popup)) {
+                continue;
+            }
+            Scene scene = popup.getScene();
+            if (scene == null || scene.getRoot() == null) {
+                continue;
+            }
+            if (scene.getRoot().lookup(".color-palette") == null) {
+                continue;
+            }
+            for (Node n : scene.getRoot().lookupAll(".hyperlink")) {
+                if (n instanceof Hyperlink hl) {
+                    hl.setOpacity(0);
+                    hl.setFocusTraversable(false);
+                    hl.setOnAction(javafx.event.Event::consume);
+                }
+            }
+        }
     }
 }

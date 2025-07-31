@@ -29,10 +29,12 @@ import de.uniks.stp25.settletp.services.rest.GameService;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.services.rest.MessageService;
 import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.util.ControllerUtil;
 import de.uniks.stp25.settletp.util.ErrorHandler;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import java.util.List;
 import java.util.Map;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -194,28 +196,9 @@ public class GameLobbyController extends SimpleController {
          * after the popup becomes visible.
          */
         if (colorPicker != null) {
-
             colorPicker.showingProperty().addListener((obs, wasShowing, isShowing) -> {
                 if (isShowing) {
-                    javafx.application.Platform.runLater(() -> {
-                        for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
-                            if (window instanceof javafx.stage.PopupWindow popup) {
-                                if (popup.getScene() != null && popup.getScene().getRoot() != null
-                                    && popup.getScene().getRoot().lookup(".color-palette")
-                                    != null) {
-
-                                    popup.getScene().getRoot().lookupAll(".hyperlink")
-                                        .forEach(node -> {
-                                            if (node instanceof javafx.scene.control.Hyperlink hl) {
-                                                hl.setOpacity(0);
-                                                hl.setFocusTraversable(false);
-                                                hl.setOnAction(Event::consume);
-                                            }
-                                        });
-                                }
-                            }
-                        }
-                    });
+                    Platform.runLater(ControllerUtil::hideColorPickerCustomLink);
                 }
             });
         }
@@ -414,7 +397,9 @@ public class GameLobbyController extends SimpleController {
              * {@code ownMember == null} and the validity of {@link #color}, therefore calling it
              * here is safe and idempotent.
              */
-            this.readyStateService.update_user_color();
+            if (this.readyStateService != null) {
+                this.readyStateService.update_user_color();
+            }
         }
         // react to host changes: update host icon, kick and ready button visibility
         gameCache.item.addListener((obs, oldVal, newVal) -> {
@@ -434,7 +419,7 @@ public class GameLobbyController extends SimpleController {
             readyButton.setVisible(isCurrentUser && !isHostItem);
         }
         boolean readyState = isHostItem || ownMember.ready();
-        this.readyStateService.updateReadyStyle(readyState);
+        this.readyStateService.updateReadyStyle(readyState, false);
     }
 
     @OnDestroy
@@ -549,7 +534,6 @@ public class GameLobbyController extends SimpleController {
         }
     }
 
-
     /**
      * handles color picker
      */
@@ -622,7 +606,7 @@ public class GameLobbyController extends SimpleController {
     public void onReadyClicked() {
         boolean newReady = !ownMember.ready();
         // only send update if color is set correctly, because player can only be ready if color is set to
-        this.readyStateService.toggleReady(newReady);
+        this.readyStateService.toggleReady(newReady, false);
     }
 
     /**

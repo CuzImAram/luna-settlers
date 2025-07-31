@@ -85,10 +85,6 @@ public class ReadyStateService {
         }
     }
 
-    public void toggleReady(boolean newReady) {
-        toggleReady(newReady, false);
-    }
-
     public void toggleReady(boolean newReady, boolean suppressColorError) {
         // Check if current user is host - host should never be toggled to unready
         boolean isCurrentHost = tokenProvider.getCurrentUser()._id()
@@ -113,18 +109,11 @@ public class ReadyStateService {
 
     /**
      * Updates the text color based on ready status.
-     */
-    public void updateReadyStyle(boolean ready) {
-        updateReadyStyle(ready, false);
-    }
-
-    /**
-     * Updates the text color based on ready status.
      *
      * @param ready              The ready state
      * @param suppressColorError Whether to suppress showing the color error message
      */
-    void updateReadyStyle(boolean ready, boolean suppressColorError) {
+    public void updateReadyStyle(boolean ready, boolean suppressColorError) {
         // Check if current user is host - host is always ready and should never show color errors
         boolean isCurrentHost = tokenProvider.getCurrentUser()._id()
             .equals(gameCache.get().owner());
