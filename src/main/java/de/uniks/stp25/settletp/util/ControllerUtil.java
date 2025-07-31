@@ -318,6 +318,18 @@ public class ControllerUtil {
 
         int width = (int) src.getWidth();
         int height = (int) src.getHeight();
+
+        // The JavaFX Image API loads image data lazily.  When an Image is constructed from a
+        // string that does not resolve to a valid file / URL (as happens in the unit tests where
+        // a tiny data-URL is supplied), width and height may still be reported as 0 at this
+        // point.  Creating a WritableImage with zero dimensions results in an
+        // IllegalArgumentException.  In this situation we simply return the original source image
+        // unmodified – tinting a 0×0 image would have no visible effect anyway.  The caller will
+        // still receive a non-null Image instance and can continue without error.
+        if (width <= 0 || height <= 0) {
+            return src;
+        }
+
         WritableImage dest = new WritableImage(width, height);
         PixelReader reader = src.getPixelReader();
         PixelWriter writer = dest.getPixelWriter();
