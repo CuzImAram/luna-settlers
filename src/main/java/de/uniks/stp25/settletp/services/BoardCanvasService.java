@@ -28,21 +28,15 @@ import javax.inject.Inject;
 
 public class BoardCanvasService {
 
+    // Lazy loaded tile textures
+    private static final java.util.Map<TileType, Image> TILE_TEXTURES = new java.util.EnumMap<>(
+        TileType.class);
     public Canvas boardCanvas;
-
     private Pane boardPane;
-
     private List<Tile> tiles;
-
     private List<Harbor> harbors;
-
     private double offsetX = 0;
     private double offsetY = 0;
-
-    public void setOffset(double x, double y) {
-        this.offsetX = x;
-        this.offsetY = y;
-    }
 
     @Inject
     public BoardCanvasService() {
@@ -51,6 +45,29 @@ public class BoardCanvasService {
     /* ---------------------------------------------------------------------
      *  Canvas-based tile drawing
      * ------------------------------------------------------------------ */
+
+    private static Image textureFor(TileType type) {
+        return TILE_TEXTURES.computeIfAbsent(type, t -> {
+            String path = "/de/uniks/stp25/settletp/assets/map/tiles/" + t.getAssetFileName();
+            InputStream in = InGameController.class.getResourceAsStream(path);
+            if (in == null) {
+                return null;
+            }
+            return new Image(in);
+        });
+    }
+
+    private static double calcNumber(int number) {
+        double p = Math.min(number - 1, 13 - number) / 36.0;
+        double pMin = 1.0 / 36.0;
+        double pMax = 5.0 / 36.0;
+        return 0.5 + (p - pMin) / (pMax - pMin) * 0.5;
+    }
+
+    public void setOffset(double x, double y) {
+        this.offsetX = x;
+        this.offsetY = y;
+    }
 
     public void init(Pane parent) {
         destroy();
@@ -84,28 +101,13 @@ public class BoardCanvasService {
         this.tiles = tiles;
     }
 
-    public void updateHarbors(List<Harbor> harbors) {
-        this.harbors = harbors;
-    }
-
-    // Lazy loaded tile textures
-    private static final java.util.Map<TileType, Image> TILE_TEXTURES =
-        new java.util.EnumMap<>(TileType.class);
-
-    private static Image textureFor(TileType type) {
-        return TILE_TEXTURES.computeIfAbsent(type, t -> {
-            String path = "/de/uniks/stp25/settletp/assets/map/tiles/" + t.getAssetFileName();
-            InputStream in = InGameController.class.getResourceAsStream(path);
-            if (in == null) {
-                return null;
-            }
-            return new Image(in);
-        });
-    }
-
     /* ---------------------------------------------------------------------
      *  Cached harbour assets
      * ------------------------------------------------------------------ */
+
+    public void updateHarbors(List<Harbor> harbors) {
+        this.harbors = harbors;
+    }
 
     public void redrawCanvas(double hexSize) {
         if (tiles == null || tiles.isEmpty()) {
@@ -126,7 +128,7 @@ public class BoardCanvasService {
 
         harbors.forEach(h -> h.getCorners().forEach(c -> {
             Point2D center = c.getRenderPosition(hexSize,
-                new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+                new Point2D(offsetX, offsetY));
             double imgW = Harbor.EDGE_IMAGE.getWidth();
             double imgH = Harbor.EDGE_IMAGE.getHeight();
             if (imgW > 0 && imgH > 0) {
@@ -142,14 +144,9 @@ public class BoardCanvasService {
         harbors.forEach(h -> drawHarbor(h, gc, hexSize));
     }
 
-
     private void drawHarbor(Harbor harbor, GraphicsContext gc, double hexSize) {
-        Point2D center = harbor.getRenderPosition(
-            hexSize,
-            new Point2D(boardPane.getWidth() / 2 + offsetX,
-                boardPane.getHeight() / 2 + offsetY));
-        center = new Point2D(center.getX(),
-            center.getY() - hexSize / 4);
+        Point2D center = harbor.getRenderPosition(hexSize, new Point2D(offsetX, offsetY));
+        center = new Point2D(center.getX(), center.getY() - hexSize / 4);
         // Hex corners in screen space
         Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
@@ -189,13 +186,9 @@ public class BoardCanvasService {
 
     }
 
-
     private void drawTile(Tile tile, GraphicsContext gc, double hexSize) {
-        Point2D hexCoords = HexCoordUtil.axialToPixel(
-            new Axial(tile.x(), tile.z()), hexSize);
-        Point2D center = new Point2D(
-            hexCoords.getX() + offsetX,
-            hexCoords.getY() + offsetY);
+        Point2D hexCoords = HexCoordUtil.axialToPixel(new Axial(tile.x(), tile.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + offsetX, hexCoords.getY() + offsetY);
         // Hex corners in screen space
         Point2D[] corners = HexCoordUtil.getHexCorners(center, hexSize);
 
@@ -239,11 +232,8 @@ public class BoardCanvasService {
     }
 
     private void drawNumber(Tile t, GraphicsContext gc, double hexSize) {
-        Point2D hexCoords = HexCoordUtil.axialToPixel(
-            new Axial(t.x(), t.z()), hexSize);
-        Point2D center = new Point2D(
-            hexCoords.getX() + offsetX,
-            hexCoords.getY() + offsetY);
+        Point2D hexCoords = HexCoordUtil.axialToPixel(new Axial(t.x(), t.z()), hexSize);
+        Point2D center = new Point2D(hexCoords.getX() + offsetX, hexCoords.getY() + offsetY);
         if (t.numberToken() > 0 && t.numberToken() != 7) {
             // Draw the number token value with white fill and a thin black outline so the
             // text remains legible on every texture.  Stroke width scales with the font size.
@@ -255,16 +245,14 @@ public class BoardCanvasService {
             // rendered with the smallest font size.
 
             double scale = calcNumber(t.numberToken()) * 0.6D * hexSize;
-            gc.setFont(
-                javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
+            gc.setFont(javafx.scene.text.Font.font("Orbitron", FontWeight.BLACK, scale));
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setTextBaseline(VPos.CENTER);
 
             /* -------------------------- Outline --------------- */
             String numStr = String.valueOf(t.numberToken());
 
-            double outlinePx = max(scale * 0.06,
-                0.8); //
+            double outlinePx = max(scale * 0.06, 0.8); //
 
             gc.setFill(Color.BLACK);
             gc.setFont(Font.font("Orbitron", FontWeight.BLACK, scale));
@@ -298,13 +286,6 @@ public class BoardCanvasService {
             gc.setEffect(null);
             gc.setLineWidth(1.0);
         }
-    }
-
-    private static double calcNumber(int number) {
-        double p = Math.min(number - 1, 13 - number) / 36.0;
-        double pMin = 1.0 / 36.0;
-        double pMax = 5.0 / 36.0;
-        return 0.5 + (p - pMin) / (pMax - pMin) * 0.5;
     }
 
     public void destroy() {
