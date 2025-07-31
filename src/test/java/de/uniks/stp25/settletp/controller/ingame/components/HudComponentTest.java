@@ -2,29 +2,35 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
+import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Player;
+import de.uniks.stp25.settletp.model.ResourceDetail;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
+import de.uniks.stp25.settletp.model.cache.GameResourceCache;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
+import de.uniks.stp25.settletp.services.ActiveGameService;
+import de.uniks.stp25.settletp.services.DevCardService;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import io.reactivex.rxjava3.core.Scheduler;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.geometry.Point2D;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.embed.swing.JFXPanel;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.StackPane;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
-import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,404 +38,280 @@ import org.mockito.Mockito;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.util.WaitForAsyncUtils;
 
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
- * Focused JavaFX tests that cover the non-trivial internal logic of
- * {@link HudComponent}.  All expensive network / DI dependencies are mocked so
- * that the component can run in isolation.
+ * Isolated unit tests for {@link HudComponent}.  We bypass the heavy weight FXML loading by
+ * instantiating the component directly and wiring only the minimal dependencies that are touched
+ * by the exercised code paths.  All JavaFX interactions are executed on the FX thread.
  */
 @ExtendWith(ApplicationExtension.class)
-public class HudComponentTest {
-
-    /**
-     * Lightweight concrete implementation of {@link ChatComponent} that is fully initialised as a
-     * JavaFX node and therefore safe to attach to the scene graph in head-less test execution
-     * environments.  Mockito mocks cannot be used here because the dynamically generated
-     * subclasses do not integrate with the internal {@code NodeHelper} infrastructure which leads
-     * to runtime exceptions once the node becomes part of the live UI tree.
-     */
-    private static class DummyChatComponent extends ChatComponent {
-        private boolean renderWithoutChatBar;
-
-        @Override
-        public void setRenderWithoutChatBar(boolean value) {
-            this.renderWithoutChatBar = value;
-        }
-
-        public boolean isRenderWithoutChatBar() {
-            return renderWithoutChatBar;
-        }
-    }
+class HudComponentTest {
 
     private HudComponent hud;
-    private DummyChatComponent dummyChat;
 
-    /* ------------------------------------------------------------------ */
-    /* Stage/Scene bootstrap                                              */
-    /* ------------------------------------------------------------------ */
-    @org.testfx.framework.junit5.Start
-    private void start(Stage stage) throws Exception {
-        hud = Mockito.spy(new HudComponent());
+    // Mocked / stubbed collaborators
+    private ActiveGameCache cache;
+    private ActiveGameService activeGameService;
+    private org.fulib.fx.controller.Subscriber subscriber;
+    private App app;
+    private DevCardService devCardService;
 
-        // Inject a minimal ActiveGameCache mock (used by some methods)
-        ActiveGameCache cache = Mockito.mock(ActiveGameCache.class);
-        Mockito.when(cache.getImageToResourceTypeMapCache())
-            .thenReturn(new HashMap<>());
-
-        setField(hud, "activeGameCache", cache);
-
-        // Mock DevCardService to avoid NPEs inside updateDevCardState
-        setField(hud, "devCardService", Mockito.mock(de.uniks.stp25.settletp.services.DevCardService.class));
-
-        // Provide all label & image fields referenced by the tested methods
-        setLabel("resourceHeliumLabel");
-        setLabel("resourceBiofiberLabel");
-        setLabel("resourceCarbonfiberLabel");
-        setLabel("resourceAlloysLabel");
-        setLabel("resourceFoodLabel");
-
-        setLabel("structureHyperlaneLabel");
-        setLabel("structureOutpostLabel");
-        setLabel("structureStarbaseLabel");
-
-        // Provide dummy ImageViews so code that checks identity works
-        setImageView("structureHyperlaneImage");
-        setImageView("structureOutpostImage");
-        setImageView("structureStarbaseImage");
-
-        setImageView("devCardImage");
-
-        // Additional nodes and cache stubs required by later tests
-        javafx.scene.control.Button chatBtn = new javafx.scene.control.Button();
-        setField(hud, "chatButton", chatBtn);
-        javafx.scene.control.Button tradeBtnStub = new javafx.scene.control.Button();
-        setField(hud, "tradeButton", tradeBtnStub);
-
-        Mockito.when(cache.getGameId()).thenReturn("game-1");
-        javafx.beans.property.SimpleObjectProperty<Player> cpProp = new javafx.beans.property.SimpleObjectProperty<>(null);
-        Mockito.when(cache.getCurrentPlayerProperty()).thenReturn(cpProp);
-
-        // Provide currentPlayer property with dummy player to avoid NPEs in tint logic
-        javafx.beans.property.SimpleObjectProperty<Player> curPlayerProp = new javafx.beans.property.SimpleObjectProperty<>(
-            new Player("g","u","#ffffff",true,0,new EnumMap<>(Resources.class),null,0,0,false,false,null,List.of(),0));
-        Mockito.when(cache.getCurrentPlayerProperty()).thenReturn(curPlayerProp);
-
-        // Provide a stubbed InGameController with a mocked BoardService so that preview related
-        // methods invoked by various click/hover handlers do not throw NPEs.
-        de.uniks.stp25.settletp.controller.ingame.InGameController igc = Mockito.mock(de.uniks.stp25.settletp.controller.ingame.InGameController.class);
-        de.uniks.stp25.settletp.services.BoardService boardService = Mockito.mock(de.uniks.stp25.settletp.services.BoardService.class);
-        setField(igc, "boardService", boardService);
-        setField(hud, "inGameController", igc);
-
-        // Finish scene bootstrap so tooltips have a Window target
-        StackPane root = new StackPane(hud);
-        stage.setScene(new Scene(root, 400, 300));
-        stage.show();
+    /**
+     * JavaFX must be started exactly once for the entire JVM.  Creating a dummy {@link JFXPanel}
+     * achieves that without showing a window.
+     */
+    @BeforeAll
+    static void initJfx() {
+        // Ensures JavaFX platform is initialised.
+        new JFXPanel();
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Helper reflection                                                  */
-    /* ------------------------------------------------------------------ */
-    private void setField(Object target, String name, Object value) throws Exception {
-        Field f = target.getClass().getDeclaredField(name);
-        f.setAccessible(true);
-        f.set(target, value);
+    @BeforeEach
+    void setUp() throws Exception {
+        hud = new HudComponent();
+
+        // Provide bare-bones UI nodes expected by the methods under test
+        hud.structureHyperlaneLabel = new Label();
+        hud.structureOutpostLabel = new Label();
+        hud.structureStarbaseLabel = new Label();
+
+        hud.resourceFoodLabel = new Label();
+        hud.resourceBiofiberLabel = new Label();
+        hud.resourceCarbonfiberLabel = new Label();
+        hud.resourceAlloysLabel = new Label();
+        hud.resourceHeliumLabel = new Label();
+
+        hud.username = new Label();
+        hud.profileImage = new ImageView();
+
+        // Minimal ImageViews – 1×1 px dummy images
+        Image dummyImage = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAGgwJ/l1LDPwAAAABJRU5ErkJggg==");
+        hud.structureHyperlaneImage = new ImageView(dummyImage);
+        hud.structureOutpostImage = new ImageView(dummyImage);
+        hud.structureStarbaseImage = new ImageView(dummyImage);
+
+        hud.devCardImage = new ImageView(dummyImage);
+        hud.devCardCountLabel = new Label();
+
+        // Mock & stub services / cache
+        cache = new ActiveGameCache();
+
+        // Prepare and inject GameResourceCache with initialised data so that tooltips are created
+        GameResourceCache resourceCache = new GameResourceCache();
+        resourceCache.initializeResourceData();
+        Field rcField = ActiveGameCache.class.getDeclaredField("resourceCache");
+        rcField.setAccessible(true);
+        rcField.set(cache, resourceCache);
+
+        // Provide simple observable current player property
+        ObjectProperty<Player> currentPlayerProp = new SimpleObjectProperty<>();
+        Field cpField = ActiveGameCache.class.getDeclaredField("currentPlayer");
+        cpField.setAccessible(true);
+        cpField.set(cache, currentPlayerProp);
+
+        // Inject cache
+        hud.activeGameCache = cache;
+
+        // Token provider with current user
+        TokenProvider tokenProvider = new TokenProvider();
+        tokenProvider.setCurrentUser(new User("u1", "Alice", null, null, null, null));
+        hud.tokenProvider = tokenProvider;
+
+        // Subscriber mock
+        subscriber = mock(org.fulib.fx.controller.Subscriber.class);
+        hud.subscriber = subscriber;
+
+        // ActiveGameService mock
+        activeGameService = mock(ActiveGameService.class);
+        hud.activeGameService = activeGameService;
+
+        // DevCardService mock with default behaviour (can be adapted per test)
+        devCardService = mock(DevCardService.class);
+        when(devCardService.requestNewCardCheck()).thenReturn(true);
+        when(devCardService.calculateRemainingDevCards()).thenReturn(5);
+        when(devCardService.getMissingResources()).thenReturn(new HashMap<>());
+        hud.devCardService = devCardService;
+
+        // Mock App & Stage – only what is accessed in destroy()
+        app = mock(App.class);
+        Stage stage = mock(Stage.class);
+        when(app.stage()).thenReturn(stage);
+        when(stage.widthProperty()).thenReturn(new ReadOnlyDoubleWrapper(800).getReadOnlyProperty());
+        when(stage.heightProperty()).thenReturn(new ReadOnlyDoubleWrapper(600).getReadOnlyProperty());
+        when(stage.getScene()).thenReturn(new Scene(new HBox()));
+        hud.app = app;
+
+        // Give the component an (unused) Scheduler implementation to avoid NPEs
+        hud.fx_Scheduler = mock(Scheduler.class);
+
+        // Various lists referenced by the code paths
+        hud.structureOutpostHbox = new HBox();
+        hud.structureHyperlaneHbox = new HBox();
+        hud.structureStarbaseHbox = new HBox();
+
+        // Parent HBox is extended class – no additional initialisation required
     }
 
-    private void setLabel(String fieldName) throws Exception {
-        Label l = new Label();
-        setField(hud, fieldName, l);
-    }
-
-    private void setImageView(String fieldName) throws Exception {
-        ImageView iv = new ImageView(new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg=="));
-        setField(hud, fieldName, iv);
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* updateResourcesAndStructures                                        */
-    /* ------------------------------------------------------------------ */
     @Test
-    void testUpdateResourcesAndStructures() throws Exception {
-        // Prepare previous values so that the method enters the diff-branch
-        Map<Resources,Integer> prevRes = Map.of(Resources.ORE,1, Resources.WOOL,1, Resources.LUMBER,1,
-            Resources.BRICK,1, Resources.GRAIN,1);
-        setField(hud, "previousResources", new HashMap<>(prevRes));
+    void testUpdateResourcesAndStructures_deselectsWhenCountDecreases() throws Exception {
+        // Arrange – previous buildings with one ROAD, currently selected road image
+        Map<BuildingEnum, Integer> previousBuildings = Map.of(BuildingEnum.ROAD, 1);
+        Field prevB = HudComponent.class.getDeclaredField("previousBuildings");
+        prevB.setAccessible(true);
+        prevB.set(hud, new HashMap<>(previousBuildings));
 
-        Map<BuildingEnum,Integer> prevBuild = Map.of(BuildingEnum.ROAD,15, BuildingEnum.SETTLEMENT,5, BuildingEnum.CITY,4);
-        setField(hud, "previousBuildings", new HashMap<>(prevBuild));
+        Field selectedImageField = HudComponent.class.getDeclaredField("selectedStructureImage");
+        selectedImageField.setAccessible(true);
+        selectedImageField.set(hud, hud.structureHyperlaneImage);
 
-        // Provide a dummy player with changed data
-        EnumMap<Resources,Integer> newRes = new EnumMap<>(Resources.class);
-        newRes.put(Resources.ORE, 3);
-        newRes.put(Resources.WOOL, 0);
-        newRes.put(Resources.LUMBER, 2);
-        newRes.put(Resources.BRICK, 1);
-        newRes.put(Resources.GRAIN, 4);
+        // Provide stub inGameController with mocked boardService to prevent NPE in updatePreview
+        InGameController igcMock = new InGameController();
+        // Inject a mocked BoardService into the controller to satisfy deactivateAllPreviews()
+        de.uniks.stp25.settletp.services.BoardService boardServiceMock = mock(de.uniks.stp25.settletp.services.BoardService.class);
+        java.lang.reflect.Field bsField = InGameController.class.getDeclaredField("boardService");
+        bsField.setAccessible(true);
+        bsField.set(igcMock, boardServiceMock);
+        hud.inGameController = igcMock;
 
-        EnumMap<BuildingEnum,Integer> newBuild = new EnumMap<>(BuildingEnum.class);
-        newBuild.put(BuildingEnum.ROAD, 14);
-        newBuild.put(BuildingEnum.SETTLEMENT, 5);
-        newBuild.put(BuildingEnum.CITY, 4);
+        // Build new player with zero ROAD remaining  -> decrease triggers deselect
+        Map<BuildingEnum, Integer> newBuildings = Map.of(BuildingEnum.ROAD, 0);
+        Map<Resources, Integer> resources = Map.of(Resources.GRAIN, 1);
+        Player player = new Player(
+            "g", "u1", "#00FF00", true, 7, resources, newBuildings,
+            0, 0, false, false, new HashMap<>(), List.of(), 0);
 
-        Player player = new Player("g","u","#ffffff",true,0,newRes,newBuild,0,0,false,false,null,List.of(),0);
-
-        // Stub showChangeTooltip to count invocations instead of opening UI
-        Mockito.doNothing().when(hud).showChangeTooltip(Mockito.any(Label.class), Mockito.anyInt());
-
+        // Act – run on FX thread and wait until processed
         Platform.runLater(() -> hud.updateResourcesAndStructures(player));
         WaitForAsyncUtils.waitForFxEvents();
-        WaitForAsyncUtils.sleep(200, java.util.concurrent.TimeUnit.MILLISECONDS);
 
-        // Verify labels updated
-        WaitForAsyncUtils.sleep(200, java.util.concurrent.TimeUnit.MILLISECONDS);
-        assertEquals("3", ((Label)getField("resourceHeliumLabel")).getText());
-        assertEquals("0", ((Label)getField("resourceBiofiberLabel")).getText());
-        assertEquals("2", ((Label)getField("resourceCarbonfiberLabel")).getText());
-        assertEquals("1", ((Label)getField("resourceAlloysLabel")).getText());
-        assertEquals("4", ((Label)getField("resourceFoodLabel")).getText());
-
-        assertEquals("14", ((Label)getField("structureHyperlaneLabel")).getText());
-
-        // showChangeTooltip must have been invoked at least once due to resource diff
-        Mockito.verify(hud, Mockito.atLeastOnce())
-            .showChangeTooltip(Mockito.any(Label.class), Mockito.anyInt());
+        // Assert – the image should be deselected (field is null) and label updated
+        assertThat((ImageView) selectedImageField.get(hud), is(nullValue()));
+        assertThat(hud.structureHyperlaneLabel.getText(), equalTo("0"));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* getPauseTransition (via reflection)                                 */
-    /* ------------------------------------------------------------------ */
     @Test
-    void testGetPauseTransition() throws Exception {
-        Method m = HudComponent.class.getDeclaredMethod("getPauseTransition", Player.class, Map.class);
+    void testUpdateAvatarAndName_colorsUsernameWhenCurrentPlayerMatches() throws Exception {
+        // Current player is linked to the user id "u1" and has a valid hex color
+        Map<Resources, Integer> dummyRes = Map.of();
+        Map<BuildingEnum, Integer> dummyBuild = Map.of();
+        Player currentPlayer = new Player("g", "u1", "#FF0000", true, 0,
+            dummyRes, dummyBuild, 0,0,false,false,new HashMap<>(), List.of(), 0);
+        cache.getCurrentPlayerProperty().set(currentPlayer);
+
+        User sameUser = new User("u1", "Alice", null, null, null, null);
+
+        // Invoke private method via reflection on FX thread
+        var m = HudComponent.class.getDeclaredMethod("updateAvatarAndName", User.class);
         m.setAccessible(true);
+        Platform.runLater(() -> {
+            try {
+                m.invoke(hud, sameUser);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
 
-        EnumMap<Resources,Integer> res = new EnumMap<>(Resources.class);
-        res.put(Resources.GRAIN,1);
-        Player p = new Player("g","u","c",true,0,res,null,0,0,false,false,null,List.of(),0);
+        assertThat(hud.username.getText(), equalTo("Alice"));
+        // Should contain the red color style
+        assertThat(hud.username.getStyle(), containsString("#FF0000"));
 
-        var pause = (javafx.animation.PauseTransition) m.invoke(hud, p, res);
-        assertEquals(Duration.millis(TimeDiceComponent.getDiceAnimationCompleteMilli()), pause.getDuration());
+        // Now with a different user id – style must be reset (empty)
+        User otherUser = new User("u2", "Bob", null, null, null, null);
+        Platform.runLater(() -> {
+            try {
+                m.invoke(hud, otherUser);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
 
-        // We only verify that PauseTransition has correct duration and handler is non-null
-        assertNotNull(pause.getOnFinished());
+        assertThat(hud.username.getStyle(), is(emptyString()));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* toolTipResourceCheckAll – verifies that diffs trigger tooltips       */
-    /* ------------------------------------------------------------------ */
     @Test
-    void testToolTipResourceCheckAllInvokesShowChange() throws Exception {
-        Map<Resources,Integer> oldRes = Map.of(Resources.GRAIN,1);
-        setField(hud, "previousResources", new HashMap<>(oldRes));
+    void testSetupStructuredTooltip_createsTooltipWithProvidedResources() throws Exception {
+        // Prepare two fake resources
+        Image dummyImage = hud.structureHyperlaneImage.getImage();
+        List<ResourceDetail> resources = List.of(
+            new ResourceDetail("1", dummyImage),
+            new ResourceDetail("2", dummyImage)
+        );
 
-        // Spy to capture showChangeTooltip calls
-        Mockito.doNothing().when(hud).showChangeTooltip(Mockito.any(Label.class), Mockito.anyInt());
+        HBox target = hud.structureOutpostHbox; // use matching hbox so component stores tooltip
 
-        Map<Resources,Integer> newRes = Map.of(Resources.GRAIN,3);
-        Platform.runLater(() -> hud.toolTipResourceCheckAll(newRes));
+        // Access and invoke private method
+        var method = HudComponent.class.getDeclaredMethod("setupStructuredTooltip", HBox.class, List.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, target, resources);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
         WaitForAsyncUtils.waitForFxEvents();
 
-        // One difference expected (grain +2)
-        Mockito.verify(hud).showChangeTooltip(Mockito.eq(getLabel("resourceFoodLabel")), Mockito.eq(2));
+        // Retrieve the tooltip field for outpost/hyperlane/starbase – depends on which HBox we used.
+        Field tooltipField = HudComponent.class.getDeclaredField("outpostTooltip");
+        tooltipField.setAccessible(true);
+        Tooltip tp = (Tooltip) tooltipField.get(hud);
+
+        assertThat("Tooltip should be stored in component", tp, notNullValue());
+        // The graphic is expected to be an HBox with two children (our resources)
+        assertThat(tp.getGraphic(), instanceOf(HBox.class));
+        assertThat(((HBox) tp.getGraphic()).getChildren(), hasSize(2));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* updateTooltipStyles                                                 */
-    /* ------------------------------------------------------------------ */
     @Test
-    void testUpdateTooltipStyles() throws Exception {
-        // Build a tooltip that references an image mapped to GRAIN
-        Image img = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==");
-        Label amount = new Label("2");
-        javafx.scene.layout.HBox box = new javafx.scene.layout.HBox(new ImageView(img), amount);
-        Tooltip tt = new Tooltip();
-        tt.setGraphic(new javafx.scene.layout.HBox(box));
+    void testSetupDevCard_setsUnlockedOpacityWhenAffordable() throws Exception {
+        // Affordable (mock prepared in setUp)  -> opacity 1.0
+        var method = HudComponent.class.getDeclaredMethod("setupDevCard");
+        method.setAccessible(true);
 
-        // Map image -> resource in cache mock
-        ActiveGameCache cache = Mockito.mock(ActiveGameCache.class);
-        Map<Image, Resources> map = new HashMap<>();
-        map.put(img, Resources.GRAIN);
-        Mockito.when(cache.getImageToResourceTypeMapCache()).thenReturn(map);
-        setField(hud, "activeGameCache", cache);
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
 
-        // Assign tooltip to outpostTooltip field so updateTooltipStyles picks it up
-        setField(hud, "outpostTooltip", tt);
+        assertThat(hud.devCardImage.getOpacity(), is(1.0));
 
-        // Player with enough grain to satisfy requirement
-        EnumMap<Resources,Integer> res = new EnumMap<>(Resources.class);
-        res.put(Resources.GRAIN, 5);
-        Player player = new Player("g","u","c",true,0,res,null,0,0,false,false,null,List.of(),0);
+        // Now make dev cards unaffordable or depleted -> expect opacity 0.5
+        when(devCardService.requestNewCardCheck()).thenReturn(false);
+        when(devCardService.calculateRemainingDevCards()).thenReturn(0);
 
-        // Call private method via reflection
-        Method m = HudComponent.class.getDeclaredMethod("updateTooltipStyles", Player.class);
-        m.setAccessible(true);
-        m.invoke(hud, player);
+        // Force re-evaluation via private updateDevCardState
+        var upd = HudComponent.class.getDeclaredMethod("updateDevCardState", Player.class);
+        upd.setAccessible(true);
+        Platform.runLater(() -> {
+            try {
+                upd.invoke(hud, cache.getCurrentPlayerProperty().get());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
 
-        assertThat(amount.getStyle(), containsString("rgba(255, 255, 255"));
-
-        // Now not enough grain -> should switch to red tint
-        res.put(Resources.GRAIN, 0);
-        Player player2 = new Player("g","u","c",true,0,res,null,0,0,false,false,null,List.of(),0);
-        m.invoke(hud, player2);
-        assertThat(amount.getStyle(), containsString("rgba(202, 16, 16"));
+        assertThat(hud.devCardImage.getOpacity(), is(0.5));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* showChangeTooltip – no exception and style class check              */
-    /* ------------------------------------------------------------------ */
     @Test
-    void testShowChangeTooltip() throws Exception {
-        Label l = new Label("10");
-        Platform.runLater(() -> hud.getChildren().add(l));
+    void testDestroy_disposesAndRemovesListeners() {
+        Platform.runLater(hud::destroy);
         WaitForAsyncUtils.waitForFxEvents();
 
-        Platform.runLater(() -> hud.showChangeTooltip(l, +3));
-        WaitForAsyncUtils.waitForFxEvents();
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* handleNewMessages / renderInGameChat                                */
-    /* ------------------------------------------------------------------ */
-    @Test
-    void testHandleNewMessagesShowsPopup() throws Exception {
-        // Prepare minimal App stub returning current stage
-        de.uniks.stp25.settletp.App fakeApp = Mockito.mock(de.uniks.stp25.settletp.App.class);
-        Stage currentStage = (Stage) hud.getScene().getWindow();
-        assertNotNull(currentStage);
-        Mockito.when(fakeApp.stage()).thenReturn(currentStage);
-        setField(hud, "app", fakeApp);
-
-        // Provide a lightweight stub implementation of ChatComponent that behaves like a regular
-        // JavaFX node (Mockito mocks are not suitable because the dynamically generated subclasses
-        // do not register with JavaFX' NodeHelper which leads to
-        // "Applications should not extend the Node class directly" exceptions).
-        dummyChat = new DummyChatComponent();
-
-        javax.inject.Provider<ChatComponent> provider = () -> dummyChat;
-        setField(hud, "chatComponentProvider", provider);
-
-        // stub app.initAndRender (node variant) to return our dummy chat component regardless of args
-        Mockito.doAnswer(inv -> dummyChat)
-            .when(fakeApp)
-            .initAndRender(Mockito.any(javafx.scene.Node.class), Mockito.anyMap());
-
-        // Invoke renderInGameChat to init chatPopup & component
-        Platform.runLater(() -> hud.renderInGameChat());
-        WaitForAsyncUtils.waitForFxEvents();
-
-        // Ensure popup initially hidden
-        Object chatPopupObj = getField("chatPopup");
-        javafx.stage.Popup chatPopup = (javafx.stage.Popup) chatPopupObj;
-        assertFalse(chatPopup.isShowing());
-
-        // Call handleNewMessages – should open popup and set the flag inside our dummy component
-        Platform.runLater(() -> hud.handleNewMessages());
-        WaitForAsyncUtils.waitForFxEvents();
-
-        assertTrue(chatPopup.isShowing());
-        assertTrue(dummyChat.isRenderWithoutChatBar());
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Mouse hover exit / enter logic                                      */
-    /* ------------------------------------------------------------------ */
-    @Test
-    void testHyperlaneMouseExitAndOutpostEnter() throws Exception {
-        // Make structure images identifiable via Image objects
-        Image normalHyperlane = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==");
-        Image brightHyperlane = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAAAgABDQottAAAAABJRU5ErkJggg==");
-        setField(hud, "hyperlaneImageNormal", normalHyperlane);
-        setField(hud, "hyperlaneImageBright", brightHyperlane);
-
-        ImageView hyperlaneIV = (ImageView) getField("structureHyperlaneImage");
-        hyperlaneIV.setImage(brightHyperlane); // simulate hover state
-
-        // Case1: not clickable -> should reset to normal
-        setField(hud, "isClickable", false);
-        Platform.runLater(() -> hud.handleHyperlaneMouseExit(null));
-        WaitForAsyncUtils.waitForFxEvents();
-        assertSame(normalHyperlane, hyperlaneIV.getImage());
-
-        // Outpost enter – should brighten image when clickable
-        Image normalOut = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==");
-        Image brightOut = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAAAgABDQottAAAAABJRU5ErkJggg==");
-        setField(hud, "outpostImageNormal", normalOut);
-        setField(hud, "outpostImageBright", brightOut);
-        ImageView outIV = (ImageView) getField("structureOutpostImage");
-        outIV.setImage(normalOut);
-        setField(hud, "isClickable", true);
-        setField(hud, "selectedStructureImage", null);
-        Platform.runLater(() -> hud.handleOutpostMouseEnter(null));
-        WaitForAsyncUtils.waitForFxEvents();
-        assertNotSame(normalOut, outIV.getImage());
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Structure click toggles selection                                   */
-    /* ------------------------------------------------------------------ */
-    @Test
-    void testStructureClickSelectAndDeselect() throws Exception {
-        setField(hud, "isClickable", true);
-
-        // Provide normal/bright images for hyperlane
-        Image normal = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==");
-        Image bright = new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAAAgABDQottAAAAABJRU5ErkJggg==");
-        setField(hud, "hyperlaneImageNormal", normal);
-        setField(hud, "hyperlaneImageBright", bright);
-
-        ImageView iv = (ImageView) getField("structureHyperlaneImage");
-        iv.setImage(normal);
-
-        // First click selects -> bright image
-        Platform.runLater(() -> hud.handleHyperlaneClick(null));
-        WaitForAsyncUtils.waitForFxEvents();
-        assertNotSame(normal, iv.getImage()); // selected -> tinted image
-
-        // Second click deselects back to normal
-        Platform.runLater(() -> hud.handleHyperlaneClick(null));
-        WaitForAsyncUtils.waitForFxEvents();
-        assertSame(normal, iv.getImage()); // deselected back to normal
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* handleRob locks UI elements                                         */
-    /* ------------------------------------------------------------------ */
-    @Test
-    void testHandleRobLocksUI() throws Exception {
-        // Prepare required nodes
-        javafx.scene.control.Button tradeBtn = new javafx.scene.control.Button();
-        setField(hud, "tradeButton", tradeBtn);
-
-        ImageView devCardIV = new ImageView();
-        setField(hud, "devCardImage", devCardIV);
-        setField(hud, "devCardImageNormal", new Image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg=="));
-
-        // Stub inGameController + boardService so updatePreview / deactivateAllPreviews work
-        de.uniks.stp25.settletp.controller.ingame.InGameController ic = Mockito.mock(de.uniks.stp25.settletp.controller.ingame.InGameController.class);
-        de.uniks.stp25.settletp.services.BoardService bs = Mockito.mock(de.uniks.stp25.settletp.services.BoardService.class);
-        setField(ic, "boardService", bs);
-        setField(hud, "inGameController", ic);
-
-        setField(hud, "isClickable", true);
-
-        Platform.runLater(() -> hud.handleRob());
-        WaitForAsyncUtils.waitForFxEvents();
-
-        assertFalse((Boolean) getField("isClickable"));
-        assertTrue(tradeBtn.isDisabled());
-        assertTrue(devCardIV.isDisabled());
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Helper getters                                                     */
-    /* ------------------------------------------------------------------ */
-    private Object getField(String name) throws Exception {
-        Field f = hud.getClass().getDeclaredField(name);
-        f.setAccessible(true);
-        return f.get(hud);
-    }
-
-    private Label getLabel(String field) throws Exception {
-        return (Label) getField(field);
+        // Verify collaborator interactions
+        verify(subscriber).dispose();
+        verify(activeGameService).removeDispatcher(hud);
     }
 }

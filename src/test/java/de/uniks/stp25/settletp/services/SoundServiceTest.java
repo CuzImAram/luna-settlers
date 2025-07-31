@@ -1,96 +1,139 @@
 package de.uniks.stp25.settletp.services;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEFAULTS;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.util.PersistenceManager;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.lang.reflect.Field;
+import javafx.scene.media.MediaPlayer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
-/**
- * Tests the state-handling logic of {@link SoundService}. Actual audio output
- * is not required because the tests run in a head-less environment where
- * {@code GraphicsEnvironment.isHeadless()==true}. This triggers the early
- * return paths inside <code>playSoundEffect</code> and <code>playMusic</code>
- * which keeps the tests lightweight and OS-independent.
- */
-public class SoundServiceTest {
-
-    private static final Path SETTINGS = Path.of("data/Settings.json");
-    private Path backup;
+class SoundServiceTest {
 
     private PersistenceManager pm;
+    private SoundService service;
 
     @BeforeEach
-    void prepare() throws IOException {
-        // Backup settings if present to not leak test state
-        if (Files.exists(SETTINGS)) {
-            backup = Files.createTempFile("Settings", ".json.bak");
-            Files.copy(SETTINGS, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        }
-        Files.deleteIfExists(SETTINGS);
-
-        pm = new PersistenceManager();
+    void setUp() {
+        pm = mock(PersistenceManager.class, RETURNS_DEFAULTS);
+        when(pm.get(anyString(), eq(Double.class))).thenReturn(null);
+        when(pm.get(anyString(), eq(Boolean.class))).thenReturn(null);
+        service = new SoundService(pm);
     }
 
     @AfterEach
-    void cleanup() throws IOException {
-        Files.deleteIfExists(SETTINGS);
-        if (backup != null) {
-            Files.copy(backup, SETTINGS, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            Files.deleteIfExists(backup);
+    void tearDown() throws Exception {
+        setStatic("mutedVFX", false);
+        setStatic("mutedMusic", false);
+    }
+
+    @Test
+    void defaultState() {
+        assertFalse(service.isVFXMuted());
+        assertFalse(service.isMusicMuted());
+        assertEquals(0.6, service.getVFXVolume(), 1e-6);
+        assertEquals(0.6, service.getMusicVolume(), 1e-6);
+    }
+
+    @Test
+    void setVfxVolumeInRangeUpdatesPlayerAndPersists() throws Exception {
+        MediaPlayer mockPlayer = mock(MediaPlayer.class);
+        setPrivate("vfxPlayer", mockPlayer);
+
+        service.setVFXVolume(0.3);
+
+        verify(mockPlayer).setVolume(0.3);
+        verify(pm).put(SoundService.KEY_VFX_VOL, 0.3);
+        assertEquals(0.3, service.getVFXVolume(), 1e-6);
+    }
+
+    @Test
+    void setVfxVolumeOutOfRangeIgnored() {
+        service.setVFXVolume(1.5);
+        verify(pm, never()).put(eq(SoundService.KEY_VFX_VOL), any());
+        assertEquals(0.6, service.getVFXVolume(), 1e-6);
+    }
+
+    @Test
+    void muteAndUnmuteMusic() throws Exception {
+        // Ignore the invocation done in the constructor
+        Mockito.clearInvocations(pm);
+
+        MediaPlayer mockPlayer = mock(MediaPlayer.class);
+        setPrivate("musicPlayer", mockPlayer);
+
+        // mute
+        service.setMusicMuted(true);
+        verify(mockPlayer).stop();
+        verify(mockPlayer).dispose();
+        verify(pm).put(SoundService.KEY_MUSIC_MUTED, true);
+
+        // un-mute
+        SoundService spy = Mockito.spy(service);
+        doNothing().when(spy).playMusic();
+        spy.setMusicMuted(false);
+
+        verify(spy).playMusic();
+        verify(pm).put(SoundService.KEY_MUSIC_MUTED, false);
+        assertFalse(spy.isMusicMuted());
+    }
+
+    @Test
+    void playSoundEffectReturnsImmediatelyWhenMutedOrHeadless() {
+        service.setVFXMuted(true);
+        SoundEnum fx = mock(SoundEnum.class);
+        service.playSoundEffect(fx);
+        assertNull(getPrivate("vfxPlayer"));
+    }
+
+    @Test
+    void stopMusicDisposesPlayer() throws Exception {
+        MediaPlayer mockPlayer = mock(MediaPlayer.class);
+        setPrivate("musicPlayer", mockPlayer);
+
+        service.stopMusic();
+
+        verify(mockPlayer).stop();
+        verify(mockPlayer).dispose();
+        assertNull(getPrivate("musicPlayer"));
+    }
+
+    /* helpers */
+
+    private void setPrivate(String field, Object value) throws Exception {
+        Field f = SoundService.class.getDeclaredField(field);
+        f.setAccessible(true);
+        f.set(service, value);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T getPrivate(String field) {
+        try {
+            Field f = SoundService.class.getDeclaredField(field);
+            f.setAccessible(true);
+            return (T) f.get(service);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 
-    @Test
-    @DisplayName("Volumes and mute flags persist and validate input range")
-    void testVolumeAndMuteHandling() {
-        SoundService s = new SoundService(pm);
-
-        // Defaults (loaded from brand new PM)
-        assertEquals(0.6, s.getMusicVolume(), 1e-6);
-        assertEquals(0.6, s.getVFXVolume(), 1e-6);
-        assertFalse(s.isMusicMuted());
-        assertFalse(s.isVFXMuted());
-
-        // Invalid volume is ignored
-        s.setVFXVolume(1.1);
-        assertEquals(0.6, s.getVFXVolume(), 1e-6);
-
-        // Valid volume is accepted and persisted
-        s.setVFXVolume(0.8);
-        assertEquals(0.8, s.getVFXVolume(), 1e-6);
-
-        // Toggle muting flags – persistence + side effects (no exception) expected
-        s.setMusicMuted(true);
-        assertTrue(s.isMusicMuted());
-        s.setMusicMuted(false); // head-less -> playMusic early outs
-        assertFalse(s.isMusicMuted());
-
-        s.setVFXMuted(true);
-        assertTrue(s.isVFXMuted());
-
-        // Spin up a *new* SoundService instance to verify persistence across sessions
-        SoundService reloaded = new SoundService(new PersistenceManager());
-        assertEquals(0.8, reloaded.getVFXVolume(), 1e-6);
-        assertTrue(reloaded.isVFXMuted());
-    }
-
-    @Test
-    void testPlayMethodsDoNotThrowInHeadlessMode() {
-        SoundService s = new SoundService(pm);
-
-        s.playSoundEffect(SoundEnum.BUTTON_CLICK_SOUND);
-        s.playMusic();
-        s.stopMusic();
-
-        // Reaching this line without exception is success
-        assertTrue(true);
+    private void setStatic(String field, boolean v) throws Exception {
+        Field f = SoundService.class.getDeclaredField(field);
+        f.setAccessible(true);
+        f.setBoolean(null, v);
     }
 }
-
