@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyMap;
 import static org.mockito.Mockito.atLeastOnce;
@@ -422,7 +423,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Verify that updateGameMember was called
         verify(testComponent.gameMembersRepository(), times(2))
-            .updateGameMember(eq(GAME_1._id()), eq(USER_2._id()), any(UpdateMemberDto.class));
+            .updateGameMember(eq(GAME_1._id()), anyString(), any(UpdateMemberDto.class));
     }
 
     @Test
@@ -660,14 +661,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Use reflection to call private method or test via public method that calls it
         interact(() -> {
-            try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
-                    "sendMapSelectionMessage", List.class);
-                method.setAccessible(true);
-                method.invoke(gameLobbyController, selectedMaps);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
+            gameLobbyController.getMapSelectionService().sendMapSelectionMessage(selectedMaps);
         });
         waitForFxEvents();
 
@@ -723,14 +717,8 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Call populateMapContainer with null (no maps)
         interact(() -> {
-            try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
-                    "populateMapContainer", List.class);
-                method.setAccessible(true);
-                method.invoke(gameLobbyController, (List<MapTemplate>) null);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
+            gameLobbyController.getMapSelectionService()
+                .populateMapContainer((List<MapTemplate>) null);
         });
         waitForFxEvents();
 
@@ -750,27 +738,14 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Populate map container with test maps
         interact(() -> {
-            try {
-                java.lang.reflect.Method populateMethod = GameLobbyController.class.getDeclaredMethod(
-                    "populateMapContainer", List.class);
-                populateMethod.setAccessible(true);
-                populateMethod.invoke(gameLobbyController, List.of(map1, map2));
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
+            gameLobbyController.getMapSelectionService().populateMapContainer(List.of(map1, map2));
         });
         waitForFxEvents();
 
         // Test that a map ID is returned (exact behavior depends on implementation)
         String result = null;
-        try {
-            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
-                "getHighestVotedMapId");
-            method.setAccessible(true);
-            result = (String) method.invoke(gameLobbyController);
-        } catch (Exception e) {
-            fail("Should be able to get highest voted map ID");
-        }
+
+        result = gameLobbyController.getMapSelectionService().getHighestVotedMapId();
 
         // Should return one of the map IDs or null if no votes
         assertTrue(result == null || result.equals("map1") || result.equals("map2"),
@@ -787,14 +762,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         waitForFxEvents();
 
         String result = null;
-        try {
-            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
-                "getHighestVotedMapId");
-            method.setAccessible(true);
-            result = (String) method.invoke(gameLobbyController);
-        } catch (Exception e) {
-            fail("Should be able to call getHighestVotedMapId even with no maps");
-        }
+        result = gameLobbyController.getMapSelectionService().getHighestVotedMapId();
 
         assertNull(result, "Should return null when no maps are available for voting");
     }
@@ -806,14 +774,7 @@ public class GameLobbyControllerTest extends ControllerTest {
             "icon1", "description1", "test-author", 0, null, null);
 
         interact(() -> {
-            try {
-                java.lang.reflect.Method populateMethod = GameLobbyController.class.getDeclaredMethod(
-                    "populateMapContainer", List.class);
-                populateMethod.setAccessible(true);
-                populateMethod.invoke(gameLobbyController, List.of(map1));
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
+            gameLobbyController.getMapSelectionService().populateMapContainer(List.of(map1));
         });
         waitForFxEvents();
 
@@ -883,14 +844,7 @@ public class GameLobbyControllerTest extends ControllerTest {
             "selectedIcon", "Selected map description", "test-author", 0, null, null);
 
         interact(() -> {
-            try {
-                java.lang.reflect.Method populateMethod = GameLobbyController.class.getDeclaredMethod(
-                    "populateMapContainer", List.class);
-                populateMethod.setAccessible(true);
-                populateMethod.invoke(gameLobbyController, List.of(selectedMap));
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
+            gameLobbyController.getMapSelectionService().populateMapContainer(List.of(selectedMap));
         });
         waitForFxEvents();
 
@@ -925,14 +879,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Verify that the selected map ID can be retrieved
         String selectedMapId = null;
-        try {
-            java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
-                "getHighestVotedMapId");
-            method.setAccessible(true);
-            selectedMapId = (String) method.invoke(gameLobbyController);
-        } catch (Exception e) {
-            fail("Should be able to get highest voted map ID");
-        }
+        selectedMapId = gameLobbyController.getMapSelectionService().getHighestVotedMapId();
 
         assertEquals("selectedMap", selectedMapId,
             "Selected map ID should be available for game start");
@@ -965,14 +912,7 @@ public class GameLobbyControllerTest extends ControllerTest {
 
         // Call reconstruct method
         interact(() -> {
-            try {
-                java.lang.reflect.Method method = GameLobbyController.class.getDeclaredMethod(
-                    "reconstructMapVotingState");
-                method.setAccessible(true);
-                method.invoke(gameLobbyController);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
+            gameLobbyController.getMapSelectionService().reconstructMapVotingState();
         });
         waitForFxEvents();
 

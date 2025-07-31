@@ -155,6 +155,10 @@ public class GameLobbyController extends SimpleController {
         return readyStateService;
     }
 
+    public MapSelectionService getMapSelectionService() {
+        return mapSelectionService;
+    }
+
     public GameSettingsComponent getGameSettingsComponent() {
         return gameSettingsComponent;
     }
@@ -439,9 +443,6 @@ public class GameLobbyController extends SimpleController {
         super.dispose();
         if (this.gameSettingsComponent != null) {
             this.gameSettingsComponent.dispose();
-        }
-        if (this.mapSelectionService != null) {
-            this.mapSelectionService.dispose();
         }
         if (this.readyStateService != null) {
             this.readyStateService.dispose();
