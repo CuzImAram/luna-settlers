@@ -65,7 +65,6 @@ public class MapEditorService {
 
         canvasService.init(canvasBox);
 
-        // TODO calculate correct offset
         // update offset for canvas
         canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
             canvasService.getBoardCanvas().getHeight() / 2);
