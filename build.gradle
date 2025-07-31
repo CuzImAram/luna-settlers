@@ -144,7 +144,7 @@ jacocoTestReport {
 test {
     forkEvery = 1
 
-    maxParallelForks = 4
+    maxParallelForks = 8
 
     useJUnitPlatform()
 
