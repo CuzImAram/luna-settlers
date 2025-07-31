@@ -128,7 +128,7 @@ public class BoardCanvasService {
 
         harbors.forEach(h -> h.getCorners().forEach(c -> {
             Point2D center = c.getRenderPosition(hexSize,
-                new Point2D(boardPane.getWidth() / 2, boardPane.getHeight() / 2));
+                new Point2D(offsetX, offsetY));
             double imgW = Harbor.EDGE_IMAGE.getWidth();
             double imgH = Harbor.EDGE_IMAGE.getHeight();
             if (imgW > 0 && imgH > 0) {
