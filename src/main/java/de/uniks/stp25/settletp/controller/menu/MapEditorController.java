@@ -173,7 +173,7 @@ public class MapEditorController extends SimpleController {
                 harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
             }
         }
-        if (mapTemplate.name() != null) {
+        if (mapTemplate != null && mapTemplate.name() != null) {
             this.mapNameField.setText(mapTemplate.name());
         } else {
             this.mapNameField.setText("Untitled Map");
