@@ -1,6 +1,6 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import static com.sun.javafx.application.PlatformImpl.runLater;
+import static javafx.util.Duration.millis;
 
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent;
@@ -18,6 +18,8 @@ import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -28,6 +30,7 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Controller;
+import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -75,7 +78,7 @@ public class MapEditorController extends SimpleController {
     public Canvas boardCanvas;
     // Mutable list that mirrors the current tile set shown on the canvas.
     @Inject
-    public de.uniks.stp25.settletp.services.MapEditorService editorService;
+    public MapEditorService editorService;
     @Inject
     public BoardGeometryService boardGeometryService;
     @FXML
@@ -100,6 +103,9 @@ public class MapEditorController extends SimpleController {
         String name = mapNameField.getText();
         editorService.saveMapAsCopy(name);
 
+        editorService.destroy();
+        boardCanvas = null;
+
         // Navigate back to the map overview menu after saving
         app.show("/login/mainMenu/editMenu");
     }
@@ -108,6 +114,9 @@ public class MapEditorController extends SimpleController {
     private void configureNumberTokenBox() {
         java.util.List<String> tokens = new java.util.ArrayList<>();
         for (int i = 2; i <= 12; i++) {
+            if (i == 7) {
+                continue; // skip 7, as it is the robber token
+            }
             tokens.add(String.valueOf(i));
         }
         tokens.add("Random");
@@ -186,6 +195,9 @@ public class MapEditorController extends SimpleController {
         log.info("MapEditor", "Save button clicked");
         String name = mapNameField.getText();
         editorService.saveMap(name, mapTemplate._id());
+
+        editorService.destroy();
+        boardCanvas = null;
 
         // Navigate back to the map overview menu after saving
         app.show("/login/mainMenu/editMenu");
@@ -332,11 +344,16 @@ public class MapEditorController extends SimpleController {
 
     @OnRender(3)
     public void renderTiles() {
-        double size = boardGeometryService.hexSizeProperty().get();
-        editorService.canvasService.setOffset(
-            editorService.canvasService.getBoardCanvas().getWidth() / 2,
-            editorService.canvasService.getBoardCanvas().getHeight() / 2);
-        runLater(() -> editorService.canvasService.redrawCanvas(size));
+        PauseTransition pt =
+            new PauseTransition(millis(100));
+        pt.setOnFinished(e -> {
+            double size = boardGeometryService.hexSizeProperty().get();
+            editorService.canvasService.setOffset(
+                editorService.canvasService.getBoardCanvas().getWidth() / 2,
+                editorService.canvasService.getBoardCanvas().getHeight() / 2);
+            Platform.runLater(() -> editorService.canvasService.redrawCanvas(size));
+        });
+        pt.play();
     }
 
     /**
@@ -399,7 +416,13 @@ public class MapEditorController extends SimpleController {
         return radius;
     }
 
+    @OnDestroy
+    public void onDestroy() {
+        if (editorService != null) {
+            this.editorService.destroy();
+        }
+        boardCanvas = null;
+    }
+
     private enum Mode {PLACE, REMOVE, HARBOR}
-
-
 }

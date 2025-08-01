@@ -111,12 +111,12 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
     private void updateMapDisplay() {
         // Set map image
         if (mapTemplate.icon() != null) {
-            mapImage.setImage(MapTemplateUtil.loadMapTemplate(mapTemplate.icon(), 200, 200));
+            mapImage.setImage(MapTemplateUtil.loadMapTemplate(mapTemplate.icon(), 164, 164));
         } else {
             // Use fallback image
             mapImage.setImage(new Image(Objects.requireNonNull(
                 getClass().getResourceAsStream(
-                    "/de/uniks/stp25/settletp/assets/icons/map_fallback.png"))));
+                    "/de/uniks/stp25/settletp/assets/icons/undefined-map-icon.png"))));
         }
     }
 

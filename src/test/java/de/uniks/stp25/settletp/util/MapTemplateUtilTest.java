@@ -155,7 +155,7 @@ class MapTemplateUtilTest {
     @Test
     void loadMapTemplate_handlesResourcePath() {
         // Test loading from a resource path (fallback image exists in resources)
-        String resourcePath = "/de/uniks/stp25/settletp/assets/icons/map_fallback.png";
+        String resourcePath = "/de/uniks/stp25/settletp/assets/icons/undefined-map-icon.png";
         Image img = MapTemplateUtil.loadMapTemplate(resourcePath, 64, 64);
         assertNotNull(img);
         assertFalse(img.isError());
