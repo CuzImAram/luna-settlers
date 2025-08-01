@@ -1,12 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.*;
-
 import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
@@ -17,8 +12,6 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.DevCardService;
-import de.uniks.stp25.settletp.controller.ingame.InGameController;
-import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import io.reactivex.rxjava3.core.Scheduler;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
@@ -48,6 +41,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * Isolated unit tests for {@link HudComponent}.  We bypass the heavy weight FXML loading by

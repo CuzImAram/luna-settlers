@@ -58,7 +58,7 @@ public class BoardRendererComponentTest extends InGameControllerTest {
             new Event<>("games." + GAME_2._id() + ".buildings." + STREET.gameId() + ".created",
                 STREET)
         );
-        events.forEach(e -> buildingSubject.onNext(e));
+        events.forEach(buildingSubject::onNext);
         waitForFxEvents();
         // check that buildings are in cache list
         assertEquals(size + events.size(), inGameController.activeGameCache.getBuildings().size());
