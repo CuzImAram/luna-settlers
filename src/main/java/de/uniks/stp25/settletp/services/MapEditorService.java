@@ -31,8 +31,8 @@ public class MapEditorService {
 
     public static final de.uniks.stp25.settletp.util.AppLogger log = de.uniks.stp25.settletp.util.AppLogger.of(
         MapEditorService.class);
-    private final List<Tile> tiles = new ArrayList<>();
-    private final List<Harbor> harbors = new ArrayList<>();
+    private List<Tile> tiles = new ArrayList<>();
+    private List<Harbor> harbors = new ArrayList<>();
     public Pane canvas;
     @Inject
     public BoardCanvasService canvasService;
@@ -431,4 +431,13 @@ public class MapEditorService {
     }
 
     public enum Mode {PLACE, REMOVE, HARBOR}
+
+    public void destroy() {
+        app.stage().getScene().widthProperty().removeListener(this.windowChangeListener);
+        app.stage().getScene().heightProperty().removeListener(this.windowChangeListener);
+        geometryService.hexSizeProperty().removeListener(this.hexsizeChangeListener);
+        tiles = new ArrayList<>();
+        harbors = new ArrayList<>();
+    }
+
 }
