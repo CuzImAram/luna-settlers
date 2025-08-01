@@ -26,6 +26,15 @@
     -fx-background-position: center center;
 }
 
+/* Map editor tool background */
+.editor-tool-bg {
+    -fx-background-image: url("../assets/backgrounds/background_editor.png");
+    /* Hintergrund exakt auf die Box skalieren (volle Breite & Höhe) */
+    -fx-background-size: 100% 100%;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center center;
+}
+
 .trade-pane {
     -fx-background-color: rgba(16, 19, 36, 0.95);
     -fx-border-color: rgba(255, 255, 255, 0.5);

@@ -59,8 +59,6 @@ public class FriendListComponent extends AnchorPane {
     @FXML
     private TextField searchField;
     @FXML
-    private Button searchButton;
-    @FXML
     public ListView<User> friendsList;
 
     private boolean listVisible = false;
@@ -113,7 +111,7 @@ public class FriendListComponent extends AnchorPane {
         String currentUserId = tokenProvider.getCurrentUser()._id();
 
         if (allUserList == null || userFriends == null) {
-            log.debug("FL", "User data not initialized");
+            log.debug("User data not initialized");
             return;
         }
 
@@ -128,22 +126,23 @@ public class FriendListComponent extends AnchorPane {
             String query = newVal.toLowerCase();
 
             nonFriends.setPredicate(user ->
-                    isNonFriend(currentUserId).test(user) &&
-                            user.name().toLowerCase().contains(query)
+                isNonFriend(currentUserId).test(user) &&
+                    user.name().toLowerCase().contains(query)
             );
             friends.setPredicate(user ->
-                    isFriend(currentUserId).test(user) &&
-                            user.name().toLowerCase().contains(query)
+                isFriend(currentUserId).test(user) &&
+                    user.name().toLowerCase().contains(query)
             );
             pendingFriends.setPredicate(user ->
-                    isPending(currentUserId).test(user) &&
-                            user.name().toLowerCase().contains(query)
+                isPending(currentUserId).test(user) &&
+                    user.name().toLowerCase().contains(query)
             );
 
             // Force re-sorting
             sortedNonFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
             sortedFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
-            sortedPendingFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
+            sortedPendingFriends.setComparator(
+                Comparator.comparing(user -> user.name().toLowerCase()));
         });
 
         userFriends.addListener((ListChangeListener<Friend>) change -> {
@@ -154,15 +153,16 @@ public class FriendListComponent extends AnchorPane {
             // Force re-sorting
             sortedNonFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
             sortedFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
-            sortedPendingFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
+            sortedPendingFriends.setComparator(
+                Comparator.comparing(user -> user.name().toLowerCase()));
         });
 
         sortedNonFriends = new SortedList<>(nonFriends,
-                Comparator.comparing(user -> user.name().toLowerCase()));
+            Comparator.comparing(user -> user.name().toLowerCase()));
         sortedFriends = new SortedList<>(friends,
-                Comparator.comparing(user -> user.name().toLowerCase()));
+            Comparator.comparing(user -> user.name().toLowerCase()));
         sortedPendingFriends = new SortedList<>(pendingFriends,
-                Comparator.comparing(user -> user.name().toLowerCase()));
+            Comparator.comparing(user -> user.name().toLowerCase()));
 
         addableListView.setItems(sortedNonFriends);
         friendsList.setItems(sortedFriends);
@@ -191,35 +191,35 @@ public class FriendListComponent extends AnchorPane {
             }
 
             Optional<Friend> relation = userFriends.stream()
-                    .filter(friend ->
-                            (friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
-                                    (friend.to().equals(currentUserId) && friend.from().equals(user._id()))
-                    )
-                    .findFirst();
+                .filter(friend ->
+                    (friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
+                        (friend.to().equals(currentUserId) && friend.from().equals(user._id()))
+                )
+                .findFirst();
 
             return relation.isEmpty() || (
-                    relation.get().status().equals("requested") &&
-                            relation.get().from().equals(currentUserId)
+                relation.get().status().equals("requested") &&
+                    relation.get().from().equals(currentUserId)
             );
         };
     }
 
     private Predicate<User> isFriend(String currentUserId) {
         return user -> !user._id().equals(currentUserId) &&
-                userFriends.stream().anyMatch(friend ->
-                        friend.status().equals("accepted") &&
-                                ((friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
-                                        (friend.to().equals(currentUserId) && friend.from().equals(user._id())))
-                );
+            userFriends.stream().anyMatch(friend ->
+                friend.status().equals("accepted") &&
+                    ((friend.from().equals(currentUserId) && friend.to().equals(user._id())) ||
+                        (friend.to().equals(currentUserId) && friend.from().equals(user._id())))
+            );
     }
 
     private Predicate<User> isPending(String currentUserId) {
         return user -> !user._id().equals(currentUserId) &&
-                userFriends.stream().anyMatch(friend ->
-                        friend.to().equals(currentUserId) &&
-                                friend.from().equals(user._id()) &&
-                                friend.status().equals("requested")
-                );
+            userFriends.stream().anyMatch(friend ->
+                friend.to().equals(currentUserId) &&
+                    friend.from().equals(user._id()) &&
+                    friend.status().equals("requested")
+            );
     }
 
     public void prepare() {
@@ -274,7 +274,7 @@ public class FriendListComponent extends AnchorPane {
         slideIn.setToX(0);
         slideIn.play();
         this.listVisible = true;
-        
+
         searchField.clear();
 
         Platform.runLater(() -> Platform.runLater(() -> searchField.requestFocus()));
@@ -311,11 +311,11 @@ public class FriendListComponent extends AnchorPane {
                     setGraphic(null);
                 } else {
                     ChatUserComponent component = app.initAndRender(
-                            menuUserComponentProvider.get(),
-                            Map.of("item", user,
-                                    "overlayPane", parentRoot,
-                                    "friend", userFriends,
-                                    "newMessages", newMessages)
+                        menuUserComponentProvider.get(),
+                        Map.of("item", user,
+                            "overlayPane", parentRoot,
+                            "friend", userFriends,
+                            "newMessages", newMessages)
                     );
                     setGraphic(component);
                 }

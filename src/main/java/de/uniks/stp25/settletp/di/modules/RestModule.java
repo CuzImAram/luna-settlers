@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.network.repositories.FriendsRepository;
 import de.uniks.stp25.settletp.network.repositories.GameMembersRepository;
 import de.uniks.stp25.settletp.network.repositories.GamesRepository;
 import de.uniks.stp25.settletp.network.repositories.GroupsRepository;
+import de.uniks.stp25.settletp.network.repositories.MapTemplatesRepository;
 import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
@@ -48,7 +49,7 @@ public abstract class RestModule {
     @Provides
     public static Retrofit provideRetrofit(OkHttpClient client) {
         return new Retrofit.Builder()
-            .baseUrl("https://pioneers.uniks.de/api/v3/")
+            .baseUrl("https://pioneers.uniks.de/api/v4/")
             .client(client)
             .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
             .addConverterFactory(GsonConverterFactory.create())
@@ -102,6 +103,12 @@ public abstract class RestModule {
     @Provides
     public static PioneersRepository providePioneersRepository(Retrofit retrofit) {
         return retrofit.create(PioneersRepository.class);
+    }
+
+    @Singleton
+    @Provides
+    public static MapTemplatesRepository provideMapTemplatesRepository(Retrofit retrofit) {
+        return retrofit.create(MapTemplatesRepository.class);
     }
 
     // Repo Providers END

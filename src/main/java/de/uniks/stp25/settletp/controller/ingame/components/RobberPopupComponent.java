@@ -24,7 +24,6 @@ import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import org.fulib.fx.annotation.param.Param;
 
@@ -64,10 +63,6 @@ public class RobberPopupComponent extends VBox {
         } catch (IOException e) {
             throw new RuntimeException("Failed to load RobberPopupComponent.fxml", e);
         }
-    }
-
-    @OnInit
-    public void init() {
     }
 
     @OnRender

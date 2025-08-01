@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import java.net.URL?>
+<AnchorPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="de.uniks.stp25.settletp.controller.menu.EditMenuController"
+            stylesheets="@../../style/general.css"
+            styleClass="dark-pane-friendlist">
+
+    <StackPane AnchorPane.topAnchor="0.0" AnchorPane.bottomAnchor="0.0"
+        AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
+        <stylesheets>
+            <URL value="@../../style/main_menu.css" />
+            <URL value="@../../style/general.css" />
+        </stylesheets>
+        <!-- Main Content -->
+        <VBox spacing="20.0"
+            alignment="TOP_CENTER"
+            StackPane.alignment="CENTER"
+            AnchorPane.topAnchor="20.0" AnchorPane.bottomAnchor="20.0"
+            AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0"
+        styleClass="background">
+
+            <Label text="Map Editor Menu" styleClass="editor-header-size"/>
+
+            <Button fx:id="newMapButton" text="new map" styleClass="auth-button" prefWidth="200"/>
+
+            <HBox spacing="20.0" alignment="CENTER_LEFT"
+                  style="-fx-border-color: #09283F; -fx-border-width: 0 0 5 0;">
+                <padding>
+                    <Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/>
+                </padding>
+
+                <!-- "Map" aligns with icon (minWidth = 120), so no large right margin needed -->
+                <Label text="Map" style='-fx-font-size: 24px;' styleClass="table-header">
+                    <HBox.margin>
+                        <Insets right="70" left="50"/>
+                    </HBox.margin>
+                </Label>
+
+                <!-- "Name" aligns naturally (minWidth = 400) -->
+                <Label text="Name" styleClass="table-header" style='-fx-font-size: 24px;'>
+                    <HBox.margin>
+                        <Insets right="350"/>
+                    </HBox.margin>
+                </Label>
+
+                <!-- "Created" aligns with next 400-width block -->
+                <Label text="Created" styleClass="table-header" style='-fx-font-size: 24px;'>
+                    <HBox.margin>
+                        <Insets right="150"/>
+                    </HBox.margin>
+                </Label>
+
+                <!-- Push buttons to the right -->
+                <Region HBox.hgrow="ALWAYS"/>
+            </HBox>
+
+            <ListView fx:id="mapListView" VBox.vgrow="ALWAYS" styleClass="background"/>
+        </VBox>
+
+        <!-- Back Button in Top Left -->
+        <Button fx:id="backButton" StackPane.alignment="TOP_LEFT" styleClass="edit-button">
+            <graphic>
+                <ImageView fitHeight="48" fitWidth="48">
+                    <Image url="@../../assets/icons/back_button.png" preserveRatio="true"/>
+                </ImageView>
+            </graphic>
+            <StackPane.margin>
+                <Insets top="10.0" left="10.0"/>
+            </StackPane.margin>
+        </Button>
+
+    </StackPane>
+</AnchorPane>

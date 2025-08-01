@@ -19,9 +19,10 @@ import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
 import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.network.Event;
 import de.uniks.stp25.settletp.services.BoardService;
-import de.uniks.stp25.settletp.util.HexGridUtil.RoadKey;
-import de.uniks.stp25.settletp.util.HexGridUtil.VertexKey;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
 import java.util.List;
+import javafx.geometry.VerticalDirection;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.transform.Transform;
@@ -57,9 +58,7 @@ public class BoardRendererComponentTest extends InGameControllerTest {
             new Event<>("games." + GAME_2._id() + ".buildings." + STREET.gameId() + ".created",
                 STREET)
         );
-        events.forEach(e -> {
-            buildingSubject.onNext(e);
-        });
+        events.forEach(e -> buildingSubject.onNext(e));
         waitForFxEvents();
         // check that buildings are in cache list
         assertEquals(size + events.size(), inGameController.activeGameCache.getBuildings().size());
@@ -72,10 +71,10 @@ public class BoardRendererComponentTest extends InGameControllerTest {
      */
 
     /**
-     * Verify that a founding roll event triggers a dice roll via the ActiveGameService.
+     * Verify that a founding roll event triggers a die roll via the ActiveGameService.
      */
     @Test
-    public void testHandleFoundingRoll_callsService() throws Exception {
+    public void testHandleFoundingRoll_callsService() {
         // Spy on the injected ActiveGameService so we can verify interactions.
         var spyService = org.mockito.Mockito.spy(inGameController.activeGameService);
         inGameController.activeGameService = spyService;
@@ -102,11 +101,11 @@ public class BoardRendererComponentTest extends InGameControllerTest {
     }
 
     /**
-     * Verify that a regular roll event triggers a dice roll via the ActiveGameService and updates
+     * Verify that a regular roll event triggers a die roll via the ActiveGameService and updates
      * the turn label accordingly.
      */
     @Test
-    public void testHandleRoll_updatesLabelAndCallsService() throws Exception {
+    public void testHandleRoll_updatesLabelAndCallsService() {
         // Spy service
         var spyService = org.mockito.Mockito.spy(inGameController.activeGameService);
         inGameController.activeGameService = spyService;
@@ -203,11 +202,11 @@ public class BoardRendererComponentTest extends InGameControllerTest {
         // Press Ctrl and scroll up (positive for zoom in)
         double scale = inGameController.boardPane.getLocalToParentTransform().getMxx();
         press(KeyCode.CONTROL);
-        scroll(5); // Zoom in
+        scroll(5, VerticalDirection.DOWN); // Zoom in
         // check that scale is larger now
         assertTrue(scale < inGameController.boardPane.getLocalToParentTransform().getMxx());
         scale = inGameController.boardPane.getLocalToParentTransform().getMxx();
-        scroll(-3); // Zoom out
+        scroll(3, VerticalDirection.UP); // Zoom out
         // check that scale is lower now
         assertTrue(scale > inGameController.boardPane.getLocalToParentTransform().getMxx());
         release(KeyCode.CONTROL);
@@ -225,9 +224,7 @@ public class BoardRendererComponentTest extends InGameControllerTest {
 
     @Test
     public void testCornerPreview() {
-        interact(() -> {
-            inGameController.boardService.activateSettlementPreview();
-        });
+        interact(() -> inGameController.boardService.activateSettlementPreview());
         VertexKey vk = new VertexKey(0, 0, 0, 0);
         String key = vk.x() + "," + vk.y() + "," + vk.z() + "|" + vk.side();
         // Check that Preview exists

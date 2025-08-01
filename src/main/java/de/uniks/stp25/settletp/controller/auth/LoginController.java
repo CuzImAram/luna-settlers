@@ -14,7 +14,6 @@ import de.uniks.stp25.settletp.util.design.DesignUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.io.IOException;
 import java.net.UnknownHostException;
-import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -33,7 +32,7 @@ import org.fulib.fx.annotation.event.OnInit;
 import org.fulib.fx.annotation.event.OnRender;
 import retrofit2.HttpException;
 
-@Title("Luna Settlers")
+@Title("Luna Settlers - Login")
 @Controller
 public class LoginController extends SimpleController {
 
@@ -61,11 +60,7 @@ public class LoginController extends SimpleController {
     @FXML
     private Button signInButton;
     @FXML
-    private Label registerLabel;
-    @FXML
     private ProgressIndicator loginProgressIndicator;
-    @FXML
-    private Button registerButton;
     @FXML
     private Label messageBar;
     @FXML
@@ -85,18 +80,6 @@ public class LoginController extends SimpleController {
 
     @OnRender
     public void render() {
-        // stage formatting
-        Platform.runLater(() -> {
-            app.stage().setFullScreen(false);
-            app.stage().setMaximized(false);
-            app.stage().setResizable(true);
-            app.stage().setWidth(1125);
-            app.stage().setHeight(750);
-            app.stage().setMinWidth(1125);
-            app.stage().setMinHeight(750);
-            app.stage().centerOnScreen();
-        });
-
         rememberMeCheckBox.setOnAction(this::handleRememberMe);
 
         updateLoginButton();
@@ -192,7 +175,7 @@ public class LoginController extends SimpleController {
                         throwable))
         );
         webSocketBus.initConnection();
-        app.show("/login/mainLobby/");
+        app.show("/login/mainMenu");
     }
 
     /**

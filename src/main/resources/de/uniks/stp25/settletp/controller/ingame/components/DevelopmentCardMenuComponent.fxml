@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<fx:root alignment="CENTER_LEFT" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+    minWidth="-Infinity" type="javafx.scene.layout.StackPane" xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.ingame.components.DevelopmentCardMenuComponent">
+    <StackPane fx:id="menuStackPane" maxHeight="-Infinity" maxWidth="-Infinity"
+        minHeight="-Infinity"
+        minWidth="-Infinity" visible="false">
+        <ImageView fitHeight="166.0" fitWidth="374.0" pickOnBounds="true" preserveRatio="true">
+            <Image url="@../../../assets/devCards/card_bar.png"/>
+        </ImageView>
+        <HBox fx:id="devCardContainer" alignment="CENTER" spacing="7.0"
+            StackPane.alignment="CENTER">
+            <Button fx:id="checkBox" disable="true" maxHeight="40.0" maxWidth="40.0"
+                minHeight="40.0" minWidth="40.0" mnemonicParsing="false" prefHeight="40.0"
+                prefWidth="40.0" style="-fx-background-color: transparent;">
+                <graphic>
+                    <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true"
+                        preserveRatio="true">
+                        <Image url="@../../../assets/devCards/checkbox_unselected.png"/>
+                    </ImageView>
+                </graphic>
+            </Button>
+        </HBox>
+    </StackPane>
+    <Button fx:id="openMenuButton" maxHeight="70.0" maxWidth="70.0" minHeight="70.0" minWidth="70.0"
+        mnemonicParsing="false" prefHeight="70.0" prefWidth="70.0"
+        style="-fx-background-color: transparent;">
+        <graphic>
+            <ImageView disable="true" fitHeight="70.0" fitWidth="70.0" pickOnBounds="true"
+                preserveRatio="true">
+                <Image url="@../../../assets/devCards/devCardMenuButton.png"/>
+            </ImageView>
+        </graphic>
+    </Button>
+</fx:root>

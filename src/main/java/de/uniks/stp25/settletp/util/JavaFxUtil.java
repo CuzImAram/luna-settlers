@@ -44,7 +44,7 @@ public class JavaFxUtil {
             target instanceof Node &&
                 Stream.iterate(((Node) target).getParent(),
                         Objects::nonNull,
-                        node -> node.getParent())
+                        Node::getParent)
                     .anyMatch(parent -> parent instanceof Button);
     }
 }

@@ -1,39 +1,66 @@
 package de.uniks.stp25.settletp.util;
 
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.model.network.*;
-import io.reactivex.rxjava3.core.*;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.network.Event;
 import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.disposables.*;
-import java.util.*;
-import java.util.function.*;
-import javafx.animation.*;
-import javafx.application.*;
-import javafx.collections.*;
-import javafx.collections.transformation.*;
-import javafx.geometry.*;
-import javafx.scene.*;
-import javafx.scene.control.*;
-import javafx.scene.image.*;
-import javafx.scene.input.*;
-import javafx.scene.paint.*;
-import javafx.stage.*;
-import javafx.util.*;
-import org.fulib.fx.*;
+import io.reactivex.rxjava3.disposables.Disposable;
+import java.util.Comparator;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javafx.animation.FadeTransition;
+import javafx.application.Platform;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.SortedList;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.paint.Color;
+import javafx.stage.PopupWindow;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import javafx.util.Duration;
+import org.fulib.fx.FulibFxApp;
 
 public class ControllerUtil {
 
+    private static final String KEY_FULLSCREEN = "fullscreen";
 
-    public static void lockFullscreen(Stage stage) {
-        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
-        stage.setFullScreenExitHint("");
-        stage.setFullScreen(true);
+    public static void setLockedFullscreen(Boolean isFullscreenLocked, Stage stage,
+        PersistenceManager persistenceManager) {
+        if (isFullscreenLocked) {
+            stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+            stage.setFullScreenExitHint("");
+        } else {
+            stage.setFullScreenExitKeyCombination(KeyCombination.valueOf("ESCAPE"));
+            stage.setFullScreenExitHint("Press ESC to exit full screen");
+        }
+        persistenceManager.put(KEY_FULLSCREEN, isFullscreenLocked);
+        stage.setFullScreen(isFullscreenLocked);
     }
 
-    public static void unlockFullscreen(Stage stage) {
-        stage.setFullScreen(false);
-        stage.setFullScreenExitKeyCombination(KeyCombination.valueOf("ESCAPE"));
-        stage.setFullScreenExitHint("Press ESC to exit full screen");
+    public static boolean isFullscreenLocked(Stage stage, PersistenceManager persistenceManager) {
+        // Handle null persistenceManager (e.g., in test environments)
+        if (persistenceManager == null) {
+            return stage.isFullScreen();
+        }
+
+        Boolean savedFullscreen = persistenceManager.get(KEY_FULLSCREEN, boolean.class);
+        if (savedFullscreen != null
+            && savedFullscreen != stage.isFullScreen()) { // sync program and save
+            setLockedFullscreen(savedFullscreen, stage, persistenceManager);
+        }
+        return stage.isFullScreen();
     }
 
     /**
@@ -261,11 +288,6 @@ public class ControllerUtil {
     }
 
     /**
-     * Returns a tinted copy of the supplied image by multiplying each pixel’s RGB values with the
-     * respective channels of the given {@code tint} color. Alpha is preserved so transparency of
-     * the original texture remains untouched.
-     */
-    /**
      * Returns a tinted variant of the supplied image. The calculation is expensive because all
      * pixels have to be processed individually. To avoid repeating the same work over and over –
      * e.g. every time the mouse hovers a vertex hit-box – the results are cached in memory. The
@@ -296,6 +318,18 @@ public class ControllerUtil {
 
         int width = (int) src.getWidth();
         int height = (int) src.getHeight();
+
+        // The JavaFX Image API loads image data lazily.  When an Image is constructed from a
+        // string that does not resolve to a valid file / URL (as happens in the unit tests where
+        // a tiny data-URL is supplied), width and height may still be reported as 0 at this
+        // point.  Creating a WritableImage with zero dimensions results in an
+        // IllegalArgumentException.  In this situation we simply return the original source image
+        // unmodified – tinting a 0×0 image would have no visible effect anyway.  The caller will
+        // still receive a non-null Image instance and can continue without error.
+        if (width <= 0 || height <= 0) {
+            return src;
+        }
+
         WritableImage dest = new WritableImage(width, height);
         PixelReader reader = src.getPixelReader();
         PixelWriter writer = dest.getPixelWriter();
@@ -372,5 +406,30 @@ public class ControllerUtil {
 
     public static void dimmer(Node node) {
         node.setStyle("-fx-background-color: rgba(0, 0, 0, 0.6);");
+    }
+
+    /**
+     * removes the custom color option from the java fx color picker
+     */
+    public static void hideColorPickerCustomLink() {
+        for (Window win : Window.getWindows()) {
+            if (!(win instanceof PopupWindow popup)) {
+                continue;
+            }
+            Scene scene = popup.getScene();
+            if (scene == null || scene.getRoot() == null) {
+                continue;
+            }
+            if (scene.getRoot().lookup(".color-palette") == null) {
+                continue;
+            }
+            for (Node n : scene.getRoot().lookupAll(".hyperlink")) {
+                if (n instanceof Hyperlink hl) {
+                    hl.setOpacity(0);
+                    hl.setFocusTraversable(false);
+                    hl.setOnAction(javafx.event.Event::consume);
+                }
+            }
+        }
     }
 }

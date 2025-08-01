@@ -9,7 +9,6 @@ import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.enums.BuildingEnum;
 import de.uniks.stp25.settletp.model.enums.Resources;
-import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -18,9 +17,13 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Test;
 
 public class HudBarComponentTest extends InGameControllerTest {
+
+    private static final Logger log = LogManager.getLogger(HudBarComponentTest.class);
 
     @Test
     public void leaveGameTest() {
@@ -37,11 +40,11 @@ public class HudBarComponentTest extends InGameControllerTest {
 
         // verify that mainLobby is shown
         // Not that leaving the game on the Server is not possible once the game has started
-        verify(app).show(eq("/login/mainLobby"));
+        verify(app).show(eq("/mainMenu/mainLobby"));
     }
 
     @Test
-    public void testHudComponentMethods() throws IOException {
+    public void testHudComponentMethods() {
         Platform.runLater(() -> {
             Stage testStage = new Stage();
             VBox testRoot = new VBox();
@@ -60,7 +63,7 @@ public class HudBarComponentTest extends InGameControllerTest {
                 Map.of(BuildingEnum.ROAD, 15,
                     BuildingEnum.SETTLEMENT, 5,
                     BuildingEnum.CITY, 4),
-                0, 0, Collections.emptyMap(), 0);
+                0, 0, false, false, Collections.emptyMap(), null, 0);
 
             try {
                 hudComponent.setPreviousResources(new HashMap<>(player.resources()));
@@ -92,8 +95,7 @@ public class HudBarComponentTest extends InGameControllerTest {
                 testStage.close();
 
             } catch (Exception e) {
-                System.err.println("Test-Error: " + e.getMessage());
-                e.printStackTrace();
+                log.error(e);
             }
         });
 

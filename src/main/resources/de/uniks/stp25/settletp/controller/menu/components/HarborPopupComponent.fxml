@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+     Simple horizontal button bar used in the map editor to choose the resource type of harbor.
+     The visual styling (spacing, background, padding) matches the previously hard-coded values.
+-->
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<fx:root type="HBox" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent"
+    spacing="5"
+    style="-fx-background-color: rgba(16,19,36,0.95); -fx-padding: 8; -fx-background-radius: 6;">
+    <Button fx:id="generalButton" onAction="#handleGeneral" mnemonicParsing="false">
+        <graphic>
+            <ImageView fitHeight="48" fitWidth="48" preserveRatio="true">
+                <Image url="@../../../assets/map/harbors/trading_platform.png"/>
+            </ImageView>
+        </graphic>
+    </Button>
+    <Button fx:id="grainButton" onAction="#handleGrain" mnemonicParsing="false">
+        <graphic>
+            <ImageView fitHeight="48" fitWidth="48" preserveRatio="true">
+                <Image url="@../../../assets/hud/resource-food.png"/>
+            </ImageView>
+        </graphic>
+    </Button>
+    <Button fx:id="woolButton" onAction="#handleWool" mnemonicParsing="false">
+        <graphic>
+            <ImageView fitHeight="48" fitWidth="48" preserveRatio="true">
+                <Image url="@../../../assets/hud/resource-biofiber.png"/>
+            </ImageView>
+        </graphic>
+    </Button>
+    <Button fx:id="lumberButton" onAction="#handleLumber" mnemonicParsing="false">
+        <graphic>
+            <ImageView fitHeight="48" fitWidth="48" preserveRatio="true">
+                <Image url="@../../../assets/hud/resource-carbonfiber.png"/>
+            </ImageView>
+        </graphic>
+    </Button>
+    <Button fx:id="brickButton" onAction="#handleBrick" mnemonicParsing="false">
+        <graphic>
+            <ImageView fitHeight="48" fitWidth="48" preserveRatio="true">
+                <Image url="@../../../assets/hud/resource-alloys.png"/>
+            </ImageView>
+        </graphic>
+    </Button>
+    <Button fx:id="oreButton" onAction="#handleOre" mnemonicParsing="false">
+        <graphic>
+            <ImageView fitHeight="48" fitWidth="48" preserveRatio="true">
+                <Image url="@../../../assets/hud/resource-helium.png"/>
+            </ImageView>
+        </graphic>
+    </Button>
+</fx:root>

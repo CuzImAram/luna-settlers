@@ -1,27 +1,40 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GROUP_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_1;
+import static de.uniks.stp25.settletp.controller.TestConstants.MESSAGE_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.verify;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import de.uniks.stp25.settletp.controller.*;
-import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.network.*;
-import io.reactivex.rxjava3.subjects.*;
-import javafx.application.*;
-import javafx.collections.*;
-import javafx.scene.*;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.scene.text.*;
-import javafx.stage.*;
-import org.junit.jupiter.api.*;
+import de.uniks.stp25.settletp.controller.ControllerTest;
+import de.uniks.stp25.settletp.model.Message;
+import de.uniks.stp25.settletp.model.User;
+import de.uniks.stp25.settletp.model.network.Event;
+import io.reactivex.rxjava3.subjects.BehaviorSubject;
+import io.reactivex.rxjava3.subjects.Subject;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Test;
 
 public class DirectMessageComponentTest extends ControllerTest {
 
     private DirectMessageComponent dmComponent;
-    private ObservableList<User> newMessages;
     private Subject<Event<Message>> groupSubj;
 
     @Override
@@ -39,7 +52,7 @@ public class DirectMessageComponentTest extends ControllerTest {
             .when(testComponent.webSocketBus())
             .messageEvents(any());
 
-        newMessages = FXCollections.observableArrayList();
+        ObservableList<User> newMessages = FXCollections.observableArrayList();
         dmComponent = app.initAndRender(
             testComponent.directMessageComponent().get(),
             java.util.Map.of(

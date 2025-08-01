@@ -4,7 +4,7 @@ import dagger.*;
 import de.uniks.stp25.settletp.controller.auth.*;
 import de.uniks.stp25.settletp.controller.gameover.*;
 import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.controller.ingame.components.HudComponent;
+import de.uniks.stp25.settletp.controller.ingame.components.*;
 import de.uniks.stp25.settletp.controller.menu.*;
 import de.uniks.stp25.settletp.controller.menu.components.*;
 import de.uniks.stp25.settletp.di.components.*;
@@ -12,7 +12,7 @@ import de.uniks.stp25.settletp.di.modules.*;
 import de.uniks.stp25.settletp.model.token.*;
 import de.uniks.stp25.settletp.network.repositories.*;
 import de.uniks.stp25.settletp.network.websocket.*;
-import de.uniks.stp25.settletp.services.SoundService;
+import de.uniks.stp25.settletp.services.*;
 import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import javax.inject.*;
@@ -42,6 +42,8 @@ public interface TestComponent extends MainComponent {
     PioneersRepository pioneersRepository();
 
     FriendsRepository friendsRepository();
+
+    MapTemplatesRepository mapTemplatesRepository();
 
     // ---------------------------------------------------------------------------------------------
     // Services
@@ -98,6 +100,22 @@ public interface TestComponent extends MainComponent {
     Provider<StatisticsController> statisticsController();
 
     Provider<HudComponent> hudComponent();
+
+    Provider<VideoController> videoController();
+
+    Provider<MainMenuController> mainMenuController();
+
+    Provider<GameLobbyMapMenuComponent> gameLobbyMapMenuComponent();
+
+    Provider<GameLobbyMapSelectItemComponent> gameLobbyMapSelectItemComponent();
+
+    Provider<DevelopmentCardMenuComponent> developmentCardMenuComponent();
+
+    Provider<MonopolyComponent> monopolyComponent();
+
+    Provider<YearOfPlentyComponent> yearOfPlentyComponent();
+
+    Provider<TimeDiceComponent> timeDiceComponent();
     // ---------------------------------------------------------------------------------------------
 
     // ---------------------------------------------------------------------------------------------

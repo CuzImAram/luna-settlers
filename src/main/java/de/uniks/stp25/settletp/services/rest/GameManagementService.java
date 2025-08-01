@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.services.rest;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Game;
+import de.uniks.stp25.settletp.model.Member;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import io.reactivex.rxjava3.core.Observable;
 import java.util.List;
@@ -18,7 +19,7 @@ import javax.inject.Inject;
  *         the complete game is deleted via {@link GameService#deleteGame(String)}.</li>
  *     <li>If the current player <b>is</b> the host but other members are still present, host
  *         ownership is transferred to the next member (first one found that is not the current
- *         user) using {@link GameService#updateGame(String, String, String, String, Boolean)}, then the
+ *         user), then the
  *         host leaves the game (delete member).</li>
  * </ol>
  * The method returns an {@link Observable} that finishes once the required REST calls completed.
@@ -82,7 +83,7 @@ public class GameManagementService {
      * Workflow per game:
      * <ol>
      *     <li>Fetch a current member list.</li>
-     *     <li>If the current user is not part of the game the game is skipped.</li>
+     *     <li>If the current user is not part of the game is skipped.</li>
      *     <li>Otherwise apply {@link #leaveGame(Game, List)}.</li>
      * </ol>
      * All REST calls are executed sequentially. The resulting Observable completes after all

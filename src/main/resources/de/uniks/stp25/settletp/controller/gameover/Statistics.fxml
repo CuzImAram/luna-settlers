@@ -8,6 +8,7 @@
 <?import javafx.scene.text.*?>
 <VBox alignment="TOP_CENTER" minHeight="600.0" minWidth="900.0" prefHeight="1080.0"
     prefWidth="1920.0" spacing="20.0" styleClass="background" xmlns:fx="http://javafx.com/fxml/1"
+    xmlns="http://javafx.com/javafx/21"
     fx:controller="de.uniks.stp25.settletp.controller.gameover.StatisticsController">
     <stylesheets>
         <URL value="@../../style/general.css"/>
@@ -61,6 +62,12 @@
             minWidth="400.0" spacing="10.0" styleClass="dark-pane">
             <Text strokeType="OUTSIDE" strokeWidth="0.0"
                 style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;" text="Rounds"/>
+        </VBox>
+        <VBox fx:id="devCardsStatisticsBox" alignment="CENTER" fillWidth="false" maxHeight="200.0"
+            minWidth="400.0" spacing="10.0" styleClass="dark-pane">
+            <Text strokeType="OUTSIDE" strokeWidth="0.0"
+                style="-fx-font-size: 28; -fx-stroke: black; -fx-stroke-width: 2;"
+                text="Development Cards"/>
         </VBox>
     </HBox>
     <HBox alignment="CENTER" spacing="20.0" VBox.vgrow="NEVER">

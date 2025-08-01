@@ -1,11 +1,9 @@
 package de.uniks.stp25.settletp.model;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import javafx.geometry.Point2D;
-import org.junit.jupiter.api.Test;
+import javafx.geometry.*;
+import org.junit.jupiter.api.*;
 
 class HexCornerTest {
 
@@ -27,7 +25,7 @@ class HexCornerTest {
 
         assertEquals(c1, c2);
         assertNotEquals(c1, c3);
-        assertNotEquals(c1, new Object());
+        assertNotEquals(new Object(), c1);
     }
 
     @Test

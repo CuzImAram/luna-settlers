@@ -11,8 +11,6 @@ import org.fulib.fx.FulibFxApp;
 @Module
 public class MainModule {
 
-    Routes routes;
-
     @Provides
     FulibFxApp app(App app) {
         return app;

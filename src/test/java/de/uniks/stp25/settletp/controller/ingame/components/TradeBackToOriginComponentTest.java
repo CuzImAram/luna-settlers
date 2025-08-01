@@ -1,17 +1,27 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.GAME_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER;
+import static de.uniks.stp25.settletp.controller.TestConstants.PLAYER_2;
+import static de.uniks.stp25.settletp.controller.TestConstants.RESOURCES;
+import static de.uniks.stp25.settletp.controller.TestConstants.USER_2;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import de.uniks.stp25.settletp.controller.ingame.*;
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.enums.Resources;
-import javafx.application.*;
-import javafx.geometry.*;
-import javafx.scene.layout.*;
-import org.junit.jupiter.api.*;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.Test;
 
 
 public class TradeBackToOriginComponentTest extends InGameControllerTest {
@@ -51,9 +61,7 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
      */
     @Test
     public void testPrepareButtons_wiresHandlers() {
-        Platform.runLater(() -> {
-            tradeBackToOriginComponent.prepareButtons();
-        });
+        Platform.runLater(() -> tradeBackToOriginComponent.prepareButtons());
         waitForFxEvents();
 
         assertNotNull(tradeBackToOriginComponent.revokeTradeButton.getOnAction());
@@ -137,8 +145,9 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
             java.util.Collections.emptyMap(),
             java.util.Collections.emptyMap(),
             0,
-            0,
+            0, false, false,
             java.util.Map.of(Resources.GRAIN, 2, Resources.WOOL, -1), // Trade offer
+            null,
             2 // Trade status 2 = offer available
         );
 
@@ -164,7 +173,7 @@ public class TradeBackToOriginComponentTest extends InGameControllerTest {
             // Check that the ListView is populated (should exclude current player)
             assertEquals(1, tradeBackToOriginComponent.tradeStatusList.getItems().size());
             assertEquals(playerWithOffer,
-                tradeBackToOriginComponent.tradeStatusList.getItems().get(0));
+                tradeBackToOriginComponent.tradeStatusList.getItems().getFirst());
             assertFalse(tradeBackToOriginComponent.tradeStatusList.getItems()
                 .contains(PLAYER)); // Current player should be filtered out
         });

@@ -1,11 +1,8 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.*;
-
 import de.uniks.stp25.settletp.controller.auth.components.*;
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
-import de.uniks.stp25.settletp.model.enums.SoundEnum;
 import de.uniks.stp25.settletp.model.token.*;
 import de.uniks.stp25.settletp.network.websocket.*;
 import de.uniks.stp25.settletp.services.*;
@@ -28,7 +25,6 @@ import javafx.scene.input.*;
 import javafx.scene.layout.*;
 import javafx.util.*;
 import javax.inject.*;
-import org.controlsfx.control.*;
 import org.fulib.fx.*;
 import org.fulib.fx.annotation.controller.*;
 import org.fulib.fx.annotation.event.*;
@@ -41,7 +37,6 @@ public class BurgerMenuComponent extends VBox {
 
     private static final AppLogger log = AppLogger.of(BurgerMenuComponent.class);
 
-    private boolean menuVisible = false;
     @FXML
     public VBox entryListBox;
     @FXML
@@ -58,13 +53,6 @@ public class BurgerMenuComponent extends VBox {
     public Button logoutButton;
     @FXML
     public Button leaveMatchButton;
-
-    final ObservableList<User> users = FXCollections.observableArrayList();
-    final ObservableList<Friend> friends = FXCollections.observableArrayList();
-    final ObservableList<User> newMessages = FXCollections.observableArrayList();
-
-    // click blocker is used to register a click next to the burger menu
-    public final Region clickBlocker = new Region();
 
     @Inject
     public Provider<FriendListComponent> friendListComponentProvider;
@@ -88,18 +76,17 @@ public class BurgerMenuComponent extends VBox {
     public ActiveGameService activeGameService;
     @Inject
     public SoundService soundService;
-
-
     @Inject
     public Provider<AvatarPickerComponent> avatarPickerComponentProvider;
-
-    public static Subscriber subscriber = new Subscriber();
+    public static final Subscriber subscriber = new Subscriber();
     @Inject
     public FriendsService friendsService;
     @Inject
     public Scheduler fx_Scheduler;
     @Inject
     public GameManagementService gameManagementService;
+    @Inject
+    public Provider<FriendListService> friendListServiceProvider;
 
     @Param("parent")
     public StackPane parentPane;
@@ -107,14 +94,14 @@ public class BurgerMenuComponent extends VBox {
     public Button menuButton;
 
     public AvatarPickerComponent avatarPickerComponent;
-
-    /**
-     * Cached instance of the FriendListComponent. Creating this component – especially rendering
-     * the list cells for every user – can take noticeable time.  Therefore, we create it only once
-     * and reuse the instance every time the burger menu is shown instead of instantiating a fresh
-     * one for every render cycle.
-     */
+    // Cached instance of the FriendListComponent.
     private FriendListComponent friendListComponent;
+    final ObservableList<User> users = FXCollections.observableArrayList();
+    final ObservableList<Friend> friends = FXCollections.observableArrayList();
+    final ObservableList<User> newMessages = FXCollections.observableArrayList();
+    // click blocker is used to register a click next to the burger menu
+    public final Region clickBlocker = new Region();
+    private boolean menuVisible = false;
 
     @Inject
     public BurgerMenuComponent() {
@@ -122,7 +109,7 @@ public class BurgerMenuComponent extends VBox {
 
 
     /**
-     * wrapper for prepare(false) so the default burger meue is easy to show
+     * wrapper for prepare(false) so the default burger menu is easy to show
      */
     public void prepare() {
         this.prepare(false);
@@ -158,14 +145,10 @@ public class BurgerMenuComponent extends VBox {
         prepareAvatarSelection();
     }
 
-    /**
-     * Dispose all subscriptions when this component is destroyed to avoid memory leaks / hanging
-     * threads that would otherwise prevent the JavaFX application from terminating.
-     */
     @OnDestroy
     public void destroy() {
-        // Dispose RxJava subscriptions tracked via Subscriber and CompositeDisposable
         subscriber.dispose();
+        this.friendListServiceProvider.get().clean();
     }
 
     /**
@@ -256,10 +239,9 @@ public class BurgerMenuComponent extends VBox {
         if (this.activeGameService != null) {
             this.activeGameService.clean();
         }
-        // goto main lobby
-        app.show("/login/mainLobby");
-
         System.gc();
+        // goto main lobby
+        app.show("/mainMenu/mainLobby");
     }
 
     private void handleLogoutButton(ActionEvent actionEvent) {
@@ -297,6 +279,9 @@ public class BurgerMenuComponent extends VBox {
     }
 
     private void handleCloseGameButton(ActionEvent actionEvent) {
+        // Dispose WebSocket subscriptions first to prevent race conditions
+        webSocketBus.dispose();
+
         try {
             gameManagementService.leaveAllCurrentUserGames()
                 .blockingSubscribe(
@@ -426,152 +411,8 @@ public class BurgerMenuComponent extends VBox {
     // _______________ Friend List Logic _______________
 
     @OnInit
-    public void initWS() {
-        subscriber.dispose();
-        // Listen for general user events (created / updated / deleted). Again, guard against a null
-        // observable in test scenarios.
-        var userEventsObservable = this.webSocketBus.userEvents(
-            userEvent -> userEvent.data() != null);
-
-        if (userEventsObservable != null) {
-            subscriber.subscribe(
-                subscribeEvent(
-                    userEventsObservable,
-                    addEvt -> {
-                        if (users.stream().noneMatch(u -> u._id().equals(addEvt.data()._id()))) {
-                            users.add(addEvt.data());
-                        }
-                    },
-                    updateEvt -> {
-                        for (int i = 0; i < users.size(); i++) {
-                            if (users.get(i)._id().equals(updateEvt.data()._id())) {
-                                users.set(i, updateEvt.data());
-                                break;
-                            }
-                        }
-                    },
-                    removeEvt -> users.removeIf(u -> u._id().equals(removeEvt.data()._id())),
-                    error -> log.error("Error in user update listener", String.valueOf(error))
-                )
-            );
-        }
-
-        var friendEventsObservable = this.webSocketBus.friendEvents(
-            friendEvent -> friendEvent.data() != null);
-
-        if (friendEventsObservable != null) {
-            subscriber.subscribe(
-                subscribeEvent(
-                    friendEventsObservable,
-                    addEvt -> {
-                        if (friends.stream().noneMatch(f -> f._id().equals(addEvt.data()._id()))) {
-                            friends.add(addEvt.data());
-                        }
-                    },
-                    updateEvt -> {
-                        friends.removeIf(f -> f._id().equals(updateEvt.data()._id()));
-                        friends.add(updateEvt.data());
-                    },
-                    removeEvt -> friends.removeIf(f -> f._id().equals(removeEvt.data()._id())),
-                    error -> log.error("WS", "WebSocket error", error)
-                )
-            );
-        }
-
-        var messageEventsObservable = this.webSocketBus.messageEvents(
-            messageEvent -> messageEvent.event().endsWith("created"));
-
-        if (messageEventsObservable != null) {
-            subscriber.subscribe(
-                messageEventsObservable
-                    .observeOn(fx_Scheduler)
-                    .subscribe(messageEvent -> {
-                        if (!soundService.isMuted() && !(messageEvent.data().sender()
-                            .equals(tokenProvider.getCurrentUser()._id()))
-                            && messageEvent.event().endsWith("created")) {
-                            soundService.playSoundEffect(SoundEnum.MESSAGE_SOUND);
-                            User user = users.stream()
-                                .filter(u -> u._id().equals(messageEvent.data().sender()))
-                                .findFirst()
-                                .orElse(null);
-                            if (user == null) {
-                                log.warn("User not found for message: {}",
-                                    String.valueOf(messageEvent.data()));
-                            }
-                            Image avatarImage =
-                                user != null ? AvatarCache.get(user.avatar(), 64, 64) : null;
-                            ImageView avatarView = new ImageView(avatarImage);
-                            avatarView.setFitWidth(48);
-                            avatarView.setFitHeight(48);
-                            if (!newMessages.contains(user)) {
-                                newMessages.add(user);
-                            }
-                            boolean chatAlreadyOpen = parentPane.getChildren().stream().filter(
-                                    node -> node instanceof DirectMessageComponent
-                                ).map(node -> (DirectMessageComponent) node)
-                                .anyMatch(component ->
-                                {
-                                    assert user != null;
-                                    return component.chatPartner._id().equals(user._id());
-                                });
-
-                            if (!chatAlreadyOpen) {
-                                Notifications notification = Notifications.create()
-                                    .title(user != null ? user.name() : "New Message")
-                                    .text("You have a new message.")
-                                    .graphic(avatarImage != null ? avatarView : null)
-                                    .hideAfter(Duration.seconds(5))
-                                    .position(Pos.BOTTOM_RIGHT)
-                                    .onAction(event -> {
-                                        assert user != null;
-                                        DirectMessageComponent component = app.initAndRender(
-                                            directMessageComponentProvider.get(),
-                                            Map.of("chatPartner", user,
-                                                "newMessages", newMessages,
-                                                "friends", friends));
-
-                                        component.prepare(parentPane);
-                                    });
-                                if (parentPane.getScene() != null
-                                    && parentPane.getScene().getWindow() != null) {
-                                    notification.owner(parentPane.getScene().getWindow());
-                                }
-                                notification.show();
-                            }
-                        }
-                    })
-            );
-        }
-
-        // _______________ Load initial data _______________
-        subscriber.subscribe(this.userService.getUsers().observeOn(fx_Scheduler).subscribe(
-            users::addAll,
-            error -> log.error("Error fetching users: {}", error.getMessage())
-        ));
-        subscriber.subscribe(
-            this.friendsService
-                .getFriends(tokenProvider.getCurrentUser()._id(), "requested")
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                    friends::addAll,
-                    error -> log.error(
-                        "Friends",
-                        "Error fetching friends: {}",
-                        error.getMessage())
-                )
-        );
-        subscriber.subscribe(
-            this.friendsService
-                .getFriends(tokenProvider.getCurrentUser()._id(), "accepted")
-                .observeOn(fx_Scheduler)
-                .subscribe(
-                    friends::addAll,
-                    error -> log.error(
-                        "Friends",
-                        "Error fetching friends: {}",
-                        error.getMessage())
-                )
-        );
+    public void initFriendListData() {
+        this.friendListServiceProvider.get().initWS(users, friends, newMessages, parentPane);
     }
 
     @OnRender(1)

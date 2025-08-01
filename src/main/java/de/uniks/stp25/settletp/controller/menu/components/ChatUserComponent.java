@@ -41,8 +41,6 @@ public class ChatUserComponent extends AnchorPane {
     @FXML
     private Button chatButton;
     @FXML
-    private ImageView chatIcon;
-    @FXML
     private ImageView statusIcon;
     @FXML
     private HBox playerEntry;

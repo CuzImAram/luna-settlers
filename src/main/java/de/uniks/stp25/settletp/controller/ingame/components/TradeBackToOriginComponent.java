@@ -166,16 +166,23 @@ public class TradeBackToOriginComponent extends StackPane {
             }
         }
         this.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        // initialize resource count labels
+        // render resource count labels
         Platform.runLater(() -> {
             var offer = activeGameCache.getCurrentTradeOffer();
-            updateResourceCountLabel(resourceCountFood, offer.getOrDefault(Resources.GRAIN, 0));
-            updateResourceCountLabel(resourceCountBiofiber, offer.getOrDefault(Resources.WOOL, 0));
-            updateResourceCountLabel(resourceCountCarbonfiber,
-                offer.getOrDefault(Resources.LUMBER, 0));
-            updateResourceCountLabel(resourceCountAlloys, offer.getOrDefault(Resources.BRICK, 0));
-            updateResourceCountLabel(resourceCountHelium, offer.getOrDefault(Resources.ORE, 0));
+            if (offer == null) {
+                return;
+            }
+            setResourceCountLabel(offer);
         });
+    }
+
+    private void setResourceCountLabel(Map<Resources, Integer> offer) {
+        updateResourceCountLabel(resourceCountFood, offer.getOrDefault(Resources.GRAIN, 0));
+        updateResourceCountLabel(resourceCountBiofiber, offer.getOrDefault(Resources.WOOL, 0));
+        updateResourceCountLabel(resourceCountCarbonfiber,
+            offer.getOrDefault(Resources.LUMBER, 0));
+        updateResourceCountLabel(resourceCountAlloys, offer.getOrDefault(Resources.BRICK, 0));
+        updateResourceCountLabel(resourceCountHelium, offer.getOrDefault(Resources.ORE, 0));
     }
 
 
@@ -256,16 +263,7 @@ public class TradeBackToOriginComponent extends StackPane {
                     // init resource counts based on initial trade offer
                     var offer = Resources.invert(player.previousTradeOffer());
                     log.debug("TBTOC", "Offer: {}", offer.toString());
-                    updateResourceCountLabel(resourceCountFood,
-                        offer.getOrDefault(Resources.GRAIN, 0));
-                    updateResourceCountLabel(resourceCountBiofiber,
-                        offer.getOrDefault(Resources.WOOL, 0));
-                    updateResourceCountLabel(resourceCountCarbonfiber,
-                        offer.getOrDefault(Resources.LUMBER, 0));
-                    updateResourceCountLabel(resourceCountAlloys,
-                        offer.getOrDefault(Resources.BRICK, 0));
-                    updateResourceCountLabel(resourceCountHelium,
-                        offer.getOrDefault(Resources.ORE, 0));
+                    setResourceCountLabel(offer);
                     // Enable/disable accept button based on affordability
                     updateAcceptButtonState(offer);
                     // Show or hide counter‑offer label depending on this player's trade status

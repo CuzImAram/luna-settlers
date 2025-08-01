@@ -20,15 +20,15 @@ public class StatisticsControllerTest extends ControllerTest {
 
     @Override
     public void start(Stage stage) throws Exception {
-        // setup stats
-        ActiveGameCache.robbersMoved = 5;
-        ActiveGameCache.rounds = 30;
+        // Setup stats using the new GameStatisticsCache
+        GameStatisticsCache.robbersMoved = 5;
+        GameStatisticsCache.rounds = 30;
         for (int i = 2; i <= 12; i++) {
-            ActiveGameCache.diceValuesRolled.put(i, 5);
+            GameStatisticsCache.diceValuesRolled.put(i, 5);
         }
         Arrays.stream(Resources.values()).distinct().filter(r -> !r.equals(UNKNOWN)).forEach(r -> {
-            ActiveGameCache.resourcesSpent.put(r, 3);
-            ActiveGameCache.resourcesReceived.put(r, 3);
+            GameStatisticsCache.resourcesSpent.put(r, 3);
+            GameStatisticsCache.resourcesReceived.put(r, 3);
         });
 
         super.start(stage);
@@ -39,10 +39,10 @@ public class StatisticsControllerTest extends ControllerTest {
 
     @Test
     public void testLeaveGame() {
-        assertEquals("SettleTP - Statistics", stage.getTitle());
+        assertEquals("Luna Settlers - Statistics", stage.getTitle());
 
         interact(() -> statisticsController.handleLeaveButton(null));
 
-        assertEquals("Luna Settlers", stage.getTitle());
+        assertEquals("Luna Settlers - Main Lobby", stage.getTitle());
     }
 }

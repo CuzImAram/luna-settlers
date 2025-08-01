@@ -1,19 +1,21 @@
 package de.uniks.stp25.settletp.controller;
 
-import static de.uniks.stp25.settletp.controller.TestConstants.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.testfx.util.WaitForAsyncUtils.*;
+import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
+import static org.mockito.ArgumentMatchers.any;
+import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
-import dagger.internal.*;
-import de.uniks.stp25.settletp.*;
-import de.uniks.stp25.settletp.network.websocket.*;
-import io.reactivex.rxjava3.core.*;
-import javafx.stage.*;
-import org.fulib.fx.controller.*;
-import org.junit.jupiter.api.*;
-import org.mockito.*;
-import org.testfx.api.*;
-import org.testfx.framework.junit5.*;
+import dagger.internal.Provider;
+import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
+import io.reactivex.rxjava3.core.Observable;
+import javafx.stage.Stage;
+import org.fulib.fx.controller.Subscriber;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.mockito.Mockito;
+import org.mockito.Spy;
+import org.testfx.api.FxToolkit;
+import org.testfx.framework.junit5.ApplicationTest;
 
 
 public class ControllerTest extends ApplicationTest {
@@ -21,7 +23,7 @@ public class ControllerTest extends ApplicationTest {
     @Spy
     public App app = new App();
     @Spy
-    public Subscriber subscriber = new Subscriber();
+    public final Subscriber subscriber = new Subscriber();
 
     protected Stage stage;
     protected TestComponent testComponent;
@@ -70,8 +72,14 @@ public class ControllerTest extends ApplicationTest {
         try {
             Mockito.lenient().when(testComponent.tokenProvider().getCurrentUser())
                 .thenReturn(OWN_USER);
-            Mockito.lenient().when(testComponent.soundService().isMuted())
+            Mockito.lenient().when(testComponent.soundService().isMusicMuted())
                 .thenReturn(false);
+            Mockito.lenient().when(testComponent.soundService().isVFXMuted())
+                .thenReturn(false);
+            Mockito.lenient().when(testComponent.soundService().getMusicVolume())
+                .thenReturn(0.6);
+            Mockito.lenient().when(testComponent.soundService().getVFXVolume())
+                .thenReturn(0.6);
 
         } catch (Exception ignored) {
             // In case tokenProvider() returns null (should not happen), ignore.

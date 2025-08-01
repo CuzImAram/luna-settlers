@@ -1,30 +1,25 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
-import de.uniks.stp25.settletp.model.Building;
-import de.uniks.stp25.settletp.model.Tile;
-import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
-import de.uniks.stp25.settletp.model.enums.BuildingType;
-import de.uniks.stp25.settletp.services.BoardGeometryService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import de.uniks.stp25.settletp.util.ControllerUtil;
-import de.uniks.stp25.settletp.util.HexGridUtil;
-import java.util.Collection;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.event.EventHandler;
-import javafx.geometry.Point2D;
-import javafx.scene.Parent;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
-import javafx.scene.shape.StrokeType;
-import javax.inject.Inject;
-import org.fulib.fx.annotation.param.Param;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.util.HexCoordUtil.*;
+import java.util.*;
+import java.util.function.*;
+import javafx.application.*;
+import javafx.beans.value.*;
+import javafx.event.*;
+import javafx.geometry.*;
+import javafx.scene.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.*;
+import javafx.scene.shape.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.param.*;
 
 /**
  * General component representing a vertex building: either NONE (placeholder), SETTLEMENT or CITY.
@@ -35,100 +30,37 @@ import org.fulib.fx.annotation.param.Param;
 public class BuildingComponent extends BoardElementComponent {
 
     public static final AppLogger log = AppLogger.of(BuildingComponent.class);
-    public static final AtomicInteger INSTANCE_COUNTER = new AtomicInteger(0);
-
-    /**
-     * When set to {@code true} the component expects its layoutX / layoutY to be calculated and
-     * maintained by the surrounding
-     * {@link de.uniks.stp25.settletp.controller.ingame.InGameController}. In that mode all internal
-     * auto-relayout logic is disabled to avoid two independent positioning calculations that could
-     * diverge and cause the preview to appear a few pixels off from the final position.
-     */
     private static final boolean EXTERNAL_POSITIONING = true;
-
     private BuildingType type = BuildingType.NONE;
-
-    /**
-     * Radius of the hitbox / settlement in pixels (for city this value is scaled).
-     */
     private double baseSize = 8;
 
     /* --- visualisation flags -------------------------------------------------------------- */
-
-    /**
-     * If {@code true} a subtle white outline of the hitbox is rendered so the user knows the
-     * component is interactive.
-     */
     private boolean showHitbox = false;
-
-    /**
-     * If {@code true} the actual building (settlement or city) is drawn; otherwise it's hidden.
-     */
     private boolean showBuilding = false;
-
     private boolean previewEnabled = false;
     private Color previewColor = Color.DARKGRAY;
     private BuildingType previewType = BuildingType.NONE;
 
-    // -------------------------------------------------------------------------
-    // Fields to remember the visual state that existed before a preview gets
-    // activated so the component can be restored afterwards (important for the
-    // new City-upgrade preview that is shown on top of an already built
-    // settlement).  They are populated in {@link #enablePreview(Color,
-    // BuildingType, java.util.function.Predicate)} and used in
-    // {@link #disablePreview()} as well as the hover exit handler.
-    // -------------------------------------------------------------------------
     private BuildingType originalType = BuildingType.NONE;
     private boolean originalShowBuilding = false;
     private Color originalBuildingColor = Color.BEIGE;
     private boolean originalShowHitbox = false;
+    private Predicate<Building> previewPredicate = b -> true;
+    private Color buildingColor = Color.BEIGE;
+    private EventHandler<MouseEvent> interactHandler;
 
-    /**
-     * Predicate that decides whether the preview should be shown for the coordinates of this
-     * component.  The predicate receives the associated {@link #building} instance so callers can
-     * inspect its x / y / z / side values.  By default the predicate always returns {@code true}
-     * which means the preview is shown unconditionally – callers may supply a custom predicate to
-     * suppress the preview for logically impossible placements.
-     */
-    private Predicate<Building> previewPredicate =
-        b -> true;
+    private Circle hitboxCircle;
+    private ImageView buildingImageView;
+    private final ChangeListener<Number> sizeListener = (obs, o, n) -> updatePosition();
+    private boolean listenersAttached = false;
 
-    // Preparation for fxFor: model reference injected via @Param so the component can determine
-    // its own position and appearance without requiring an external renderer.
     @Param("building")
     public Building building;
 
-    /**
-     * Fill colour used to visualise this building when {@link #showBuilding} is enabled. The colour
-     * is injected by the board renderer based on the owning player's colour.
-     */
-    private Color buildingColor = Color.BEIGE;
-
-    /**
-     * Interaction handler supplied by API user
-     */
-    private EventHandler<MouseEvent> interactHandler;
-
-    /* --------------------------------------------------- reused Node instances ----------- */
-    private Circle hitboxCircle;
-    private ImageView buildingImageView;
-
-    /* ------------------------------------------------ geometry helpers --------------------- */
-
     @Inject
     BoardGeometryService geometryService;
-
     @Inject
     ActiveGameCache activeGameCache;
-
-    /**
-     * Listeners that trigger a re-layout whenever the underlying Pane is resized or the global
-     * hexSize changes.  They are attached lazily once the component is added to a parent.
-     */
-    private final ChangeListener<Number> sizeListener = (obs, o, n) -> updatePosition();
-
-    private boolean listenersAttached = false;
-
 
     @Inject
     public BuildingComponent() {
@@ -149,10 +81,6 @@ public class BuildingComponent extends BoardElementComponent {
 
     public void setBuildingType(BuildingType t) {
         this.type = t;
-    }
-
-    public BuildingType getBuildingType() {
-        return type;
     }
 
     public void setBaseSize(double s) {
@@ -290,7 +218,7 @@ public class BuildingComponent extends BoardElementComponent {
             buildingImageView.setPreserveRatio(true);
             buildingImageView.setMouseTransparent(true);
             buildingImageView.setManaged(false);
-            getChildren().add(0, buildingImageView); // unter Hitbox
+            getChildren().addFirst(buildingImageView); // below Hitbox
         }
 
         hitboxCircle.setRadius(baseSize);
@@ -304,12 +232,11 @@ public class BuildingComponent extends BoardElementComponent {
         }
 
         if (showBuilding && type != BuildingType.NONE) {
-            Image baseImg = FigureTextures.forType(type);
+            Image baseImg = FigureTextures.forType(type, buildingColor);
             if (baseImg != null) {
-                Image tinted = ControllerUtil.tintImage(baseImg, buildingColor);
                 double sizeFactor = (type == BuildingType.CITY) ? 1.8 : 1.3;
                 double size = baseSize * sizeFactor * 2;
-                buildingImageView.setImage(tinted);
+                buildingImageView.setImage(baseImg);
                 buildingImageView.setFitWidth(size);
                 buildingImageView.setFitHeight(size);
                 buildingImageView.setTranslateX(-size / 2);
@@ -335,12 +262,9 @@ public class BuildingComponent extends BoardElementComponent {
             attachPreviewHandlers();
         }
 
-        // After visuals and preferred size have potentially changed, realign the component so its
-        // centre still matches the vertex coordinates.  This is important when switching from an
-        // empty hitbox to a placed settlement/city where the preferred size increases.
         Platform.runLater(this::updatePosition);
 
-        // -------- auto-relayout based on pane/hexSize ----------------------------------
+        // -------- auto-relay out based on pane/hexSize ----------------------------------
         updatePosition();
         attachListenersIfNeeded();
     }
@@ -348,18 +272,10 @@ public class BuildingComponent extends BoardElementComponent {
     /* ------------------------------------------------ preview API ------------------------- */
 
     /**
-     * Enables a hover preview that temporarily shows the building in the given color when the mouse
-     * pointer moves over the hitbox. Only has an effect if this component is currently configured
-     * as a hitbox (no building visible).
-     */
-    /**
-     * Enables a hover preview that temporarily shows the building in the given colour when the
-     * mouse pointer moves over the hitbox.  The preview will only be displayed if the supplied
-     * {@code predicate} evaluates to {@code true} for the coordinates (building model) represented
-     * by this component.  This allows callers to filter out logically impossible placements by
-     * providing their own validation logic.
+     * Shows the given building type in the given colour while the mouse hovers, but only if
+     * predicate.apply(building) is true.
      *
-     * @param color     Colour used for the preview tint (may be {@code null} for default)
+     * @param color     Colour used for the preview tint (maybe {@code null} for default)
      * @param type      Building type that should be previewed (settlement, city, …)
      * @param predicate Predicate that receives this component's {@link #building} reference and
      *                  returns {@code true} if the preview is allowed or {@code false} otherwise.
@@ -372,17 +288,12 @@ public class BuildingComponent extends BoardElementComponent {
         this.previewType = type;
         this.previewPredicate = predicate != null ? predicate : b -> true;
 
-        // Remember current visual configuration so we can restore it once the
-        // preview ends. This is crucial for the city-upgrade preview where a
-        // preview is rendered on top of an already existing settlement.
         this.originalType = this.type;
         this.originalShowBuilding = this.showBuilding;
         this.originalBuildingColor = this.buildingColor;
         this.originalShowHitbox = this.showHitbox;
 
         attachPreviewHandlers();
-        // ensure preview is rendered above existing nodes – delay move until current iteration
-        // over parent children list (if any) is finished to avoid ConcurrentModificationException
         javafx.application.Platform.runLater(this::toFront);
         setMouseTransparent(false);
     }
@@ -400,10 +311,6 @@ public class BuildingComponent extends BoardElementComponent {
     public void disablePreview() {
         this.previewEnabled = false;
         detachPreviewHandlers();
-
-        // Restore the original visual configuration captured at the start of
-        // the preview so the component seamlessly returns to its pre-preview
-        // appearance (settlement, city or plain hitbox).
         if (originalShowBuilding) {
             configureAsBuilding(originalType, baseSize, originalBuildingColor);
         } else {
@@ -414,20 +321,12 @@ public class BuildingComponent extends BoardElementComponent {
     }
 
     /**
-     * Attach the hover handlers that render the preview image when the mouse pointer moves over
-     * this component.  The handlers are registered on the component itself instead of the
-     * (re-created) hitbox shape so they remain intact even when {@link #render()} is called and the
-     * hitbox gets replaced.  This avoids the situation where the handlers silently disappear after
-     * the first hover event (because they were attached to the old hitbox instance).
+     * Registers hover handlers on the component itself so they survive render() when the hit-box is
+     * rebuilt.
      */
     private void attachPreviewHandlers() {
         if (getOnMouseEntered() == null) {
             setOnMouseEntered(e -> {
-                // Show a coloured building preview only if preview mode is active *and* the
-                // caller-supplied predicate approves the coordinates represented by this
-                // component.  The predicate is evaluated every time the mouse enters so that
-                // changes in the game state (e.g. a newly placed neighbouring settlement)
-                // immediately take effect without requiring a full preview refresh.
                 if (previewEnabled && (previewPredicate == null || previewPredicate.test(
                     building))) {
                     configureAsBuilding(previewType, baseSize, previewColor);
@@ -435,12 +334,6 @@ public class BuildingComponent extends BoardElementComponent {
             });
             setOnMouseExited(e -> {
                 if (previewEnabled) {
-                    // Revert to the visual state that was present before the
-                    // preview was shown.  For regular settlement previews this
-                    // means the plain hitbox; for city-upgrade previews it
-                    // restores the existing settlement graphic so the board
-                    // does not appear to "lose" the settlement when the mouse
-                    // leaves the vertex.
                     if (originalShowBuilding) {
                         configureAsBuilding(originalType, baseSize, originalBuildingColor);
                     } else {
@@ -457,12 +350,6 @@ public class BuildingComponent extends BoardElementComponent {
     }
 
     /* --------------------------------------------------- public cleanup API ------------------- */
-
-    /**
-     * Releases all listeners and handlers that were registered by this component so the instance
-     * can be garbage-collected once it is removed from the scene graph. Must be invoked by the
-     * owning controller when a game is left and the board is torn down.
-     */
     public void destroy() {
         // Detach preview hovers
         detachPreviewHandlers();
@@ -478,13 +365,9 @@ public class BuildingComponent extends BoardElementComponent {
             pane.heightProperty().removeListener(sizeListener);
         }
 
-        // No further action required – any remaining lambda listeners refer only to this instance
-        // and therefore do not prevent it from being collected once the node is removed from the
-        // scene graph.
     }
 
-    /* --------------------------------------------------- internal relayout logic ------------- */
-
+    /* --------------------------------------------------- internal relay out logic ------------- */
     private void attachListenersIfNeeded() {
         if (EXTERNAL_POSITIONING) {
             return;
@@ -538,49 +421,23 @@ public class BuildingComponent extends BoardElementComponent {
         }
 
         // Determine board bounding box to calculate centering offset
-        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
-
-        Collection<Tile> tileCollection = getTiles();
-
-        for (Tile t : tileCollection) {
-            Point2D pix = HexGridUtil.axialToPixel(
-                new HexGridUtil.Axial(t.x(), t.z()), hexSize);
-            if (pix.getX() < minX) {
-                minX = pix.getX();
-            }
-            if (pix.getY() < minY) {
-                minY = pix.getY();
-            }
-            if (pix.getX() > maxX) {
-                maxX = pix.getX();
-            }
-            if (pix.getY() > maxY) {
-                maxY = pix.getY();
-            }
-        }
-
-        double hexWidth = Math.sqrt(3) * hexSize;
-        double boardPixelWidth = (maxX - minX) + hexWidth;
-        double boardPixelHeight = (maxY - minY) + hexSize * 2;
-
-        double offsetX = (pane.getWidth() - boardPixelWidth) / 2 - minX + hexWidth / 2;
-        double offsetY = (pane.getHeight() - boardPixelHeight) / 2 - minY + hexSize;
+        Point2D offset = BoardOffsetUtil.computeOffsets(getTiles(),
+            hexSize,
+            pane.getWidth(),
+            pane.getHeight());
+        double offsetX = offset.getX();
+        double offsetY = offset.getY();
 
         // Calculate specific vertex position
-        HexGridUtil.Axial axial =
-            new HexGridUtil.Axial(building.x(), building.z());
-        Point2D tileCenter = HexGridUtil.axialToPixel(
+        Axial axial =
+            new Axial(building.x(), building.z());
+        Point2D tileCenter = HexCoordUtil.axialToPixel(
             axial, hexSize);
-        int cornerIdx = HexGridUtil.apiSideToCornerIndex(
+        int cornerIdx = HexTopologyUtil.apiSideToCornerIndex(
             building.side());
-        Point2D cp = HexGridUtil.getHexCorners(
+        Point2D cp = HexCoordUtil.getHexCorners(
             tileCenter, hexSize)[cornerIdx % 6];
 
-        // Place the component such that its internal origin (0,0) – which we use as logical
-        // centre for both hitbox and building graphic – matches the pixel position of the board
-        // vertex.  No additional offset is necessary because all child visuals are already
-        // centred around (0,0) via their individual translations (see render()).
         setLayoutX(cp.getX() + offsetX);
         setLayoutY(cp.getY() + offsetY);
     }

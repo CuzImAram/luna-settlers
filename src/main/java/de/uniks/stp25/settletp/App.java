@@ -1,33 +1,29 @@
 package de.uniks.stp25.settletp;
 
 
-import static de.uniks.stp25.settletp.util.JavaFxUtil.isButton;
+import static de.uniks.stp25.settletp.util.JavaFxUtil.*;
 
-import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
-import de.uniks.stp25.settletp.di.components.MainComponent;
-import de.uniks.stp25.settletp.model.enums.SoundEnum;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.routing.Routes;
-import de.uniks.stp25.settletp.services.SoundService;
-import de.uniks.stp25.settletp.services.rest.AuthService;
-import de.uniks.stp25.settletp.services.rest.GameManagementService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
-import java.io.IOException;
-import java.util.Objects;
+import de.uniks.stp25.settletp.di.components.*;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.routing.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
+import java.io.*;
+import java.util.*;
 import java.util.logging.Level;
-import javafx.geometry.Rectangle2D;
-import javafx.scene.image.Image;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.text.Font;
-import javafx.stage.Screen;
-import javafx.stage.Stage;
-import javax.inject.Inject;
-import okhttp3.OkHttpClient;
+import javafx.geometry.*;
+import javafx.scene.image.*;
+import javafx.scene.input.*;
+import javafx.scene.text.*;
+import javafx.stage.*;
+import javax.inject.*;
+import okhttp3.*;
 import org.apache.logging.log4j.LogManager;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.controller.Subscriber;
+import org.fulib.fx.*;
+import org.fulib.fx.controller.*;
 
 public class App extends FulibFxApp {
 
@@ -53,6 +49,8 @@ public class App extends FulibFxApp {
     Subscriber subscriber;
     @Inject
     SoundService soundService;
+    @Inject
+    PersistenceManager persistenceManager;
 
     @Inject
     public App() {
@@ -62,10 +60,6 @@ public class App extends FulibFxApp {
 
     @Override
     public void start(Stage primaryStage) {
-
-        // optional: show on second monitor if available
-        //moveStageToSecondMonitor(primaryStage, false);
-
         // inject dependencies if not already set (e.g., by tests)
         if (this.component == null) {
             this.component = DaggerMainComponent
@@ -103,10 +97,27 @@ public class App extends FulibFxApp {
             }
 
             // stage formatting
-            primaryStage.setWidth(900);
-            primaryStage.setHeight(
-                600 + primaryStage.getHeight() - primaryStage.getScene().getHeight());
+            // Use smaller dimensions for tests to prevent buffer overflow
+            if (System.getProperty("testfx.headless", "false").equals("true")) {
+                // Test environment - use smaller dimensions that don't cause buffer overflow
+                primaryStage.setWidth(800);
+                primaryStage.setHeight(600);
+                primaryStage.setMinWidth(400);
+                primaryStage.setMinHeight(300);
+            } else {
+                // Production environment - use full dimensions
+                primaryStage.setWidth(1536);
+                primaryStage.setHeight(1024);
+                // Allow user to resize below initial size by setting reasonable minimums
+                primaryStage.setMinWidth(800);
+                primaryStage.setMinHeight(600);
+            }
             primaryStage.centerOnScreen();
+
+            if (ControllerUtil.isFullscreenLocked(primaryStage, persistenceManager)) {
+                primaryStage.setFullScreenExitHint("");
+                primaryStage.setFullScreen(true);
+            }
 
             // register routes
             registerRoutes(component.routing());
@@ -123,9 +134,19 @@ public class App extends FulibFxApp {
                                     "Could not set status to ONLINE: {}", err.getMessage())
                         )
                 );
-                show("login/mainLobby");
+            }
+
+            // Skip video screen in test environment and go directly to appropriate screen
+            if (System.getProperty("testfx.headless", "false").equals("true")) {
+                // In test mode, check if user is logged in and go directly to appropriate screen
+                if (authService != null && tokenProvider.getCurrentUser() != null) {
+                    show("/login/mainMenu");
+                } else {
+                    show("/login/login");
+                }
             } else {
-                show("login/login");
+                // In production, show video first
+                show("login/video");
             }
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error starting application", e);

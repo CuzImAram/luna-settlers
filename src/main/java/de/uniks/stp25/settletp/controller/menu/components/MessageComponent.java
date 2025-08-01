@@ -1,36 +1,41 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
-import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.Message;
 import de.uniks.stp25.settletp.model.enums.SoundEnum;
-import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.SoundService;
-import de.uniks.stp25.settletp.services.rest.*;
-import de.uniks.stp25.settletp.util.*;
+import de.uniks.stp25.settletp.services.rest.MessageService;
+import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
-import java.time.*;
-import java.time.format.*;
-import java.util.*;
-import java.util.function.*;
-import javafx.beans.binding.*;
-import javafx.fxml.*;
-import javafx.geometry.*;
-import javafx.scene.control.*;
-import javafx.scene.input.*;
-import javafx.scene.layout.*;
-import javafx.scene.text.*;
-import javafx.stage.*;
-import javax.inject.*;
-import org.apache.logging.log4j.*;
-import org.fulib.fx.*;
-import org.fulib.fx.annotation.controller.*;
-import org.fulib.fx.annotation.event.*;
-import org.fulib.fx.annotation.param.*;
-import org.fulib.fx.controller.*;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Objects;
+import java.util.function.Consumer;
+import javafx.beans.binding.Bindings;
+import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.stage.Popup;
+import javax.inject.Inject;
+import org.fulib.fx.FulibFxApp;
+import org.fulib.fx.annotation.controller.Component;
+import org.fulib.fx.annotation.event.OnRender;
+import org.fulib.fx.annotation.param.Param;
+import org.fulib.fx.controller.Subscriber;
 
 @Component(view = "MessageComponent.fxml")
 public class MessageComponent extends HBox {
 
-    private static final Logger log = LogManager.getLogger(MessageComponent.class);
     public static Popup activeDeletePopup;
 
     @FXML
@@ -41,8 +46,6 @@ public class MessageComponent extends HBox {
     private Region spacer;
     @FXML
     public StackPane bubble;
-    @FXML
-    private Button deleteButton;
     @FXML
     private VBox messageBox;
 
@@ -150,7 +153,7 @@ public class MessageComponent extends HBox {
 
         // === Event handlers ===
 
-        // Show the delete popup on right-click
+        // Show delete popup on right-click
         bubble.setOnMousePressed(event -> {
             if (event.getButton() == MouseButton.SECONDARY && isOwn) {
                 if (activeDeletePopup != null) {
@@ -163,7 +166,7 @@ public class MessageComponent extends HBox {
             }
         });
 
-        // Hide the delete popup on other clicks
+        // Hide delete popup on other clicks
         this.setOnMousePressed(event -> {
             if (event.getButton() != MouseButton.SECONDARY) {
                 if (activeDeletePopup != null) {

@@ -2,7 +2,6 @@ package de.uniks.stp25.settletp.model.enums;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-
 import com.google.gson.annotations.SerializedName;
 
 public enum TileType {
@@ -17,7 +16,11 @@ public enum TileType {
     @SerializedName("forest")
     FOREST("tile-carbon-nebula-square.png"),
     @SerializedName("pasture")
-    PASTURE("tile-space-whales-square.png");
+    PASTURE("tile-space-whales-square.png"),
+    @SerializedName("backup")
+    SPACER(null),
+    @SerializedName("random")
+    RANDOM("tile-spacer.png");
 
 
     private final String assetFileName;

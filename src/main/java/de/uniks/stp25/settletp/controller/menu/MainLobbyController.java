@@ -1,64 +1,41 @@
 package de.uniks.stp25.settletp.controller.menu;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
-import static de.uniks.stp25.settletp.util.ControllerUtil.subscribeEvent;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.Constants;
-import de.uniks.stp25.settletp.controller.SimpleController;
-import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
-import de.uniks.stp25.settletp.controller.menu.components.CreateGameComponent;
-import de.uniks.stp25.settletp.controller.menu.components.DirectMessageComponent;
-import de.uniks.stp25.settletp.controller.menu.components.FriendListComponent;
-import de.uniks.stp25.settletp.controller.menu.components.GamesComponent;
-import de.uniks.stp25.settletp.controller.menu.components.MainLobbyPlayersComponent;
-import de.uniks.stp25.settletp.model.Friend;
-import de.uniks.stp25.settletp.model.Game;
-import de.uniks.stp25.settletp.model.User;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
-import de.uniks.stp25.settletp.services.SoundService;
-import de.uniks.stp25.settletp.services.rest.AuthService;
-import de.uniks.stp25.settletp.services.rest.FriendsService;
-import de.uniks.stp25.settletp.services.rest.GameService;
-import de.uniks.stp25.settletp.services.rest.GroupsService;
-import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.controller.*;
+import de.uniks.stp25.settletp.controller.menu.components.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.network.websocket.*;
+import de.uniks.stp25.settletp.services.*;
+import de.uniks.stp25.settletp.services.rest.*;
+import de.uniks.stp25.settletp.util.*;
 import de.uniks.stp25.settletp.util.Dialog;
-import de.uniks.stp25.settletp.util.JavaFxUtil;
-import io.reactivex.rxjava3.disposables.Disposable;
-import java.util.Comparator;
+import java.util.*;
 import java.util.Map;
-import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
-import javafx.event.ActionEvent;
-import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.StackPane;
-import javafx.scene.text.Font;
-import javafx.util.Duration;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.controller.Controller;
-import org.fulib.fx.annotation.controller.Title;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.annotation.event.OnInit;
-import org.fulib.fx.annotation.event.OnRender;
-import org.fulib.fx.controller.Subscriber;
+import javafx.application.*;
+import javafx.collections.*;
+import javafx.collections.transformation.*;
+import javafx.event.*;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.text.*;
+import javax.inject.*;
+import org.fulib.fx.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
+import org.fulib.fx.controller.*;
 
-@Title("Luna Settlers")
+@Title("Luna Settlers - Main Lobby")
 @Controller
 public class MainLobbyController extends SimpleController {
 
     public static final AppLogger log = AppLogger.of(MainLobbyController.class);
-
+    public final ObservableList<User> users = FXCollections.observableArrayList();
+    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
+    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
     @FXML
     public ListView<User> playersListView;
     @FXML
@@ -70,11 +47,9 @@ public class MainLobbyController extends SimpleController {
     @FXML
     public Label welcomeLabel;
     @FXML
-    public CheckBox toggleSoundButton;
+    public Button openSettingsButton;
     @FXML
     public Button createGameButton;
-    @FXML
-    public Button logoutButton;
     @FXML
     public Button burgerMenuButton;
     @FXML
@@ -85,60 +60,43 @@ public class MainLobbyController extends SimpleController {
     public CheckBox searchButton;
     @FXML
     public StackPane searchPane;
-
-    TextField searchField = new TextField();
-    Label gameHeaderLabel = new Label("Games");
-
     @Inject
     public Provider<BurgerMenuComponent> burgerMenuComponentProvider;
-
     @Inject
     public Provider<FriendListComponent> friendListComponentProvider;
-
     @Inject
     public Provider<CreateGameComponent> createGameComponentProvider;
-
     @Inject
     public FulibFxApp app;
     @Inject
-    Provider<DirectMessageComponent> directMessageComponentProvider;
-
-    @Inject
     public TokenProvider tokenProvider;
-
     @Inject
     public Subscriber subscriber;
-
     @Inject
     public GameService gameService;
     @Inject
     public UserService userService;
     @Inject
+    public SoundService soundService;
+    @Inject
+    public Provider<GamesComponent> gamesComponentProvider;
+    @Inject
+    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
+    @Inject
+    public Provider<SettingsComponent> settingsComponentProvider;
+    final TextField searchField = new TextField();
+    final Label gameHeaderLabel = new Label("Games");
+    @Inject
+    Provider<DirectMessageComponent> directMessageComponentProvider;
+    @Inject
     FriendsService friendsService;
     @Inject
     GroupsService groupsService;
     @Inject
-    public SoundService soundService;
-    @Inject
     WebSocketBus webSocketBus;
-
-    public final ObservableList<User> users = FXCollections.observableArrayList();
-
-    public final ObservableList<Game> gamesList = FXCollections.observableArrayList();
-
-
-    public final ObservableList<Friend> friendList = FXCollections.observableArrayList();
-
     @Inject
     AuthService authService;
-    @Inject
-    public Provider<GamesComponent> gamesComponentProvider;
-
-    @Inject
-    public Provider<MainLobbyPlayersComponent> playersComponentProvider;
-
     BurgerMenuComponent burgerMenuComponent;
-
     CreateGameComponent createGameComponent;
 
     @Inject
@@ -158,13 +116,14 @@ public class MainLobbyController extends SimpleController {
 
     @OnRender
     public void render() {
-        app.stage().setResizable(true);
-        if (!Constants.DEV_MODE) {
-            app.stage().setMaximized(true);
+        System.gc();
+        // init setting popup
+        SettingsComponent.initAndDisplaySettingsPopup(app, openSettingsButton,
+            settingsComponentProvider,
+            true);
 
-        }
-        toggleSoundButton.setOnAction(this::handleSoundButton);
-        toggleSoundButton.setSelected(soundService.isMuted());
+        // start continuous music
+        soundService.playMusic();
     }
 
     @OnRender
@@ -307,39 +266,29 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void renderGames() {
         if (!searchButton.isSelected()) {
-            configureListView((App) app,
-                openGamesListView,
-                gamesList.filtered(game -> !game.started()),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
-
-            configureListView((App)
-                    app,
-                runningGamesListView,
-                gamesList.filtered(Game::started),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
+            configureGameList(gamesList);
         } else {
             FilteredList<Game> filteredList = new FilteredList<>(gamesList);
-
             filterList(filteredList);
-
-            configureListView((App) app,
-                openGamesListView,
-                filteredList.filtered(game -> !game.started()),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
-
-            configureListView((App) app,
-                runningGamesListView,
-                filteredList.filtered(Game::started),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
+            configureGameList(filteredList);
         }
+    }
+
+    private void configureGameList(ObservableList<Game> list){
+        configureListView(
+            (App) app,
+            openGamesListView,
+            list.filtered(game -> !game.started()),
+            game -> app.initAndRender(gamesComponentProvider.get(),
+                Map.of("item", game, "overlayPane", overlayPane)),
+            Comparator.comparing(Game::createdAt).reversed());
+
+        configureListView((App) app,
+            runningGamesListView,
+            list.filtered(Game::started),
+            game -> app.initAndRender(gamesComponentProvider.get(),
+                Map.of("item", game, "overlayPane", overlayPane)),
+            Comparator.comparing(Game::createdAt).reversed());
     }
 
     /**
@@ -374,12 +323,6 @@ public class MainLobbyController extends SimpleController {
         );
     }
 
-    private void handleSoundButton(ActionEvent event) {
-        boolean muted = toggleSoundButton.isSelected();
-        soundService.setMuted(muted);
-        log.info("Sound toggled: {}", muted ? "Muted" : "Unmuted");
-    }
-
 
     @FXML
     public void handleCreateGameButton() {
@@ -397,7 +340,6 @@ public class MainLobbyController extends SimpleController {
 
     @OnDestroy
     public void destroyController() {
-
         super.dispose();
         subscriber.dispose();
     }
@@ -406,19 +348,8 @@ public class MainLobbyController extends SimpleController {
      * logs the player out, when the logout button is pressed.
      */
     @FXML
-    public void handleLogoutButton() {
-        //will be done in future UserManagementService
-        JavaFxUtil.disableFor(logoutButton, Duration.seconds(5));
-        Disposable dis = authService.logout().observeOn(fx_Scheduler).subscribe(response -> {
-            Disposable dis2 = userService.setStatus(tokenProvider.getCurrentUser(), "offline")
-                .observeOn(fx_Scheduler)
-                .subscribe(response2 -> app.show("/login/login"), error2 -> {
-                    Dialog.error(error2, "set Offline failed");
-                    app.show("/login/login");
-                });
-            disposables.subscribe(dis2);
-        }, error -> Dialog.error(error, "logout failed"));
-        disposables.subscribe(dis);
+    public void handleMainMenuButton() {
+        app.show("/login/mainMenu");
     }
 
     /**

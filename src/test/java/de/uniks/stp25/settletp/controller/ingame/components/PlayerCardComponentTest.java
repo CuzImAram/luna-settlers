@@ -24,8 +24,10 @@ public class PlayerCardComponentTest extends InGameControllerTest {
             assertEquals("4", pc.resourceCountLabel.getText());
             assertEquals("user 2", pc.playerNameLabel.getText());
             assertEquals("1", pc.victoryPointCountLabel.getText());
+            assertEquals("0", pc.alienInvasionCountLabel.getText());
             assertEquals("0xffffffff", pc.victoryPointCountLabel.getTextFill().toString());
             assertEquals("0xffffffff", pc.longestRoadCountLabel.getTextFill().toString());
+            assertEquals("0xffffffff", pc.alienInvasionCountLabel.getTextFill().toString());
 
             // send event
             ownPlayerSubject.onNext(new Event<>("players." + PLAYER_UPDATED.userId() + ".updated", PLAYER_UPDATED));
@@ -40,8 +42,10 @@ public class PlayerCardComponentTest extends InGameControllerTest {
             assertEquals("6", pc.resourceCountLabel.getText());
             assertEquals("user 2", pc.playerNameLabel.getText());
             assertEquals("4", pc.victoryPointCountLabel.getText());
+            assertEquals("3", pc.alienInvasionCountLabel.getText());
             assertEquals("0xffd700ff", pc.victoryPointCountLabel.getTextFill().toString());
             assertEquals("6", pc.longestRoadCountLabel.getText());
+            assertEquals("0xffd700ff", pc.alienInvasionCountLabel.getTextFill().toString());
         });    }
 
 }
