@@ -9,14 +9,12 @@
     fx:controller="de.uniks.stp25.settletp.controller.ingame.components.ResourceSingleButtonComponent">
     <ImageView fx:id="resourceImage" fitHeight="64.0" fitWidth="64.0"/>
     <AnchorPane>
-        <children>
-            <Label fx:id="resourceCountLabel" text="1" visible="false" AnchorPane.bottomAnchor="0"
-                AnchorPane.rightAnchor="5.0">
-                <styleClass>
-                    <String fx:value="label-white"/>
-                    <String fx:value="label-outline"/>
-                </styleClass>
-            </Label>
-        </children>
+        <Label fx:id="resourceCountLabel" text="1" visible="false" AnchorPane.bottomAnchor="0"
+               AnchorPane.rightAnchor="5.0">
+            <styleClass>
+                <String fx:value="label-white"/>
+                <String fx:value="label-outline"/>
+            </styleClass>
+        </Label>
     </AnchorPane>
 </fx:root>

@@ -19,20 +19,19 @@
    <!-- Top bar -->
    <!-- Top bar styled like the in-game HUD bar -->
    <top>
-      <HBox fx:id="topBar" alignment="CENTER_LEFT" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10" styleClass="hudpane">
+      <HBox fx:id="topBar" alignment="CENTER_LEFT" maxHeight="64.0" minHeight="64.0" prefHeight="64.0" spacing="10"
+            styleClass="hudpane">
          <padding>
-             <Insets left="20" right="20" />
+            <Insets left="20" right="20"/>
          </padding>
-         <children>
-            <StackPane alignment="CENTER_RIGHT">
-               <children>
-                  <TextField fx:id="mapNameField" prefWidth="300.0" promptText="Map name" style="-fx-background-color: rgba(16,19,36,0.95); -fx-text-fill: white;" />
-                  <ImageView fitHeight="24" fitWidth="24" pickOnBounds="true" preserveRatio="true" StackPane.alignment="CENTER_RIGHT">
-                      <Image url="@../../assets/icons/edit_icon.png" />
-                  </ImageView>
-               </children>
-            </StackPane>
-         </children>
+         <StackPane alignment="CENTER_RIGHT">
+            <TextField fx:id="mapNameField" prefWidth="300.0" promptText="Map name"
+                       style="-fx-background-color: rgba(16,19,36,0.95); -fx-text-fill: white;"/>
+            <ImageView fitHeight="24" fitWidth="24" pickOnBounds="true" preserveRatio="true"
+                       StackPane.alignment="CENTER_RIGHT">
+               <Image url="@../../assets/icons/edit_icon.png"/>
+            </ImageView>
+         </StackPane>
       </HBox>
    </top>
 
@@ -44,130 +43,139 @@
    <!-- Settings / tools panel on the right side -->
    <right>
       <VBox fx:id="buttonsBox" alignment="TOP_LEFT" minHeight="0.0" minWidth="360.0" maxWidth="360.0">
-         <children>
-           <!-- Container for tool elements, with background image -->
-           <VBox maxWidth="360.0" spacing="10.0" style="-fx-background-radius: 20;" styleClass="editor-tool-bg">
-              <children>
-                  <!-- Grid of six resource/remove buttons inside rounded dark box -->
-                  <StackPane style="-fx-background-radius: 20;">
-                     <children>
-                        <GridPane alignment="CENTER" hgap="10" style="-fx-background-color: #1C2021; -fx-background-radius: 20; -fx-padding: 10;" vgap="10">
-                     <children>
-                        <!-- Row 0 -->
-                        <!-- Desert (black hole) -->
-                        <Button fx:id="desertTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/icons/black_hole_icon.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
-                        <!-- Food -->
-                        <Button fx:id="foodTileButton" prefHeight="70" prefWidth="70" styleClass="default-button" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true" styleClass="default-button">
-                                 <Image url="@../../assets/hud/resource-food.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
-                        <!-- Biofiber -->
-                        <Button fx:id="biofiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="2" GridPane.rowIndex="0">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/hud/resource-biofiber.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
+         <!-- Container for tool elements, with background image -->
+         <VBox maxWidth="360.0" spacing="10.0" style="-fx-background-radius: 20;" styleClass="editor-tool-bg">
+            <padding>
+               <Insets bottom="40.0" left="40.0" right="40.0" top="40.0"/>
+            </padding>
+            <!-- Grid of six resource/remove buttons inside rounded dark box -->
+            <StackPane style="-fx-background-radius: 20;">
+               <GridPane alignment="CENTER" hgap="10"
+                         style="-fx-background-color: #1C2021; -fx-background-radius: 20; -fx-padding: 10;"
+                         vgap="10">
+                  <columnConstraints>
+                     <ColumnConstraints/>
+                     <ColumnConstraints/>
+                     <ColumnConstraints/>
+                  </columnConstraints>
+                  <rowConstraints>
+                     <RowConstraints/>
+                     <RowConstraints/>
+                     <RowConstraints/>
+                  </rowConstraints>
+                  <!-- Row 0 -->
+                  <!-- Desert (black hole) -->
+                  <Button fx:id="desertTileButton" prefHeight="70" prefWidth="70"
+                          style="-fx-background-color: transparent;" styleClass="default-button"
+                          GridPane.columnIndex="0" GridPane.rowIndex="0">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                           <Image url="@../../assets/icons/black_hole_icon.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
+                  <!-- Food -->
+                  <Button fx:id="foodTileButton" prefHeight="70" prefWidth="70" styleClass="default-button"
+                          GridPane.columnIndex="1" GridPane.rowIndex="0">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true"
+                                   styleClass="default-button">
+                           <Image url="@../../assets/hud/resource-food.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
+                  <!-- Biofiber -->
+                  <Button fx:id="biofiberTileButton" prefHeight="70" prefWidth="70"
+                          style="-fx-background-color: transparent;" styleClass="default-button"
+                          GridPane.columnIndex="2" GridPane.rowIndex="0">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                           <Image url="@../../assets/hud/resource-biofiber.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
 
-                        <!-- Row 1 -->
-                        <!-- Carbonfiber -->
-                        <Button fx:id="carbonfiberTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/hud/resource-carbonfiber.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
-                        <!-- Alloys -->
-                        <Button fx:id="alloysTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/hud/resource-alloys.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
-                        <!-- Helium -->
-                        <Button fx:id="heliumTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="2" GridPane.rowIndex="1">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/hud/resource-helium.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
+                  <!-- Row 1 -->
+                  <!-- Carbonfiber -->
+                  <Button fx:id="carbonfiberTileButton" prefHeight="70" prefWidth="70"
+                          style="-fx-background-color: transparent;" styleClass="default-button"
+                          GridPane.columnIndex="0" GridPane.rowIndex="1">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                           <Image url="@../../assets/hud/resource-carbonfiber.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
+                  <!-- Alloys -->
+                  <Button fx:id="alloysTileButton" prefHeight="70" prefWidth="70"
+                          style="-fx-background-color: transparent;" styleClass="default-button"
+                          GridPane.columnIndex="1" GridPane.rowIndex="1">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                           <Image url="@../../assets/hud/resource-alloys.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
+                  <!-- Helium -->
+                  <Button fx:id="heliumTileButton" prefHeight="70" prefWidth="70"
+                          style="-fx-background-color: transparent;" styleClass="default-button"
+                          GridPane.columnIndex="2" GridPane.rowIndex="1">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                           <Image url="@../../assets/hud/resource-helium.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
 
-                        <!-- Row 2 -->
-                        <!-- Random tile -->
-                        <Button fx:id="randomTileButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="0" GridPane.rowIndex="2">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/drop/dice_random_resources.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
-                        <!-- Remove/delete -->
-                        <Button fx:id="removeButton" prefHeight="70" prefWidth="70" style="-fx-background-color: transparent;" styleClass="default-button" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                           <graphic>
-                              <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/drop/card_discard.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
-                     </children>
-                           <columnConstraints>
-                              <ColumnConstraints />
-                              <ColumnConstraints />
-                              <ColumnConstraints />
-                           </columnConstraints>
-                           <rowConstraints>
-                              <RowConstraints />
-                              <RowConstraints />
-                              <RowConstraints />
-                           </rowConstraints>
-                        </GridPane>
-                     </children>
-                  </StackPane>
+                  <!-- Row 2 -->
+                  <!-- Random tile -->
+                  <Button fx:id="randomTileButton" prefHeight="70" prefWidth="70"
+                          style="-fx-background-color: transparent;" styleClass="default-button"
+                          GridPane.columnIndex="0" GridPane.rowIndex="2">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                           <Image url="@../../assets/drop/dice_random_resources.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
+                  <!-- Remove/delete -->
+                  <Button fx:id="removeButton" prefHeight="70" prefWidth="70"
+                          style="-fx-background-color: transparent;" styleClass="default-button"
+                          GridPane.columnIndex="1" GridPane.rowIndex="2">
+                     <graphic>
+                        <ImageView fitHeight="60" fitWidth="60" pickOnBounds="true" preserveRatio="true">
+                           <Image url="@../../assets/drop/card_discard.png"/>
+                        </ImageView>
+                     </graphic>
+                  </Button>
+               </GridPane>
+            </StackPane>
 
-                  <!-- Number token selector and Harbor button in one line -->
-                  <HBox alignment="CENTER" spacing="20.0">
-                     <children>
-                        <ComboBox fx:id="numberTokenBox" prefWidth="120.0" />
-                        <Button fx:id="harborButton" prefHeight="90" prefWidth="90" style="-fx-background-color: transparent;" styleClass="default-button">
-                           <graphic>
-                              <ImageView fitHeight="80" fitWidth="80" pickOnBounds="true" preserveRatio="true">
-                                 <Image url="@../../assets/map/harbors/trading_station_general.png" />
-                              </ImageView>
-                           </graphic>
-                        </Button>
-                     </children>
-                  </HBox>
+            <!-- Number token selector and Harbor button in one line -->
+            <HBox alignment="CENTER" spacing="20.0">
+               <ComboBox fx:id="numberTokenBox" prefWidth="120.0"/>
+               <Button fx:id="harborButton" prefHeight="90" prefWidth="90"
+                       style="-fx-background-color: transparent;" styleClass="default-button">
+                  <graphic>
+                     <ImageView fitHeight="80" fitWidth="80" pickOnBounds="true" preserveRatio="true">
+                        <Image url="@../../assets/map/harbors/trading_station_general.png"/>
+                     </ImageView>
+                  </graphic>
+               </Button>
+            </HBox>
 
-              </children>
-              <padding>
-                 <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
-              </padding>
-           </VBox>
+         </VBox>
 
-            <!-- Save buttons with padding and spacing -->
-            <VBox spacing="10.0" alignment="CENTER">
-               <padding>
-                  <Insets top="10.0" bottom="10.0" />
-               </padding>
-               <children>
-                  <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" styleClass="auth-button" />
-                  <Button fx:id="saveAsCopyButton" mnemonicParsing="false" onAction="#handleSaveAsCopy" prefHeight="60.0" prefWidth="340.0" text="Save as Copy" styleClass="auth-button" />
-               </children>
-            </VBox>
-         </children>
+         <!-- Save buttons with padding and spacing -->
+         <VBox spacing="10.0" alignment="CENTER">
+            <padding>
+               <Insets top="10.0" bottom="10.0"/>
+            </padding>
+            <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0"
+                    prefWidth="340.0" text="Save Map" styleClass="auth-button"/>
+            <Button fx:id="saveAsCopyButton" mnemonicParsing="false" onAction="#handleSaveAsCopy" prefHeight="60.0"
+                    prefWidth="340.0" text="Save as Copy" styleClass="auth-button"/>
+         </VBox>
       </VBox>
    </right>
   <stylesheets>
