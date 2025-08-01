@@ -58,7 +58,7 @@ public class EditMenuComponent extends HBox {
     @OnRender
     public void render() {
         nameLabel.setText(mapTemplate.name().toLowerCase());
-        createdLabel.setText(mapTemplate.createdAt().toString());
+        createdLabel.setText(mapTemplate.createdAt());
 
         this.deleteButton.setOnMouseClicked(this::handleDelete);
         this.editButton.setOnMouseClicked(this::handleEdit);

@@ -25,7 +25,6 @@ public class GameOverCache {
 
     private String gameId = null;
     private ObjectProperty<State> state;
-    private final ObjectProperty<Move> move = null;
 
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObservableList<Building> buildings = FXCollections.observableArrayList();

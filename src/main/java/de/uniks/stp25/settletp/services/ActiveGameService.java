@@ -1,6 +1,5 @@
 package de.uniks.stp25.settletp.services;
 
-import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.cache.ActiveGameCache;
 import de.uniks.stp25.settletp.model.cache.GameStatisticsCache;
@@ -99,10 +98,6 @@ public class ActiveGameService {
 
     public void robPlayer(String targetPlayerId, int x, int y, int z) {
         gameActionManager.robPlayer(targetPlayerId, x, y, z);
-    }
-
-    public void updateBestTradeRatio(Building b) {
-        gameActionManager.updateBestTradeRatio(b);
     }
 
     public int calculateLongestRoad(String userId) {

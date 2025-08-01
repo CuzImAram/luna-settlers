@@ -133,34 +133,7 @@ public class GameBoardCache {
             return rk.x() + "," + rk.y() + "," + rk.z() + "|" + rk.side();
         }
 
-        Axial axial = new Axial(rk.x(), rk.z());
-        Axial neighbour = HexCoordUtil.getNeighbors(axial).get(edgeIdx);
-
-        int nx = neighbour.q();
-        int nz = neighbour.r();
-        int ny = -nx - nz;
-
-        int cmp = HexTopologyUtil.compareCubeCoords(
-            rk.x(), rk.y(), rk.z(), nx, ny, nz);
-
-        int ax, ay, az, bx, by, bz;
-        if (cmp <= 0) {
-            ax = rk.x();
-            ay = rk.y();
-            az = rk.z();
-            bx = nx;
-            by = ny;
-            bz = nz;
-        } else {
-            ax = nx;
-            ay = ny;
-            az = nz;
-            bx = rk.x();
-            by = rk.y();
-            bz = rk.z();
-        }
-
-        return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;
+        return setCoordinates(edgeIdx, rk.x(), rk.z(), rk.y());
     }
 
     /**
@@ -181,7 +154,11 @@ public class GameBoardCache {
             return format;
         }
 
-        Axial axial = new Axial(b.x(), b.z());
+        return setCoordinates(edgeIdx, b.x(), b.z(), b.y());
+    }
+
+    private static String setCoordinates(int edgeIdx, int x, int z, int y) {
+        Axial axial = new Axial(x, z);
         Axial neighbour = HexCoordUtil.getNeighbors(axial).get(edgeIdx);
 
         int nx = neighbour.q();
@@ -189,13 +166,13 @@ public class GameBoardCache {
         int ny = -nx - nz;
 
         int cmp = HexTopologyUtil.compareCubeCoords(
-            b.x(), b.y(), b.z(), nx, ny, nz);
+            x, y, z, nx, ny, nz);
 
         int ax, ay, az, bx, by, bz;
         if (cmp <= 0) {
-            ax = b.x();
-            ay = b.y();
-            az = b.z();
+            ax = x;
+            ay = y;
+            az = z;
             bx = nx;
             by = ny;
             bz = nz;
@@ -203,9 +180,9 @@ public class GameBoardCache {
             ax = nx;
             ay = ny;
             az = nz;
-            bx = b.x();
-            by = b.y();
-            bz = b.z();
+            bx = x;
+            by = y;
+            bz = z;
         }
 
         return ax + "," + ay + "," + az + "|" + bx + "," + by + "," + bz;

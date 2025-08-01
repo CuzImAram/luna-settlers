@@ -355,17 +355,7 @@ public class InGameController extends SimpleController {
     @OnEvent("change-label")
     public void changeLabel(Map<String, Map<String, String>> event) {
         Map<String, String> newState = event.get("state");
-        Platform.runLater(() -> {
-            switch (newState.get("action")) {
-                case "founding-settlement-1" -> setFoundingSettlement1Text(newState.get("name"));
-                case "founding-settlement-2" -> setFoundingSettlement2Text(newState.get("name"));
-                case "founding-road-1" -> setFoundingRoad1Text(newState.get("name"));
-                case "founding-road-2" -> setFoundingRoad2Text(newState.get("name"));
-                case "roll" -> setRollText(newState.get("name"));
-                case "build" -> pauseForDiceResultBuild(newState);
-                case "rob" -> pauseForDiceResultRob(newState);
-            }
-        });
+        Platform.runLater(() -> setLabelText(newState));
         if (newState != null) {
             states.add(newState);
         }
@@ -379,17 +369,21 @@ public class InGameController extends SimpleController {
         // Update turn label based on the current game state
         java.util.Map<String, String> state = activeGameService.getGameStateLabel();
         if (state != null && !state.isEmpty()) {
-            switch (state.get("action")) {
-                case "founding-settlement-1" -> setFoundingSettlement1Text(state.get("name"));
-                case "founding-settlement-2" -> setFoundingSettlement2Text(state.get("name"));
-                case "founding-road-1" -> setFoundingRoad1Text(state.get("name"));
-                case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
-                case "roll" -> setRollText(state.get("name"));
-                case "build" -> pauseForDiceResultBuild(state);
-                case "rob" -> pauseForDiceResultRob(state);
-            }
+            setLabelText(state);
         }
         overlayPane.getChildren().remove(overlayPaneDim);
+    }
+
+    private void setLabelText(java.util.Map<String, String> state){
+        switch (state.get("action")) {
+            case "founding-settlement-1" -> setFoundingSettlement1Text(state.get("name"));
+            case "founding-settlement-2" -> setFoundingSettlement2Text(state.get("name"));
+            case "founding-road-1" -> setFoundingRoad1Text(state.get("name"));
+            case "founding-road-2" -> setFoundingRoad2Text(state.get("name"));
+            case "roll" -> setRollText(state.get("name"));
+            case "build" -> pauseForDiceResultBuild(state);
+            case "rob" -> pauseForDiceResultRob(state);
+        }
     }
 
     @OnEvent("eventlog-update")
