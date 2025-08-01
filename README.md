@@ -128,7 +128,12 @@ functionality.
 
 ### Development Cards
 * Players can now purchase developmentcards with one Helium, one Food and one Biofiber
-* The development cards own the fo
+* The development cards own the following types: 
+  * Year of the Plenty
+  * Monopoly
+  * Hyperlane Building
+  * Alien: Can place the robber the next round
+  * Victory Points: adds a Victory Point to the player immediately
 
 ### Alien Invasion
 *
