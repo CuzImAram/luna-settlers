@@ -124,7 +124,32 @@ functionality.
 * Sounds include placing a building, rolling the dice, or moving the thief
 * Sounds can be muted with the gloabal mute button in the HUD bar
 
+## **Release 4**
 
+### Development Cards
+* Players can now purchase developmentcards with one Helium, one Food and one Biofiber
+* The development cards own the fo
+
+### Alien Invasion
+*
+
+### Map Editor
+*
+
+### Main Menu
+*
+
+### Victory Points
+*
+
+### Settings
+*
+
+### Background Music
+*
+
+### Winning Sound
+*
 
 **Future Releases**
 
