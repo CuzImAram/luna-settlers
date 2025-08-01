@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
+import static com.sun.javafx.application.PlatformImpl.runLater;
+
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent;
 import de.uniks.stp25.settletp.model.Harbor;
@@ -16,7 +18,6 @@ import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -34,6 +35,13 @@ import org.fulib.fx.annotation.param.Param;
 @Controller
 public class MapEditorController extends SimpleController {
 
+    public static final AppLogger log = AppLogger.of(MapEditorController.class);
+    /* ---------------------------------------------- layout constants --------------- */
+    private static final double HEX_MARGIN = 0.95; // 5 % safety margin around the board
+    private static final double MIN_HEX_SIZE = 5.0;
+    private static final double MAX_HEX_SIZE = 150.0;
+    final List<Tile> tiles = new ArrayList<>();
+    final List<Harbor> harbors = new ArrayList<>();
     @FXML
     public BorderPane pane;
     @FXML
@@ -42,7 +50,6 @@ public class MapEditorController extends SimpleController {
     public VBox buttonsBox;
     @FXML
     public Button saveButton;
-
     // tile selector buttons injected from FXML
     @FXML
     public Button foodTileButton;
@@ -62,64 +69,41 @@ public class MapEditorController extends SimpleController {
     public Button harborButton;
     @FXML
     public Button removeButton;
-    @FXML Button saveAsCopyButton;
     @FXML
     public javafx.scene.control.TextField mapNameField;
     @FXML
     public javafx.scene.control.ComboBox<String> numberTokenBox;
-
     public Canvas boardCanvas;
-
-
-    private de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent harborPopup;
-
     // Mutable list that mirrors the current tile set shown on the canvas.
     @Inject
     public de.uniks.stp25.settletp.services.MapEditorService editorService;
+    @Inject
+    public BoardGeometryService boardGeometryService;
+    @FXML
+    Button saveAsCopyButton;
+    @Inject
+    FulibFxApp app;
+    @Param("map")
+    MapTemplate mapTemplate;
+    private de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent harborPopup;
     private boolean tileButtonsConfigured = false;
     private boolean numberTokenBoxConfigured = false;
-
-    /* ---------------------------------------------- layout constants --------------- */
-    private static final double HEX_MARGIN = 0.95; // 5 % safety margin around the board
-    private static final double MIN_HEX_SIZE = 5.0;
-    private static final double MAX_HEX_SIZE = 150.0;
-
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
+    private Mode mode = Mode.PLACE;
+    private Harbor currentPopupHarbor;
+
+    @Inject
+    public MapEditorController() {
+    }
 
     public void handleSaveAsCopy(ActionEvent actionEvent) {
         log.info("MapEditor", "Save as copy button clicked");
         String name = mapNameField.getText();
-        editorService.saveMapAsCopy(name, mapTemplate._id());
+        editorService.saveMapAsCopy(name);
 
         // Navigate back to the map overview menu after saving
         app.show("/login/mainMenu/editMenu");
-    }
-
-    private enum Mode {PLACE, REMOVE, HARBOR}
-
-    private Mode mode = Mode.PLACE;
-
-    @Inject
-    public BoardGeometryService boardGeometryService;
-
-    @Inject
-    FulibFxApp app;
-
-    @Param("map")
-    MapTemplate mapTemplate;
-
-    final List<Tile> tiles = new ArrayList<>();
-    final List<Harbor> harbors = new ArrayList<>();
-
-    public static final AppLogger log = AppLogger.of(MapEditorController.class);
-
-    @Inject
-    public MapEditorController() {
-        // set initial size
-        // Maximise the application window when the Map-Editor is opened. Users can still
-        // manually resize afterwards because maximised state can be toggled.
-        Platform.runLater(() -> app.stage().setMaximized(true));
     }
 
     /* ---------------------------------------------- number token combo box ----------- */
@@ -189,12 +173,11 @@ public class MapEditorController extends SimpleController {
                 harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
             }
         }
-        if (mapTemplate.name() != null) {
+        if (mapTemplate != null && mapTemplate.name() != null) {
             this.mapNameField.setText(mapTemplate.name());
         } else {
             this.mapNameField.setText("Untitled Map");
         }
-
 
         // In a BorderPane the buttonsBox is already placed on the right. Ensure it sticks to the top.
         BorderPane.setAlignment(buttonsBox, Pos.TOP_RIGHT);
@@ -220,8 +203,7 @@ public class MapEditorController extends SimpleController {
             java.util.Map.entry(carbonfiberTileButton, TileType.FOREST),
             java.util.Map.entry(alloysTileButton, TileType.HILLS),
             java.util.Map.entry(heliumTileButton, TileType.MOUNTAINS),
-            java.util.Map.entry(randomTileButton, TileType.RANDOM)
-        );
+            java.util.Map.entry(randomTileButton, TileType.RANDOM));
 
         // List with ALL mode buttons (tile buttons + remove + harbor)
         List<Button> allButtons = new ArrayList<>(placeMapping.keySet());
@@ -266,16 +248,12 @@ public class MapEditorController extends SimpleController {
         }
 
         // create and render the popup component via FulibFX to enable DI
-        harborPopup = app.initAndRender(
-            new HarborPopupComponent(),
-            Map.of());
+        harborPopup = app.initAndRender(new HarborPopupComponent(), Map.of());
 
         harborPopup.setManaged(false); // allow absolute positioning
         pane.getChildren().add(harborPopup);
         BorderPane.setAlignment(harborPopup, Pos.TOP_LEFT);
     }
-
-    private Harbor currentPopupHarbor;
 
     @OnRender(1)
     public void renderCanvas() {
@@ -306,16 +284,16 @@ public class MapEditorController extends SimpleController {
             double centreX = boardCanvas.getWidth() / 2.0;
             double centreY = boardCanvas.getHeight() / 2.0;
 
-            javafx.geometry.Point2D localPoint =
-                new javafx.geometry.Point2D(clickX - centreX, clickY - centreY);
+            javafx.geometry.Point2D localPoint = new javafx.geometry.Point2D(clickX - centreX,
+                clickY - centreY);
 
             // Convert the pixel position to the nearest axial coordinate.
             double size = boardGeometryService.hexSizeProperty().get();
             Axial axial = HexCoordUtil.pixelToAxial(localPoint, size);
 
             // Log click information
-            log.info("MapEditor", String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX,
-                clickY, axial));
+            log.info("MapEditor",
+                String.format("Canvas clicked at: %.1f, %.1f → axial %s", clickX, clickY, axial));
 
             String sel = numberTokenBox.getValue();
             int token;
@@ -353,6 +331,15 @@ public class MapEditorController extends SimpleController {
                 log.info("MapEditor", "Clicked tile has no harbor – popup hidden");
             }
         });
+    }
+
+    @OnRender(3)
+    public void renderTiles() {
+        double size = boardGeometryService.hexSizeProperty().get();
+        editorService.canvasService.setOffset(
+            editorService.canvasService.getBoardCanvas().getWidth() / 2,
+            editorService.canvasService.getBoardCanvas().getHeight() / 2);
+        runLater(() -> editorService.canvasService.redrawCanvas(size));
     }
 
     /**
@@ -401,13 +388,11 @@ public class MapEditorController extends SimpleController {
     private int computeBoardRadius() {
         int max = tiles.stream()
             .mapToInt(t -> Math.max(Math.max(Math.abs(t.x()), Math.abs(t.y())), Math.abs(t.z())))
-            .max()
-            .orElse(0);
+            .max().orElse(0);
 
         int harborMax = harbors.stream()
             .mapToInt(h -> Math.max(Math.max(Math.abs(h.x()), Math.abs(h.y())), Math.abs(h.z())))
-            .max()
-            .orElse(0);
+            .max().orElse(0);
 
         int radius = Math.max(max, harborMax) + 1; // +1 safety buffer
 
@@ -416,6 +401,8 @@ public class MapEditorController extends SimpleController {
         }
         return radius;
     }
+
+    private enum Mode {PLACE, REMOVE, HARBOR}
 
 
 }
