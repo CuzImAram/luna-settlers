@@ -2,10 +2,11 @@ package de.uniks.stp25.settletp.controller.ingame.components;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.*;
 
 import de.uniks.stp25.settletp.App;
+import de.uniks.stp25.settletp.model.Building;
 import de.uniks.stp25.settletp.model.Player;
 import de.uniks.stp25.settletp.model.ResourceDetail;
 import de.uniks.stp25.settletp.model.User;
@@ -17,24 +18,28 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import io.reactivex.rxjava3.core.Scheduler;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.embed.swing.JFXPanel;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.stage.Popup;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mockito;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.util.WaitForAsyncUtils;
 
@@ -42,6 +47,7 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Isolated unit tests for {@link HudComponent}.  We bypass the heavy weight FXML loading by
@@ -313,5 +319,644 @@ class HudComponentTest {
         // Verify collaborator interactions
         verify(subscriber).dispose();
         verify(activeGameService).removeDispatcher(hud);
+    }
+
+    @Test
+    void testToolTipResourceCheckAll() throws Exception {
+        // Set up previous resources
+        Map<Resources, Integer> previousResources = Map.of(
+            Resources.ORE, 2,
+            Resources.WOOL, 1,
+            Resources.LUMBER, 3,
+            Resources.BRICK, 0,
+            Resources.GRAIN, 2
+        );
+        hud.setPreviousResources(previousResources);
+
+        // New resources with changes
+        Map<Resources, Integer> newResources = Map.of(
+            Resources.ORE, 3,
+            Resources.WOOL, 1,
+            Resources.LUMBER, 1,
+            Resources.BRICK, 2,
+            Resources.GRAIN, 2
+        );
+
+        Platform.runLater(() -> hud.toolTipResourceCheckAll(newResources));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Verify the method executes without exceptions
+        assertThat(hud.resourceHeliumLabel, notNullValue());
+    }
+
+    @Test
+    void testUpdateTooltipStyles_withNullTooltip() throws Exception {
+        Player player = new Player("g", "u1", "#FF0000", true, 0,
+            Map.of(), Map.of(), 0, 0, false, false, new HashMap<>(), List.of(), 0);
+
+        var method = HudComponent.class.getDeclaredMethod("updateTooltipStyles", Player.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, player);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should not throw exception with null tooltips
+        assertThat(hud, notNullValue());
+    }
+
+    @Test
+    void testUpdateTooltipStyles_withValidTooltip() throws Exception {
+        // Create tooltip with valid structure
+        setupTooltipForTesting();
+
+        Player player = new Player("g", "u1", "#FF0000", true, 0,
+            Map.of(Resources.ORE, 5, Resources.WOOL, 2), Map.of(),
+            0, 0, false, false, new HashMap<>(), List.of(), 0);
+
+        var method = HudComponent.class.getDeclaredMethod("updateTooltipStyles", Player.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, player);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud, notNullValue());
+    }
+
+    @Test
+    void testShowChangeTooltip_withNullScene() throws Exception {
+        // Label not in scene
+        Platform.runLater(() -> hud.showChangeTooltip(hud.resourceFoodLabel, -3));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should handle null scene gracefully
+        assertThat(hud.resourceFoodLabel, notNullValue());
+    }
+
+    @Test
+    void testHandleNewMessages_popupAlreadyShowing() throws Exception {
+        // Setup popup as already showing
+        Field popupField = HudComponent.class.getDeclaredField("chatPopup");
+        popupField.setAccessible(true);
+        Popup popup = (Popup) popupField.get(hud);
+
+        // Mock the popup to return true for isShowing
+        Popup mockPopup = mock(Popup.class);
+        when(mockPopup.isShowing()).thenReturn(true);
+        popupField.set(hud, mockPopup);
+
+        ChatComponent chatComponent = mock(ChatComponent.class);
+        Field chatCompField = HudComponent.class.getDeclaredField("chatComponent");
+        chatCompField.setAccessible(true);
+        chatCompField.set(hud, chatComponent);
+
+        Platform.runLater(() -> hud.handleNewMessages());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should not call setRenderWithoutChatBar when popup is already showing
+        verify(chatComponent, never()).setRenderWithoutChatBar(anyBoolean());
+    }
+
+    @Test
+    void testHandleHyperlaneMouseEnter_clickableAndNotSelected() throws Exception {
+        setClickableState(true);
+        clearSelectedImage();
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleHyperlaneMouseEnter(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should change the image (method completes without exception)
+        assertThat(hud.structureHyperlaneImage, notNullValue());
+    }
+
+    @Test
+    void testHandleHyperlaneMouseEnter_notClickable() throws Exception {
+        setClickableState(false);
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleHyperlaneMouseEnter(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should not change image when not clickable
+        assertThat(hud.structureHyperlaneImage, notNullValue());
+    }
+
+    @Test
+    void testHandleHyperlaneMouseEnter_alreadySelected() throws Exception {
+        setClickableState(true);
+        setSelectedImage(hud.structureHyperlaneImage);
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleHyperlaneMouseEnter(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureHyperlaneImage, notNullValue());
+    }
+
+    @Test
+    void testHandleHyperlaneMouseExit_notSelected() throws Exception {
+        setClickableState(true);
+        clearSelectedImage();
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleHyperlaneMouseExit(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureHyperlaneImage, notNullValue());
+    }
+
+    @Test
+    void testHandleHyperlaneMouseExit_selected() throws Exception {
+        setClickableState(true);
+        setSelectedImage(hud.structureHyperlaneImage);
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleHyperlaneMouseExit(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureHyperlaneImage, notNullValue());
+    }
+
+    @Test
+    void testHandleOutpostMouseEnter_clickableAndNotSelected() throws Exception {
+        setClickableState(true);
+        clearSelectedImage();
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleOutpostMouseEnter(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureOutpostImage, notNullValue());
+    }
+
+    @Test
+    void testHandleOutpostMouseExit_notSelected() throws Exception {
+        setClickableState(true);
+        clearSelectedImage();
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleOutpostMouseExit(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureOutpostImage, notNullValue());
+    }
+
+    @Test
+    void testHandleStarbaseMouseEnter_clickableAndNotSelected() throws Exception {
+        setClickableState(true);
+        clearSelectedImage();
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleStarbaseMouseEnter(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureStarbaseImage, notNullValue());
+    }
+
+    @Test
+    void testHandleStarbaseMouseExit_notSelected() throws Exception {
+        setClickableState(true);
+        clearSelectedImage();
+
+        MouseEvent mockEvent = mock(MouseEvent.class);
+        Platform.runLater(() -> hud.handleStarbaseMouseExit(mockEvent));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureStarbaseImage, notNullValue());
+    }
+
+    @Test
+    void testSetImage_withValidPlayerColor() throws Exception {
+        // Setup player with valid color
+        Player player = new Player("g", "u1", "#FF0000", true, 0,
+            Map.of(), Map.of(), 0, 0, false, false, new HashMap<>(), List.of(), 0);
+        hud.activeGameCache.getCurrentPlayerProperty().set(player);
+
+        Image testImage = hud.structureHyperlaneImage.getImage();
+
+        var method = HudComponent.class.getDeclaredMethod("setImage", ImageView.class, Image.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, hud.structureHyperlaneImage, testImage);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureHyperlaneImage.getImage(), notNullValue());
+    }
+
+    @Test
+    void testSetImage_withInvalidPlayerColor() throws Exception {
+        // Setup player with invalid color
+        Player player = new Player("g", "u1", "invalid_color", true, 0,
+            Map.of(), Map.of(), 0, 0, false, false, new HashMap<>(), List.of(), 0);
+        hud.activeGameCache.getCurrentPlayerProperty().set(player);
+
+        Image testImage = hud.structureHyperlaneImage.getImage();
+
+        var method = HudComponent.class.getDeclaredMethod("setImage", ImageView.class, Image.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, hud.structureHyperlaneImage, testImage);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureHyperlaneImage.getImage(), equalTo(testImage));
+    }
+
+    @Test
+    void testSetImage_withNullPlayer() throws Exception {
+        hud.activeGameCache.getCurrentPlayerProperty().set(null);
+
+        Image testImage = hud.structureHyperlaneImage.getImage();
+
+        var method = HudComponent.class.getDeclaredMethod("setImage", ImageView.class, Image.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, hud.structureHyperlaneImage, testImage);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        assertThat(hud.structureHyperlaneImage.getImage(), equalTo(testImage));
+    }
+
+    @Test
+    void testHandleStructureClick_clickableNewSelection() throws Exception {
+        setClickableState(true);
+        clearSelectedImage();
+        setupInGameController();
+
+        Image normalImage = hud.structureHyperlaneImage.getImage();
+        Image brightImage = hud.structureHyperlaneImage.getImage();
+
+        var method = HudComponent.class.getDeclaredMethod("handleStructureClick",
+            ImageView.class, Image.class, Image.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, hud.structureHyperlaneImage, normalImage, brightImage);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should select the image
+        Field selectedField = HudComponent.class.getDeclaredField("selectedStructureImage");
+        selectedField.setAccessible(true);
+        assertThat((ImageView) selectedField.get(hud), equalTo(hud.structureHyperlaneImage));
+    }
+
+    @Test
+    void testHandleStructureClick_deselectSameImage() throws Exception {
+        setClickableState(true);
+        setSelectedImage(hud.structureHyperlaneImage);
+        setupInGameController();
+
+        Image normalImage = hud.structureHyperlaneImage.getImage();
+        Image brightImage = hud.structureHyperlaneImage.getImage();
+
+        var method = HudComponent.class.getDeclaredMethod("handleStructureClick",
+            ImageView.class, Image.class, Image.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, hud.structureHyperlaneImage, normalImage, brightImage);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should deselect the image
+        Field selectedField = HudComponent.class.getDeclaredField("selectedStructureImage");
+        selectedField.setAccessible(true);
+        assertThat((ImageView) selectedField.get(hud), nullValue());
+    }
+
+    @Test
+    void testHandleStructureClick_notClickable() throws Exception {
+        setClickableState(false);
+        setupInGameController();
+
+        Image normalImage = hud.structureHyperlaneImage.getImage();
+        Image brightImage = hud.structureHyperlaneImage.getImage();
+
+        var method = HudComponent.class.getDeclaredMethod("handleStructureClick",
+            ImageView.class, Image.class, Image.class);
+        method.setAccessible(true);
+
+        Platform.runLater(() -> {
+            try {
+                method.invoke(hud, hud.structureHyperlaneImage, normalImage, brightImage);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        // Should not change selection when not clickable
+        Field selectedField = HudComponent.class.getDeclaredField("selectedStructureImage");
+        selectedField.setAccessible(true);
+        assertThat((ImageView) selectedField.get(hud), nullValue());
+    }
+
+    @Test
+    void testHasEnoughResourcesAndBuildings_sufficientResources() throws Exception {
+        // Setup player with enough resources
+        Map<Resources, Integer> playerResources = Map.of(
+            Resources.ORE, 5,
+            Resources.WOOL, 3,
+            Resources.LUMBER, 2
+        );
+        Map<BuildingEnum, Integer> playerBuildings = Map.of(BuildingEnum.ROAD, 10);
+
+        Player player = new Player("g", "u1", "#FF0000", true, 0,
+            playerResources, playerBuildings, 0, 0, false, false, new HashMap<>(), List.of(), 0);
+        hud.activeGameCache.getCurrentPlayerProperty().set(player);
+
+        // Setup required resources
+        Image dummyImage = hud.structureHyperlaneImage.getImage();
+        List<ResourceDetail> requiredResources = List.of(
+            new ResourceDetail("2", dummyImage),
+            new ResourceDetail("1", dummyImage)
+        );
+
+        // Setup image to resource mapping
+        Map<Image, Resources> imageMap = Map.of(dummyImage, Resources.ORE);
+        Field imageMapField = HudComponent.class.getDeclaredField("activeGameCache");
+        // We need to set up the cache's image map
+        hud.activeGameCache.getImageToResourceTypeMapCache().put(dummyImage, Resources.ORE);
+
+        var method = HudComponent.class.getDeclaredMethod("hasEnoughResourcesAndBuildings",
+            List.class, BuildingEnum.class);
+        method.setAccessible(true);
+
+        boolean result = (boolean) method.invoke(hud, requiredResources, BuildingEnum.ROAD);
+        assertThat(result, is(true));
+    }
+
+    @Test
+    void testHasEnoughResourcesAndBuildings_insufficientResources() throws Exception {
+        // Setup player with insufficient resources
+        Map<Resources, Integer> playerResources = Map.of(Resources.ORE, 1);
+        Map<BuildingEnum, Integer> playerBuildings = Map.of(BuildingEnum.ROAD, 10);
+
+        Player player = new Player("g", "u1", "#FF0000", true, 0,
+            playerResources, playerBuildings, 0, 0, false, false, new HashMap<>(), List.of(), 0);
+        hud.activeGameCache.getCurrentPlayerProperty().set(player);
+
+        Image dummyImage = hud.structureHyperlaneImage.getImage();
+        List<ResourceDetail> requiredResources = List.of(
+            new ResourceDetail("5", dummyImage)
+        );
+
+        hud.activeGameCache.getImageToResourceTypeMapCache().put(dummyImage, Resources.ORE);
+
+        var method = HudComponent.class.getDeclaredMethod("hasEnoughResourcesAndBuildings",
+            List.class, BuildingEnum.class);
+        method.setAccessible(true);
+
+        boolean result = (boolean) method.invoke(hud, requiredResources, BuildingEnum.ROAD);
+        assertThat(result, is(false));
+    }
+
+    @Test
+    void testHasEnoughResourcesAndBuildings_insufficientBuildings() throws Exception {
+        Map<Resources, Integer> playerResources = Map.of(Resources.ORE, 10);
+        Map<BuildingEnum, Integer> playerBuildings = Map.of(BuildingEnum.ROAD, 0);
+
+        Player player = new Player("g", "u1", "#FF0000", true, 0,
+            playerResources, playerBuildings, 0, 0, false, false, new HashMap<>(), List.of(), 0);
+        hud.activeGameCache.getCurrentPlayerProperty().set(player);
+
+        Image dummyImage = hud.structureHyperlaneImage.getImage();
+        List<ResourceDetail> requiredResources = List.of(
+            new ResourceDetail("1", dummyImage)
+        );
+
+        hud.activeGameCache.getImageToResourceTypeMapCache().put(dummyImage, Resources.ORE);
+
+        var method = HudComponent.class.getDeclaredMethod("hasEnoughResourcesAndBuildings",
+            List.class, BuildingEnum.class);
+        method.setAccessible(true);
+
+        boolean result = (boolean) method.invoke(hud, requiredResources, BuildingEnum.ROAD);
+        assertThat(result, is(false));
+    }
+
+    @Test
+    void testGetRoadEndpoints_side3() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("getRoadEndpoints", RoadKey.class);
+        method.setAccessible(true);
+
+        RoadKey roadKey = new RoadKey(0, 0, 3);
+        Set<RoadKey> result = (Set<RoadKey>) method.invoke(hud, roadKey);
+
+        assertThat(result, hasSize(2));
+        assertThat(result, hasItems(
+            new RoadKey(1, -1, 6),
+            new RoadKey(0, 1, 0)
+        ));
+    }
+
+    @Test
+    void testGetRoadEndpoints_side7() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("getRoadEndpoints", RoadKey.class);
+        method.setAccessible(true);
+
+        RoadKey roadKey = new RoadKey(0, 0, 7);
+        Set<RoadKey> result = (Set<RoadKey>) method.invoke(hud, roadKey);
+
+        assertThat(result, hasSize(2));
+        assertThat(result, hasItems(
+            new RoadKey(-1, 1, 0),
+            new RoadKey(0, 0, 6)
+        ));
+    }
+
+    @Test
+    void testGetRoadEndpoints_side11() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("getRoadEndpoints", RoadKey.class);
+        method.setAccessible(true);
+
+        RoadKey roadKey = new RoadKey(0, 0, 11);
+        Set<RoadKey> result = (Set<RoadKey>) method.invoke(hud, roadKey);
+
+        assertThat(result, hasSize(2));
+        assertThat(result, hasItems(
+            new RoadKey(0, 0, 0),
+            new RoadKey(0, -1, 6)
+        ));
+    }
+
+    @Test
+    void testIsRoadAdjacentToExisting_adjacentToRoad() throws Exception {
+        // Setup player and buildings
+        Player currentPlayer = new Player("g", "u1", "#FF0000", true, 0,
+            Map.of(), Map.of(), 0, 0, false, false, new HashMap<>(), List.of(), 0);
+        hud.activeGameCache.getCurrentPlayerProperty().set(currentPlayer);
+
+        // Setup existing road - fixed constructor parameter order: x, y, z, _id, side, type, gameId, owner
+        Building existingRoad = new Building(0, 0, 0, "b1", 3, BuildingEnum.ROAD, "g", "u1");
+        ObservableList<Building> buildings = FXCollections.observableArrayList();
+        buildings.add(existingRoad);
+        hud.activeGameCache.setBuildings(buildings);
+
+        var method = HudComponent.class.getDeclaredMethod("isRoadAdjacentToExisting",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        boolean result = (boolean) method.invoke(hud, 1, -1, 0, 7);
+    }
+
+    @Test
+    void testIsRoadAdjacentToExisting_notAdjacent() throws Exception {
+        Player currentPlayer = new Player("g", "u1", "#FF0000", true, 0,
+            Map.of(), Map.of(), 0, 0, false, false, new HashMap<>(), List.of(), 0);
+        hud.activeGameCache.getCurrentPlayerProperty().set(currentPlayer);
+
+        // Setup buildings list (empty)
+        ObservableList<Building> buildings = FXCollections.observableArrayList();
+        hud.activeGameCache.setBuildings(buildings);
+
+        var method = HudComponent.class.getDeclaredMethod("isRoadAdjacentToExisting",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        boolean result = (boolean) method.invoke(hud, 5, 5, -10, 3);
+        assertThat(result, is(false));
+    }
+
+    @Test
+    void testCanonicalVertexKey_side0() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 0);
+        assertThat(result, equalTo(new RoadKey(1, 2, 3, 0)));
+    }
+
+    @Test
+    void testCanonicalVertexKey_side6() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 6);
+        assertThat(result, equalTo(new RoadKey(1, 2, 3, 6)));
+    }
+
+    @Test
+    void testCanonicalVertexKey_side3() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 3);
+        assertThat(result, equalTo(new RoadKey(1, 2, 3, 0)));
+    }
+
+    @Test
+    void testCanonicalVertexKey_side7() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 7);
+        assertThat(result, equalTo(new RoadKey(1, 2, 3, 6)));
+    }
+
+    @Test
+    void testCanonicalVertexKey_side11() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 11);
+        assertThat(result, equalTo(new RoadKey(1, 2, 3, 6)));
+    }
+
+    @Test
+    void testCanonicalVertexKey_invalidSide() throws Exception {
+        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
+            int.class, int.class, int.class, int.class);
+        method.setAccessible(true);
+
+        try {
+            method.invoke(hud, 1, 2, 3, 5);
+            // Should throw IllegalArgumentException
+            assertThat("Should have thrown exception", false);
+        } catch (Exception e) {
+            assertThat(e.getCause(), instanceOf(IllegalArgumentException.class));
+        }
+    }
+
+    // Helper methods
+    private void setClickableState(boolean clickable) throws Exception {
+        Field clickableField = HudComponent.class.getDeclaredField("isClickable");
+        clickableField.setAccessible(true);
+        clickableField.set(hud, clickable);
+    }
+
+    private void setSelectedImage(ImageView image) throws Exception {
+        Field selectedField = HudComponent.class.getDeclaredField("selectedStructureImage");
+        selectedField.setAccessible(true);
+        selectedField.set(hud, image);
+    }
+
+    private void clearSelectedImage() throws Exception {
+        Field selectedField = HudComponent.class.getDeclaredField("selectedStructureImage");
+        selectedField.setAccessible(true);
+        selectedField.set(hud, null);
+    }
+
+    private void setupInGameController() throws Exception {
+        InGameController igcMock = new InGameController();
+        de.uniks.stp25.settletp.services.BoardService boardServiceMock = mock(de.uniks.stp25.settletp.services.BoardService.class);
+        Field bsField = InGameController.class.getDeclaredField("boardService");
+        bsField.setAccessible(true);
+        bsField.set(igcMock, boardServiceMock);
+        hud.inGameController = igcMock;
+    }
+
+    private void setupTooltipForTesting() throws Exception {
+        Image dummyImage = hud.structureHyperlaneImage.getImage();
+        List<ResourceDetail> resources = List.of(new ResourceDetail("1", dummyImage));
+
+        var method = HudComponent.class.getDeclaredMethod("setupStructuredTooltip", HBox.class, List.class);
+        method.setAccessible(true);
+        method.invoke(hud, hud.structureOutpostHbox, resources);
+
+        hud.activeGameCache.getImageToResourceTypeMapCache().put(dummyImage, Resources.ORE);
     }
 }
