@@ -15,7 +15,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane fx:id="pane" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
+<BorderPane fx:id="pane" styleClass="background" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MapEditorController">
    <!-- Top bar -->
    <!-- Top bar styled like the in-game HUD bar -->
    <top>
@@ -24,6 +24,15 @@
              <Insets left="20" right="20" />
          </padding>
          <children>
+            <Button fx:id="backButton" onAction="#handleBackButton" styleClass="edit-button">
+               <graphic>
+                  <ImageView fitHeight="48" fitWidth="48">
+                     <image>
+                        <Image preserveRatio="true" url="@../../assets/icons/back_button.png" />
+                     </image>
+                  </ImageView>
+               </graphic>
+            </Button>
             <StackPane alignment="CENTER_RIGHT">
                <children>
                   <TextField fx:id="mapNameField" prefWidth="300.0" promptText="Map name" style="-fx-background-color: rgba(16,19,36,0.95); -fx-text-fill: white;" />
@@ -43,7 +52,7 @@
 
    <!-- Settings / tools panel on the right side -->
    <right>
-      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" minHeight="0.0" minWidth="360.0" maxWidth="360.0">
+      <VBox fx:id="buttonsBox" alignment="TOP_LEFT" maxWidth="360.0" minHeight="0.0" minWidth="360.0">
          <children>
            <!-- Container for tool elements, with background image -->
            <VBox maxWidth="360.0" spacing="10.0" style="-fx-background-radius: 20;" styleClass="editor-tool-bg">
@@ -158,13 +167,13 @@
            </VBox>
 
             <!-- Save buttons with padding and spacing -->
-            <VBox spacing="10.0" alignment="CENTER">
+            <VBox alignment="CENTER" spacing="10.0">
                <padding>
-                  <Insets top="10.0" bottom="10.0" />
+                  <Insets bottom="10.0" top="10.0" />
                </padding>
                <children>
-                  <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" text="Save Map" styleClass="auth-button" />
-                  <Button fx:id="saveAsCopyButton" mnemonicParsing="false" onAction="#handleSaveAsCopy" prefHeight="60.0" prefWidth="340.0" text="Save as Copy" styleClass="auth-button" />
+                  <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSaveButton" prefHeight="60.0" prefWidth="340.0" styleClass="auth-button" text="Save Map" />
+                  <Button fx:id="saveAsCopyButton" mnemonicParsing="false" onAction="#handleSaveAsCopy" prefHeight="60.0" prefWidth="340.0" styleClass="auth-button" text="Save as Copy" />
                </children>
             </VBox>
          </children>
