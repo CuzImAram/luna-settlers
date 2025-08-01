@@ -64,7 +64,7 @@ public class GameLobbyMapMenuComponent extends StackPane {
     private final List<MapTemplate> selectedMaps = new ArrayList<>();
     private static final int MAX_SELECTION = 3;
     private Runnable onConfirmCallback;
-    private final ObservableList<MapTemplate> mapTemplateList = FXCollections.observableArrayList();
+    public ObservableList<MapTemplate> mapTemplateList = FXCollections.observableArrayList();
 
     /* __________ Constructor __________ */
 
