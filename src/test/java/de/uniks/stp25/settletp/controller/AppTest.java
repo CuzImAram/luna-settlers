@@ -1,9 +1,15 @@
 package de.uniks.stp25.settletp.controller;
 
-import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import static de.uniks.stp25.settletp.controller.TestConstants.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.testfx.util.WaitForAsyncUtils.*;
+
+import de.uniks.stp25.settletp.controller.ingame.*;
 import de.uniks.stp25.settletp.model.*;
-import de.uniks.stp25.settletp.model.enums.TileType;
-import de.uniks.stp25.settletp.services.BoardService;
+import de.uniks.stp25.settletp.model.enums.*;
+import de.uniks.stp25.settletp.services.*;
+import io.reactivex.rxjava3.core.*;
 import io.reactivex.rxjava3.core.Observable;
 import java.lang.reflect.*;
 import java.util.*;
@@ -22,16 +28,6 @@ import org.fulib.fx.controller.Subscriber;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
 import org.testfx.util.*;
-
-import java.lang.reflect.Field;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-
-import static de.uniks.stp25.settletp.controller.TestConstants.OWN_USER;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
 
 public class AppTest extends InGameControllerTest {

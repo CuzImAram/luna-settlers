@@ -1,8 +1,9 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
 import de.uniks.stp25.settletp.controller.ingame.InGameControllerTest;
+import de.uniks.stp25.settletp.model.DevelopmentCard;
+import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.model.enums.DevelopmentCardType;
-import de.uniks.stp25.settletp.util.AppLogger;
 import javafx.application.Platform;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
@@ -18,11 +19,13 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
+import javafx.scene.layout.StackPane;
+
 @ExtendWith(MockitoExtension.class)
 public class DevelopmentCardMenuComponentTest extends InGameControllerTest {
 
     private DevelopmentCardMenuComponent developmentCardMenuComponent;
-    private final AppLogger logger = AppLogger.of(DevelopmentCardMenuComponentTest.class);
+
     @Override
     public void start(Stage stage) throws Exception {
         super.start(stage);
@@ -108,7 +111,7 @@ public class DevelopmentCardMenuComponentTest extends InGameControllerTest {
             try {
                 onDevCardPurchasedMethod.invoke(developmentCardMenuComponent, event);
             } catch (Exception e) {
-                logger.error("DEV CARD_TEST", "Error invoking onDevCardPurchased: {}", e.getMessage());
+                e.printStackTrace();
             }
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -130,7 +133,7 @@ public class DevelopmentCardMenuComponentTest extends InGameControllerTest {
             try {
                 onNotMyTurnMethod.invoke(developmentCardMenuComponent);
             } catch (Exception e) {
-                logger.error("DEV CARD_TEST", "Error invoking onNotMyTurn: {}", e.getMessage());
+                e.printStackTrace();
             }
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -151,7 +154,7 @@ public class DevelopmentCardMenuComponentTest extends InGameControllerTest {
             try {
                 onBuildMethod.invoke(developmentCardMenuComponent);
             } catch (Exception e) {
-                logger.error("DEV CARD_TEST", "Error invoking on testOnBuild: {}", e.getMessage());
+                e.printStackTrace();
             }
         });
         WaitForAsyncUtils.waitForFxEvents();
