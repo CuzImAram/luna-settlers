@@ -18,7 +18,6 @@ import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -96,10 +95,6 @@ public class MapEditorController extends SimpleController {
 
     @Inject
     public MapEditorController() {
-        // set initial size
-        // Maximise the application window when the Map-Editor is opened. Users can still
-        // manually resize afterwards because maximised state can be toggled.
-        Platform.runLater(() -> app.stage().setMaximized(true));
     }
 
     public void handleSaveAsCopy(ActionEvent actionEvent) {
