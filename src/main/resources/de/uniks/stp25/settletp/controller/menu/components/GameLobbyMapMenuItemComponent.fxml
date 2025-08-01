@@ -25,7 +25,7 @@
                 <HBox.margin>
                     <Insets/>
                 </HBox.margin>
-                <Image url="@../../../assets/icons/map_fallback.png"/>
+                <Image url="@../../../assets/icons/undefined-map-icon.png"/>
             </ImageView>
         </HBox>
         <Label fx:id="mapNameLabel" style="-fx-font-size: 20;" text="Map Name">

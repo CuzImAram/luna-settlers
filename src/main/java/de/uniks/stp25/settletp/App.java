@@ -211,22 +211,4 @@ public class App extends FulibFxApp {
             }
         }
     }
-
-    public static void moveStageToSecondMonitor(Stage stage, boolean maximize) {
-        var screens = Screen.getScreens();
-        if (screens.size() < 2) {
-            return;
-        }
-
-        Screen target = screens.get(1);
-        Rectangle2D bounds = target.getVisualBounds();
-
-        stage.setX(bounds.getMinX());
-        stage.setY(bounds.getMinY());
-
-        if (maximize) {
-            stage.setWidth(bounds.getWidth());
-            stage.setHeight(bounds.getHeight());
-        }
-    }
 }

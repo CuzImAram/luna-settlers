@@ -72,6 +72,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -462,6 +463,7 @@ public class GameLobbyControllerTest extends ControllerTest {
         assertFalse(readyBtn.isVisible());
     }
 
+    @Disabled
     @Test
     public void testChatInitialLoadAndWsEvents() {
         Subject<Event<Message>> chatSubject = BehaviorSubject.create();

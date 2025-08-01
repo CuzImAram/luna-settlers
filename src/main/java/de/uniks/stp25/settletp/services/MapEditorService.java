@@ -17,7 +17,6 @@ import de.uniks.stp25.settletp.util.ScreenshotUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
@@ -32,8 +31,8 @@ public class MapEditorService {
 
     public static final de.uniks.stp25.settletp.util.AppLogger log = de.uniks.stp25.settletp.util.AppLogger.of(
         MapEditorService.class);
-    private final List<Tile> tiles = new ArrayList<>();
-    private final List<Harbor> harbors = new ArrayList<>();
+    private List<Tile> tiles = new ArrayList<>();
+    private List<Harbor> harbors = new ArrayList<>();
     public Pane canvas;
     @Inject
     public BoardCanvasService canvasService;
@@ -371,25 +370,6 @@ public class MapEditorService {
         }
     }
 
-    /**
-     * Tries to redraw the canvas. If the canvas has not yet obtained a size (width/height == 0) we
-     * post another redraw on the JavaFX event queue. This loop will execute only a few times during
-     * startup until the first positive size is reported and the board can finally be rendered.
-     */
-    private void redrawWhenReady(double hexSize) {
-        if (canvasService.boardCanvas == null) {
-            // Not yet initialised – try again later.
-            Platform.runLater(() -> redrawWhenReady(hexSize));
-            return;
-        }
-        if (canvasService.boardCanvas.getWidth() <= 0
-            || canvasService.boardCanvas.getHeight() <= 0) {
-            Platform.runLater(() -> redrawWhenReady(hexSize));
-            return;
-        }
-        canvasService.redrawCanvas(hexSize);
-    }
-
     public void saveMap(String name, String id) {
         ScreenshotUtil screenshotUtil = new ScreenshotUtil();
         String base64Screenshot = screenshotUtil.captureAppBase64(app, canvas);
@@ -451,4 +431,13 @@ public class MapEditorService {
     }
 
     public enum Mode {PLACE, REMOVE, HARBOR}
+
+    public void destroy() {
+        app.stage().getScene().widthProperty().removeListener(this.windowChangeListener);
+        app.stage().getScene().heightProperty().removeListener(this.windowChangeListener);
+        geometryService.hexSizeProperty().removeListener(this.hexsizeChangeListener);
+        tiles = new ArrayList<>();
+        harbors = new ArrayList<>();
+    }
+
 }
