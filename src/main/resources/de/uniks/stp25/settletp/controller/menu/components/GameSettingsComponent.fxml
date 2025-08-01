@@ -12,7 +12,7 @@
   <HBox alignment="TOP_CENTER">
     <VBox spacing="10.0">
       <HBox alignment="TOP_CENTER">
-            <HBox visible="false">
+            <HBox fx:id="roll7Box" spacing="5.0">
                <children>
               <Label onMouseClicked="#handleRoll7Checkbox" text="Roll 7">
                 <font>

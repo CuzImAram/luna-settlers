@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu.components;
 
+import static de.uniks.stp25.settletp.Constants.DEV_MODE;
+
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.model.Game;
 import de.uniks.stp25.settletp.model.GameSetting;
@@ -41,6 +43,8 @@ public class GameSettingsComponent extends VBox {
     public Button chooseMapButton;
     @FXML
     private ImageView roll7CheckboxIcon;
+    @FXML
+    public HBox roll7Box;
 
     private final Map<GameSetting, SettingsSliderComponent> settingsController = Map.of(
         GameSetting.MAP_RADIUS, new SettingsSliderComponent(), GameSetting.VICTORY_POINTS,
@@ -72,16 +76,14 @@ public class GameSettingsComponent extends VBox {
         final Supplier<Boolean> isHost = this::isHost;
         final Supplier<Boolean> isMapRadiusLocked = this::areMapsOutForVoting;
 
-        //comment in if you need for testing also make Hbox visible for roll7
-        // Add starting resources slider
-//        this.getChildren().addFirst(
-//            app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
-//                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue",
-//                    (Consumer<Integer>) v -> {
-//                        this.gameSettings = new GameSettings(gameSettings.mapRadius(),
-//                            gameSettings.victoryPoints(), null, gameSettings.roll7(), v);
-//                        updateGameSettings();
-//                    }, "isHost", isHost)));
+        this.getChildren().addFirst(
+            app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
+                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue",
+                    (Consumer<Integer>) v -> {
+                        this.gameSettings = new GameSettings(gameSettings.mapRadius(),
+                            gameSettings.victoryPoints(), null, gameSettings.roll7(), v);
+                        updateGameSettings();
+                    }, "isHost", isHost)));
 
         this.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
@@ -97,6 +99,17 @@ public class GameSettingsComponent extends VBox {
                         gameSettings.roll7(), gameSettings.startingResources());
                     updateGameSettings();
                 }, "isHost", isHost, "isLocked", isMapRadiusLocked)));
+
+        // Hide the starting resources slider
+        if (!DEV_MODE) {
+            SettingsSliderComponent startingResourcesSlider = settingsController.get(GameSetting.STARTING_RESOURCES);
+            if (startingResourcesSlider != null) {
+                startingResourcesSlider.setVisible(false);
+                startingResourcesSlider.setManaged(false);
+            }
+            roll7Box.setVisible(false);
+            roll7Box.setManaged(false);
+        }
     }
 
     public void updateGameSettings(GameSettings newSettings) {
