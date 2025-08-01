@@ -123,7 +123,6 @@ public class DirectMessageComponent extends AnchorPane {
     private Button burgerMenuButton;
     @FXML
     private Button newMessagesButton;
-    private boolean chatVisible = false;
     private StackPane parentRoot;
     private String groupID = null;
     private Message editingMessage = null;
@@ -396,7 +395,6 @@ public class DirectMessageComponent extends AnchorPane {
                 }
             }, Throwable::printStackTrace)
         );
-        this.chatVisible = true;
     }
 
     private void closeMenu() {
@@ -418,7 +416,6 @@ public class DirectMessageComponent extends AnchorPane {
             subscribedGroups.clear();
             subscriber.dispose();
             this.newMessages.removeIf(m -> m._id().equals(chatPartner._id()));
-            this.chatVisible = false;
         });
         slideOut.play();
     }

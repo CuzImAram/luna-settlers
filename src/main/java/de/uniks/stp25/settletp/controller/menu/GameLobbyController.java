@@ -622,11 +622,10 @@ public class GameLobbyController extends SimpleController {
         // Create the map menu component
         GameLobbyMapMenuComponent mapMenuComponent = mapMenuComponentProvider.get();
 
-        // Initialize the component with necessary parameters
+        // Initialize the component with necessary parameters (removed mapTemplateList dependency)
         app.initAndRender(mapMenuComponent,
             Map.of("overlayPane", overlayPane, "subscriber", subscriber, "gameCache", gameCache,
-                "mapTemplateCache", mapTemplateCache, "mapTemplateList",
-                mapTemplateCache.templates));
+                "mapTemplateCache", mapTemplateCache));
 
         // Create a semi-transparent background
         StackPane backgroundPane = new StackPane();
