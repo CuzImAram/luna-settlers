@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.menu;
 
+import static com.sun.javafx.application.PlatformImpl.runLater;
+
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent;
 import de.uniks.stp25.settletp.model.Harbor;
@@ -334,6 +336,16 @@ public class MapEditorController extends SimpleController {
                 log.info("MapEditor", "Clicked tile has no harbor – popup hidden");
             }
         });
+    }
+
+    @OnRender(3)
+    public void renderTiles() {
+        double size = boardGeometryService.hexSizeProperty().get();
+        System.err.println("size is " + size);
+        editorService.canvasService.setOffset(
+            editorService.canvasService.getBoardCanvas().getWidth() / 2,
+            editorService.canvasService.getBoardCanvas().getHeight() / 2);
+        runLater(() -> editorService.canvasService.redrawCanvas(size));
     }
 
     /**

@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
+import static com.sun.javafx.application.PlatformImpl.runLater;
+
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.HarborTemplate;
 import de.uniks.stp25.settletp.model.Tile;
@@ -16,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
 import javax.inject.Inject;
@@ -36,12 +39,28 @@ public class MapEditorService {
     public Pane canvas;
     @Inject
     public BoardCanvasService canvasService;
+    public final ChangeListener<Number> hexsizeChangeListener = (obs, oldVal, newVal) -> {
+        double size = newVal.doubleValue();
+        System.err.println("size changed to " + size);
+        if (size > 0) {
+            canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
+                canvasService.getBoardCanvas().getHeight() / 2);
+            runLater(() -> canvasService.redrawCanvas(size));
+        }
+    };
     @Inject
     BoardGeometryService geometryService;
-
+    public final ChangeListener<Number> windowChangeListener = (obs, oldVal, newVal) -> {
+        double size = geometryService.hexSizeProperty().get();
+        System.err.println("size changed to " + size);
+        if (size > 0) {
+            canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
+                canvasService.getBoardCanvas().getHeight() / 2);
+            runLater(() -> canvasService.redrawCanvas(size));
+        }
+    };
     @Inject
     Subscriber subscriber;
-
     @Inject
     MapTemplatesService mapTemplatesService;
     @Inject
@@ -69,34 +88,14 @@ public class MapEditorService {
         canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
             canvasService.getBoardCanvas().getHeight() / 2);
 
-        app.stage().getScene().widthProperty().addListener(
-            (observable, oldValue, newValue) -> canvasService.setOffset(
-                canvasService.getBoardCanvas().getWidth() / 2,
-                canvasService.getBoardCanvas().getHeight() / 2));
-        app.stage().getScene().heightProperty().addListener(
-            (observable, oldValue, newValue) -> canvasService.setOffset(
-                canvasService.getBoardCanvas().getWidth() / 2,
-                canvasService.getBoardCanvas().getHeight() / 2));
-
         // Provide the initial data to the canvas renderer now that tiles/harbors lists are ready.
         canvasService.updateTiles(tiles);
         canvasService.updateHarbors(harbors);
 
-        // Render the board whenever a (non-zero) hex size becomes available or changes. This
-        // ensures the very first render happens only after the controller has calculated a valid
-        // size in MapEditorController.recalcHexSize(). No additional size listeners or delayed
-        // run-laters are required.
-        geometryService.hexSizeProperty().addListener((obs, oldVal, newVal) -> {
-            double size = newVal.doubleValue();
-            if (size > 0) {
-                javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(size));
-            }
-        });
-
-//        double currentSize = geometryService.hexSizeProperty().get();
-//        if (currentSize > 0) {
-//            javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(currentSize));
-//        }
+        // add multiple listeners for re-rendering
+        app.stage().getScene().widthProperty().addListener(this.windowChangeListener);
+        app.stage().getScene().heightProperty().addListener(this.windowChangeListener);
+        geometryService.hexSizeProperty().addListener(this.hexsizeChangeListener);
 
         // Store reference for potential external use.
         this.canvas = canvasBox;
