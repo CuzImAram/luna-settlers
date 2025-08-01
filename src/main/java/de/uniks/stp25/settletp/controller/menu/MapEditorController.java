@@ -336,7 +336,6 @@ public class MapEditorController extends SimpleController {
     @OnRender(3)
     public void renderTiles() {
         double size = boardGeometryService.hexSizeProperty().get();
-        System.err.println("size is " + size);
         editorService.canvasService.setOffset(
             editorService.canvasService.getBoardCanvas().getWidth() / 2,
             editorService.canvasService.getBoardCanvas().getHeight() / 2);

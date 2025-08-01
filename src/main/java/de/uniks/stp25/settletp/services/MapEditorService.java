@@ -41,7 +41,6 @@ public class MapEditorService {
     public BoardCanvasService canvasService;
     public final ChangeListener<Number> hexsizeChangeListener = (obs, oldVal, newVal) -> {
         double size = newVal.doubleValue();
-        System.err.println("size changed to " + size);
         if (size > 0) {
             canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
                 canvasService.getBoardCanvas().getHeight() / 2);
@@ -52,7 +51,6 @@ public class MapEditorService {
     BoardGeometryService geometryService;
     public final ChangeListener<Number> windowChangeListener = (obs, oldVal, newVal) -> {
         double size = geometryService.hexSizeProperty().get();
-        System.err.println("size changed to " + size);
         if (size > 0) {
             canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
                 canvasService.getBoardCanvas().getHeight() / 2);
