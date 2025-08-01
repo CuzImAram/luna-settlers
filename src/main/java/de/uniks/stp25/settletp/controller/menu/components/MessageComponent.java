@@ -27,8 +27,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.stage.Popup;
 import javax.inject.Inject;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -38,7 +36,6 @@ import org.fulib.fx.controller.Subscriber;
 @Component(view = "MessageComponent.fxml")
 public class MessageComponent extends HBox {
 
-    private static final Logger log = LogManager.getLogger(MessageComponent.class);
     public static Popup activeDeletePopup;
 
     @FXML
@@ -49,8 +46,6 @@ public class MessageComponent extends HBox {
     private Region spacer;
     @FXML
     public StackPane bubble;
-    @FXML
-    private Button deleteButton;
     @FXML
     private VBox messageBox;
 

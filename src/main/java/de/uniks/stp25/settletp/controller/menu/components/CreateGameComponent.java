@@ -39,24 +39,12 @@ public class CreateGameComponent extends VBox {
     public MainLobbyController mainLobbyController;
 
     @FXML
-    private Button settingsButton;
-    @FXML
-    private ImageView settingsImageView;
-
-    @FXML
     public TextField gameNameField;
 
     @FXML
     private PasswordField passwordField;
     @FXML
     private TextField passwordVisibleField;
-    @FXML
-    private Button togglePasswordButton;
-    @FXML
-    private ImageView togglePasswordImageView;
-
-    @FXML
-    private Button cancelButton;
     @FXML
     private Button createButton;
 

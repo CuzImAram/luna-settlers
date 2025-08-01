@@ -38,8 +38,6 @@ public class GameOverController extends SimpleController {
     private Button leaveGameButton;
     @FXML
     private Button showStatisticsButton;
-    @FXML
-    private StackPane switchButtonPane;
 
     PlayerListComponent playerListComponent = new PlayerListComponent();
 

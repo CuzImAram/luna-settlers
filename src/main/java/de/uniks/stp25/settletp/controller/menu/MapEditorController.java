@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javafx.beans.value.ChangeListener;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -91,13 +90,12 @@ public class MapEditorController extends SimpleController {
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
     private Mode mode = Mode.PLACE;
-    private Harbor currentPopupHarbor;
 
     @Inject
     public MapEditorController() {
     }
 
-    public void handleSaveAsCopy(ActionEvent actionEvent) {
+    public void handleSaveAsCopy() {
         log.info("MapEditor", "Save as copy button clicked");
         String name = mapNameField.getText();
         editorService.saveMapAsCopy(name);
@@ -315,7 +313,6 @@ public class MapEditorController extends SimpleController {
             initHarborPopup();
             Harbor clickedHarbor = editorService.findHarborByDisplayTile(axial.q(), axial.r());
             if (clickedHarbor != null) {
-                currentPopupHarbor = clickedHarbor;
                 harborPopup.showForHarbor(clickedHarbor, editorService);
 
                 // Position popup at click location (scene coordinates → pane local)
