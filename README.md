@@ -128,33 +128,33 @@ functionality.
 
 ### Development Cards
 * Players can now purchase developmentcards with one Helium, one Food and one Biofiber
-* The development cards own the following types: 
-  * Year of the Plenty
-  * Monopoly
-  * Hyperlane Building
-  * Alien: Can place the robber the next round
+* Playing out the development cards will result in these events: 
+  * Year of the Plenty: Pick two resources of your choice
+  * Monopoly: Choose a resource that is stolen from all players
+  * Hyperlane Building: Build two free maps
+  * Alien: Can place the robber and take one resource from a player
   * Victory Points: adds a Victory Point to the player immediately
 
 ### Alien Invasion
-*
+* If a player played out three alien-cards and played out the most alien-cards, they gain the largest alien-invasion
+* This automatically credits them 2 Victory Points
+* The alien invasion can be overtaken at any time
 
 ### Map Editor
-*
+* Players can create predefined maps now via a predefined grid with a map radius of 4
+* Numbers, tiles and harbours can be set to the players liking
 
 ### Main Menu
-*
-
-### Victory Points
-*
+* The main features of the game can be accessed via the main menu, like the settings, the map editor, and the main lobby
 
 ### Settings
-*
+* The user can change the music, sound and fullscreen settings to their liking
 
 ### Background Music
-*
+* To create an immersive feeling, the application is now accompanied by background music
 
 ### Winning Sound
-*
+* When a game is finished the gameover-screen is shown with a winning sound
 
 **Future Releases**
 
