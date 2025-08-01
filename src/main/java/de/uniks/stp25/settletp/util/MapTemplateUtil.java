@@ -22,7 +22,7 @@ public class MapTemplateUtil {
     // Default map template fallback image
     private static final Image FALLBACK_IMAGE = new Image(Objects.requireNonNull(
         MapTemplateUtil.class.getResourceAsStream(
-            "/de/uniks/stp25/settletp/assets/icons/map_fallback.png")));
+            "/de/uniks/stp25/settletp/assets/icons/undefined-map-icon.png")));
 
     /**
      * Converts a map template image file to a Base64 encoded string.
@@ -105,7 +105,7 @@ public class MapTemplateUtil {
             // Load the fallback image with quantized dimensions for consistency
             return new Image(Objects.requireNonNull(
                 MapTemplateUtil.class.getResourceAsStream(
-                    "/de/uniks/stp25/settletp/assets/icons/map_fallback.png")),
+                    "/de/uniks/stp25/settletp/assets/icons/undefined-map-icon.png")),
                 qWidth, qHeight, true, true);
         } else {
             return FALLBACK_IMAGE;
