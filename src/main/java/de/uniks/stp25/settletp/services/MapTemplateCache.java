@@ -48,15 +48,17 @@ public class MapTemplateCache extends GenericCache<MapTemplate> {
         MapTemplate m = evt.data();
         if (evtName.endsWith(".created")) {
             items.add(m);
-        } else if (evtName.endsWith(".updated")) {
+        }
+        else if (evtName.endsWith(".deleted")) {
+            items.removeIf(x -> x._id().equals(m._id()));
+        }
+        else if (evtName.endsWith(".updated")) {
             for (int i = 0; i < items.size(); i++) {
                 if (items.get(i)._id().equals(m._id())) {
                     items.set(i, m);
                     return;
                 }
             }
-        } else if (evtName.endsWith(".deleted")) {
-            items.removeIf(x -> x._id().equals(m._id()));
         }
     }
 

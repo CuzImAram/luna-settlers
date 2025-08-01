@@ -90,7 +90,6 @@ public class MapEditorController extends SimpleController {
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
     private Mode mode = Mode.PLACE;
-    private Harbor currentPopupHarbor;
 
     @Inject
     public MapEditorController() {
@@ -314,7 +313,6 @@ public class MapEditorController extends SimpleController {
             initHarborPopup();
             Harbor clickedHarbor = editorService.findHarborByDisplayTile(axial.q(), axial.r());
             if (clickedHarbor != null) {
-                currentPopupHarbor = clickedHarbor;
                 harborPopup.showForHarbor(clickedHarbor, editorService);
 
                 // Position popup at click location (scene coordinates → pane local)

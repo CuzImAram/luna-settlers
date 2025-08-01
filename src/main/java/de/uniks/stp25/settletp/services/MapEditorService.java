@@ -23,8 +23,6 @@ import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
 import javax.inject.Inject;
 import org.fulib.fx.FulibFxApp;
-import org.fulib.fx.annotation.event.OnDestroy;
-import org.fulib.fx.controller.Subscriber;
 
 /**
  * Encapsulates the pure business logic of the map editor (tile + harbour data and mutation rules)
@@ -57,8 +55,7 @@ public class MapEditorService {
             runLater(() -> canvasService.redrawCanvas(size));
         }
     };
-    @Inject
-    Subscriber subscriber;
+
     @Inject
     MapTemplatesService mapTemplatesService;
     @Inject
@@ -397,8 +394,8 @@ public class MapEditorService {
         ScreenshotUtil screenshotUtil = new ScreenshotUtil();
         String base64Screenshot = screenshotUtil.captureAppBase64(app, canvas);
 
-        List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
+        List<TileTemplate> tileTemplates = new ArrayList<>();
 
         String mapName;
 
@@ -407,7 +404,7 @@ public class MapEditorService {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
             }
-            String tokenStr = t.numberToken() == 0 ? "random" : String.valueOf(t.numberToken());
+            String tokenStr = t.numberToken() != 0 ? String.valueOf(t.numberToken()) : "random";
             tileTemplates.add(new TileTemplate(t.x(), t.y(), t.z(), t.type(), tokenStr));
         }
 
@@ -451,11 +448,6 @@ public class MapEditorService {
             response -> log.info("MapEditorService", "Map saved successfully: " + response),
             error -> log.error("MapEditorService",
                 "Error saving map as copy: " + error.getMessage()));
-    }
-
-    @OnDestroy
-    public void onDestroy() {
-        subscriber.dispose();
     }
 
     public enum Mode {PLACE, REMOVE, HARBOR}
