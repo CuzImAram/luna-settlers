@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
+import static com.sun.javafx.application.PlatformImpl.runLater;
+
 import de.uniks.stp25.settletp.model.Harbor;
 import de.uniks.stp25.settletp.model.HarborTemplate;
 import de.uniks.stp25.settletp.model.Tile;
@@ -11,26 +13,18 @@ import de.uniks.stp25.settletp.model.enums.TileType;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.HexCoordUtil;
 import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import de.uniks.stp25.settletp.util.ScreenshotUtil;
 import java.util.ArrayList;
 import java.util.List;
-
-import de.uniks.stp25.settletp.util.MapTemplateUtil;
-import de.uniks.stp25.settletp.util.ScreenshotUtil;
+import java.util.Objects;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
 import javax.inject.Inject;
-
-import javafx.scene.layout.VBox;
 import org.fulib.fx.FulibFxApp;
 import org.fulib.fx.annotation.event.OnDestroy;
 import org.fulib.fx.controller.Subscriber;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Encapsulates the pure business logic of the map editor (tile + harbour data and mutation rules)
@@ -38,27 +32,41 @@ import org.jetbrains.annotations.NotNull;
  */
 public class MapEditorService {
 
-    public enum Mode {PLACE, REMOVE, HARBOR}
-
+    public static final de.uniks.stp25.settletp.util.AppLogger log = de.uniks.stp25.settletp.util.AppLogger.of(
+        MapEditorService.class);
     private final List<Tile> tiles = new ArrayList<>();
     private final List<Harbor> harbors = new ArrayList<>();
     public Pane canvas;
-    public static final de.uniks.stp25.settletp.util.AppLogger log =
-        de.uniks.stp25.settletp.util.AppLogger.of(MapEditorService.class);
-
+    @Inject
+    public BoardCanvasService canvasService;
+    public final ChangeListener<Number> hexsizeChangeListener = (obs, oldVal, newVal) -> {
+        double size = newVal.doubleValue();
+        if (size > 0) {
+            canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
+                canvasService.getBoardCanvas().getHeight() / 2);
+            runLater(() -> canvasService.redrawCanvas(size));
+        }
+    };
     @Inject
     BoardGeometryService geometryService;
-
+    public final ChangeListener<Number> windowChangeListener = (obs, oldVal, newVal) -> {
+        double size = geometryService.hexSizeProperty().get();
+        if (size > 0) {
+            canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
+                canvasService.getBoardCanvas().getHeight() / 2);
+            runLater(() -> canvasService.redrawCanvas(size));
+        }
+    };
     @Inject
     Subscriber subscriber;
-
     @Inject
     MapTemplatesService mapTemplatesService;
     @Inject
     FulibFxApp app;
 
     @Inject
-    public BoardCanvasService canvasService;
+    public MapEditorService() {
+    }
 
     /**
      * Must be called once by the controller after construction.
@@ -71,36 +79,28 @@ public class MapEditorService {
         if (initHarbors != null) {
             harbors.addAll(initHarbors);
         }
+
         canvasService.init(canvasBox);
+
+        // update offset for canvas
+        canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
+            canvasService.getBoardCanvas().getHeight() / 2);
+
         // Provide the initial data to the canvas renderer now that tiles/harbors lists are ready.
         canvasService.updateTiles(tiles);
         canvasService.updateHarbors(harbors);
 
-        // Render the board whenever a (non-zero) hex size becomes available or changes. This
-        // ensures the very first render happens only after the controller has calculated a valid
-        // size in MapEditorController.recalcHexSize(). No additional size listeners or delayed
-        // run-laters are required.
-        geometryService.hexSizeProperty().addListener((obs, oldVal, newVal) -> {
-            double size = newVal.doubleValue();
-            if (size > 0) {
-                canvasService.redrawCanvas(size);
-            }
-        });
-
-        // Falls bereits zu diesem Zeitpunkt eine gültige Hex-Größe feststeht (z. B. bei
-        // erneutem Öffnen des Editors), sofortiges Initial-Render erzwingen, damit vorhandene
-        // Tiles angezeigt werden, ohne auf eine Größenänderung zu warten.
-        double currentSize = geometryService.hexSizeProperty().get();
-        if (currentSize > 0) {
-            javafx.application.Platform.runLater(() -> canvasService.redrawCanvas(currentSize));
-        }
+        // add multiple listeners for re-rendering
+        app.stage().getScene().widthProperty().addListener(this.windowChangeListener);
+        app.stage().getScene().heightProperty().addListener(this.windowChangeListener);
+        geometryService.hexSizeProperty().addListener(this.hexsizeChangeListener);
 
         // Store reference for potential external use.
         this.canvas = canvasBox;
     }
 
-    public void handleCanvasClick(double canvasX, double canvasY, Mode mode,
-        TileType selectedType, int numberToken) {
+    public void handleCanvasClick(double canvasX, double canvasY, Mode mode, TileType selectedType,
+        int numberToken) {
 
         double centreX = canvasService.getBoardCanvas().getWidth() / 2.0;
         double centreY = canvasService.getBoardCanvas().getHeight() / 2.0;
@@ -109,10 +109,8 @@ public class MapEditorService {
         double size = geometryService.hexSizeProperty().get();
         Axial axial = HexCoordUtil.pixelToAxial(local, size);
 
-        Tile existing = tiles.stream()
-            .filter(t -> t.x() == axial.q() && t.z() == axial.r())
-            .findFirst()
-            .orElse(null);
+        Tile existing = tiles.stream().filter(t -> t.x() == axial.q() && t.z() == axial.r())
+            .findFirst().orElse(null);
 
         if (existing == null) {
             return; // outside prepared grid
@@ -128,11 +126,12 @@ public class MapEditorService {
 
                 if (!harborOnDisplayedTile && existing.type() == TileType.SPACER) {
                     int token = selectedType == TileType.DESERT ? 7 : numberToken;
-                    replaceTile(new Tile(existing.x(), existing.y(), existing.z(), selectedType,
-                        token));
-                    log.info("MapEditorService", String.format(
-                        "Placed tile %s at (%d,%d,%d) with token %d", selectedType.name(),
-                        existing.x(), existing.y(), existing.z(), numberToken));
+                    replaceTile(
+                        new Tile(existing.x(), existing.y(), existing.z(), selectedType, token));
+                    log.info("MapEditorService",
+                        String.format("Placed tile %s at (%d,%d,%d) with token %d",
+                            selectedType.name(), existing.x(), existing.y(), existing.z(),
+                            numberToken));
                 }
             }
             case REMOVE -> {
@@ -140,27 +139,27 @@ public class MapEditorService {
                 // case we want to remove ONLY the harbor but keep the underlying land tile.
 
                 boolean harborDisplayedOnTile = harbors.stream().anyMatch(h -> {
-                    Axial disp = h.toAxial();
-                    return disp.q() == existing.x() && disp.r() == existing.z();
+                    Axial display = h.toAxial();
+                    return display.q() == existing.x() && display.r() == existing.z();
                 });
 
                 if (harborDisplayedOnTile) {
                     // Remove all harbors rendered on this display tile (there can only be one but
                     // use removeIf for completeness). Do NOT touch the tile itself.
                     harbors.removeIf(h -> {
-                        Axial disp = h.toAxial();
-                        return disp.q() == existing.x() && disp.r() == existing.z();
+                        Axial display = h.toAxial();
+                        return display.q() == existing.x() && display.r() == existing.z();
                     });
                 } else {
                     // Regular tile removal logic
                     if (existing.type() != TileType.SPACER) {
-                        replaceTile(new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER,
-                            0));
+                        replaceTile(
+                            new Tile(existing.x(), existing.y(), existing.z(), TileType.SPACER, 0));
                     }
                     // Remove possible harbor anchored on the centre tile (rare but keep previous
                     // behaviour)
-                    harbors.removeIf(h -> h.x() == existing.x() && h.y() == existing.y() &&
-                        h.z() == existing.z());
+                    harbors.removeIf(h -> h.x() == existing.x() && h.y() == existing.y()
+                        && h.z() == existing.z());
                 }
             }
             case HARBOR -> processHarbor(existing);
@@ -175,13 +174,10 @@ public class MapEditorService {
     /* ------------------------------------------------- public harbour API ------------- */
 
     public Harbor findHarborByDisplayTile(int displayQ, int displayR) {
-        return harbors.stream()
-            .filter(h -> {
-                Axial a = h.toAxial();
-                return a.q() == displayQ && a.r() == displayR;
-            })
-            .findFirst()
-            .orElse(null);
+        return harbors.stream().filter(h -> {
+            Axial a = h.toAxial();
+            return a.q() == displayQ && a.r() == displayR;
+        }).findFirst().orElse(null);
     }
 
     public void setHarborResource(Harbor harbor, Resources res) {
@@ -205,21 +201,19 @@ public class MapEditorService {
         int y = centreTile.y();
         int r = centreTile.z();
 
-        Harbor harbor = harbors.stream()
-            .filter(h -> h.x() == q && h.y() == y && h.z() == r)
-            .findFirst()
-            .orElse(null);
+        Harbor harbor = harbors.stream().filter(h -> h.x() == q && h.y() == y && h.z() == r)
+            .findFirst().orElse(null);
 
         if (harbor == null) {
             // Create a new harbor only on land tiles (not Spacer or Desert) that are adjacent to at
             // least one sea (Spacer) tile.
-            if (centreTile.type() != TileType.SPACER && centreTile.type() != TileType.DESERT &&
-                hasSpacerNeighbour(q, r)) {
+            if (centreTile.type() != TileType.SPACER && centreTile.type() != TileType.DESERT
+                && hasSpacerNeighbour(q, r)) {
                 int side = findFirstAvailableSide(q, r);
                 if (side != -1) {
                     harbors.add(new Harbor(q, y, r, null, side));
-                    log.info("MapEditorService", String.format(
-                        "Placed harbor at (%d,%d,%d) with side %d", q, y, r, side));
+                    log.info("MapEditorService",
+                        String.format("Placed harbor at (%d,%d,%d) with side %d", q, y, r, side));
                 }
             }
         } else {
@@ -248,10 +242,10 @@ public class MapEditorService {
     /* ------------------------------------------------- internal helpers -------------- */
 
     /**
-     * Replaces any existing tile at the same axial cube coordinates with the given tile.
-     * This guarantees that at most one tile exists per board position and therefore prevents
-     * the creation of duplicate entries that previously caused the "double click to remove"
-     * issue in the editor.
+     * Replaces any existing tile at the same axial cube coordinates with the given tile. This
+     * guarantees that at most one tile exists per board position and therefore prevents the
+     * creation of duplicate entries that previously caused the "double click to remove" issue in
+     * the editor.
      */
     private void replaceTile(Tile tile) {
         tiles.removeIf(t -> t.x() == tile.x() && t.z() == tile.z());
@@ -260,8 +254,8 @@ public class MapEditorService {
 
     /**
      * Removes duplicate spacer tiles that may have been introduced by earlier bugs. A spacer is
-     * considered duplicate if more than one spacer is stored for the same axial coordinates.
-     * The method keeps exactly one entry (the last encountered) per coordinate.
+     * considered duplicate if more than one spacer is stored for the same axial coordinates. The
+     * method keeps exactly one entry (the last encountered) per coordinate.
      */
     private void deduplicateSpacers() {
         java.util.Map<String, Tile> unique = new java.util.HashMap<>();
@@ -361,12 +355,10 @@ public class MapEditorService {
         }
         int targetQ = q + dq;
         int targetR = r + dr;
-        return harbors.stream()
-            .filter(h -> h != ignore)
-            .noneMatch(h -> {
-                Axial a = h.toAxial();
-                return a.q() == targetQ && a.r() == targetR;
-            });
+        return harbors.stream().filter(h -> h != ignore).noneMatch(h -> {
+            Axial a = h.toAxial();
+            return a.q() == targetQ && a.r() == targetR;
+        });
     }
 
     private void initializeDefaultGrid() {
@@ -383,10 +375,9 @@ public class MapEditorService {
     }
 
     /**
-     * Tries to redraw the canvas. If the canvas has not yet obtained a size (width/height == 0)
-     * we post another redraw on the JavaFX event queue. This loop will execute only a few times
-     * during startup until the first positive size is reported and the board can finally be
-     * rendered.
+     * Tries to redraw the canvas. If the canvas has not yet obtained a size (width/height == 0) we
+     * post another redraw on the JavaFX event queue. This loop will execute only a few times during
+     * startup until the first positive size is reported and the board can finally be rendered.
      */
     private void redrawWhenReady(double hexSize) {
         if (canvasService.boardCanvas == null) {
@@ -394,7 +385,8 @@ public class MapEditorService {
             Platform.runLater(() -> redrawWhenReady(hexSize));
             return;
         }
-        if (canvasService.boardCanvas.getWidth() <= 0 || canvasService.boardCanvas.getHeight() <= 0) {
+        if (canvasService.boardCanvas.getWidth() <= 0
+            || canvasService.boardCanvas.getHeight() <= 0) {
             Platform.runLater(() -> redrawWhenReady(hexSize));
             return;
         }
@@ -403,18 +395,14 @@ public class MapEditorService {
 
     public void saveMap(String name, String id) {
         ScreenshotUtil screenshotUtil = new ScreenshotUtil();
-        String base64Screenshot = screenshotUtil.captureAppBase64(app,canvas);
+        String base64Screenshot = screenshotUtil.captureAppBase64(app, canvas);
 
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
         String mapName;
 
-        if(name != null){
-            mapName = name;
-        } else {
-            mapName = "Untiled Map";
-        }
+        mapName = Objects.requireNonNullElse(name, "Untiled Map");
         for (Tile t : tiles) {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
@@ -424,36 +412,27 @@ public class MapEditorService {
         }
 
         for (Harbor h : harbors) {
-            harborsTemplate.add(
-                    new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
+            harborsTemplate.add(new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
 
-        UpdateMapTemplateDto dto = new UpdateMapTemplateDto(mapName, base64Screenshot, "No Description", tileTemplates,
-                harborsTemplate);
+        UpdateMapTemplateDto dto = new UpdateMapTemplateDto(mapName, base64Screenshot,
+            "No Description", tileTemplates, harborsTemplate);
 
-
-        this.mapTemplatesService.updateMapTemplate(id, dto)
-            .blockingSubscribe(
-                response -> log.info("MapEditorService", "Map saved successfully: " + response),
-                error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()
-                )
-            );
+        this.mapTemplatesService.updateMapTemplate(id, dto).blockingSubscribe(
+            response -> log.info("MapEditorService", "Map saved successfully: " + response),
+            error -> log.error("MapEditorService", "Error saving map: " + error.getMessage()));
     }
 
-    public void saveMapAsCopy(String name, String s) {
+    public void saveMapAsCopy(String name) {
         ScreenshotUtil screenshotUtil = new ScreenshotUtil();
-        String base64Screenshot = screenshotUtil.captureAppBase64(app,canvas);
+        String base64Screenshot = screenshotUtil.captureAppBase64(app, canvas);
 
         List<TileTemplate> tileTemplates = new ArrayList<>();
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
         String mapName;
 
-        if(name != null){
-            mapName = name;
-        } else {
-            mapName = "Untiled Map";
-        }
+        mapName = Objects.requireNonNullElse(name, "Untiled Map");
         for (Tile t : tiles) {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
@@ -463,21 +442,15 @@ public class MapEditorService {
         }
 
         for (Harbor h : harbors) {
-            harborsTemplate.add(
-                    new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
+            harborsTemplate.add(new HarborTemplate(h.x(), h.y(), h.z(), h.side(), h.type()));
         }
-        CreateMapTemplateDto dto = new CreateMapTemplateDto(mapName, base64Screenshot, "No Description", tileTemplates,
-                harborsTemplate);
+        CreateMapTemplateDto dto = new CreateMapTemplateDto(mapName, base64Screenshot,
+            "No Description", tileTemplates, harborsTemplate);
 
-        this.mapTemplatesService.createMapTemplate(dto)
-                .blockingSubscribe(
-                        response -> {
-                            log.info("MapEditorService", "Map saved successfully: " + response);
-                        },
-                        error -> {
-                            log.error("MapEditorService", "Error saving map as copy: " + error.getMessage());
-                        }
-                );
+        this.mapTemplatesService.createMapTemplate(dto).blockingSubscribe(
+            response -> log.info("MapEditorService", "Map saved successfully: " + response),
+            error -> log.error("MapEditorService",
+                "Error saving map as copy: " + error.getMessage()));
     }
 
     @OnDestroy
@@ -485,7 +458,5 @@ public class MapEditorService {
         subscriber.dispose();
     }
 
-    @Inject
-    public MapEditorService() {
-    }
+    public enum Mode {PLACE, REMOVE, HARBOR}
 }
