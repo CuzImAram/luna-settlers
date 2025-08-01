@@ -64,7 +64,7 @@ public class GameLobbyMapMenuItemComponent extends StackPane implements
     /* __________ Vars __________ */
     private final Image fallbackImage = new Image(Objects.requireNonNull(
         getClass().getResourceAsStream(
-            "/de/uniks/stp25/settletp/assets/icons/map_fallback.png")));
+            "/de/uniks/stp25/settletp/assets/icons/undefined-map-icon.png")));
 
     private boolean isSelected = false;
 

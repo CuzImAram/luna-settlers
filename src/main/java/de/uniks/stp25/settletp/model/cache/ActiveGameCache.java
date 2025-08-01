@@ -240,12 +240,6 @@ public class ActiveGameCache {
 
     // Delegation methods to maintain the same public API
 
-    // Statistics methods
-    public int updateCurrentPlayerVictoryPointCards() {
-        statisticsCache.updateVictoryCardCount(currentPlayer.get());
-        return GameStatisticsCache.victoryCardCount;
-    }
-
     // Resource methods
     public List<ResourceDetail> getOutpostResourcesCache() {
         return resourceCache != null ? resourceCache.getOutpostResourcesCache() : new ArrayList<>();

@@ -8,6 +8,7 @@ import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import java.util.*;
 import java.util.Map;
+import java.util.Map.Entry;
 import javafx.animation.*;
 import javafx.beans.binding.*;
 import javafx.collections.*;
@@ -131,7 +132,7 @@ public class EventMessageComponent extends VBox {
         int totalLost = 0;
 
         Map<Resources, Integer> resources = move.resources();
-        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+        for (Entry<Resources, Integer> entry : resources.entrySet()) {
             totalLost += Math.abs(entry.getValue());
         }
         eventLabel.setText(playerName + " dropped " + totalLost + " resources.");
@@ -150,10 +151,8 @@ public class EventMessageComponent extends VBox {
         // In case players need to discard their cards this notifier is also shown
         double delay = TimeDiceComponent.getDiceAnimationCompleteMilli();
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
-        pause.setOnFinished(event -> {
-            eventLabel.setText(
-                "A 7 was rolled. Players with more than 7 cards must discard half of them.");
-        });
+        pause.setOnFinished(event -> eventLabel.setText(
+            "A 7 was rolled. Players with more than 7 cards must discard half of them."));
 
         pause.play();
     }
@@ -164,7 +163,7 @@ public class EventMessageComponent extends VBox {
         }
         Resources resource = move.resources().entrySet().stream()
             .filter(entry -> entry.getValue() > 0)
-            .map(Map.Entry::getKey)
+            .map(Entry::getKey)
             .findFirst()
             .orElse(Resources.UNKNOWN);
 
@@ -233,14 +232,7 @@ public class EventMessageComponent extends VBox {
         for (Tile tile : tiles) {
             if (lastRob.x() == tile.x() && lastRob.y() == tile.y()
                 && lastRob.z() == tile.z()) {
-                switch (tile.type()) {
-                    case HILLS -> resource = "the Asteroid Field";
-                    case DESERT -> resource = "the Black Hole";
-                    case FIELDS -> resource = "the Gaia Planet";
-                    case FOREST -> resource = "the Carbon Nebula";
-                    case PASTURE -> resource = "the Space Whales";
-                    case MOUNTAINS -> resource = "the Moon";
-                }
+                resource = getTileName(tile.type());
             }
         }
         log.debug("EMC", move.toString());
@@ -255,6 +247,18 @@ public class EventMessageComponent extends VBox {
                     " " + playerName + " robbed " + activeGameCache.getUserById(move.rob().target())
                     .name() + ".");
         }
+    }
+
+    private String getTileName(TileType tile){
+        return switch (tile) {
+            case HILLS -> "the Asteroid Field";
+            case DESERT -> "the Black Hole";
+            case FIELDS -> "the Gaia Planet";
+            case FOREST -> "the Carbon Nebula";
+            case PASTURE -> "the Space Whales";
+            case MOUNTAINS -> "the Moon";
+            default -> "a new tile";
+        };
     }
 
     private void developmentCardString(Move move) {
@@ -276,7 +280,7 @@ public class EventMessageComponent extends VBox {
         String tradePartnerID = move.partner();
         String tradePartnerName = "the bank";
 
-        for (Map.Entry<Resources, Integer> entry : resources.entrySet()) {
+        for (Entry<Resources, Integer> entry : resources.entrySet()) {
             String resource = "";
             switch (entry.getKey()) {
                 case ORE -> resource = "Helium";
