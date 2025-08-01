@@ -388,4 +388,13 @@ public class ActiveGameCache {
             }
         });
     }
+
+    public void setBuildings(ObservableList<Building> buildings) {
+        if (buildings != null) {
+            this.buildings.setAll(buildings);
+        } else {
+            this.buildings.clear();
+        }
+
+    }
 }

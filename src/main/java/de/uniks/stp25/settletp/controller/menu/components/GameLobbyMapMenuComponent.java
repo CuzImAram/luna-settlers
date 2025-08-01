@@ -31,6 +31,16 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public TilePane mapItemListPane;
     @FXML
     public Label messageLabel;
+    @FXML
+    public StackPane loadingPane;
+    @FXML
+    public ProgressIndicator loadingIndicator;
+    @FXML
+    public ScrollPane scrollPane;
+    @FXML
+    public Button loadMoreButton;
+    @FXML
+    public HBox loadMoreContainer;
 
     /* __________ Injects __________ */
     @Inject
@@ -39,7 +49,6 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public Provider<GameLobbyMapMenuItemComponent> mapMenuItemComponentProvider;
     @Inject
     public FxFor fxFor;
-
 
     /* __________ Params __________ */
     @Param("overlayPane")
@@ -50,13 +59,12 @@ public class GameLobbyMapMenuComponent extends StackPane {
     public GameCache gameCache;
     @Param("mapTemplateCache")
     public MapTemplateCache mapTemplateCache;
-    @Param("mapTemplateList")
-    public ObservableList<MapTemplate> mapTemplateList;
 
     /* __________ Vars __________ */
     private final List<MapTemplate> selectedMaps = new ArrayList<>();
     private static final int MAX_SELECTION = 3;
     private Runnable onConfirmCallback;
+    public ObservableList<MapTemplate> mapTemplateList = FXCollections.observableArrayList();
 
     /* __________ Constructor __________ */
 
@@ -77,7 +85,181 @@ public class GameLobbyMapMenuComponent extends StackPane {
         // Set up confirm button action
         confirmButton.setOnAction(event -> onConfirmSelection());
 
-        renderMapList();
+        // Set up load more button action
+        loadMoreButton.setOnAction(event -> handleLoadMoreButton());
+
+        // Show loading indicator initially
+        showLoadingState();
+
+        // Load maps asynchronously
+        loadMapsAsynchronously();
+    }
+
+    /**
+     * Shows the loading state with progress indicator
+     */
+    private void showLoadingState() {
+        loadingPane.setVisible(true);
+        scrollPane.setVisible(false);
+        loadingIndicator.setVisible(true);
+    }
+
+    /**
+     * Shows the maps list and hides loading indicator
+     */
+    private void showMapsState() {
+        loadingPane.setVisible(false);
+        scrollPane.setVisible(true);
+        loadingIndicator.setVisible(false);
+    }
+
+    /**
+     * Handles the Load More button click to load additional map batches
+     */
+    private void handleLoadMoreButton() {
+        if (mapTemplateCache != null && mapTemplateCache.hasMoreBatches()) {
+            // Disable button while loading
+            loadMoreButton.setDisable(true);
+            loadMoreButton.setText("Loading...");
+
+            // Store current map count to detect new additions
+            int currentMapCount = mapTemplateList.size();
+
+            // Load next batch
+            boolean loaded = mapTemplateCache.loadNextBatch();
+
+            if (loaded) {
+                log.info("GameLobby", "Loading batch {}/{}",
+                    mapTemplateCache.getLoadedBatchCount(),
+                    mapTemplateCache.getTotalBatchCount());
+
+                // The cache listener will handle adding new maps to mapTemplateList
+                // We just need to wait for the batch loading to complete and then update the button
+
+                // Create a one-time listener for this specific batch load
+                javafx.beans.value.ChangeListener<Boolean> batchLoadingListener = new javafx.beans.value.ChangeListener<Boolean>() {
+                    @Override
+                    public void changed(javafx.beans.value.ObservableValue<? extends Boolean> obs, Boolean oldVal, Boolean newVal) {
+                        if (!newVal) { // Batch loading finished
+                            javafx.application.Platform.runLater(() -> {
+                                // Add any new maps that weren't already in the displayed list
+                                for (MapTemplate template : mapTemplateCache.templates) {
+                                    if (!mapTemplateList.contains(template)) {
+                                        mapTemplateList.add(template);
+                                    }
+                                }
+
+                                // Re-render the map list to show new maps
+                                renderMapList();
+
+                                // Re-enable and update button
+                                loadMoreButton.setDisable(false);
+                                loadMoreButton.setText("Load More Maps");
+                                updateLoadMoreButtonVisibility();
+
+                                // Log the result
+                                int newMapCount = mapTemplateList.size();
+                                log.info("GameLobby", "Added {} new maps to display (total: {})",
+                                    newMapCount - currentMapCount, newMapCount);
+                            });
+
+                            // Remove this one-time listener
+                            mapTemplateCache.batchLoadingProperty().removeListener(this);
+                        }
+                    }
+                };
+
+                // Add the one-time listener
+                mapTemplateCache.batchLoadingProperty().addListener(batchLoadingListener);
+
+            } else {
+                // No more batches, hide button
+                javafx.application.Platform.runLater(() -> {
+                    loadMoreContainer.setVisible(false);
+                    loadMoreButton.setDisable(false);
+                    loadMoreButton.setText("Load More Maps");
+                });
+            }
+        }
+    }
+
+    /**
+     * Updates the visibility of the Load More button based on available batches
+     */
+    private void updateLoadMoreButtonVisibility() {
+        if (mapTemplateCache != null) {
+            boolean hasMore = mapTemplateCache.hasMoreBatches();
+            loadMoreContainer.setVisible(hasMore);
+
+            if (hasMore) {
+                int loaded = mapTemplateCache.getLoadedBatchCount();
+                int total = mapTemplateCache.getTotalBatchCount();
+                loadMoreButton.setText(String.format("Load More Maps (%d/%d batches)", loaded, total));
+            }
+        }
+    }
+
+    /**
+     * Loads maps asynchronously in the background
+     */
+    private void loadMapsAsynchronously() {
+        // If mapTemplateCache is already initialized, use it directly
+        if (mapTemplateCache.initializedProperty().get()) {
+            // Maps are already available, populate immediately
+            javafx.application.Platform.runLater(() -> {
+                mapTemplateList.setAll(mapTemplateCache.templates);
+                renderMapList();
+                showMapsState();
+                updateLoadMoreButtonVisibility();
+            });
+        } else {
+            // Subscribe to cache initialization and populate when ready
+            mapTemplateCache.initializedProperty().addListener((obs, oldVal, newVal) -> {
+                if (newVal) {
+                    javafx.application.Platform.runLater(() -> {
+                        // Load initial batch when cache is ready
+                        mapTemplateList.setAll(mapTemplateCache.templates);
+                        renderMapList();
+                        showMapsState();
+                        updateLoadMoreButtonVisibility();
+                    });
+                }
+            });
+        }
+
+        // Listen for changes to the templates list directly to handle batch loading
+        mapTemplateCache.templates.addListener((javafx.collections.ListChangeListener<MapTemplate>) change -> {
+            javafx.application.Platform.runLater(() -> {
+                boolean shouldRender = false;
+                while (change.next()) {
+                    if (change.wasAdded()) {
+                        for (MapTemplate template : change.getAddedSubList()) {
+                            if (!mapTemplateList.contains(template)) {
+                                mapTemplateList.add(template);
+                                shouldRender = true;
+                            }
+                        }
+                    }
+                }
+
+                // Show maps state on first batch and re-render when new maps are added
+                if (shouldRender) {
+                    if (loadingPane.isVisible()) {
+                        // First batch arrived, show the maps view
+                        showMapsState();
+                        updateLoadMoreButtonVisibility();
+                    }
+                    renderMapList();
+
+                    // Log progress
+                    int displayedMaps = mapTemplateList.size();
+                    int loadedBatches = mapTemplateCache.getLoadedBatchCount();
+                    int totalBatches = mapTemplateCache.getTotalBatchCount();
+                    log.debug("GameLobby", "Displaying {} maps from batch {}/{}",
+                        displayedMaps, loadedBatches, totalBatches);
+                }
+            });
+        });
     }
 
     public void renderMapList() {
@@ -87,7 +269,6 @@ public class GameLobbyMapMenuComponent extends StackPane {
         mapItemListPane.prefWidthProperty().bind(this.widthProperty());
         mapItemListPane.prefHeightProperty().unbind();
         mapItemListPane.prefHeightProperty().bind(this.heightProperty());
-        mapItemListPane.getChildren().clear();
         mapItemListPane.getChildren().clear();
         try {
             Disposable disposable = fxFor.of(
