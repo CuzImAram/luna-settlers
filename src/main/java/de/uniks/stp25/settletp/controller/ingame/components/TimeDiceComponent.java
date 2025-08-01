@@ -89,7 +89,6 @@ public class TimeDiceComponent extends VBox {
     private Duration[] nixieStopTimesFromAnimationStart;
     // PauseTransition for displaying dice results after animation
     private PauseTransition diceResultDisplayPause;
-    private boolean isInDiceResultPause = false;
     private int finalSum = 0; // The final sum of the dice roll, used in the stopping sequence
     private boolean isFirstRoll = true; // Flag to track if this is the first roll of the game
 
@@ -161,7 +160,6 @@ public class TimeDiceComponent extends VBox {
         diceAnimationCompleted = false; // Reset dice animation state on render
         isShufflingActive = false; // Reset shuffling state on render
         isHoveringClockDice = false;
-        isInDiceResultPause = false; // Reset dice result pause state on render
         clickedButton = false; // Reset clicked button state on render
         isFirstRoll = true; // Reset first roll state on render
     }
@@ -339,9 +337,6 @@ public class TimeDiceComponent extends VBox {
 
         clockDice.setOnMouseClicked(actionEvent -> {
             clickedButton = true;
-            // Enhanced logging for better state understanding on click
-            String shuffleStatus =
-                isShufflingActive ? "ACTIVE" : "INACTIVE"; // Updated logging for shuffle status
 
             // Deactivate hover effect immediately when countdown is stopped by a click
             isHoveringClockDice = false;
@@ -650,9 +645,7 @@ public class TimeDiceComponent extends VBox {
             diceResultDisplayPause.stop();
         }
 
-        isInDiceResultPause = true;
         diceResultDisplayPause = new PauseTransition(DICE_RESULT_VIEW_DURATION);
-        diceResultDisplayPause.setOnFinished(event -> isInDiceResultPause = false);
         diceResultDisplayPause.play();
     }
 

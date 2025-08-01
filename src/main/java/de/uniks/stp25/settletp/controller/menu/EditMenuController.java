@@ -79,14 +79,13 @@ public class EditMenuController extends SimpleController {
         disposables.subscribe(
                 subscribeEvent(webSocketBus.mapTemplateEvents(
                                 map -> map.data().createdBy().equals(this.tokenProvider.getCurrentUser()._id())),
-                        addevt -> {
-                            mapList.stream()
-                                    .filter(m -> m._id().equals(addevt.data()._id()))
-                                    .findAny()
-                                    .orElseGet(() -> {
-                                        mapList.add(addevt.data());
-                                        return null;
-                                    });},
+                        addevt -> mapList.stream()
+                                .filter(m -> m._id().equals(addevt.data()._id()))
+                                .findAny()
+                                .orElseGet(() -> {
+                                    mapList.add(addevt.data());
+                                    return null;
+                                }),
                         updateEvt -> {
                             this.mapList.removeIf(map -> map._id().equals(updateEvt.data()._id()));
                             this.mapList.add(updateEvt.data());
