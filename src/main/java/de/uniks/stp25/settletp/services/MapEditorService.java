@@ -17,7 +17,6 @@ import de.uniks.stp25.settletp.util.ScreenshotUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
@@ -372,25 +371,6 @@ public class MapEditorService {
                 tiles.add(new Tile(q, y, r, TileType.SPACER, 0));
             }
         }
-    }
-
-    /**
-     * Tries to redraw the canvas. If the canvas has not yet obtained a size (width/height == 0) we
-     * post another redraw on the JavaFX event queue. This loop will execute only a few times during
-     * startup until the first positive size is reported and the board can finally be rendered.
-     */
-    private void redrawWhenReady(double hexSize) {
-        if (canvasService.boardCanvas == null) {
-            // Not yet initialised – try again later.
-            Platform.runLater(() -> redrawWhenReady(hexSize));
-            return;
-        }
-        if (canvasService.boardCanvas.getWidth() <= 0
-            || canvasService.boardCanvas.getHeight() <= 0) {
-            Platform.runLater(() -> redrawWhenReady(hexSize));
-            return;
-        }
-        canvasService.redrawCanvas(hexSize);
     }
 
     public void saveMap(String name, String id) {
