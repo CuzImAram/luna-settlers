@@ -189,7 +189,7 @@ public class SettingsComponent extends HBox {
         this.deleteSpacer.setVisible(this.showDeleteOption);
         if (this.showBackdrop) {
             this.backdrop.getStyleClass().add("backdrop");
-            this.backgroundBox.setStyle("-fx-background-color: 0,0,0,0;");
+            this.backgroundBox.setStyle("-fx-background-color: transparent;");
         } else {
             this.backdrop.getStyleClass().remove("backdrop");
             this.backgroundBox.setStyle("");
