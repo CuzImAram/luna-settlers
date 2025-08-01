@@ -72,15 +72,16 @@ public class GameSettingsComponent extends VBox {
         final Supplier<Boolean> isHost = this::isHost;
         final Supplier<Boolean> isMapRadiusLocked = this::areMapsOutForVoting;
 
+        //comment in if you need for testing also make Hbox visible for roll7
         // Add starting resources slider
-        this.getChildren().addFirst(
-            app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
-                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue",
-                    (Consumer<Integer>) v -> {
-                        this.gameSettings = new GameSettings(gameSettings.mapRadius(),
-                            gameSettings.victoryPoints(), null, gameSettings.roll7(), v);
-                        updateGameSettings();
-                    }, "isHost", isHost)));
+//        this.getChildren().addFirst(
+//            app.initAndRender(settingsController.get(GameSetting.STARTING_RESOURCES),
+//                Map.of("setting", GameSetting.STARTING_RESOURCES, "setValue",
+//                    (Consumer<Integer>) v -> {
+//                        this.gameSettings = new GameSettings(gameSettings.mapRadius(),
+//                            gameSettings.victoryPoints(), null, gameSettings.roll7(), v);
+//                        updateGameSettings();
+//                    }, "isHost", isHost)));
 
         this.getChildren().addFirst(
             app.initAndRender(settingsController.get(GameSetting.VICTORY_POINTS),
