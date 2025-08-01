@@ -1,5 +1,6 @@
 package de.uniks.stp25.settletp.services;
 
+import static com.sun.javafx.application.PlatformImpl.runLater;
 import static de.uniks.stp25.settletp.util.HexTopologyUtil.BORDER_WIDTH_PX;
 import static de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import static de.uniks.stp25.settletp.util.HexTopologyUtil.VertexKey;
@@ -52,48 +53,45 @@ import javax.inject.Singleton;
 public class BoardService {
 
     public static final AppLogger log = AppLogger.of(BoardService.class);
-
+    // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
+    public final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
+    public final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
     @Inject
     public BoardGeometryService geometryService;
-
     @Inject
     public ActiveGameCache activeGameCache;
-
     @Inject
     public GameOverCache gameOverCache;
-
     @Inject
     public ActiveGameService activeGameService;
-
     @Inject
     public BoardCanvasService boardCanvasService;
-
-    @Inject
-    TokenProvider tokenProvider;
-
     @Inject
     public Provider<RoadComponent> roadProvider;
     @Inject
     public Provider<BuildingComponent> buildingProvider;
-
-    @Inject
-    BoardMappingService mappingService;
-
     @Inject
     public RobberService robberService;
-
+    /**
+     * Holds the action string that must be sent to the server when the user confirms the currently
+     * active preview (e.g. "founding-settlement-1", "founding-road-1", …). The value is set by the
+     * corresponding @OnEvent handler right before the preview gets activated so the interaction
+     * handler of every temporary hitbox can reference it when the user clicks.
+     */
+    public String currentFoundingAction = null;
+    @Inject
+    TokenProvider tokenProvider;
+    @Inject
+    BoardMappingService mappingService;
     @Inject
     App app;
-
-    // Keep track of instantiated components (one per *physical* edge / vertex for entire session)
-    public final Map<String, RoadComponent> roadComponentsByKey = new HashMap<>();
-    public final Map<String, BuildingComponent> vertexComponentsByKey = new HashMap<>();
-
+    /**
+     * Holds the cube coordinates + side (int[4]) of the settlement that was just placed during the
+     * founding phase.  Used to restrict the subsequent road preview to the three edges incident to
+     * this particular vertex.
+     */
+    int[] foundingOriginVertex = null;
     private Pane boardPane;
-    private Game game;
-
-    // Flag to ensure destroy() is executed only once
-    private volatile boolean destroyed = false;
 
     /* -----------------------------------------------------------
      *  Listeners that are attached to ActiveGameCache observables
@@ -101,11 +99,39 @@ public class BoardService {
      *  leaks and duplicated callbacks when the user re-enters a
      *  game after a leaveGame.
      * --------------------------------------------------------- */
-
+    private Game game;
+    // Flag to ensure destroy() is executed only once
+    private volatile boolean destroyed = false;
     private ListChangeListener<Building> roadChangeListener;
     private ListChangeListener<Building> vertexChangeListener;
     private ListChangeListener<Tile> tileChangeListener;
     private ChangeListener<Boolean> boardReadyListener;
+    private boolean boardRenderingSetupDone = false;
+    private ChangeListener<Boolean> maximizedListener;
+    private double scale = 1.0;
+    private double mouseX, mouseY;
+    private double translateX = 0, translateY = 0;
+    private List<Tile> tiles;
+    private boolean roadPreviewActive = false;
+    /* -------------------------------------------------------------------------
+     *  Global component creation (no more FxFor)
+     * ---------------------------------------------------------------------- */
+    private boolean settlementPreviewActive = false;
+    /**
+     * Set when the user triggers the settlement founding action <em>before</em> the map topology
+     * (and thus the global vertex hitboxes) is ready.  The preview activation is postponed and
+     * executed automatically once createGlobalVertexComponents() has finished creating the
+     * placeholders.
+     */
+    private boolean settlementPreviewPending = false;
+    private boolean cityPreviewActive = false;
+    /**
+     * The colour that should be used for the current road preview. Determined when the preview is
+     * first activated and reused on every subsequent board re-render so the preview does not get
+     * lost.
+     */
+    private Color roadPreviewColor = Color.LIGHTGRAY;
+    private Color settlementPreviewColor = Color.LIGHTGRAY;
 
 
     @Inject
@@ -113,16 +139,15 @@ public class BoardService {
 
     }
 
-    private boolean boardRenderingSetupDone = false;
-
-    private ChangeListener<Boolean> maximizedListener;
-
-    private double scale = 1.0;
-    private double mouseX, mouseY;
-    private double translateX = 0, translateY = 0;
-
-    private List<Tile> tiles;
-
+    /**
+     * Helper that returns the canonical key for a road position so both ActiveGameCache and
+     * InGameController use identical key strings.
+     */
+    public static String canonicalRoadKey(RoadKey rk) {
+        return ActiveGameCache.canonicalRoadKey(
+            new Building(
+                rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
+    }
 
     public void initialize(Game game, Pane boardPane) {
         this.game = game;
@@ -279,8 +304,25 @@ public class BoardService {
             }
         );
 
-        app.stage().maximizedProperty().addListener(maximizedListener);
+        ChangeListener<Number> hexsizeChangeListener = (obs, oldVal, newVal) -> {
+            double size = newVal.doubleValue();
+            if (size > 0) {
+                runLater(() -> boardCanvasService.redrawCanvas(size));
+            }
+        };
 
+        ChangeListener<Number> windowChangeListener = (obs, oldVal, newVal) -> {
+            double size = geometryService.hexSizeProperty().get();
+            if (size > 0) {
+                runLater(() -> boardCanvasService.redrawCanvas(size));
+            }
+        };
+
+        // add multiple listeners for re-rendering
+        app.stage().getScene().widthProperty().addListener(windowChangeListener);
+        app.stage().getScene().heightProperty().addListener(windowChangeListener);
+        geometryService.hexSizeProperty().addListener(hexsizeChangeListener);
+        app.stage().maximizedProperty().addListener(maximizedListener);
     }
 
     public void setupBoardRendering() {
@@ -331,9 +373,6 @@ public class BoardService {
             renderBoard();
         }
     }
-    /* -------------------------------------------------------------------------
-     *  Global component creation (no more FxFor)
-     * ---------------------------------------------------------------------- */
 
     /**
      * Instantiates a {@link RoadComponent} for <em>every</em> physical road that exists on the
@@ -438,6 +477,8 @@ public class BoardService {
             }
         }
     }
+
+    /* -------------------------- preview support --------------------------- */
 
     /**
      * Creates {@link BuildingComponent} placeholders for every vertex of the board.
@@ -636,17 +677,6 @@ public class BoardService {
         }
     }
 
-    /**
-     * Helper that returns the canonical key for a road position so both ActiveGameCache and
-     * InGameController use identical key strings.
-     */
-    public static String canonicalRoadKey(RoadKey rk) {
-        return ActiveGameCache.canonicalRoadKey(
-            new Building(
-                rk.x(), rk.y(), rk.z(), null, rk.side(), BuildingEnum.ROAD, null, null));
-    }
-
-
     /* ----------------------------- Tiles -------------------------------------- */
     private void updateTileComponents() {
         // With canvas-based tiles the only task here is to recalculate the layout of existing
@@ -701,7 +731,7 @@ public class BoardService {
             if (data == null || data.length < 4) {
                 return;
             }
-            int x = data[0], y = data[1], z = data[2], side = data[3];
+            int x = data[0], z = data[2], side = data[3];
 
             RoadLayout lay = computeRoadLayout(x, z, side, hexSize, roadWidth);
 
@@ -764,6 +794,7 @@ public class BoardService {
         robberService.drawRobber();
     }
 
+    /* ------------------------------------------------ geometry helper ----------------------------- */
 
     public double computeOptimalHexSize() {
         if (activeGameCache.getTiles().isEmpty()) {
@@ -801,7 +832,6 @@ public class BoardService {
         scale *= BoardGeometryService.SIZE_FACTOR;
         return scale;
     }
-
 
     /**
      * Releases all heavy-weight objects (JavaFX Nodes, listeners, caches) allocated by this
@@ -859,7 +889,6 @@ public class BoardService {
         tiles = null;
     }
 
-
     public void updateHexSizeBinding() {
         if (geometryService == null) {
             return;
@@ -896,33 +925,6 @@ public class BoardService {
         if (settlementPreviewActive && !roadPreviewActive) {
             updateVertexVisuals();
         }
-    }
-
-    /* -------------------------- preview support --------------------------- */
-
-    private boolean roadPreviewActive = false;
-    private boolean settlementPreviewActive = false;
-    /**
-     * Set when the user triggers the settlement founding action <em>before</em> the map topology
-     * (and thus the global vertex hitboxes) is ready.  The preview activation is postponed and
-     * executed automatically once createGlobalVertexComponents() has finished creating the
-     * placeholders.
-     */
-    private boolean settlementPreviewPending = false;
-
-    private boolean cityPreviewActive = false;
-
-    /* ------------------------------------------------ geometry helper ----------------------------- */
-
-    /**
-     * Immutable container with all layout parameters required to render a road or its hitbox.
-     */
-    private record RoadLayout(double centerX,
-                              double centerY,
-                              double orientationDeg,
-                              double length,
-                              double strokeWidth) {
-
     }
 
     /**
@@ -972,23 +974,6 @@ public class BoardService {
     }
 
     /**
-     * The colour that should be used for the current road preview. Determined when the preview is
-     * first activated and reused on every subsequent board re-render so the preview does not get
-     * lost.
-     */
-    private Color roadPreviewColor = Color.LIGHTGRAY;
-
-    private Color settlementPreviewColor = Color.LIGHTGRAY;
-
-    /**
-     * Holds the action string that must be sent to the server when the user confirms the currently
-     * active preview (e.g. "founding-settlement-1", "founding-road-1", …). The value is set by the
-     * corresponding @OnEvent handler right before the preview gets activated so the interaction
-     * handler of every temporary hitbox can reference it when the user clicks.
-     */
-    public String currentFoundingAction = null;
-
-    /**
      * Backwards-compatibility overload without parameters. Delegates to with {@code null} arguments
      * so existing call sites keep compiling.
      */
@@ -999,13 +984,6 @@ public class BoardService {
     public void activateRoadPreview(String action, boolean deactivateSettlementPreviewAfterwards) {
         activateRoadPreview(null, action, deactivateSettlementPreviewAfterwards);
     }
-
-    /**
-     * Holds the cube coordinates + side (int[4]) of the settlement that was just placed during the
-     * founding phase.  Used to restrict the subsequent road preview to the three edges incident to
-     * this particular vertex.
-     */
-    int[] foundingOriginVertex = null;
 
     /**
      * Activates the road preview on every edge placeholder that matches the supplied
@@ -1115,7 +1093,6 @@ public class BoardService {
             }
         }
 
-        int enabled = 0;
         // Determine founding-filter set similar to activateRoadPreview (if still relevant)
         if (foundingMode && foundingOriginVertex != null) {
             int fx = foundingOriginVertex[0];
@@ -1229,7 +1206,6 @@ public class BoardService {
                 foundingOriginVertex = null;
                 evt.consume();
             });
-            enabled++;
         }
     }
 
@@ -1453,7 +1429,6 @@ public class BoardService {
             // Predicate that re-validates the vertex on every hover event so previews vanish once
             // the placement becomes illegal after the fact (e.g. neighbouring settlement built).
             final int vx = data[0];
-            final int vy = data[1];
             final int vz = data[2];
             final int vSide = data[3];
 
@@ -1531,10 +1506,6 @@ public class BoardService {
             }
         }
     }
-
-    /* --------------------------------------------------------------------------
-     *  City upgrade preview (upgrade settlement -> city)
-     * ----------------------------------------------------------------------- */
 
     public void activateCityPreview() {
         if (cityPreviewActive) {
@@ -1648,6 +1619,10 @@ public class BoardService {
         cityPreviewActive = true;
     }
 
+    /* --------------------------------------------------------------------------
+     *  City upgrade preview (upgrade settlement -> city)
+     * ----------------------------------------------------------------------- */
+
     public void deactivateCityPreview() {
         if (!cityPreviewActive) {
             return;
@@ -1713,6 +1688,17 @@ public class BoardService {
         boardRenderingSetupDone = false;
 
         destroy();
+    }
+
+    /**
+     * Immutable container with all layout parameters required to render a road or its hitbox.
+     */
+    private record RoadLayout(double centerX,
+                              double centerY,
+                              double orientationDeg,
+                              double length,
+                              double strokeWidth) {
+
     }
 
 }

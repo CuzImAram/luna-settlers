@@ -41,7 +41,7 @@ public final class BoardGeometryService {
      */
     public static final double SIZE_FACTOR = 0.7;
 
-    public final DoubleProperty hexSize = new SimpleDoubleProperty(100.0);
+    public final DoubleProperty hexSize = new SimpleDoubleProperty(0);
 
     private final ReadOnlyObjectWrapper<Geometry> geometry = new ReadOnlyObjectWrapper<>();
 
