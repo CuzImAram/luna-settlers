@@ -60,11 +60,7 @@ public class LoginController extends SimpleController {
     @FXML
     private Button signInButton;
     @FXML
-    private Label registerLabel;
-    @FXML
     private ProgressIndicator loginProgressIndicator;
-    @FXML
-    private Button registerButton;
     @FXML
     private Label messageBar;
     @FXML

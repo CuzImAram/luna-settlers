@@ -5,7 +5,6 @@ import de.uniks.stp25.settletp.controller.menu.components.SettingsComponent;
 import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.UserService;
-import de.uniks.stp25.settletp.util.AppLogger;
 import de.uniks.stp25.settletp.util.Dialog;
 import de.uniks.stp25.settletp.util.JavaFxUtil;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -29,8 +28,6 @@ import org.fulib.fx.controller.Subscriber;
 @Title("Luna Settlers - Main Menu")
 @Controller
 public class MainMenuController extends SimpleController {
-
-    private static final AppLogger log = AppLogger.of(MainMenuController.class);
 
     @FXML
     public Button mainLobbyButton;

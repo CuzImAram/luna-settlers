@@ -3,7 +3,6 @@ package de.uniks.stp25.settletp.controller.auth;
 import de.uniks.stp25.settletp.controller.SimpleController;
 import de.uniks.stp25.settletp.controller.auth.components.AvatarPickerComponent;
 import de.uniks.stp25.settletp.model.LoginResult;
-import de.uniks.stp25.settletp.model.User;
 import de.uniks.stp25.settletp.network.websocket.WebSocketBus;
 import de.uniks.stp25.settletp.services.rest.AuthService;
 import de.uniks.stp25.settletp.services.rest.UserService;
@@ -28,7 +27,6 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -55,8 +53,6 @@ public class RegisterController extends SimpleController {
     PersistenceManager persistenceManager;
 
     @FXML
-    private VBox registerPane;
-    @FXML
     private TextField usernameField;
     @FXML
     private PasswordField passwordField1;
@@ -70,10 +66,6 @@ public class RegisterController extends SimpleController {
     private Button chooseIconButton;
     @FXML
     private ProgressIndicator registerProgressIndicator;
-    @FXML
-    private Label loginLabel;
-    @FXML
-    private Button loginButton;
     @FXML
     private Label messageBar;
     @FXML
@@ -147,11 +139,9 @@ public class RegisterController extends SimpleController {
 
     /**
      * Handle the sign-up button click event.
-     *
-     * @param actionEvent the action event
      */
     @FXML
-    private void handleSignUp(ActionEvent actionEvent) {
+    private void handleSignUp() {
         registerProgressIndicator.setVisible(true);
         // Trim username and validate no internal spaces
         String rawUsername = usernameField.getText();
@@ -195,7 +185,7 @@ public class RegisterController extends SimpleController {
         Disposable disposable = userService.createUser(username, avatar, password1)
             .observeOn(fx_Scheduler)
             .subscribe(
-                user -> handleResponseUserCreated(user, username, password1),
+                user -> handleResponseUserCreated(username, password1),
                 error -> {
                     ErrorHandler handler = new ErrorHandler()
                         .on(400, this::handleErrorPasswordTooShort)
@@ -216,32 +206,26 @@ public class RegisterController extends SimpleController {
 
     /**
      * Handle the login button click event.
-     *
-     * @param actionEvent the action event
      */
     @FXML
-    private void handleLogin(ActionEvent actionEvent) {
+    private void handleLogin() {
         app.show("/login/login");
     }
 
     /**
      * Handle the toggle password visibility button click event.
-     *
-     * @param actionEvent the action event
      */
     @FXML
-    private void handleTogglePasswordVisibility1(ActionEvent actionEvent) {
+    private void handleTogglePasswordVisibility1() {
         boolean visible = passwordVisibleField1.isVisible();
         JavaFxUtil.setPasswordVisibility(passwordVisibleField1, passwordField1, !visible);
     }
 
     /**
      * Handle the toggle password visibility button click event.
-     *
-     * @param actionEvent the action event
      */
     @FXML
-    private void handleTogglePasswordVisibility2(ActionEvent actionEvent) {
+    private void handleTogglePasswordVisibility2() {
         boolean visible = passwordVisibleField2.isVisible();
         JavaFxUtil.setPasswordVisibility(passwordVisibleField2, passwordField2, !visible);
     }
@@ -249,11 +233,10 @@ public class RegisterController extends SimpleController {
     /**
      * Handles the UI response when a user is created successfully.
      *
-     * @param user     the created user
      * @param username the username of the created user
      * @param password the password of the created user
      */
-    private void handleResponseUserCreated(User user, String username, String password) {
+    private void handleResponseUserCreated(String username, String password) {
         // user needs to be logged in
         Disposable dis = authService.login(username, password)
             .observeOn(fx_Scheduler)

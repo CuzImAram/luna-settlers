@@ -529,6 +529,10 @@ Text {
   -fx-padding: 8 20;
 }
 
+.main-menu-play-button:hover {
+  -fx-border-color: rgba(255, 255, 255, 0.7);
+}
+
 .main-menu-default-button {
   -fx-background-color: #000C42; /* deep space blue */
   -fx-background-radius: 40;
@@ -541,6 +545,10 @@ Text {
   -fx-border-color: rgba(255, 255, 255, 0.1);
   -fx-border-width: 2;
   -fx-padding: 8 20;
+}
+
+.main-menu-default-button:hover {
+  -fx-border-color: rgba(255, 255, 255, 0.7);
 }
 
 .small-default-button {

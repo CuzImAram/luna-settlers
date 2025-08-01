@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -87,7 +86,7 @@ public class MapEditorController extends SimpleController {
     // Currently selected tile type (defaults to FIELDS = Food)
     private TileType selectedTileType = TileType.FIELDS;
 
-    public void handleSaveAsCopy(ActionEvent actionEvent) {
+    public void handleSaveAsCopy() {
         log.info("MapEditor", "Save as copy button clicked");
         String name = mapNameField.getText();
         editorService.saveMapAsCopy(name, mapTemplate._id());
@@ -189,7 +188,7 @@ public class MapEditorController extends SimpleController {
                 harbors.add(new Harbor(h.x(), h.y(), h.z(), h.type(), h.side()));
             }
         }
-        if (mapTemplate.name() != null) {
+        if (mapTemplate != null && mapTemplate.name() != null) {
             this.mapNameField.setText(mapTemplate.name());
         } else {
             this.mapNameField.setText("Untitled Map");
