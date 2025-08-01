@@ -106,6 +106,17 @@ public class FriendListComponent extends AnchorPane {
     public FriendListComponent() {
     }
 
+    @FXML
+    private void onSearchButtonPressed(ActionEvent event) {
+        String currentUserId = tokenProvider.getCurrentUser()._id();
+        String query = searchField.getText().toLowerCase();
+
+        if (query.isBlank()) {
+            resetPredicates(currentUserId);
+        }
+        // Else block not needed: searchText is already bound to searchField.textProperty()
+    }
+
     @OnRender
     public void initUsers() {
         String currentUserId = tokenProvider.getCurrentUser()._id();
@@ -125,24 +136,26 @@ public class FriendListComponent extends AnchorPane {
         searchText.addListener((obs, oldVal, newVal) -> {
             String query = newVal.toLowerCase();
 
-            nonFriends.setPredicate(user ->
-                isNonFriend(currentUserId).test(user) &&
-                    user.name().toLowerCase().contains(query)
-            );
-            friends.setPredicate(user ->
-                isFriend(currentUserId).test(user) &&
-                    user.name().toLowerCase().contains(query)
-            );
-            pendingFriends.setPredicate(user ->
-                isPending(currentUserId).test(user) &&
-                    user.name().toLowerCase().contains(query)
-            );
+            if (query.isBlank()) {
+                resetPredicates(currentUserId);
+            } else {
+                nonFriends.setPredicate(user ->
+                        isNonFriend(currentUserId).test(user) &&
+                                user.name().toLowerCase().contains(query)
+                );
+                friends.setPredicate(user ->
+                        isFriend(currentUserId).test(user) &&
+                                user.name().toLowerCase().contains(query)
+                );
+                pendingFriends.setPredicate(user ->
+                        isPending(currentUserId).test(user) &&
+                                user.name().toLowerCase().contains(query)
+                );
+            }
 
-            // Force re-sorting
             sortedNonFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
             sortedFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
-            sortedPendingFriends.setComparator(
-                Comparator.comparing(user -> user.name().toLowerCase()));
+            sortedPendingFriends.setComparator(Comparator.comparing(user -> user.name().toLowerCase()));
         });
 
         userFriends.addListener((ListChangeListener<Friend>) change -> {
@@ -229,6 +242,12 @@ public class FriendListComponent extends AnchorPane {
         parentRoot.getChildren().add(this);
         button.setOnAction(this::handleFriendListButton);
         burgerMenuButton.setOnAction(this::handleCloseChat);
+    }
+
+    private void resetPredicates(String currentUserId) {
+        nonFriends.setPredicate(isNonFriend(currentUserId));
+        friends.setPredicate(isFriend(currentUserId));
+        pendingFriends.setPredicate(isPending(currentUserId));
     }
 
     public void setButtons() {

@@ -108,6 +108,9 @@ public class MapEditorController extends SimpleController {
     private void configureNumberTokenBox() {
         java.util.List<String> tokens = new java.util.ArrayList<>();
         for (int i = 2; i <= 12; i++) {
+            if (i == 7) {
+                continue; // skip 7, as it is the robber token
+            }
             tokens.add(String.valueOf(i));
         }
         tokens.add("Random");
