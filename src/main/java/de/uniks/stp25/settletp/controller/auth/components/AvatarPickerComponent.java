@@ -7,7 +7,6 @@ import de.uniks.stp25.settletp.util.AvatarUtil;
 import java.util.List;
 import java.util.Objects;
 import javafx.beans.property.StringProperty;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
@@ -15,7 +14,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javax.inject.Inject;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnRender;
@@ -31,11 +29,7 @@ public class AvatarPickerComponent extends StackPane {
     @FXML
     private GridPane avatarGrid; // used to display the avatar buttons in a matrix like structure
     @FXML
-    private Button cancelButton;
-    @FXML
     public Region blocker;
-    @FXML
-    private VBox container;
 
     public static final Image DEFAULT_AVATAR =
         new Image(Objects.requireNonNull(AvatarPickerComponent.class.getResourceAsStream(
@@ -100,11 +94,9 @@ public class AvatarPickerComponent extends StackPane {
 
     /**
      * Handles the cancel button click event.
-     *
-     * @param event the action event
      */
     @FXML
-    private void handleCancelButton(ActionEvent event) {
+    private void handleCancelButton() {
         cancelSelection();
     }
 

@@ -59,8 +59,6 @@ public class FriendListComponent extends AnchorPane {
     @FXML
     private TextField searchField;
     @FXML
-    private Button searchButton;
-    @FXML
     public ListView<User> friendsList;
 
     private boolean listVisible = false;

@@ -266,39 +266,29 @@ public class MainLobbyController extends SimpleController {
     @OnRender
     public void renderGames() {
         if (!searchButton.isSelected()) {
-            configureListView((App) app,
-                openGamesListView,
-                gamesList.filtered(game -> !game.started()),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
-
-            configureListView((App)
-                    app,
-                runningGamesListView,
-                gamesList.filtered(Game::started),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
+            configureGameList(gamesList);
         } else {
             FilteredList<Game> filteredList = new FilteredList<>(gamesList);
-
             filterList(filteredList);
-            configureListView(
-                (App) app,
-                openGamesListView,
-                filteredList.filtered(game -> !game.started()),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
-
-            configureListView((App) app,
-                runningGamesListView,
-                filteredList.filtered(Game::started),
-                game -> app.initAndRender(gamesComponentProvider.get(),
-                    Map.of("item", game, "overlayPane", overlayPane)),
-                Comparator.comparing(Game::createdAt).reversed());
+            configureGameList(filteredList);
         }
+    }
+
+    private void configureGameList(ObservableList<Game> list){
+        configureListView(
+            (App) app,
+            openGamesListView,
+            list.filtered(game -> !game.started()),
+            game -> app.initAndRender(gamesComponentProvider.get(),
+                Map.of("item", game, "overlayPane", overlayPane)),
+            Comparator.comparing(Game::createdAt).reversed());
+
+        configureListView((App) app,
+            runningGamesListView,
+            list.filtered(Game::started),
+            game -> app.initAndRender(gamesComponentProvider.get(),
+                Map.of("item", game, "overlayPane", overlayPane)),
+            Comparator.comparing(Game::createdAt).reversed());
     }
 
     /**

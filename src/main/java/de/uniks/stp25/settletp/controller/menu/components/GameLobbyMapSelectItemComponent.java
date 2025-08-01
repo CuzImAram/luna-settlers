@@ -59,8 +59,6 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
     @Param("parentComponent")
     public GameLobbyMapMenuComponent parentComponent;
 
-    /* __________ Vars __________ */
-    private final boolean isSelected = false;
     // Track votes per user for this map
     private final Map<String, Integer> userVotes = new HashMap<>(); // userId -> vote (1 for upvote, -1 for downvote, 0 for no vote)
     private int totalVotes = 0;

@@ -155,8 +155,8 @@ public class BoardCanvasService {
                 double scale = max(box / imgW, box / imgH);
                 double drawW = imgW * scale;
                 double drawH = imgH * scale;
-                double drawX = center.getX() - drawW / 2;
                 double drawY = center.getY() - drawH / 2;
+                double drawX = center.getX() - drawW / 2;
                 gc.drawImage(Harbor.EDGE_IMAGE, drawX, drawY, drawW, drawH);
             }
         }));
@@ -172,8 +172,8 @@ public class BoardCanvasService {
         double[] xs = new double[6];
         double[] ys = new double[6];
         for (int i = 0; i < 6; i++) {
-            xs[i] = corners[i].getX();
             ys[i] = corners[i].getY();
+            xs[i] = corners[i].getX();
         }
 
         // ---- draw textured fill --------------------------------------
@@ -195,8 +195,8 @@ public class BoardCanvasService {
                 double box = hexSize * 1.5;
                 double scale = max(box / imgW, box / imgH);
                 double drawW = imgW * scale;
-                double drawH = imgH * scale;
                 double drawX = center.getX() - drawW / 2;
+                double drawH = imgH * scale;
                 double drawY = center.getY() - drawH / 2;
                 gc.drawImage(tex, drawX, drawY, drawW, drawH);
             }

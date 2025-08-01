@@ -244,14 +244,6 @@ public class TradeOfferResourceComponent extends VBox {
         updateResourceCountLabel(this.resourceCountLabel, resourceCount);
     }
 
-    public Button getAddButton() {
-        return addButton;
-    }
-
-    public Button getSubtractButton() {
-        return subtractButton;
-    }
-
     public IntegerProperty resourceCountProperty() {
         return resourceCountProperty;
     }
