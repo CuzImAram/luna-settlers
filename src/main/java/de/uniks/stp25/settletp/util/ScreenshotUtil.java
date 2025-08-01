@@ -1,28 +1,30 @@
 package de.uniks.stp25.settletp.util;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.Base64;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Pane;
-import org.fulib.fx.FulibFxApp;
-
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.util.Base64;
+import org.fulib.fx.FulibFxApp;
 
 public class ScreenshotUtil {
 
+    public static final AppLogger log = AppLogger.of(ScreenshotUtil.class);
+
     public String captureAppBase64(FulibFxApp app, Pane pane) {
         if (pane == null) {
-            System.err.println("ScreenshotUtil: pane is null.");
+            log.error("SSU", "pane is null");
             return null;
         }
 
@@ -77,7 +79,7 @@ public class ScreenshotUtil {
                 quality -= 0.05f;
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("SSU", "failed to write JPEG image", e);
         }
 
         return null;

@@ -12,6 +12,7 @@ import de.uniks.stp25.settletp.util.HexCoordUtil;
 import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import java.io.InputStream;
 import java.util.List;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
@@ -91,10 +92,6 @@ public class BoardCanvasService {
         } else if (this.boardPane instanceof javafx.scene.layout.BorderPane bp) {
             javafx.scene.layout.BorderPane.setAlignment(boardCanvas, javafx.geometry.Pos.CENTER);
         }
-
-        // Bind canvas size so it always matches boardPane
-        this.boardCanvas.widthProperty().bind(this.boardPane.widthProperty());
-        this.boardCanvas.heightProperty().bind(this.boardPane.heightProperty());
     }
 
     public void updateTiles(List<Tile> tiles) {
@@ -113,6 +110,28 @@ public class BoardCanvasService {
         if (tiles == null || tiles.isEmpty()) {
             return;
         }
+
+        Bounds localBoardCanvas = this.boardCanvas.getBoundsInLocal();
+        Bounds screenBoardCanvas = this.boardCanvas.localToScreen(localBoardCanvas);
+        double maxXScreenBoardCanvas = screenBoardCanvas.getMaxX();
+        double maxYScreenBoardCanvas = screenBoardCanvas.getMaxY();
+
+        Bounds localBoardPane = this.boardPane.getBoundsInLocal();
+        Bounds screenBoardPane = this.boardPane.localToScreen(localBoardPane);
+        double maxXScreenBoardPane = screenBoardPane.getMaxX();
+        double maxYScreenBoardPane = screenBoardPane.getMaxY();
+
+        double xSlack = maxXScreenBoardPane - maxXScreenBoardCanvas;
+        double ySlack = maxYScreenBoardPane - maxYScreenBoardCanvas;
+
+        if (xSlack > 0) {
+            this.boardCanvas.setWidth(this.boardCanvas.getWidth() + xSlack);
+        }
+
+        if (ySlack > 0) {
+            this.boardCanvas.setHeight(this.boardCanvas.getHeight() + ySlack);
+        }
+
         GraphicsContext gc = boardCanvas.getGraphicsContext2D();
         gc.clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
         tiles.forEach(t -> {
@@ -295,8 +314,6 @@ public class BoardCanvasService {
         if (boardCanvas != null) {
             this.boardCanvas.getGraphicsContext2D()
                 .clearRect(0, 0, boardCanvas.getWidth(), boardCanvas.getHeight());
-            this.boardCanvas.widthProperty().unbind();
-            this.boardCanvas.heightProperty().unbind();
             this.boardCanvas = null;
         }
         this.boardPane = null;
