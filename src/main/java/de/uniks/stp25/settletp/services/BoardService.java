@@ -103,6 +103,18 @@ public class BoardService {
     // Flag to ensure destroy() is executed only once
     private volatile boolean destroyed = false;
     private ListChangeListener<Building> roadChangeListener;
+    /**
+     * Remaining hyperlanes that may be placed due to an active "road building" development card.
+     *
+     * <p>The value is set to {@code 2} when {@link #activateRoadPreview(java.util.function.Predicate, String, boolean)}
+     * is invoked with {@code action = "build-road"}. It is decremented each time the player
+     * confirms a placement.  The first placement is sent to the backend with the original
+     * {@code "build-road"} action so the server can consume (and invalidate) the development card
+     * properly.  The second placement is sent with the regular {@code "build"} action because, at
+     * that point, the card is already spent and subsequent roads should be treated like ordinary
+     * builds.  After the counter reaches {@code 0} the preview is automatically deactivated.
+     */
+    private int buildRoadRemaining = 0;
     private ListChangeListener<Building> vertexChangeListener;
     private ListChangeListener<Tile> tileChangeListener;
     private ChangeListener<Boolean> boardReadyListener;
@@ -1019,6 +1031,13 @@ public class BoardService {
                     "founding");
         }
 
+        // Initialise "road building" dev-card helper counter.
+        if ("build-road".equals(action)) {
+            buildRoadRemaining = 2;
+        } else {
+            buildRoadRemaining = 0;
+        }
+
         roadPreviewActive = true;
         if (settlementPreviewActive) {
             deactivateSettlementPreview();
@@ -1184,9 +1203,17 @@ public class BoardService {
                 if (clickData == null || clickData.length < 4) {
                     return;
                 }
-                String act = (action != null) ? action :
-                    (currentFoundingAction != null ? currentFoundingAction
+                String act;
+                if (action != null && "build-road".equals(action)) {
+                    // During the Road-Building dev-card phase every placement must use
+                    // the special action so the backend recognises the free build.
+                    act = "build-road";
+                } else if (action != null) {
+                    act = action;
+                } else {
+                    act = (currentFoundingAction != null ? currentFoundingAction
                         : "founding-road-1");
+                }
 
                 log.info("REST",
                     "Sending road createBuilding ({},{},{}) side {} action {}",
@@ -1197,9 +1224,16 @@ public class BoardService {
                         clickData[3],
                         BuildingEnum.ROAD));
 
+                // Update remaining placements for road-building card.
+                if (buildRoadRemaining > 0) {
+                    buildRoadRemaining--;
+                }
+
                 rc.disableInteraction();
                 rc.showEmptyHitbox();
-                if (deactivateSettlementPreviewAfterwards) {
+
+                // Deactivate preview automatically once the required number of roads is placed
+                if ((deactivateSettlementPreviewAfterwards) || buildRoadRemaining == 0) {
                     deactivateRoadPreview();
                 }
                 // founding road placed – reset stored origin vertex
@@ -1308,6 +1342,9 @@ public class BoardService {
             return;
         }
         roadPreviewActive = false;
+
+        // Reset dev-card helper counter so future previews start fresh.
+        buildRoadRemaining = 0;
 
         for (RoadComponent rc : roadComponentsByKey.values()) {
             if (rc.isInPreview()) {
