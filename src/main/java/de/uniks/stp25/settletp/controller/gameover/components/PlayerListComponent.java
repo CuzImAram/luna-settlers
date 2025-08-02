@@ -1,20 +1,18 @@
 package de.uniks.stp25.settletp.controller.gameover.components;
 
-import static de.uniks.stp25.settletp.util.ControllerUtil.configureListView;
+import static de.uniks.stp25.settletp.util.ControllerUtil.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.model.Player;
-import de.uniks.stp25.settletp.model.cache.GameOverCache;
-import java.util.Comparator;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.model.*;
+import de.uniks.stp25.settletp.model.cache.*;
+import java.util.*;
 import java.util.Map;
-import javafx.collections.transformation.SortedList;
-import javafx.fxml.FXML;
-import javafx.scene.control.ListView;
-import javafx.scene.layout.HBox;
-import javax.inject.Inject;
-import javax.inject.Provider;
-import org.fulib.fx.annotation.controller.Component;
-import org.fulib.fx.annotation.event.OnRender;
+import javafx.fxml.*;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javax.inject.*;
+import org.fulib.fx.annotation.controller.*;
+import org.fulib.fx.annotation.event.*;
 
 @Component(view = "PlayerListComponent.fxml")
 public class PlayerListComponent extends HBox {
@@ -37,13 +35,11 @@ public class PlayerListComponent extends HBox {
 
     @OnRender
     public void renderPlayers() {
-        SortedList<Player> sortedList = new SortedList<>(gameOverCache.getPlayers(),
-            Comparator.comparing(Player::victoryPoints).reversed());
-
-        playerListView.setItems(sortedList);
-
         configureListView(app, playerListView, gameOverCache.getPlayers(),
             player -> app.initAndRender(playerStatComponentProvider.get(),
-                Map.of("player", player, "place", sortedList.indexOf(player))));
+                Map.of("player", player, "place", gameOverCache.getPlayers()
+                    .sorted(Comparator.comparing(Player::victoryPoints).reversed())
+                    .indexOf(player))),
+            Comparator.comparing(Player::victoryPoints).reversed());
     }
 }
