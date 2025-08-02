@@ -145,6 +145,10 @@ public class BoardService {
     private Color roadPreviewColor = Color.LIGHTGRAY;
     private Color settlementPreviewColor = Color.LIGHTGRAY;
 
+    // Store the current road placement predicate for reactivation during build-road phase
+    private Predicate<int[]> currentRoadPredicate = null;
+    private String currentRoadAction = null;
+
 
     @Inject
     public BoardService() {
@@ -1038,6 +1042,10 @@ public class BoardService {
             buildRoadRemaining = 0;
         }
 
+        // Store the predicate and action for reactivation during build-road phase
+        this.currentRoadPredicate = placementPredicate;
+        this.currentRoadAction = action;
+
         roadPreviewActive = true;
         if (settlementPreviewActive) {
             deactivateSettlementPreview();
@@ -1231,6 +1239,16 @@ public class BoardService {
 
                 rc.disableInteraction();
                 rc.showEmptyHitbox();
+
+                // For build-road events, we need to update road visuals immediately
+                // and reactivate the preview for remaining roads
+                if ("build-road".equals(act)) {
+                    // Force update road visuals to show the newly placed road
+                    if (roadPreviewActive && buildRoadRemaining > 0) {
+                        deactivateRoadPreview();
+                        activateRoadPreview(currentRoadPredicate, currentRoadAction, true);
+                    }
+                }
 
                 // Deactivate preview automatically once the required number of roads is placed
                 if ((deactivateSettlementPreviewAfterwards) || buildRoadRemaining == 0) {
