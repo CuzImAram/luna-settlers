@@ -33,8 +33,7 @@
             <Insets right="5.0"/>
         </HBox.margin>
     </ImageView>
-    <Label fx:id="victoryPointsLabel" minWidth="30.0" styleClass="player-card" text="15"
-        HBox.hgrow="ALWAYS">
+    <Label fx:id="victoryPointsLabel" minWidth="80.0" styleClass="player-card" text="15">
         <HBox.margin>
             <Insets right="5.0"/>
         </HBox.margin>
