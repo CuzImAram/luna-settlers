@@ -775,12 +775,9 @@ class HudComponentTest {
     }
 
     @Test
-    void testGetRoadEndpoints_side3() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("getRoadEndpoints", RoadKey.class);
-        method.setAccessible(true);
-
+    void testGetRoadEndpoints_side3() {
         RoadKey roadKey = new RoadKey(0, 0, 3);
-        Set<RoadKey> result = (Set<RoadKey>) method.invoke(hud, roadKey);
+        Set<RoadKey> result = HexCoordUtil.getRoadEndpoints(roadKey);
 
         assertThat(result, hasSize(2));
         assertThat(result, hasItems(
@@ -790,12 +787,9 @@ class HudComponentTest {
     }
 
     @Test
-    void testGetRoadEndpoints_side7() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("getRoadEndpoints", RoadKey.class);
-        method.setAccessible(true);
-
+    void testGetRoadEndpoints_side7() {
         RoadKey roadKey = new RoadKey(0, 0, 7);
-        Set<RoadKey> result = (Set<RoadKey>) method.invoke(hud, roadKey);
+        Set<RoadKey> result = HexCoordUtil.getRoadEndpoints(roadKey);
 
         assertThat(result, hasSize(2));
         assertThat(result, hasItems(
@@ -805,12 +799,9 @@ class HudComponentTest {
     }
 
     @Test
-    void testGetRoadEndpoints_side11() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("getRoadEndpoints", RoadKey.class);
-        method.setAccessible(true);
-
+    void testGetRoadEndpoints_side11() {
         RoadKey roadKey = new RoadKey(0, 0, 11);
-        Set<RoadKey> result = (Set<RoadKey>) method.invoke(hud, roadKey);
+        Set<RoadKey> result = HexCoordUtil.getRoadEndpoints(roadKey);
 
         assertThat(result, hasSize(2));
         assertThat(result, hasItems(
@@ -857,67 +848,44 @@ class HudComponentTest {
     }
 
     @Test
-    void testCanonicalVertexKey_side0() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
-
-        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 0);
+    void testCanonicalVertexKey_side0() {
+        RoadKey result = HexCoordUtil.canonicalVertexKey(1, 2, 3, 0);
         assertThat(result, equalTo(new RoadKey(1, 2, 3, 0)));
     }
 
     @Test
-    void testCanonicalVertexKey_side6() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
-
-        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 6);
+    void testCanonicalVertexKey_side6() {
+        RoadKey result = HexCoordUtil.canonicalVertexKey(1, 2, 3, 6);
         assertThat(result, equalTo(new RoadKey(1, 2, 3, 6)));
     }
 
     @Test
-    void testCanonicalVertexKey_side3() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
-
-        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 3);
+    void testCanonicalVertexKey_side3() {
+        RoadKey result = HexCoordUtil.canonicalVertexKey(1, 2, 3, 3);
         assertThat(result, equalTo(new RoadKey(1, 2, 3, 0)));
     }
 
     @Test
-    void testCanonicalVertexKey_side7() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
-
-        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 7);
+    void testCanonicalVertexKey_side7() {
+        RoadKey result = HexCoordUtil.canonicalVertexKey(1, 2, 3, 7);
         assertThat(result, equalTo(new RoadKey(1, 2, 3, 6)));
     }
 
     @Test
-    void testCanonicalVertexKey_side11() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
-
-        RoadKey result = (RoadKey) method.invoke(hud, 1, 2, 3, 11);
+    void testCanonicalVertexKey_side11() {
+        RoadKey result = HexCoordUtil.canonicalVertexKey(1, 2, 3, 11);
         assertThat(result, equalTo(new RoadKey(1, 2, 3, 6)));
     }
 
     @Test
-    void testCanonicalVertexKey_invalidSide() throws Exception {
-        var method = HudComponent.class.getDeclaredMethod("canonicalVertexKey",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
-
+    void testCanonicalVertexKey_invalidSide() {
         try {
-            method.invoke(hud, 1, 2, 3, 5);
+            HexCoordUtil.canonicalVertexKey(1, 2, 3, 5);
             // Should throw IllegalArgumentException
             assertThat("Should have thrown exception", false);
-        } catch (Exception e) {
-            assertThat(e.getCause(), instanceOf(IllegalArgumentException.class));
+        } catch (IllegalArgumentException e) {
+            // Expected behavior
+            assertThat(e.getMessage(), containsString("Invalid side"));
         }
     }
 
