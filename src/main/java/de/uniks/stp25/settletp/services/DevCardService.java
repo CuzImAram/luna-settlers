@@ -1,7 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
-import static de.uniks.stp25.settletp.controller.ingame.components.HudComponent.isRoadAdjacentToExisting;
 import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.*;
+import static de.uniks.stp25.settletp.util.HexCoordUtil.isRoadAdjacentToExisting;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
@@ -306,7 +306,8 @@ public class DevCardService {
                         int z = coords[2];
                         int y = -x - z;        // cube coordinate
                         int side = coords[3];
-                        return isRoadAdjacentToExisting(x, y, z, side, activeGameCache);
+                        return isRoadAdjacentToExisting(x, z, side, activeGameCache.getBuildings(),
+                            activeGameCache.getCurrentPlayerProperty().get().userId());
                     };
                     boardService.activateRoadPreview(roadPredicate,"build-road", false);
                 },

@@ -1,6 +1,9 @@
 package de.uniks.stp25.settletp.util;
 
 
+import de.uniks.stp25.settletp.model.Building;
+import de.uniks.stp25.settletp.model.enums.BuildingEnum;
+import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import java.util.*;
 import javafx.geometry.*;
 import org.jetbrains.annotations.*;
@@ -268,5 +271,80 @@ public final class HexCoordUtil {
             }
             return new Cube((int) rx, (int) ry, (int) rz);
         }
+    }
+
+    /**
+     * Returns {@code true} if the candidate road described by the REST coordinate tuple
+     * (x,z,side) shares at least one vertex with an already placed road <em>or</em> with a
+     * settlement / city on the board. Ownership of the neighbouring building is ignored – the
+     * method purely checks for physical adjacency.
+     */
+    public static boolean isRoadAdjacentToExisting(int x, int z, int side, Collection<Building> buildings, String currentPlayerId) {
+        // candidate to test road endpoints
+        Set<RoadKey> candidate = getRoadEndpoints(new RoadKey(x, z, side));
+
+        for (Building b : buildings) {
+            if (b == null || !currentPlayerId.equals(b.owner())) {
+                continue;
+            }
+
+            if (b.type() == BuildingEnum.ROAD) {
+                for (RoadKey end : getRoadEndpoints(new RoadKey(b.x(), b.z(), b.side()))) {
+                    if (candidate.contains(end)) {
+                        return true;
+                    }
+                }
+            } else {
+                // building is a settlement or city
+                int by = -b.x() - b.z();
+                RoadKey vert = canonicalVertexKey(b.x(), by, b.z(), b.side());
+                if (candidate.contains(vert)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static Set<RoadKey> getRoadEndpoints(RoadKey road) {
+        Set<RoadKey> keys = new HashSet<>();
+        int q = road.x();
+        int r = road.z();
+        switch (road.side()) {
+            case 3 -> {
+                keys.add(new RoadKey(q + 1, r - 1, 6));
+                keys.add(new RoadKey(q, r + 1, 0));
+            }
+
+            case 7 -> {
+                keys.add(new RoadKey(q - 1, r + 1, 0));
+                keys.add(new RoadKey(q, r, 6));
+            }
+
+            case 11 -> {
+                keys.add(new RoadKey(q, r, 0));
+                keys.add(new RoadKey(q, r - 1, 6));
+            }
+        }
+        return keys;
+    }
+
+    public static RoadKey canonicalVertexKey(int x, int y, int z, int side) {
+        int s = Math.floorMod(side, 12);
+        return switch (s) {
+            case 0 -> new RoadKey(x, y, z, 0);
+            case 6 -> new RoadKey(x, y, z, 6);
+            case 3 ->
+                // NE corner → keep on this hex as side 0
+                new RoadKey(x, y, z, 0);
+            case 7 ->
+                // SW corner → keep on this hex as side 6
+                new RoadKey(x, y, z, 6);
+            case 11 ->
+                // **NW corner → map to side 6 instead 0**
+                new RoadKey(x, y, z, 6);
+            // … rest …
+            default -> throw new IllegalArgumentException("Invalid side: " + s);
+        };
     }
 }

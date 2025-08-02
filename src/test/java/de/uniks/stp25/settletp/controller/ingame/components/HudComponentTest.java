@@ -18,6 +18,7 @@ import de.uniks.stp25.settletp.model.token.TokenProvider;
 import de.uniks.stp25.settletp.services.ActiveGameService;
 import de.uniks.stp25.settletp.services.DevCardService;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
+import de.uniks.stp25.settletp.util.HexCoordUtil;
 import de.uniks.stp25.settletp.util.HexTopologyUtil.RoadKey;
 import io.reactivex.rxjava3.core.Scheduler;
 import javafx.application.Platform;
@@ -832,7 +833,8 @@ class HudComponentTest {
         hud.activeGameCache.setBuildings(buildings);
 
         // Call static method with ActiveGameCache parameter
-        boolean result = HudComponent.isRoadAdjacentToExisting(1, -1, 0, 7, hud.activeGameCache);
+        boolean result = HexCoordUtil.isRoadAdjacentToExisting(1, 0, 7, hud.activeGameCache.getBuildings(),
+            hud.activeGameCache.getCurrentPlayerProperty().get().userId());
 
         // The result should be true since the test road at (1,-1,0,7) should be adjacent to the existing road at (0,0,0,3)
         assertThat(result, is(true));
@@ -849,7 +851,8 @@ class HudComponentTest {
         hud.activeGameCache.setBuildings(buildings);
 
         // Call static method with ActiveGameCache parameter
-        boolean result = HudComponent.isRoadAdjacentToExisting(5, 5, -10, 3, hud.activeGameCache);
+        boolean result = HexCoordUtil.isRoadAdjacentToExisting(5, -10, 3, hud.activeGameCache.getBuildings(),
+            hud.activeGameCache.getCurrentPlayerProperty().get().userId());
         assertThat(result, is(false));
     }
 
