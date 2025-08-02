@@ -101,6 +101,9 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
         // Subscribe to voting messages
         subscribeToVoteMessages();
 
+        // Reconstruct vote history from existing messages
+        reconstructVoteHistory();
+
         // Initialize vote display
         updateVoteDisplay();
     }
@@ -219,6 +222,49 @@ public class GameLobbyMapSelectItemComponent extends StackPane {
                 .subscribe(
                     this::handleVoteMessage,
                     err -> log.error("MapVote", "Error handling vote message: {}", err)
+                )
+        );
+    }
+
+    /**
+     * Reconstructs the vote history for the map from existing messages.
+     */
+    private void reconstructVoteHistory() {
+        // Clear existing votes
+        userVotes.clear();
+        totalVotes = 0;
+
+        // Fetch and process all messages for the game
+        String gameId = gameCache.get()._id();
+        subscriber.subscribe(
+            messageService.getMessages("games", gameId)
+                .subscribe(
+                    messages -> {
+                        for (de.uniks.stp25.settletp.model.Message message : messages) {
+                            String messageBody = message.body();
+                            if (messageBody.startsWith(VOTE_MESSAGE_PREFIX)) {
+                                String[] parts = messageBody.split("\\|");
+                                if (parts.length == 4 && parts[0].equals(VOTE_MESSAGE_PREFIX)) {
+                                    String mapId = parts[1];
+                                    String userId = parts[2];
+                                    int vote = Integer.parseInt(parts[3]);
+
+                                    // Only process votes for this map
+                                    if (mapTemplate._id().equals(mapId)) {
+                                        userVotes.put(userId, vote);
+                                        totalVotes += vote;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Update UI after processing messages
+                        javafx.application.Platform.runLater(() -> {
+                            updateVoteDisplay();
+                            updateVoteButtonStates();
+                        });
+                    },
+                    err -> log.error("MapVote", "Error fetching messages: {}", err)
                 )
         );
     }
