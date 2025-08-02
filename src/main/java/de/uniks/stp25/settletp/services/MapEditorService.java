@@ -378,8 +378,14 @@ public class MapEditorService {
         List<TileTemplate> tileTemplates = new ArrayList<>();
 
         String mapName;
-
-        mapName = Objects.requireNonNullElse(name, "Untiled Map");
+        if (name == null || name.trim().isEmpty()) {
+            mapName = "Untitled Map";
+        } else {
+            mapName = name.trim();
+            if (mapName.length() > 16) {
+                mapName = mapName.substring(0, 16);
+            }
+        }
         for (Tile t : tiles) {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
@@ -408,8 +414,15 @@ public class MapEditorService {
         List<HarborTemplate> harborsTemplate = new ArrayList<>();
 
         String mapName;
-
-        mapName = Objects.requireNonNullElse(name, "Untiled Map");
+        if (name == null || name.trim().isEmpty()) {
+            mapName = "Untitled Map";
+        } else {
+            mapName = name.trim();
+            if (mapName.length() > 16) {
+                mapName = mapName.substring(0, 16);
+            }
+        }
+        
         for (Tile t : tiles) {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
