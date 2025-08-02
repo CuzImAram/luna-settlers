@@ -705,6 +705,8 @@ public class TimeDiceComponent extends VBox {
         }));
     }
 
+    private static final HashMap<Integer, Image> nixieCache = new HashMap<>();
+
     /**
      * Loads and sets a nixie image for the given position and digit. The image path is constructed
      * using IMAGE_PATH_FORMAT and the nixieNum.
@@ -715,8 +717,8 @@ public class TimeDiceComponent extends VBox {
      * @throws NullPointerException     if the image resource cannot be found.
      */
     private void loadNixie(int nixiePos, int nixieNum) {
-        Image img = new Image(Objects.requireNonNull(
-            getClass().getResourceAsStream(String.format(IMAGE_PATH_FORMAT, nixieNum))));
+        Image img = nixieCache.computeIfAbsent(nixieNum, num -> new Image(Objects.requireNonNull(
+            getClass().getResourceAsStream(String.format(IMAGE_PATH_FORMAT, nixieNum)))));
         switch (nixiePos) {
             case 0:
                 nixie0.setImage(img);
