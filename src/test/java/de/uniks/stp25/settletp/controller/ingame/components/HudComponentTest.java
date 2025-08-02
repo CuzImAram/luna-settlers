@@ -831,11 +831,11 @@ class HudComponentTest {
         buildings.add(existingRoad);
         hud.activeGameCache.setBuildings(buildings);
 
-        var method = HudComponent.class.getDeclaredMethod("isRoadAdjacentToExisting",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
+        // Call static method with ActiveGameCache parameter
+        boolean result = HudComponent.isRoadAdjacentToExisting(1, -1, 0, 7, hud.activeGameCache);
 
-        boolean result = (boolean) method.invoke(hud, 1, -1, 0, 7);
+        // The result should be true since the test road at (1,-1,0,7) should be adjacent to the existing road at (0,0,0,3)
+        assertThat(result, is(true));
     }
 
     @Test
@@ -848,11 +848,8 @@ class HudComponentTest {
         ObservableList<Building> buildings = FXCollections.observableArrayList();
         hud.activeGameCache.setBuildings(buildings);
 
-        var method = HudComponent.class.getDeclaredMethod("isRoadAdjacentToExisting",
-            int.class, int.class, int.class, int.class);
-        method.setAccessible(true);
-
-        boolean result = (boolean) method.invoke(hud, 5, 5, -10, 3);
+        // Call static method with ActiveGameCache parameter
+        boolean result = HudComponent.isRoadAdjacentToExisting(5, 5, -10, 3, hud.activeGameCache);
         assertThat(result, is(false));
     }
 
