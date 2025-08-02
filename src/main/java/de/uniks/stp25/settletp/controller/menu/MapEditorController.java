@@ -25,6 +25,8 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javax.inject.Inject;
@@ -72,9 +74,9 @@ public class MapEditorController extends SimpleController {
     @FXML
     public Button removeButton;
     @FXML
-    public javafx.scene.control.TextField mapNameField;
+    public TextField mapNameField;
     @FXML
-    public javafx.scene.control.ComboBox<String> numberTokenBox;
+    public ComboBox<String> numberTokenBox;
     public Canvas boardCanvas;
     // Mutable list that mirrors the current tile set shown on the canvas.
     @Inject
@@ -87,7 +89,7 @@ public class MapEditorController extends SimpleController {
     FulibFxApp app;
     @Param("map")
     MapTemplate mapTemplate;
-    private de.uniks.stp25.settletp.controller.menu.components.HarborPopupComponent harborPopup;
+    private HarborPopupComponent harborPopup;
     private boolean tileButtonsConfigured = false;
     private boolean numberTokenBoxConfigured = false;
     // Currently selected tile type (defaults to FIELDS = Food)
@@ -119,7 +121,7 @@ public class MapEditorController extends SimpleController {
             }
             tokens.add(String.valueOf(i));
         }
-        tokens.add("Random");
+        tokens.add("?");
 
         numberTokenBox.getItems().addAll(tokens);
 
@@ -264,12 +266,20 @@ public class MapEditorController extends SimpleController {
             return;
         }
 
-        // create and render the popup component via FulibFX to enable DI
-        harborPopup = app.initAndRender(new HarborPopupComponent(), Map.of());
-
+        harborPopup = app.initAndRender(new HarborPopupComponent());
         harborPopup.setManaged(false); // allow absolute positioning
-        pane.getChildren().add(harborPopup);
-        BorderPane.setAlignment(harborPopup, Pos.TOP_LEFT);
+
+        // Add to the top level of the BorderPane as an overlay
+        // This ensures it renders above all other content
+        if (pane.getParent() instanceof javafx.scene.layout.Pane parentPane) {
+            parentPane.getChildren().add(harborPopup);
+        } else {
+            // Fallback: create a StackPane wrapper to ensure proper layering
+            javafx.scene.layout.StackPane overlay = new javafx.scene.layout.StackPane();
+            overlay.setPickOnBounds(false); // Allow clicks to pass through
+            overlay.getChildren().add(harborPopup);
+            pane.getChildren().add(overlay);
+        }
     }
 
     @OnRender(1)
