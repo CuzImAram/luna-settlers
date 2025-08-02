@@ -1408,7 +1408,7 @@ public class HudComponent extends HBox {
                 int z = coords[2];
                 int y = -x - z;        // cube coordinate
                 int side = coords[3];
-                return isRoadAdjacentToExisting(x, y, z, side);
+                return isRoadAdjacentToExisting(x, y, z, side, activeGameCache);
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
                 BuildingEnum.ROAD)) {
@@ -1478,7 +1478,7 @@ public class HudComponent extends HBox {
      * settlement / city on the board. Ownership of the neighbouring building is ignored – the
      * method purely checks for physical adjacency.
      */
-    private boolean isRoadAdjacentToExisting(int x, int y, int z, int side) {
+    public static boolean isRoadAdjacentToExisting(int x, int y, int z, int side, ActiveGameCache activeGameCache) {
         // candidate to test road endpoints
         Set<RoadKey> candidate = getRoadEndpoints(new RoadKey(x, z, side));
         String me = activeGameCache.getCurrentPlayerProperty().get().userId();
@@ -1506,7 +1506,7 @@ public class HudComponent extends HBox {
         return false;
     }
 
-    private Set<RoadKey> getRoadEndpoints(RoadKey road) {
+    public static Set<RoadKey> getRoadEndpoints(RoadKey road) {
         Set<RoadKey> keys = new HashSet<>();
         int q = road.x();
         int r = road.z();
@@ -1529,7 +1529,7 @@ public class HudComponent extends HBox {
         return keys;
     }
 
-    private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
+    public static RoadKey canonicalVertexKey(int x, int y, int z, int side) {
         int s = Math.floorMod(side, 12);
         return switch (s) {
             case 0 -> new RoadKey(x, y, z, 0);
