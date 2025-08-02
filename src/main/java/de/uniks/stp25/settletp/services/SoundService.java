@@ -24,6 +24,7 @@ public class SoundService {
     public static final AppLogger log = AppLogger.of(SoundService.class);
 
     private static final String soundsPath = "/de/uniks/stp25/settletp/assets/sounds/";
+    private static final String musicPath = "/de/uniks/stp25/settletp/assets/music/";
     public static final String KEY_MUSIC_VOL = "musicVolume";
     public static final String KEY_MUSIC_MUTED = "musicMuted";
     public static final String KEY_VFX_VOL = "vfxVolume";
@@ -71,8 +72,8 @@ public class SoundService {
 
         // play new sound
         Media sound = new Media(
-            Objects.requireNonNull(getClass().getResource(soundsPath + effect.getFileName()))
-                .toExternalForm());
+                Objects.requireNonNull(getClass().getResource(soundsPath + effect.getFileName()))
+                        .toExternalForm());
         vfxPlayer = new MediaPlayer(sound);
         vfxPlayer.setOnEndOfMedia(() -> {
             vfxPlayer.stop();
@@ -91,54 +92,19 @@ public class SoundService {
 
         // check if music is currently playing
         if (musicPlayer != null &&
-            (musicPlayer.getStatus() == MediaPlayer.Status.PLAYING ||
-                musicPlayer.getStatus() == MediaPlayer.Status.PAUSED)) {
+                (musicPlayer.getStatus() == MediaPlayer.Status.PLAYING ||
+                        musicPlayer.getStatus() == MediaPlayer.Status.PAUSED)) {
             return;
         }
 
-        List<String> tracks = new ArrayList<>();
-        try {
-            Path musicDir = Paths.get(
-                Objects.requireNonNull(
-                        getClass().getResource(
-                            "/de/uniks/stp25/settletp/assets/music"))
-                    .toURI());
+        Media sound = new Media(
+                Objects.requireNonNull(getClass().getResource(musicPath + "lobby-music.mp3"))
+                        .toExternalForm());
 
-            try (DirectoryStream<Path> ds =
-                Files.newDirectoryStream(musicDir,
-                    "*.{mp3,wav,ogg,aiff}")) {
-                for (Path p : ds) {
-                    tracks.add(p.toUri().toString());
-                }
-            }
-        } catch (Exception ex) {
-            log.error("SS", "Error while loading music {}", ex);
-            return; // no audio files found
-        }
-        if (tracks.isEmpty()) {
-            return;
-        }
-
-        Runnable playNext = new Runnable() {
-            final Random rnd = new Random();
-
-            @Override
-            public void run() {
-                String next = tracks.get(rnd.nextInt(tracks.size()));
-
-                if (musicPlayer != null) {
-                    musicPlayer.stop();
-                    musicPlayer.dispose();
-                    musicPlayer = null;
-                }
-                musicPlayer = new MediaPlayer(new Media(next));
-                musicPlayer.setVolume(musicVolume);
-                musicPlayer.setOnEndOfMedia(this);
-                musicPlayer.play();
-            }
-        };
-
-        playNext.run();
+        musicPlayer = new MediaPlayer(sound);
+        musicPlayer.setCycleCount(MediaPlayer.INDEFINITE);
+        musicPlayer.setVolume(this.musicVolume);
+        musicPlayer.play();
     }
 
     public void stopMusic() {
