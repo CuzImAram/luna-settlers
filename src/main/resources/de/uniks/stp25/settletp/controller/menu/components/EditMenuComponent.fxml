@@ -37,7 +37,7 @@
     <!-- Column: Created -->
     <HBox alignment="CENTER_LEFT" minWidth="200">
         <HBox.margin>
-            <Insets right="100"/>
+            <Insets right="100" left="100"/>
         </HBox.margin>
         <Label fx:id="createdLabel" text="01.01.2025" styleClass="editor-text-size"/>
     </HBox>
