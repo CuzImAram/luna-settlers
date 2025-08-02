@@ -31,8 +31,10 @@ public class ReadyStateService {
     private Member ownMember;
     private GameCache gameCache;
     private Label readyErrorLabel;
-    private Button readyButton;
+    public Button readyButton;
     private ObservableList<Member> playerList;
+    // Track the current ready state internally
+    private boolean currentReadyState = false;
 
 
     @Inject // for dagger
@@ -96,6 +98,9 @@ public class ReadyStateService {
         }
 
         if (this.color != null && !this.color.equals("null")) {
+            // Update internal state
+            this.currentReadyState = newReady;
+
             subscriber.subscribe(
                 gameMembersService.updateGameMember(gameCache.get()._id(), ownMember.userId(),
                         new UpdateMemberDto(newReady, this.color, null))
@@ -105,6 +110,24 @@ public class ReadyStateService {
         if (!isCurrentHost) {
             updateReadyStyle(newReady, suppressColorError);
         }
+    }
+
+    /**
+     * Toggles the ready state based on the current internal state.
+     */
+    public void toggleReady() {
+        // Check if current user is host - host should never be toggled to unready
+        boolean isCurrentHost = tokenProvider.getCurrentUser()._id()
+            .equals(gameCache.get().owner());
+
+        if (isCurrentHost) {
+            // Host should never toggle ready state
+            return;
+        }
+
+        // Toggle based on current internal state
+        boolean newReady = !this.currentReadyState;
+        toggleReady(newReady, false);
     }
 
     /**
@@ -185,6 +208,12 @@ public class ReadyStateService {
         }
         // Update ownMember reference
         this.ownMember = m;
+
+        // Update internal ready state tracking
+        this.currentReadyState = m.ready();
+
+        // Update the UI to reflect the actual server state
+        updateReadyStyle(m.ready(), false);
     }
 
     public void init(Game game, Member ownMember, GameCache gameCache,
@@ -195,6 +224,11 @@ public class ReadyStateService {
         this.ownMember = ownMember;
         this.playerList = playerList;
         this.readyButton = readyButton;
+
+        // Initialize internal ready state based on current member state
+        if (ownMember != null) {
+            this.currentReadyState = ownMember.ready();
+        }
     }
 
     public void dispose() {
