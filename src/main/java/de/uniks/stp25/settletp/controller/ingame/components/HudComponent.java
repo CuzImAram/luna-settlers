@@ -1,5 +1,7 @@
 package de.uniks.stp25.settletp.controller.ingame.components;
 
+import static de.uniks.stp25.settletp.util.HexCoordUtil.isRoadAdjacentToExisting;
+
 import de.uniks.stp25.settletp.App;
 import de.uniks.stp25.settletp.controller.ingame.InGameController;
 import de.uniks.stp25.settletp.controller.menu.components.BurgerMenuComponent;
@@ -1408,7 +1410,8 @@ public class HudComponent extends HBox {
                 int z = coords[2];
                 int y = -x - z;        // cube coordinate
                 int side = coords[3];
-                return isRoadAdjacentToExisting(x, y, z, side);
+                return isRoadAdjacentToExisting(x, z, side, activeGameCache.getBuildings(),
+                    activeGameCache.getCurrentPlayerProperty().get().userId());
             };
             if (hasEnoughResourcesAndBuildings(activeGameCache.getHyperlaneResourcesCache(),
                 BuildingEnum.ROAD)) {
@@ -1471,83 +1474,6 @@ public class HudComponent extends HBox {
         inGameController.boardService.deactivateSettlementPreview();
         inGameController.boardService.deactivateCityPreview();
     }
-
-    /**
-     * Returns {@code true} if the candidate road described by the REST coordinate tuple
-     * (x,y,z,side) shares at least one vertex with an already placed road <em>or</em> with a
-     * settlement / city on the board. Ownership of the neighbouring building is ignored – the
-     * method purely checks for physical adjacency.
-     */
-    private boolean isRoadAdjacentToExisting(int x, int y, int z, int side) {
-        // candidate to test road endpoints
-        Set<RoadKey> candidate = getRoadEndpoints(new RoadKey(x, z, side));
-        String me = activeGameCache.getCurrentPlayerProperty().get().userId();
-
-        for (Building b : activeGameCache.getBuildings()) {
-            if (b == null || !me.equals(b.owner())) {
-                continue;
-            }
-
-            if (b.type() == BuildingEnum.ROAD) {
-                for (RoadKey end : getRoadEndpoints(new RoadKey(b.x(), b.z(), b.side()))) {
-                    if (candidate.contains(end)) {
-                        return true;
-                    }
-                }
-            } else {
-                // building is a settlement or city
-                int by = -b.x() - b.z();
-                RoadKey vert = canonicalVertexKey(b.x(), by, b.z(), b.side());
-                if (candidate.contains(vert)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private Set<RoadKey> getRoadEndpoints(RoadKey road) {
-        Set<RoadKey> keys = new HashSet<>();
-        int q = road.x();
-        int r = road.z();
-        switch (road.side()) {
-            case 3 -> {
-                keys.add(new RoadKey(q + 1, r - 1, 6));
-                keys.add(new RoadKey(q, r + 1, 0));
-            }
-
-            case 7 -> {
-                keys.add(new RoadKey(q - 1, r + 1, 0));
-                keys.add(new RoadKey(q, r, 6));
-            }
-
-            case 11 -> {
-                keys.add(new RoadKey(q, r, 0));
-                keys.add(new RoadKey(q, r - 1, 6));
-            }
-        }
-        return keys;
-    }
-
-    private RoadKey canonicalVertexKey(int x, int y, int z, int side) {
-        int s = Math.floorMod(side, 12);
-        return switch (s) {
-            case 0 -> new RoadKey(x, y, z, 0);
-            case 6 -> new RoadKey(x, y, z, 6);
-            case 3 ->
-                // NE corner → keep on this hex as side 0
-                new RoadKey(x, y, z, 0);
-            case 7 ->
-                // SW corner → keep on this hex as side 6
-                new RoadKey(x, y, z, 6);
-            case 11 ->
-                // **NW corner → map to side 6 instead 0**
-                new RoadKey(x, y, z, 6);
-            // … rest …
-            default -> throw new IllegalArgumentException("Invalid side: " + s);
-        };
-    }
-
 
     /**
      * Handles the "roll" event. Sets the HUD elements to a clickable state and resets any

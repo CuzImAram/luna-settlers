@@ -254,6 +254,11 @@ public class TimeDiceComponent extends VBox {
         initializeTimerAndStartCountdown(true); // It is this client's turn to build
     }
 
+    @OnEvent("build-road")
+    public void handleBuildRoadEvent() {
+        clockDice.setDisable(true); // Disable the clock dice during road building
+    }
+
     /**
      * Starts the countdown for a trade offer. It displays the time remaining until the offer is
      * automatically declined and resumes the main turn timer when finished.

@@ -1,6 +1,7 @@
 package de.uniks.stp25.settletp.services;
 
 import static de.uniks.stp25.settletp.model.enums.DevelopmentCardType.*;
+import static de.uniks.stp25.settletp.util.HexCoordUtil.isRoadAdjacentToExisting;
 
 import de.uniks.stp25.settletp.model.*;
 import de.uniks.stp25.settletp.model.cache.*;
@@ -9,6 +10,7 @@ import de.uniks.stp25.settletp.services.rest.*;
 import de.uniks.stp25.settletp.util.*;
 import java.util.*;
 import java.util.Map;
+import java.util.function.Predicate;
 import javax.inject.*;
 import org.fulib.fx.*;
 import org.fulib.fx.annotation.event.*;
@@ -299,7 +301,15 @@ public class DevCardService {
                         move);
                     EventUtil eventUtil = new EventUtil("build-road");
                     eventDispatcher.emit(eventUtil.getEvent());
-                    boardService.activateRoadPreview("build-road", false);
+                    Predicate<int[]> roadPredicate = coords -> {
+                        int x = coords[0];
+                        int z = coords[2];
+                        int y = -x - z;        // cube coordinate
+                        int side = coords[3];
+                        return isRoadAdjacentToExisting(x, z, side, activeGameCache.getBuildings(),
+                            activeGameCache.getCurrentPlayerProperty().get().userId());
+                    };
+                    boardService.activateRoadPreview(roadPredicate,"build-road", false);
                 },
                 throwable -> log.error("AGS", "Error requesting road building card: {}", throwable)
             )
