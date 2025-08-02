@@ -113,11 +113,21 @@ public class BoardCanvasService {
 
         Bounds localBoardCanvas = this.boardCanvas.getBoundsInLocal();
         Bounds screenBoardCanvas = this.boardCanvas.localToScreen(localBoardCanvas);
+
+        if (screenBoardCanvas == null) {
+            return;
+        }
+
         double maxXScreenBoardCanvas = screenBoardCanvas.getMaxX();
         double maxYScreenBoardCanvas = screenBoardCanvas.getMaxY();
 
         Bounds localBoardPane = this.boardPane.getBoundsInLocal();
         Bounds screenBoardPane = this.boardPane.localToScreen(localBoardPane);
+
+        if (screenBoardPane == null) {
+            return;
+        }
+
         double maxXScreenBoardPane = screenBoardPane.getMaxX();
         double maxYScreenBoardPane = screenBoardPane.getMaxY();
 
