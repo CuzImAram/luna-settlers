@@ -203,6 +203,13 @@ public class MapEditorController extends SimpleController {
         app.show("/login/mainMenu/editMenu");
     }
 
+    @FXML
+    public void handleBackButton() {
+        log.info("MapEditor", "Back button clicked");
+        // Navigate back to the map overview menu
+        app.show("/login/mainMenu/editMenu");
+    }
+
     /* ------------------------------------------------ tile selector -------------------- */
 
     private void configureTileButtons() {
