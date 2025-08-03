@@ -13,6 +13,7 @@ import de.uniks.stp25.settletp.network.repositories.MessagesRepository;
 import de.uniks.stp25.settletp.network.repositories.PioneersRepository;
 import de.uniks.stp25.settletp.network.repositories.UserRepository;
 import de.uniks.stp25.settletp.services.rest.AuthService;
+import de.uniks.stp25.settletp.util.AuthInterceptor;
 import de.uniks.stp25.settletp.util.PersistenceManager;
 import javax.inject.Singleton;
 import okhttp3.OkHttpClient;
@@ -28,7 +29,8 @@ public abstract class RestModule {
     // Repo Providers START
     @Singleton
     @Provides
-    public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider) {
+    public static OkHttpClient provideOkHttpClient(TokenProvider tokenProvider,
+        AuthInterceptor authInterceptor) {
         HttpLoggingInterceptor log = new HttpLoggingInterceptor();
         log.setLevel(Level.NONE);
 
@@ -42,6 +44,7 @@ public abstract class RestModule {
                 );
             })
             .addInterceptor(log)
+            .addInterceptor(authInterceptor)
             .build();
     }
 
