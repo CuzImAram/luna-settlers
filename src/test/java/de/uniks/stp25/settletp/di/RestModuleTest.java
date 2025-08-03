@@ -1,14 +1,15 @@
 package de.uniks.stp25.settletp.di;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-import de.uniks.stp25.settletp.App;
-import de.uniks.stp25.settletp.di.components.DaggerMainComponent;
-import de.uniks.stp25.settletp.di.components.MainComponent;
-import de.uniks.stp25.settletp.di.modules.RestModule;
-import de.uniks.stp25.settletp.model.token.TokenProvider;
-import org.junit.jupiter.api.Test;
-import retrofit2.Retrofit;
+import de.uniks.stp25.settletp.*;
+import de.uniks.stp25.settletp.di.components.*;
+import de.uniks.stp25.settletp.di.modules.*;
+import de.uniks.stp25.settletp.model.token.*;
+import de.uniks.stp25.settletp.util.*;
+import org.junit.jupiter.api.*;
+import retrofit2.*;
 
 class RestModuleTest {
 
@@ -22,7 +23,8 @@ class RestModuleTest {
         TokenProvider tokenProvider = component.tokenProvider();
         assertNotNull(tokenProvider);
 
-        okhttp3.OkHttpClient client = RestModule.provideOkHttpClient(tokenProvider);
+        okhttp3.OkHttpClient client = RestModule.provideOkHttpClient(tokenProvider,
+            mock(AuthInterceptor.class));
 
         Retrofit retrofit = RestModule.provideRetrofit(client);
         assertNotNull(retrofit);
