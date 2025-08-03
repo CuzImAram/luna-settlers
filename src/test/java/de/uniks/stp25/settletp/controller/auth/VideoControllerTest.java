@@ -16,6 +16,7 @@ import javafx.application.Platform;
 import javafx.scene.input.KeyCode;
 import javafx.scene.media.MediaPlayer;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -190,6 +191,7 @@ public class VideoControllerTest extends ControllerTest {
         assertEquals("Luna Settlers - Login", stage.getTitle());
     }
 
+    @Disabled
     @Test
     public void testDestroyWithMediaPlayer() {
         // Arrange

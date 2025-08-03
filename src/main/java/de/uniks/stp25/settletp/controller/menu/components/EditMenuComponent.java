@@ -3,6 +3,11 @@ package de.uniks.stp25.settletp.controller.menu.components;
 import de.uniks.stp25.settletp.model.MapTemplate;
 import de.uniks.stp25.settletp.services.rest.MapTemplatesService;
 import de.uniks.stp25.settletp.util.AppLogger;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 import de.uniks.stp25.settletp.util.MapTemplateUtil;
@@ -59,6 +64,14 @@ public class EditMenuComponent extends HBox {
     public void render() {
         nameLabel.setText(mapTemplate.name().toLowerCase());
         createdLabel.setText(mapTemplate.createdAt());
+        Instant instant = Instant.parse(mapTemplate.createdAt());
+        ZonedDateTime zonedDateTime = instant.atZone(ZoneId.of("Europe/Berlin"));
+
+        // Format as desired
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
+        String formatted = zonedDateTime.format(formatter);
+        createdLabel.setText(formatted);
 
         this.deleteButton.setOnMouseClicked(this::handleDelete);
         this.editButton.setOnMouseClicked(this::handleEdit);

@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1024.0" prefWidth="1536.0" styleClass="background" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MainMenuController">
+<StackPane fx:id="overlayPane" minHeight="600.0" minWidth="900.0" prefHeight="1024.0" prefWidth="1536.0" styleClass="background" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="de.uniks.stp25.settletp.controller.menu.MainMenuController">
   <stylesheets>
     <URL value="@../../style/main_menu.css" />
     <URL value="@../../style/general.css" />

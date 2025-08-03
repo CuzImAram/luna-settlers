@@ -418,8 +418,11 @@ public class GameLobbyController extends SimpleController {
         if (readyButton != null) {
             readyButton.setVisible(isCurrentUser && !isHostItem);
         }
-        boolean readyState = isHostItem || ownMember.ready();
-        if (this.readyStateService != null) {
+
+        // Only initialize the ready style if ReadyStateService hasn't been initialized yet
+        // Once ReadyStateService is managing the ready state, let it handle all updates
+        if (this.readyStateService != null && this.readyStateService.readyButton == null) {
+            boolean readyState = isHostItem || ownMember.ready();
             this.readyStateService.updateReadyStyle(readyState, false);
         }
     }
@@ -606,9 +609,8 @@ public class GameLobbyController extends SimpleController {
      */
     @FXML
     public void onReadyClicked() {
-        boolean newReady = !ownMember.ready();
-        // only send update if color is set correctly, because player can only be ready if color is set to
-        this.readyStateService.toggleReady(newReady, false);
+        // Let the ReadyStateService handle the toggling internally
+        this.readyStateService.toggleReady();
     }
 
     /**

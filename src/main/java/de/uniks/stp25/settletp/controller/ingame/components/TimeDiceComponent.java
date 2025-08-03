@@ -254,6 +254,11 @@ public class TimeDiceComponent extends VBox {
         initializeTimerAndStartCountdown(true); // It is this client's turn to build
     }
 
+    @OnEvent("build-road")
+    public void handleBuildRoadEvent() {
+        clockDice.setDisable(true); // Disable the clock dice during road building
+    }
+
     /**
      * Starts the countdown for a trade offer. It displays the time remaining until the offer is
      * automatically declined and resumes the main turn timer when finished.
@@ -700,6 +705,8 @@ public class TimeDiceComponent extends VBox {
         }));
     }
 
+    private static final HashMap<Integer, Image> nixieCache = new HashMap<>();
+
     /**
      * Loads and sets a nixie image for the given position and digit. The image path is constructed
      * using IMAGE_PATH_FORMAT and the nixieNum.
@@ -710,8 +717,8 @@ public class TimeDiceComponent extends VBox {
      * @throws NullPointerException     if the image resource cannot be found.
      */
     private void loadNixie(int nixiePos, int nixieNum) {
-        Image img = new Image(Objects.requireNonNull(
-            getClass().getResourceAsStream(String.format(IMAGE_PATH_FORMAT, nixieNum))));
+        Image img = nixieCache.computeIfAbsent(nixieNum, num -> new Image(Objects.requireNonNull(
+            getClass().getResourceAsStream(String.format(IMAGE_PATH_FORMAT, nixieNum)))));
         switch (nixiePos) {
             case 0:
                 nixie0.setImage(img);

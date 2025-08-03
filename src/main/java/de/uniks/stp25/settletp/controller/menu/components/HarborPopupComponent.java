@@ -5,16 +5,17 @@ import de.uniks.stp25.settletp.model.enums.Resources;
 import de.uniks.stp25.settletp.services.MapEditorService;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import org.fulib.fx.annotation.controller.Component;
 import org.fulib.fx.annotation.event.OnInit;
+import org.fulib.fx.annotation.event.OnRender;
 
 /**
  * Popup that allows the user to assign a {@link Resources} type to a {@link Harbor} in the map
  * editor. The layout is defined in {@code HarborPopupComponent.fxml}.
  */
 @Component(view = "HarborPopupComponent.fxml")
-public class HarborPopupComponent extends HBox {
+public class HarborPopupComponent extends VBox {
 
     @FXML
     public Button generalButton;
