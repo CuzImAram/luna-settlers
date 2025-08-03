@@ -16,7 +16,6 @@ import de.uniks.stp25.settletp.util.HexCoordUtil.Axial;
 import de.uniks.stp25.settletp.util.ScreenshotUtil;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Pane;
@@ -78,9 +77,16 @@ public class MapEditorService {
 
         canvasService.init(canvasBox);
 
-        // update offset for canvas
-        canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
-            canvasService.getBoardCanvas().getHeight() / 2);
+        // The Canvas is created with width/height 0 and receives its final size only after the
+        // first JavaFX layout pass.  Setting the offset immediately would therefore use the wrong
+        // values and place the board in the top-left corner.  Defer the calculation to the next
+        // frame when the dimensions are available.
+        javafx.application.Platform.runLater(() -> {
+            if (canvasService.getBoardCanvas() != null) {
+                canvasService.setOffset(canvasService.getBoardCanvas().getWidth() / 2,
+                    canvasService.getBoardCanvas().getHeight() / 2);
+            }
+        });
 
         // Provide the initial data to the canvas renderer now that tiles/harbors lists are ready.
         canvasService.updateTiles(tiles);
@@ -422,7 +428,7 @@ public class MapEditorService {
                 mapName = mapName.substring(0, 16);
             }
         }
-        
+
         for (Tile t : tiles) {
             if (t.type().equals(TileType.SPACER)) {
                 continue;
@@ -449,8 +455,14 @@ public class MapEditorService {
         app.stage().getScene().widthProperty().removeListener(this.windowChangeListener);
         app.stage().getScene().heightProperty().removeListener(this.windowChangeListener);
         geometryService.hexSizeProperty().removeListener(this.hexsizeChangeListener);
+
+        // Reset the hex size so that reopening the editor fires a change event again. Otherwise
+        // the property keeps its previous value and no listener is triggered, leading to a missing
+        // offset update and the board being rendered at the origin (top-left corner).
+        geometryService.hexSizeProperty().set(0);
         tiles = new ArrayList<>();
         harbors = new ArrayList<>();
+        canvasService.destroy();
     }
 
 }
